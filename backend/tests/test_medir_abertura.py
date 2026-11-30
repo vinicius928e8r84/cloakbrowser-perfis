@@ -8,18 +8,20 @@ import pytest
 
 from scripts.medicao import medir_abertura as medicao
 
-PS = """\
- 100     1  50000 /x/Chromium.app/Contents/MacOS/Chromium --user-data-dir=/tmp/perfil-a --fingerprint=1
- 101   100  30000 /x/Chromium Helper (Renderer) --type=renderer --user-data-dir=/tmp/perfil-a
+PASTA_A = Path("/tmp/perfil-a")
+PASTA_B = Path("/tmp/perfil-a-outro")
+PS = f"""\
+ 100     1  50000 /x/Chromium.app/Contents/MacOS/Chromium --user-data-dir={PASTA_A} --fingerprint=1
+ 101   100  30000 /x/Chromium Helper (Renderer) --type=renderer --user-data-dir={PASTA_A}
  102   101  10240 /x/Chromium Helper (GPU) --type=gpu
- 200     1  90000 /x/Chromium.app/Contents/MacOS/Chromium --user-data-dir=/tmp/perfil-a-outro
+ 200     1  90000 /x/Chromium.app/Contents/MacOS/Chromium --user-data-dir={PASTA_B}
  300     1  70000 /usr/bin/python3 servidor.py
 """
 
 
 def test_memoria_conta_so_a_arvore_do_perfil_pedido():
     processos = medicao.ler_processos(PS)
-    n, mb = medicao.memoria_do_perfil(processos, Path("/tmp/perfil-a"))
+    n, mb = medicao.memoria_do_perfil(processos, PASTA_A)
     assert n == 3
     assert mb == pytest.approx((50000 + 30000 + 10240) / 1024)
 
@@ -80,7 +82,7 @@ def test_medir_uma_vez_devolve_tempo_processos_e_memoria(monkeypatch):
     monkeypatch.setattr(medicao, "_ler_comando", lambda _: PS)
     monkeypatch.setattr(medicao, "_versao_do_navegador", lambda porta: "145.0")
     gerente = GerenteFalso()
-    perfil = {"id": "p", "user_data_dir": "/tmp/perfil-a"}
+    perfil = {"id": "p", "user_data_dir": str(PASTA_A)}
     medida = asyncio.run(medicao.medir_uma_vez(gerente, perfil, 0))
     assert medida["processos"] == 3 and medida["navegador"] == "145.0"
     assert medida["segundos"] >= 0
