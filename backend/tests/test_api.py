@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from starlette.testclient import TestClient
 
 from backend import database as db
-from backend import main
+from backend import main, profile_routes as pr
 from backend.models import ProfileDuplicateRequest
 from backend.browser_manager import BrowserManager, RunningProfile
 from backend.runtime import RuntimeConfig
@@ -1048,7 +1048,7 @@ def test_duplicate_profile_leaves_nothing_behind_when_copy_fails(
 ):
     src = app_client.post("/api/profiles", json={"name": "Src"}).json()
     _seed_browser_state(Path(src["user_data_dir"]))
-    monkeypatch.setattr(main.shutil, "copytree", MagicMock(side_effect=OSError("disk full")))
+    monkeypatch.setattr(pr.shutil, "copytree", MagicMock(side_effect=OSError("disk full")))
 
     resp = app_client.post(f"/api/profiles/{src['id']}/duplicate", json={"include_browser_state": True})
     assert resp.status_code == 500
@@ -1080,7 +1080,7 @@ def _seeded_source() -> dict:
 
 
 class _PausableCopy:
-    """Monkeypatch target for main._copy_browser_state: blocks until released."""
+    """Monkeypatch target for pr._copy_browser_state: blocks until released."""
 
     def __init__(self) -> None:
         self.started = threading.Event()
@@ -1088,7 +1088,7 @@ class _PausableCopy:
         self.done = threading.Event()
         self.dst: Path | None = None
         self.fail_with: BaseException | None = None  # raise this instead of copying
-        self._real = main._copy_browser_state
+        self._real = pr._copy_browser_state
 
     def __call__(self, src: Path, dst: Path) -> None:
         self.dst = dst
@@ -1125,7 +1125,7 @@ async def test_duplicate_state_refuses_a_launching_source(tmp_db: Path):
     src = _seeded_source()
     main.browser_mgr._launching.add(src["id"])
     try:
-        assert await _status_of(main.duplicate_profile(src["id"], _WITH_STATE)) == 409
+        assert await _status_of(pr.duplicate_profile(src["id"], _WITH_STATE)) == 409
     finally:
         main.browser_mgr._launching.discard(src["id"])
     assert [p["id"] for p in db.list_profiles()] == [src["id"]]
@@ -1148,12 +1148,12 @@ async def test_duplicate_state_refuses_a_source_still_closing(tmp_db: Path, real
     try:
         assert not stop.done()
         assert src["id"] not in main.browser_mgr.running  # the reviewer's exact window
-        assert await _status_of(main.duplicate_profile(src["id"], _WITH_STATE)) == 409
+        assert await _status_of(pr.duplicate_profile(src["id"], _WITH_STATE)) == 409
     finally:
         finish.set()
         await stop
     # Once the close has really finished, the copy is allowed
-    clone = await main.duplicate_profile(src["id"], _WITH_STATE)
+    clone = await pr.duplicate_profile(src["id"], _WITH_STATE)
     assert (Path(clone.user_data_dir) / "Default" / "Cookies").read_text() == "session=abc"
 
 
@@ -1162,16 +1162,16 @@ async def test_duplicate_state_clone_is_unlisted_until_the_copy_completes(
 ):
     src = _seeded_source()
     copy = _PausableCopy()
-    monkeypatch.setattr(main, "_copy_browser_state", copy)
-    task = asyncio.create_task(main.duplicate_profile(src["id"], _WITH_STATE))
+    monkeypatch.setattr(pr, "_copy_browser_state", copy)
+    task = asyncio.create_task(pr.duplicate_profile(src["id"], _WITH_STATE))
     assert await asyncio.to_thread(copy.started.wait, 2)
     try:
         # Mid-copy: the clone does not exist for anyone — not listed, not addressable
-        assert [p.id for p in await main.list_profiles()] == [src["id"]]
+        assert [p.id for p in await pr.list_profiles()] == [src["id"]]
     finally:
         copy.release.set()
     clone = await task
-    assert [p.id for p in await main.list_profiles()] == [clone.id, src["id"]]
+    assert [p.id for p in await pr.list_profiles()] == [clone.id, src["id"]]
     assert (Path(clone.user_data_dir) / "Default" / "Cookies").read_text() == "session=abc"
 
 
@@ -1181,16 +1181,16 @@ async def test_duplicate_state_holds_the_source_for_the_whole_copy(
     """launch / reset / delete of the source are refused until the copy is done."""
     src = _seeded_source()
     copy = _PausableCopy()
-    monkeypatch.setattr(main, "_copy_browser_state", copy)
-    task = asyncio.create_task(main.duplicate_profile(src["id"], _WITH_STATE))
+    monkeypatch.setattr(pr, "_copy_browser_state", copy)
+    task = asyncio.create_task(pr.duplicate_profile(src["id"], _WITH_STATE))
     assert await asyncio.to_thread(copy.started.wait, 2)
     try:
-        assert await _status_of(main.reset_profile(src["id"])) == 409
-        assert await _status_of(main.delete_profile(src["id"])) == 409
-        assert await _status_of(main.launch_profile(src["id"])) == 409
-        assert await _status_of(main.duplicate_profile(src["id"], _WITH_STATE)) == 409
+        assert await _status_of(pr.reset_profile(src["id"])) == 409
+        assert await _status_of(pr.delete_profile(src["id"])) == 409
+        assert await _status_of(pr.launch_profile(src["id"])) == 409
+        assert await _status_of(pr.duplicate_profile(src["id"], _WITH_STATE)) == 409
         # ...while a config-only duplicate never touches the directory and is fine
-        assert (await main.duplicate_profile(src["id"], None)).name == "Src (copy)"
+        assert (await pr.duplicate_profile(src["id"], None)).name == "Src (copy)"
     finally:
         copy.release.set()
     clone = await task
@@ -1198,7 +1198,7 @@ async def test_duplicate_state_holds_the_source_for_the_whole_copy(
     assert (Path(clone.user_data_dir) / "Default" / "Cookies").read_text() == "session=abc"
     assert (Path(src["user_data_dir"]) / "Default" / "Cookies").read_text() == "session=abc"
     # The hold is released afterwards: a reset now goes through
-    assert await _status_of(main.reset_profile(src["id"])) == 200
+    assert await _status_of(pr.reset_profile(src["id"])) == 200
     assert not main.browser_mgr._held
 
 
@@ -1209,8 +1209,8 @@ async def test_duplicate_state_cancellation_waits_for_the_worker_and_cleans_up(
     held until the worker is done, and the unpublished directory must go."""
     src = _seeded_source()
     copy = _PausableCopy()
-    monkeypatch.setattr(main, "_copy_browser_state", copy)
-    task = asyncio.create_task(main.duplicate_profile(src["id"], _WITH_STATE))
+    monkeypatch.setattr(pr, "_copy_browser_state", copy)
+    task = asyncio.create_task(pr.duplicate_profile(src["id"], _WITH_STATE))
     assert await asyncio.to_thread(copy.started.wait, 2)
 
     task.cancel()
@@ -1220,7 +1220,7 @@ async def test_duplicate_state_cancellation_waits_for_the_worker_and_cleans_up(
         assert not task.done()
         assert not copy.done.is_set()
         assert src["id"] in main.browser_mgr._held
-        assert await _status_of(main.reset_profile(src["id"])) == 409
+        assert await _status_of(pr.reset_profile(src["id"])) == 409
     finally:
         copy.release.set()
     with pytest.raises(asyncio.CancelledError):
@@ -1231,7 +1231,7 @@ async def test_duplicate_state_cancellation_waits_for_the_worker_and_cleans_up(
     assert [p["id"] for p in db.list_profiles()] == [src["id"]]  # no row either
     assert not main.browser_mgr._held
     assert (Path(src["user_data_dir"]) / "Default" / "Cookies").read_text() == "session=abc"
-    assert await _status_of(main.reset_profile(src["id"])) == 200
+    assert await _status_of(pr.reset_profile(src["id"])) == 200
 
 
 async def test_duplicate_state_cancellation_wins_over_a_late_worker_error(
@@ -1242,8 +1242,8 @@ async def test_duplicate_state_cancellation_wins_over_a_late_worker_error(
     src = _seeded_source()
     copy = _PausableCopy()
     copy.fail_with = OSError("disk full")
-    monkeypatch.setattr(main, "_copy_browser_state", copy)
-    task = asyncio.create_task(main.duplicate_profile(src["id"], _WITH_STATE))
+    monkeypatch.setattr(pr, "_copy_browser_state", copy)
+    task = asyncio.create_task(pr.duplicate_profile(src["id"], _WITH_STATE))
     assert await asyncio.to_thread(copy.started.wait, 2)
     task.cancel()
     await asyncio.sleep(0.05)
@@ -1261,8 +1261,8 @@ async def test_reset_and_delete_refuse_a_profile_mid_launch(tmp_db: Path):
     src = _seeded_source()
     main.browser_mgr._launching.add(src["id"])
     try:
-        assert await _status_of(main.reset_profile(src["id"])) == 409
-        assert await _status_of(main.delete_profile(src["id"])) == 409
+        assert await _status_of(pr.reset_profile(src["id"])) == 409
+        assert await _status_of(pr.delete_profile(src["id"])) == 409
     finally:
         main.browser_mgr._launching.discard(src["id"])
     assert (Path(src["user_data_dir"]) / "Default" / "Cookies").read_text() == "session=abc"
