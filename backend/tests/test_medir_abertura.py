@@ -127,3 +127,17 @@ def test_principal_recusa_fora_do_mac_sem_abrir_nada(monkeypatch, tmp_path, caps
     monkeypatch.setattr(medicao, "medir", nao_deve_rodar)
     assert medicao.principal([]) == 2
     assert "não é um Mac" in capsys.readouterr().err
+
+
+def test_principal_mostra_o_motivo_e_remove_a_pasta_quando_a_abertura_falha(monkeypatch, tmp_path, capsys):
+    _como_mac(monkeypatch, tmp_path)
+    pastas = []
+
+    async def quebra(rodadas, espera, pasta):
+        pastas.append(pasta)
+        raise RuntimeError("licença negada")
+
+    monkeypatch.setattr(medicao, "medir", quebra)
+    assert medicao.principal([]) == 1
+    assert "licença negada" in capsys.readouterr().err
+    assert not pastas[0].exists()

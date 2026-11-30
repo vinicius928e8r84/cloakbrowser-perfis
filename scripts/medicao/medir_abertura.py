@@ -182,6 +182,9 @@ def principal(argumentos: list[str] | None = None) -> int:
     except Recusa as recusa:
         print(f"Parei: {recusa}", file=sys.stderr)
         return 2
+    except Exception as erro:
+        print(f"Parei: não consegui abrir o navegador de teste ({type(erro).__name__}: {erro}).", file=sys.stderr)
+        return 1
     finally:
         if pasta is not None and pasta.name.startswith(PREFIXO_DA_PASTA) and pasta.parent == Path(tempfile.gettempdir()).resolve():
             shutil.rmtree(pasta, ignore_errors=True)

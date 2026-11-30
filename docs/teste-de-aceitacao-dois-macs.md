@@ -36,6 +36,8 @@ Com **este Manager, antes de ligar o compartilhamento**, em cada Mac. Feche os p
 .venv/bin/python -m scripts.medicao.medir_abertura --rodadas 3
 ```
 
+A licença vem da variável `CLOAKBROWSER_LICENSE_KEY` do Terminal, como o Manager a lê (o comando não lê a pasta de dados do Manager). Se você pôs a chave só nas Configurações do Manager, exporte-a nesse Terminal antes, sem escrevê-la em arquivo do repositório.
+
 O comando abre um perfil de teste numa pasta temporária, mede o tempo até a janela ficar pronta e, 30 segundos depois, os processos e a memória. Ao fim, remove a pasta temporária. Ele não lê nem escreve nos perfis de uso nem na pasta de dados do Manager, e não baixa navegador.
 
 Anote a **mediana** de abrir (segundos) e de memória (MB) de cada Mac. É a coluna "Hoje" da tabela do fim.
