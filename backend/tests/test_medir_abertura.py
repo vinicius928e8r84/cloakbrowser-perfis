@@ -99,6 +99,7 @@ def _como_mac(monkeypatch, tmp_path):
     monkeypatch.setattr("tempfile.tempdir", None)
     monkeypatch.setattr("backend.runtime.detect_host_os", lambda *a: "macos")
     monkeypatch.setattr(medicao, "_garantir_navegador_ja_instalado", lambda: None)
+    monkeypatch.setattr(medicao, "_garantir_chave", lambda: None)
     return dados
 
 
@@ -146,6 +147,7 @@ def test_principal_mostra_o_motivo_e_remove_a_pasta_quando_a_abertura_falha(monk
 
 
 def test_recusa_caminho_do_navegador_que_nao_existe(monkeypatch, tmp_path):
+    monkeypatch.setenv("CLOAKBROWSER_AUTO_UPDATE", "true")
     monkeypatch.setenv("CLOAKBROWSER_BINARY_PATH", str(tmp_path / "nao-existe"))
     with pytest.raises(medicao.Recusa):
         medicao._garantir_navegador_ja_instalado()
@@ -153,3 +155,12 @@ def test_recusa_caminho_do_navegador_que_nao_existe(monkeypatch, tmp_path):
     arquivo.write_text("")
     monkeypatch.setenv("CLOAKBROWSER_BINARY_PATH", str(arquivo))
     medicao._garantir_navegador_ja_instalado()
+    assert medicao.os.environ["CLOAKBROWSER_AUTO_UPDATE"] == "false"
+
+
+def test_recusa_sem_chave_de_licenca(monkeypatch):
+    monkeypatch.delenv("CLOAKBROWSER_LICENSE_KEY", raising=False)
+    licenca = pytest.importorskip("cloakbrowser.license")
+    monkeypatch.setattr(licenca, "resolve_license_key", lambda chave=None: None)
+    with pytest.raises(medicao.Recusa, match="chave de licença"):
+        medicao._garantir_chave()

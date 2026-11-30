@@ -108,7 +108,18 @@ def _versao_do_navegador(porta: int) -> str:
         return "?"
 
 
+def _garantir_chave() -> None:
+    from cloakbrowser.license import resolve_license_key
+
+    if not resolve_license_key(os.environ.get("CLOAKBROWSER_LICENSE_KEY")):
+        raise Recusa(
+            "Não achei a chave de licença do navegador, então nada foi aberto. "
+            "Exporte CLOAKBROWSER_LICENSE_KEY neste Terminal com a chave obtida pelo caminho oficial."
+        )
+
+
 def _garantir_navegador_ja_instalado() -> None:
+    os.environ["CLOAKBROWSER_AUTO_UPDATE"] = "false"
     escolhido = os.environ.get("CLOAKBROWSER_BINARY_PATH")
     if escolhido:
         if not Path(escolhido).is_file():
@@ -180,6 +191,7 @@ def principal(argumentos: list[str] | None = None) -> int:
             raise Recusa("Este comando mede num Mac. Este computador não é um Mac, então nada foi aberto.")
         pasta = Path(tempfile.mkdtemp(prefix=PREFIXO_DA_PASTA)).resolve()
         confirmar_pasta_de_teste(pasta, default_data_dir("macos"))
+        _garantir_chave()
         _garantir_navegador_ja_instalado()
         linhas = asyncio.run(medir(dado.rodadas, dado.espera, pasta))
     except Recusa as recusa:
