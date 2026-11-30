@@ -141,3 +141,13 @@ def test_principal_mostra_o_motivo_e_remove_a_pasta_quando_a_abertura_falha(monk
     assert medicao.principal([]) == 1
     assert "licença negada" in capsys.readouterr().err
     assert not pastas[0].exists()
+
+
+def test_recusa_caminho_do_navegador_que_nao_existe(monkeypatch, tmp_path):
+    monkeypatch.setenv("CLOAKBROWSER_BINARY_PATH", str(tmp_path / "nao-existe"))
+    with pytest.raises(medicao.Recusa):
+        medicao._garantir_navegador_ja_instalado()
+    arquivo = tmp_path / "Chromium"
+    arquivo.write_text("")
+    monkeypatch.setenv("CLOAKBROWSER_BINARY_PATH", str(arquivo))
+    medicao._garantir_navegador_ja_instalado()

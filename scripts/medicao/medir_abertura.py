@@ -109,7 +109,10 @@ def _versao_do_navegador(porta: int) -> str:
 
 
 def _garantir_navegador_ja_instalado() -> None:
-    if os.environ.get("CLOAKBROWSER_BINARY_PATH"):
+    escolhido = os.environ.get("CLOAKBROWSER_BINARY_PATH")
+    if escolhido:
+        if not Path(escolhido).is_file():
+            raise Recusa("CLOAKBROWSER_BINARY_PATH aponta para um arquivo que não existe. Corrija o caminho; nada foi aberto.")
         return
     try:
         from cloakbrowser.download import binary_info
@@ -183,7 +186,8 @@ def principal(argumentos: list[str] | None = None) -> int:
         print(f"Parei: {recusa}", file=sys.stderr)
         return 2
     except Exception as erro:
-        print(f"Parei: não consegui abrir o navegador de teste ({type(erro).__name__}: {erro}).", file=sys.stderr)
+        motivo = erro.__cause__ or erro
+        print(f"Parei: não consegui abrir o navegador de teste ({type(motivo).__name__}: {motivo}).", file=sys.stderr)
         return 1
     finally:
         if pasta is not None and pasta.name.startswith(PREFIXO_DA_PASTA) and pasta.parent == Path(tempfile.gettempdir()).resolve():
