@@ -9,23 +9,19 @@ interface SettingsPanelProps {
 
 /**
  * In-app settings — replaces hand-editing a .env for the native app.
- * v1 exposes the license key + release channel; the field list is kept flat so
+ * v1 exposes the license key; the field list is kept flat so
  * future settings drop in as new rows.
  */
 export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
   const [current, setCurrent] = useState<ManagerSettings | null>(null);
   const [licenseKey, setLicenseKey] = useState("");
-  const [channel, setChannel] = useState<"stable" | "preview">("stable");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api
       .getSettings()
-      .then((s) => {
-        setCurrent(s);
-        setChannel(s.release_channel === "preview" ? "preview" : "stable");
-      })
+      .then(setCurrent)
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Failed to load settings"),
       );
@@ -37,9 +33,7 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
     try {
       // Send license_key only when the user typed something (empty input =
       // leave the existing key untouched, not clear it).
-      const payload: { license_key?: string; release_channel: string } = {
-        release_channel: channel,
-      };
+      const payload: { license_key?: string } = {};
       if (licenseKey.trim()) payload.license_key = licenseKey.trim();
       const status = await api.updateSettings(payload);
       onSaved(status);
@@ -113,20 +107,6 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
               </a>
               .
             </p>
-          </div>
-
-          <div>
-            <label className="label">Release channel</label>
-            <select
-              className="input"
-              value={channel}
-              onChange={(e) =>
-                setChannel(e.target.value === "preview" ? "preview" : "stable")
-              }
-            >
-              <option value="stable">Stable</option>
-              <option value="preview">Preview (early access)</option>
-            </select>
           </div>
 
           {error && <p className="text-xs text-red-400">{error}</p>}
