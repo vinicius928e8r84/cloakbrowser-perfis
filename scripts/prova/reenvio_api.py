@@ -37,6 +37,7 @@ def servir():
     contexto = MagicMock(pages=[])
     contexto.add_init_script = AsyncMock()
     contexto.close = AsyncMock()
+    contexto._cloak_denial_path = None
     browser_manager.launch_persistent_context_async = AsyncMock(return_value=contexto)
     browser_manager.pode_abrir = AsyncMock()
     main.browser_mgr._wait_for_cdp = AsyncMock()
