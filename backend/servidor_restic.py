@@ -174,7 +174,7 @@ class Restic:
         self._conferir(feito, "Não consegui listar as versões")
         lista = json.loads(feito.stdout or "[]")
         lista.sort(key=lambda s: s["time"])
-        return [{"versao": s["id"][:8], "quando": s["time"]} for s in lista]
+        return [{"versao": s["id"][:8], "quando": s["time"], "tags": s.get("tags") or []} for s in lista]
 
     def baixar(self, repositorio: str, versao: dict, destino: Path) -> None:
         destino.mkdir(parents=True, exist_ok=True)

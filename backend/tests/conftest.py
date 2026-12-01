@@ -148,3 +148,17 @@ def servidor_local(tmp_path: Path, configuracoes_deste_mac: Path, monkeypatch: p
         servidor_routes, "criar_pasta_servidor", lambda: PastaServidor(transporte, restic)
     )
     return pasta
+
+
+@pytest.fixture()
+def repos():
+    from backend.tests.apoio_macs import ReposFalsos
+
+    return ReposFalsos()
+
+
+@pytest.fixture()
+def macs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repos):
+    from backend.tests.apoio_macs import Macs
+
+    return Macs(tmp_path, monkeypatch, repos)

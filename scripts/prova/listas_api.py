@@ -120,6 +120,13 @@ def prova(repo, base, porta_a, porta_b):
         preparar_mac(porta_b, "Mac B")
         _, primeira = chamar(porta_a, "GET", URL)
         conferir("A abre e grava as sugestões como versão 1", primeira["estado"] == "ok" and primeira["versao"] == 1 and primeira["mac"] == "Mac A")
+        listas = primeira["listas"]
+        conferir(
+            "a versão 1 traz a geral e os nove países, com 60 sites e 100 buscas cada",
+            sorted(listas) == sorted(["geral", "us", "br", "gb", "ca", "pt", "de", "fr", "es", "mx"])
+            and all(len(v["sites"]) == 60 and len(v["buscas"]) == 100 for v in listas.values()),
+            str({k: (len(v["sites"]), len(v["buscas"])) for k, v in listas.items()})[:60],
+        )
         _, tela_de_b = chamar(porta_b, "GET", URL)
         conferir("B lê a versão 1 do A, sem gravar outra", tela_de_b["versao"] == 1 and tela_de_b["mac"] == "Mac A" and versoes_no_servidor(base) == ["v000001"])
 
