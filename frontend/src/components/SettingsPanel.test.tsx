@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, type ManagerSettings } from "../lib/api";
+import { servidorApi } from "../lib/servidorApi";
 import { SettingsPanel } from "./SettingsPanel";
 
 const settings: ManagerSettings = {
@@ -15,6 +16,7 @@ const status = { tier: "free" } as never;
 
 function open(overrides: Partial<ManagerSettings> = {}) {
   vi.spyOn(api, "getSettings").mockResolvedValue({ ...settings, ...overrides });
+  vi.spyOn(servidorApi, "ler").mockResolvedValue({ endereco: "", conta: "" });
   const update = vi.spyOn(api, "updateSettings").mockResolvedValue(status);
   const onClose = vi.fn();
   const onSaved = vi.fn();
