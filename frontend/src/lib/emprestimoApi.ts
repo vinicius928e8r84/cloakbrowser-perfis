@@ -17,3 +17,6 @@ export const emprestimoApi = {
 export function rotuloDoEnvioAoSair(quantos: number): string {
   return `Enviando ${quantos} ${quantos === 1 ? "perfil" : "perfis"}…`;
 }
+
+export const PERGUNTA_DE_SAIR =
+  "Sair do CloakBrowser Manager? Isso para o servidor e fecha todos os perfis abertos. Se o compartilhamento estiver ligado, os perfis são enviados antes de sair.";
