@@ -130,6 +130,9 @@ def configuracoes_deste_mac(tmp_path: Path, tmp_db: Path, monkeypatch: pytest.Mo
 
 @pytest.fixture()
 def servidor_local(tmp_path: Path, configuracoes_deste_mac: Path, monkeypatch: pytest.MonkeyPatch):
+    if sys.platform == "win32":
+        pytest.skip("o compartilhamento entre Macs não roda no Windows")
+
     from backend import servidor_routes
     from backend.pasta_servidor import PastaServidor
     from backend.servidor_restic import Restic, localizar_restic

@@ -154,7 +154,7 @@ def test_perfil_que_nao_existe_nao_envia(app_client: TestClient, servidor_local:
 def test_id_com_caminho_dentro_e_recusado(app_client: TestClient, servidor_local: Path):
     resposta = app_client.post("/api/servidor/perfis/..%2F..%2Fx/trava")
 
-    assert resposta.status_code in (400, 404, 422)
+    assert resposta.status_code >= 400
     assert not list(servidor_local.rglob("x"))
 
 

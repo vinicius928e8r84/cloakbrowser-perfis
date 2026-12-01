@@ -56,6 +56,16 @@ fi
 "$BUILD_VENV/bin/python" -m pip install --disable-pip-version-check -q \
   --force-reinstall --no-deps --only-binary=:all: 'cryptography>=44,<49'
 
+RESTIC_VERSAO="$("$BUILD_VENV/bin/python" -c 'from backend.restic_versao import VERSAO; print(VERSAO)')"
+case "$(uname -m)" in
+  arm64) RESTIC_PLATAFORMA="darwin-arm64" ;;
+  x86_64) RESTIC_PLATAFORMA="darwin-amd64" ;;
+  *) echo "[error] arquitetura sem restic: $(uname -m)"; exit 1 ;;
+esac
+echo "[build] restic $RESTIC_VERSAO ($RESTIC_PLATAFORMA)"
+rm -rf "$ROOT/build_restic"
+"$BUILD_VENV/bin/python" -m scripts.baixar_restic "$ROOT/build_restic" "$RESTIC_PLATAFORMA"
+
 # 3. Freeze.
 echo "[build] pyinstaller"
 rm -rf "$DIST" "$BUILD"
@@ -65,6 +75,11 @@ rm -rf "$DIST" "$BUILD"
 
 APP="$DIST/$APP_NAME.app"
 [ -d "$APP" ] || { echo "[error] $APP not produced"; exit 1; }
+
+RESTIC_NO_APP="$(find "$APP/Contents" -type f -name restic | head -1)"
+[ -n "$RESTIC_NO_APP" ] || { echo "[error] o restic não entrou no app"; exit 1; }
+"$RESTIC_NO_APP" version | grep -q "^restic $RESTIC_VERSAO " \
+  || { echo "[error] o restic do app não é a versão $RESTIC_VERSAO"; "$RESTIC_NO_APP" version; exit 1; }
 
 # 3a. Guard: the frozen cryptography extension must NOT link an external libssl.
 # That dependency is the launch-crash bug (a dynamically-linked, source-built
