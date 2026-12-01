@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { iaApi } from "../lib/iaApi";
 import { ChaveDaIa } from "./ChaveDaIa";
 
-const CHAVE = "sk-ant-api03-ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const CHAVE = "chave-fake-da-ia-ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 function abrir(guardada = false) {
   vi.spyOn(iaApi, "ler").mockResolvedValue({ chave_guardada: guardada });

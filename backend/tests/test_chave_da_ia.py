@@ -9,7 +9,7 @@ from starlette.testclient import TestClient
 from backend import chave_da_ia, chaveiro, settings_store, versao_combinada
 from backend.tests.test_emprestimo import Macs, ReposFalsos
 
-CHAVE = "sk-ant-api03-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789"
+CHAVE = "chave-fake-da-ia-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789"
 ROTA = "/api/ia/chave"
 
 

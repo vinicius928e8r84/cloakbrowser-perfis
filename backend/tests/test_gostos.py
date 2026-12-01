@@ -11,11 +11,14 @@ import pytest
 
 from backend import aquecimento, aquecimento_busca, aquecimento_marca, aquecimento_sorteio, chaveiro, gostos_ia, gostos_perfil
 from backend import database as db
-from backend.tests.test_aquecimento import PERFIL, PROXY, Ambiente, ambiente, proxy_saindo_por  # noqa: F401
+from backend.tests import test_aquecimento as base
+from backend.tests.test_aquecimento import PERFIL, PROXY, Ambiente, proxy_saindo_por
 from backend.tests.test_lote import comecar, criar, esperar_fim, lote_limpo  # noqa: F401
 
-CHAVE = "sk-ant-api03-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789"
-SENHA_DO_PROXY = "senhaSecretaDoProxy99"
+ambiente = base.ambiente
+
+CHAVE = "chave-fake-da-ia-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789"
+SENHA_DO_PROXY = "senha-fake-do-proxy"
 PROXY_COM_SENHA = f"http://usuario:{SENHA_DO_PROXY}@proxy.exemplo:8080"
 RESPOSTA_BOA = {"gostos": ["esportes", "vídeo"], "cidade": "Cidade"}
 ESPORTES = [f"esporte{n}.com.br" for n in range(6)]
@@ -112,7 +115,7 @@ def test_o_que_vai_para_a_ia_nao_leva_senha_cookie_anexo_nem_endereco_completo(a
             ("https://aquecido.exemplo.net/materia/1", "Matéria que o aquecimento abriu"),
             ("https://www.ge.globo.com/futebol/times/flamengo?sessao=segredo42", "Flamengo - notícias do time"),
             ("chrome://settings/", "Configurações"),
-            ("http://192.168.0.10/admin", "Roteador"),
+            ("http://203.0.113.10/admin", "Roteador"),
         ],
     )
 
@@ -123,7 +126,7 @@ def test_o_que_vai_para_a_ia_nao_leva_senha_cookie_anexo_nem_endereco_completo(a
     for proibido in (
         SENHA_DO_PROXY, "usuario", "proxy.exemplo", "hunter2", "zzz987", "tk-9988", "ana@exemplo", "/conta/ana",
         "passaporte", "cookie-de-sessao", "Cookies", "segredo42", "/futebol/times", "https://", "http://",
-        "aquecido.exemplo.net", "Matéria que o aquecimento", "chrome://", "192.168", CHAVE,
+        "aquecido.exemplo.net", "Matéria que o aquecimento", "chrome://", "203.0.113", CHAVE,
     ):
         assert proibido not in corpo, proibido
     for esperado in ("Loja da Ana", "Gosta de futebol", "vip", "painel.exemplo.com", "ge.globo.com", "Flamengo - notícias do time"):
