@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from . import database as db
-from . import servidor_config
+from . import rede_privada, servidor_config
 from .mac_settings import mac_name
 from .pasta_servidor import (
     PastaServidor,
@@ -41,6 +41,10 @@ class ServidorConfig(BaseModel):
 class ServidorConfigUpdate(BaseModel):
     endereco: str | None = None
     conta: str | None = None
+
+
+def ler_status_da_rede() -> dict | None:
+    return rede_privada.ler_status_do_tailscale()
 
 
 def nome_deste_mac() -> str:
@@ -116,6 +120,29 @@ async def gravar_configuracao(pedido: ServidorConfigUpdate):
         raise HTTPException(400, str(erro)) from erro
     save_settings(guardado)
     return servidor_config.ler(guardado)
+
+
+def _testar(pasta: PastaServidor, status: dict | None, endereco: str) -> str:
+    if not rede_privada.na_rede(status):
+        return rede_privada.FORA_DA_REDE
+    par = rede_privada.achar_servidor(status, endereco)
+    if not rede_privada.servidor_responde(par):
+        return rede_privada.SERVIDOR_SEM_RESPOSTA
+    linhas = rede_privada.linhas_do_known_hosts(par, endereco)
+    rede_privada.gravar_known_hosts(servidor_config.arquivo_known_hosts(), linhas)
+    try:
+        pasta.testar()
+    except ErroDeTransporte:
+        return rede_privada.SERVIDOR_SEM_RESPOSTA
+    return rede_privada.TUDO_CERTO
+
+
+@router.post("/api/servidor/testar-conexao")
+async def testar_conexao():
+    endereco = servidor_config.ler(load_settings())["endereco"]
+    status = await asyncio.to_thread(ler_status_da_rede)
+    estado = await _na_pasta_do_servidor(lambda pasta: _testar(pasta, status, endereco))
+    return {"estado": estado, "mensagem": rede_privada.MENSAGENS[estado]}
 
 
 @router.get("/api/servidor/perfis/{perfil_id}/trava")

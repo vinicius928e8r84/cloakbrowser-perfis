@@ -68,6 +68,9 @@ class PastaServidor:
             raise SemRestic("Este Mac ainda não tem a senha do restic.")
         return self._restic
 
+    def testar(self) -> None:
+        self._transporte.testar()
+
     def ler_trava(self, perfil_id: str) -> Trava | None:
         pasta = self._pasta_da_trava(perfil_id)
         dados = self._transporte.ler(f"{pasta}/dono.json")

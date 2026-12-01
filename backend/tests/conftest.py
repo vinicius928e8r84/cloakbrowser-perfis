@@ -136,6 +136,7 @@ def servidor_local(tmp_path: Path, configuracoes_deste_mac: Path, monkeypatch: p
     from backend.servidor_transporte import TransporteLocal
 
     pasta = tmp_path / "pasta-do-servidor"
+    pasta.mkdir()
     transporte = TransporteLocal(pasta)
     restic = Restic(
         localizar_restic(), "senha-de-teste", transporte.opcoes_restic(), tmp_path / "cache-restic"

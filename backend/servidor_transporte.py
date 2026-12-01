@@ -29,6 +29,10 @@ class TransporteLocal:
     def _caminho(self, relativo: str) -> Path:
         return self.raiz / validar_caminho(relativo)
 
+    def testar(self) -> None:
+        if not self.raiz.is_dir():
+            raise ErroDeTransporte("A pasta de teste do servidor não existe.")
+
     def criar_pasta(self, relativo: str) -> bool:
         destino = self._caminho(relativo)
         destino.parent.mkdir(parents=True, exist_ok=True)
