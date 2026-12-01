@@ -158,4 +158,6 @@ async def abrir_aba(contexto) -> AbaPlaywright:
         lambda outra: None if outra is pagina else asyncio.ensure_future(_fechar_aba_de_fora(outra)),
     )
     await _recusar_permissoes(contexto, pagina)
-    return AbaPlaywright(pagina)
+    from .aquecimento_busca_aba import AbaComBuscas
+
+    return AbaComBuscas(pagina)

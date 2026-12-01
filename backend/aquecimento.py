@@ -11,6 +11,7 @@ from fastapi import HTTPException
 
 from . import (
     aquecimento_aba,
+    aquecimento_busca,
     aquecimento_marca,
     aquecimento_pais,
     aquecimento_sorteio,
@@ -47,6 +48,8 @@ class Aquecimento:
     parar: asyncio.Event = field(default_factory=asyncio.Event)
     visitas: list[str] = field(default_factory=list)
     tarefa: asyncio.Task | None = None
+    buscas: aquecimento_busca.Plano = field(default_factory=aquecimento_busca.Plano)
+    avisos: list[str] = field(default_factory=list)
 
 
 _ativos: dict[str, Aquecimento] = {}
@@ -92,9 +95,9 @@ async def esperar_fim(perfil_id: str) -> dict:
     return _ultimos.get(perfil_id) or {"contou": False, "mensagem": "O aquecimento foi interrompido e não contou."}
 
 
-async def _conferir_proxy(perfil: dict) -> str | None:
+async def _conferir_proxy(perfil: dict) -> dict:
     if not perfil.get("proxy"):
-        return None
+        return {}
     try:
         saida = await browser_manager.test_proxy(perfil["proxy"])
     except ValueError as erro:
@@ -104,7 +107,7 @@ async def _conferir_proxy(perfil: dict) -> str | None:
     recusa = aquecimento_pais.conferir(perfil, saida)
     if recusa:
         raise HTTPException(409, recusa)
-    return saida.get("country")
+    return saida
 
 
 async def _abrir(perfil: dict):
@@ -137,13 +140,14 @@ async def iniciar(perfil_id: str) -> dict:
         await pode_abrir(perfil, browser_mgr.runtime.host_os)
     except ValueError as erro:
         raise HTTPException(400, str(erro)) from erro
-    pais = await _conferir_proxy(perfil)
+    saida = await _conferir_proxy(perfil)
     resposta = await asyncio.to_thread(listas_comuns.conferir)
-    itens = aquecimento_sorteio.escolher_lista(resposta.get("listas"), pais)
+    itens = aquecimento_sorteio.escolher_lista(resposta.get("listas"), saida.get("country"))
     if not itens:
         raise HTTPException(409, aquecimento_sorteio.LISTA_VAZIA)
     escolhidos, reservas = aquecimento_sorteio.sortear(itens, _sorteio())
     ativo = Aquecimento(perfil_id, len(escolhidos))
+    ativo.buscas = aquecimento_busca.planejar(resposta.get("listas"), saida, len(escolhidos), _sorteio())
     _ativos[perfil_id] = ativo
     _ultimos.pop(perfil_id, None)
     try:
@@ -162,7 +166,7 @@ async def _rodar(ativo: Aquecimento, rodando, escolhidos: list[str], reservas: l
         ativo.fase = "aquecendo"
         aba = await aquecimento_aba.abrir_aba(rodando.context)
         await _roteiro(ativo, aba, escolhidos, reservas)
-        resultado = _resultado(ativo)
+        resultado = aquecimento_busca.com_avisos(_resultado(ativo), ativo.avisos)
     except Exception as erro:  # noqa: BLE001
         logger.warning("Aquecimento do perfil %s interrompido: %s", ativo.perfil_id, erro)
     finally:
@@ -217,6 +221,11 @@ async def _visitar(ativo: Aquecimento, aba, url: str, orcamento: float, sorteio:
     chegou = await aba.ir(url)
     if chegou is None:
         return False
+    await _paginas(ativo, aba, chegou, orcamento, sorteio)
+    return True
+
+
+async def _paginas(ativo: Aquecimento, aba, chegou: str, orcamento: float, sorteio: random.Random) -> None:
     ativo.visitas.append(chegou)
     paginas = sorteio.randint(*PAGINAS_POR_SITE)
     for numero in range(paginas):
@@ -231,7 +240,6 @@ async def _visitar(ativo: Aquecimento, aba, url: str, orcamento: float, sorteio:
         if seguiu is None:
             break
         ativo.visitas.append(seguiu)
-    return True
 
 
 async def _roteiro(ativo: Aquecimento, aba, escolhidos: list[str], reservas: list[str]) -> None:
@@ -242,10 +250,13 @@ async def _roteiro(ativo: Aquecimento, aba, escolhidos: list[str], reservas: lis
     while fila and not ativo.parar.is_set():
         ativo.site = sites_feitos + 1
         restante = max(DURACAO_EM_SEGUNDOS - (_relogio() - inicio), 0)
-        orcamento = restante / len(fila)
+        orcamento = restante / (len(fila) + ativo.buscas.restantes())
+        await aquecimento_busca.no_google(ativo, aba, sites_feitos, orcamento, sorteio, _paginas)
         site = fila.pop(0)
-        if await _visitar(ativo, aba, aquecimento_sorteio.url_do_site(site), orcamento, sorteio):
+        url = aquecimento_sorteio.url_do_site(site)
+        if await _visitar(ativo, aba, url, orcamento, sorteio):
             ativo.visitados += 1
+            await aquecimento_busca.no_site(ativo, aba, sites_feitos, url, orcamento, sorteio, _paginas)
         elif reservas:
             fila.insert(0, reservas.pop(0))
             continue
