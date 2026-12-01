@@ -59,14 +59,12 @@ def _mask_key(key: str | None) -> str | None:
 
 def settings_response(
     license_key: str | None,
-    release_channel: str | None,
     stored: dict,
     data_dir: Path,
 ) -> SettingsResponse:
     return SettingsResponse(
         license_key_set=bool(license_key),
         license_key_masked=_mask_key(license_key),
-        release_channel=release_channel or "stable",
         mac_name=mac_name(stored),
         mac_name_default=default_mac_name(),
         data_dir=str(data_dir),

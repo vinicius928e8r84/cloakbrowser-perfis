@@ -26,7 +26,6 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
   const [current, setCurrent] = useState<ManagerSettings | null>(null);
   const [macName, setMacName] = useState("");
   const [licenseKey, setLicenseKey] = useState("");
-  const [channel, setChannel] = useState<"stable" | "preview">("stable");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +35,6 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
       .then((s) => {
         setCurrent(s);
         setMacName(s.mac_name);
-        setChannel(s.release_channel === "preview" ? "preview" : "stable");
       })
       .catch((err) =>
         setError(
@@ -51,11 +49,7 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
     try {
       // Só manda a licença se a pessoa digitou algo (vazio = deixa a atual) e
       // o nome só se mudou (assim, sem mudar, ele segue o nome do computador).
-      const payload: {
-        license_key?: string;
-        release_channel: string;
-        mac_name?: string;
-      } = { release_channel: channel };
+      const payload: { license_key?: string; mac_name?: string } = {};
       if (licenseKey.trim()) payload.license_key = licenseKey.trim();
       if (current && macName.trim() !== current.mac_name) {
         payload.mac_name = macName.trim();
@@ -137,8 +131,6 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
                 onMacName={setMacName}
                 licenseKey={licenseKey}
                 onLicenseKey={setLicenseKey}
-                channel={channel}
-                onChannel={setChannel}
               />
             )}
             {section === "compartilhamento" && (
@@ -196,8 +188,6 @@ interface EsteMacProps {
   onMacName: (value: string) => void;
   licenseKey: string;
   onLicenseKey: (value: string) => void;
-  channel: "stable" | "preview";
-  onChannel: (value: "stable" | "preview") => void;
 }
 
 function EsteMac(props: EsteMacProps) {
@@ -252,23 +242,6 @@ function EsteMac(props: EsteMacProps) {
           </a>
           .
         </p>
-      </div>
-
-      <div>
-        <label className="label" htmlFor="release-channel">
-          Canal de versões
-        </label>
-        <select
-          id="release-channel"
-          className="input"
-          value={props.channel}
-          onChange={(e) =>
-            props.onChannel(e.target.value === "preview" ? "preview" : "stable")
-          }
-        >
-          <option value="stable">Estável</option>
-          <option value="preview">Prévia (acesso antecipado)</option>
-        </select>
       </div>
 
       <div>

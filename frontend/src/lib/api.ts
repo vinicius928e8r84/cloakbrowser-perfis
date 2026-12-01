@@ -125,13 +125,6 @@ export interface SystemStatus {
   windows_fonts_complete: boolean | null;
 }
 
-export interface UpdateInfo {
-  current: string;
-  latest: string | null;
-  update_available: boolean;
-  release_url: string | null;
-}
-
 export interface RuntimeConfig {
   sidebar_width: string;
 }
@@ -139,7 +132,6 @@ export interface RuntimeConfig {
 export interface ManagerSettings {
   license_key_set: boolean;
   license_key_masked: string | null;
-  release_channel: string; // "stable" | "preview"
   mac_name: string;
   mac_name_default: string;
   data_dir: string;
@@ -147,7 +139,6 @@ export interface ManagerSettings {
 
 export interface SettingsUpdate {
   license_key?: string | null; // omit = unchanged; "" = clear
-  release_channel?: string | null;
   mac_name?: string | null;
 }
 
@@ -293,8 +284,6 @@ export const api = {
   getStatus: () => request<SystemStatus>("/api/status"),
 
   getConfig: () => request<RuntimeConfig>("/api/config"),
-
-  checkUpdate: () => request<UpdateInfo>("/api/update-check"),
 
   openExternal: (url: string) =>
     request<{ ok: boolean }>("/api/open-external", {

@@ -6,7 +6,6 @@ import { SettingsPanel } from "./SettingsPanel";
 const settings: ManagerSettings = {
   license_key_set: true,
   license_key_masked: "cb_ba…63aa",
-  release_channel: "stable",
   mac_name: "Mac do escritório",
   mac_name_default: "Mac do computador",
   data_dir: "/dados/de/teste",
@@ -67,10 +66,7 @@ describe("SettingsPanel", () => {
     fireEvent.change(input, { target: { value: "  Mac de casa " } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(status));
-    expect(update).toHaveBeenCalledWith({
-      release_channel: "stable",
-      mac_name: "Mac de casa",
-    });
+    expect(update).toHaveBeenCalledWith({ mac_name: "Mac de casa" });
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -79,7 +75,7 @@ describe("SettingsPanel", () => {
     await screen.findByDisplayValue("Mac do escritório");
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(update).toHaveBeenCalled());
-    expect(update).toHaveBeenCalledWith({ release_channel: "stable" });
+    expect(update).toHaveBeenCalledWith({});
   });
 
   it("a licença continua funcionando: troca e remove", async () => {
@@ -89,10 +85,7 @@ describe("SettingsPanel", () => {
     fireEvent.change(key, { target: { value: " cb_nova " } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() =>
-      expect(update).toHaveBeenCalledWith({
-        release_channel: "stable",
-        license_key: "cb_nova",
-      }),
+      expect(update).toHaveBeenCalledWith({ license_key: "cb_nova" }),
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Remover chave" }));

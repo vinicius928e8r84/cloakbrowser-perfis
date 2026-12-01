@@ -14,7 +14,6 @@ def settings_file(tmp_db: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(settings_store, "_settings_path", lambda: path)
     monkeypatch.setattr(main.browser_mgr, "resolve_binary_status", MagicMock())
     monkeypatch.setattr(main.browser_mgr, "license_key", None)
-    monkeypatch.setattr(main.browser_mgr, "release_channel", "stable")
     monkeypatch.setattr(mac_settings, "default_mac_name", lambda: "Mac do computador")
     return path
 
