@@ -183,11 +183,12 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
       setSelectedId(profile.id);
       setView("edit");
     }
+    return Boolean(profile);
   }, [create]);
 
   const handleUpdate = useCallback(async (data: ProfileCreateData) => {
-    if (!selectedId) return;
-    await update(selectedId, data);
+    if (!selectedId) return false;
+    return Boolean(await update(selectedId, data));
   }, [selectedId, update]);
 
   const handleArchive = useCallback(async () => {

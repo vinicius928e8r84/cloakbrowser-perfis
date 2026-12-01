@@ -128,3 +128,16 @@ describe("ProfileForm archive", () => {
   });
 });
 
+describe("ProfileForm refused save", () => {
+  it("does not show Saved when the save was refused", async () => {
+    const onSave = vi.fn().mockResolvedValue(false);
+    render(
+      <ProfileForm profile={profile("stopped")} hostOs="linux" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Saved")).toBeNull();
+  });
+});

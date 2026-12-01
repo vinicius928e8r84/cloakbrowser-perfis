@@ -13,7 +13,7 @@ interface ProfileFormProps {
   profile: Profile | null; // null = create mode
   hostOs: HostOS | null;
   viewerMode: ViewerMode | null;
-  onSave: (data: ProfileCreateData) => Promise<void>;
+  onSave: (data: ProfileCreateData) => Promise<boolean | void>;
   onArchive?: () => Promise<void>;
   onReset?: () => Promise<void>;
   onDuplicate?: (includeBrowserState: boolean) => Promise<void>;
@@ -153,7 +153,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onArchive, on
     if (!form.name.trim()) return;
     setSaving(true);
     try {
-      await onSave(form);
+      if ((await onSave(form)) === false) return;
       setSaved(true);
       clearTimeout(savedTimer.current);
       savedTimer.current = setTimeout(() => setSaved(false), 1500);
