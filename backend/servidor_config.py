@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 from . import database as db
+from .servidor_transporte import CONTA_VALIDA, ENDERECO_VALIDO
 
 CHAVE_ENDERECO = "servidor_endereco"
 CHAVE_CONTA = "servidor_conta"
-ENDERECO_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,252}$")
-CONTA_VALIDA = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,31}$")
 
 
 def ler(guardado: dict) -> dict:

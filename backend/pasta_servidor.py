@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .servidor_restic import Restic
+from .servidor_transporte import ErroDeTransporte
 
 ID_DE_PERFIL = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 
@@ -83,7 +84,11 @@ class PastaServidor:
         if not self._transporte.criar_pasta(pasta):
             raise TravaOcupada(self.ler_trava(perfil_id) or Trava(mac="outro Mac", desde=""))
         trava = Trava(mac=mac, desde=self._agora())
-        self._transporte.gravar(f"{pasta}/dono.json", json.dumps(asdict(trava)).encode())
+        try:
+            self._transporte.gravar(f"{pasta}/dono.json", json.dumps(asdict(trava)).encode())
+        except ErroDeTransporte:
+            self._transporte.remover_pasta_vazia(pasta)
+            raise
         return trava
 
     def soltar_trava(self, perfil_id: str, mac: str) -> None:

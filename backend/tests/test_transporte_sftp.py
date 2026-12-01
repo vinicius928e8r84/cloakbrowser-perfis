@@ -79,3 +79,34 @@ def test_o_restic_usa_o_mesmo_ssh_travado_e_o_caminho_do_servidor(tmp_path: Path
 def test_caminho_estranho_e_recusado(tmp_path: Path, caminho: str):
     with pytest.raises(ErroDeTransporte):
         transporte(SftpDeMentira(), tmp_path).criar_pasta(caminho)
+
+
+@pytest.mark.parametrize(
+    ("endereco", "conta"),
+    [("-oProxyCommand=x", "conta-de-teste"), ("servidor de teste", "conta-de-teste"),
+     ("servidor-de-teste", "-x"), ("servidor-de-teste", "a@b")],
+)
+def test_endereco_ou_conta_estranhos_nunca_chegam_ao_ssh(tmp_path: Path, endereco: str, conta: str):
+    sftp = SftpDeMentira()
+
+    with pytest.raises(ErroDeTransporte):
+        TransporteSftp(endereco, conta, tmp_path / "known_hosts", executar=sftp)
+
+    assert sftp.chamadas == []
+
+
+def test_trava_sem_dono_nao_fica_para_tras_se_a_gravacao_falha(tmp_path: Path):
+    from backend.pasta_servidor import PastaServidor
+    from backend.servidor_transporte import TransporteLocal
+
+    class GravaMal(TransporteLocal):
+        def gravar(self, relativo, dados):
+            raise ErroDeTransporte("caiu")
+
+    transporte = GravaMal(tmp_path / "servidor")
+    pasta = PastaServidor(transporte, None)
+
+    with pytest.raises(ErroDeTransporte):
+        pasta.pegar_trava("abc", "Mac A")
+
+    assert pasta.ler_trava("abc") is None

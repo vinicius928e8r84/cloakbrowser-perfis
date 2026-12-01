@@ -9,6 +9,8 @@ from pathlib import Path
 
 CAMINHO_SEGURO = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 BASE_NO_SERVIDOR = "cloakbrowser"
+ENDERECO_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,252}$")
+CONTA_VALIDA = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,31}$")
 
 
 class ErroDeTransporte(RuntimeError):
@@ -83,6 +85,8 @@ class TransporteSftp:
         base: str = BASE_NO_SERVIDOR,
         executar=subprocess.run,
     ):
+        if not ENDERECO_VALIDO.match(endereco) or not CONTA_VALIDA.match(conta):
+            raise ErroDeTransporte("Endereço do servidor ou conta de arquivos inválidos.")
         self.endereco = endereco
         self.conta = conta
         self.known_hosts = Path(known_hosts)

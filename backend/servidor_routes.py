@@ -98,8 +98,7 @@ def _traduzir(erro: Exception) -> HTTPException:
 
 async def _na_pasta_do_servidor(funcao):
     try:
-        pasta = criar_pasta_servidor()
-        return await asyncio.to_thread(funcao, pasta)
+        return await asyncio.to_thread(lambda: funcao(criar_pasta_servidor()))
     except HTTPException:
         raise
     except Exception as erro:
