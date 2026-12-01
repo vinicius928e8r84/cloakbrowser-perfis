@@ -772,7 +772,6 @@ def settings_env(tmp_db: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(main.browser_mgr, "resolve_binary_status", MagicMock())
     # Known baseline so masking/clearing is deterministic.
     monkeypatch.setattr(main.browser_mgr, "license_key", None)
-    monkeypatch.setattr(main.browser_mgr, "release_channel", "stable")
     return path
 
 
@@ -782,7 +781,7 @@ def test_get_settings_no_key(app_client: TestClient, settings_env: Path):
     data = resp.json()
     assert data["license_key_set"] is False
     assert data["license_key_masked"] is None
-    assert data["release_channel"] == "stable"
+    assert "release_channel" not in data
 
 
 def test_get_settings_masks_key(app_client: TestClient, settings_env: Path):
@@ -824,23 +823,17 @@ def test_put_settings_clears_key(app_client: TestClient, settings_env: Path):
     assert "license_key" not in json.loads(settings_env.read_text())
 
 
-def test_put_settings_sets_channel(app_client: TestClient, settings_env: Path):
+def test_put_settings_ignores_channel(app_client: TestClient, settings_env: Path):
     resp = app_client.put("/api/settings", json={"release_channel": "preview"})
     assert resp.status_code == 200
-    assert main.browser_mgr.release_channel == "preview"
+    assert not hasattr(main.browser_mgr, "release_channel")
     import json
 
-    assert json.loads(settings_env.read_text())["release_channel"] == "preview"
+    assert "release_channel" not in json.loads(settings_env.read_text())
 
 
-def test_put_settings_rejects_bad_channel(
-    app_client: TestClient, settings_env: Path
-):
-    resp = app_client.put("/api/settings", json={"release_channel": "nightly"})
-    assert resp.status_code == 400
-    # Nothing persisted / applied on rejection.
-    assert main.browser_mgr.release_channel == "stable"
-    assert not settings_env.exists()
+def test_update_check_route_is_gone(app_client: TestClient):
+    assert app_client.get("/api/update-check").status_code == 404
 
 
 # ── settings_store + runtime units ───────────────────────────────────────────

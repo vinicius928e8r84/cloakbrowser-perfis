@@ -22,6 +22,7 @@ from cloakbrowser.license import (
 )
 
 from . import downloads, extensions
+from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .runtime import RuntimeConfig, resolve_runtime
 from .vnc_manager import VNCManager
 
@@ -263,13 +264,12 @@ class BrowserManager:
         self,
         runtime_config: RuntimeConfig | None = None,
         license_key: str | None = None,
-        release_channel: str | None = None,
     ):
+        desligar_atualizacao()
         self.runtime = runtime_config or resolve_runtime()
         # App-wide license: passed to every launch so the wrapper downloads the
         # Pro build and injects the key the Pro binary needs to boot + take a seat.
         self.license_key = license_key
-        self.release_channel = release_channel
         # Resolved at startup by resolve_binary_status(); read by GET /api/status.
         self.license_tier = "none"
         self.license_plan: str | None = None
@@ -329,7 +329,7 @@ class BrowserManager:
             tier = "free" if info.plan == "free" else "pro"
             self.license_plan = info.plan
             try:
-                version = get_pro_latest_version(self.release_channel)
+                version = get_pro_latest_version(CANAL)
             except Exception as exc:
                 logger.warning("Could not resolve Pro version: %s", exc)
 
@@ -339,7 +339,7 @@ class BrowserManager:
         try:
             ensure_binary(
                 license_key=self.license_key,
-                release_channel=self.release_channel,
+                release_channel=CANAL,
             )
             logger.info("Binary ready: tier=%s version=%s", tier, version)
         except Exception as exc:
@@ -418,7 +418,7 @@ class BrowserManager:
                 )
 
             extra_args = self._build_fingerprint_args(profile)
-            extra_args += user_launch_args
+            extra_args += [*user_launch_args, CHAVE_FIXA]
             extra_args.append("--remote-debugging-address=127.0.0.1")
             # Reopen the tabs the user had open when the profile was last stopped.
             # Chrome's persistent session is saved on disk but only restored when told to.
@@ -445,7 +445,7 @@ class BrowserManager:
                 "color_scheme": profile.get("color_scheme") or None,
                 "extension_paths": extensions.launch_paths(profile),
                 "license_key": self.license_key,
-                "release_channel": self.release_channel,
+                "release_channel": CANAL,
             }
             if display is not None:
                 launch_options["viewport"] = {

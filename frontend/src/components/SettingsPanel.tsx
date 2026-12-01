@@ -7,15 +7,25 @@ interface SettingsPanelProps {
   onSaved: (status: SystemStatus) => void;
 }
 
+type Section = "este-mac" | "compartilhamento" | "aquecimento";
+
+const SECTIONS: { id: Section; label: string }[] = [
+  { id: "este-mac", label: "Este Mac" },
+  { id: "compartilhamento", label: "Compartilhamento" },
+  { id: "aquecimento", label: "Aquecimento" },
+];
+
+const MAC_NAME_MAX = 60;
+
 /**
- * In-app settings — replaces hand-editing a .env for the native app.
- * v1 exposes the license key + release channel; the field list is kept flat so
- * future settings drop in as new rows.
+ * Janela de Configurações: menu à esquerda, uma seção por vez.
+ * "Este Mac" tem nome, licença e pasta de dados; as outras duas ainda estão vazias.
  */
 export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
+  const [section, setSection] = useState<Section>("este-mac");
   const [current, setCurrent] = useState<ManagerSettings | null>(null);
+  const [macName, setMacName] = useState("");
   const [licenseKey, setLicenseKey] = useState("");
-  const [channel, setChannel] = useState<"stable" | "preview">("stable");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,10 +34,12 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
       .getSettings()
       .then((s) => {
         setCurrent(s);
-        setChannel(s.release_channel === "preview" ? "preview" : "stable");
+        setMacName(s.mac_name);
       })
       .catch((err) =>
-        setError(err instanceof Error ? err.message : "Failed to load settings"),
+        setError(
+          err instanceof Error ? err.message : "Não consegui carregar as configurações.",
+        ),
       );
   }, []);
 
@@ -35,17 +47,20 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
     setSaving(true);
     setError(null);
     try {
-      // Send license_key only when the user typed something (empty input =
-      // leave the existing key untouched, not clear it).
-      const payload: { license_key?: string; release_channel: string } = {
-        release_channel: channel,
-      };
+      // Só manda a licença se a pessoa digitou algo (vazio = deixa a atual) e
+      // o nome só se mudou (assim, sem mudar, ele segue o nome do computador).
+      const payload: { license_key?: string; mac_name?: string } = {};
       if (licenseKey.trim()) payload.license_key = licenseKey.trim();
+      if (current && macName.trim() !== current.mac_name) {
+        payload.mac_name = macName.trim();
+      }
       const status = await api.updateSettings(payload);
       onSaved(status);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save settings");
+      setError(
+        err instanceof Error ? err.message : "Não consegui salvar as configurações.",
+      );
     } finally {
       setSaving(false);
     }
@@ -59,7 +74,7 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
       onSaved(status);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to clear key");
+      setError(err instanceof Error ? err.message : "Não consegui remover a chave.");
     } finally {
       setSaving(false);
     }
@@ -71,65 +86,69 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-lg border border-border bg-surface-1 shadow-xl"
+        role="dialog"
+        aria-label="Configurações"
+        className="flex h-[32rem] max-h-full w-full max-w-3xl flex-col rounded-lg border border-border bg-surface-1 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold">Settings</h2>
+          <h2 className="text-sm font-semibold">Configurações</h2>
           <button
             onClick={onClose}
             className="text-gray-500 hover:text-gray-300"
-            title="Close"
+            title="Fechar"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-4 p-4">
-          <div>
-            <label className="label">CloakBrowser license key</label>
-            <input
-              className="input font-mono"
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              value={licenseKey}
-              onChange={(e) => setLicenseKey(e.target.value)}
-              placeholder={
-                current?.license_key_set
-                  ? `Current: ${current.license_key_masked ?? "set"} — type to replace`
-                  : "cb_… (a free key works)"
-              }
-            />
-            <p className="mt-1 text-xs text-gray-500">
-              One key per Manager instance — every profile shares its seat pool.{" "}
-              <a
-                href="https://cloakbrowser.dev/free"
-                target="_blank"
-                rel="noreferrer"
-                className="text-accent hover:underline"
+        <div className="flex min-h-0 flex-1">
+          <nav
+            aria-label="Seções das configurações"
+            className="w-48 shrink-0 space-y-1 border-r border-border p-2"
+          >
+            {SECTIONS.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setSection(s.id)}
+                aria-current={section === s.id ? "page" : undefined}
+                className={`w-full rounded px-3 py-2 text-left text-sm ${
+                  section === s.id
+                    ? "bg-surface-2 text-gray-100"
+                    : "text-gray-500 hover:text-gray-300"
+                }`}
               >
-                Get a free key
-              </a>
-              .
-            </p>
-          </div>
+                {s.label}
+              </button>
+            ))}
+          </nav>
 
-          <div>
-            <label className="label">Release channel</label>
-            <select
-              className="input"
-              value={channel}
-              onChange={(e) =>
-                setChannel(e.target.value === "preview" ? "preview" : "stable")
-              }
-            >
-              <option value="stable">Stable</option>
-              <option value="preview">Preview (early access)</option>
-            </select>
+          <div className="min-w-0 flex-1 overflow-y-auto p-4">
+            {section === "este-mac" && (
+              <EsteMac
+                current={current}
+                macName={macName}
+                onMacName={setMacName}
+                licenseKey={licenseKey}
+                onLicenseKey={setLicenseKey}
+              />
+            )}
+            {section === "compartilhamento" && (
+              <h3 className="text-sm font-semibold">Compartilhamento</h3>
+            )}
+            {section === "aquecimento" && (
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold">Aquecimento</h3>
+                <span className="rounded bg-surface-2 px-2 py-0.5 text-xs text-gray-400">
+                  igual nos dois Macs
+                </span>
+              </div>
+            )}
+            {section !== "este-mac" && (
+              <p className="mt-3 text-xs text-gray-500">Nada para configurar aqui ainda.</p>
+            )}
+            {error && <p className="mt-4 text-xs text-red-400">{error}</p>}
           </div>
-
-          {error && <p className="text-xs text-red-400">{error}</p>}
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
@@ -139,14 +158,14 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
               disabled={saving}
               className="text-xs text-gray-500 hover:text-red-400 disabled:opacity-50"
             >
-              Remove key
+              Remover chave
             </button>
           ) : (
             <span />
           )}
           <div className="flex items-center gap-2">
             <button onClick={onClose} disabled={saving} className="btn-secondary">
-              Cancel
+              Cancelar
             </button>
             <button
               onClick={handleSave}
@@ -154,10 +173,85 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
               className="btn-primary flex items-center gap-1.5"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>{saving ? "Applying…" : "Save"}</span>
+              <span>{saving ? "Aplicando…" : "Salvar"}</span>
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+interface EsteMacProps {
+  current: ManagerSettings | null;
+  macName: string;
+  onMacName: (value: string) => void;
+  licenseKey: string;
+  onLicenseKey: (value: string) => void;
+}
+
+function EsteMac(props: EsteMacProps) {
+  const { current } = props;
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="label" htmlFor="mac-name">
+          Nome deste Mac
+        </label>
+        <input
+          id="mac-name"
+          className="input"
+          maxLength={MAC_NAME_MAX}
+          autoComplete="off"
+          value={props.macName}
+          onChange={(e) => props.onMacName(e.target.value)}
+          placeholder={current?.mac_name_default ?? ""}
+        />
+        <p className="mt-1 text-xs text-gray-500">
+          É o nome que o outro Mac vai ver. Se apagar, volta o nome do computador.
+        </p>
+      </div>
+
+      <div>
+        <label className="label" htmlFor="license-key">
+          Chave de licença do CloakBrowser
+        </label>
+        <input
+          id="license-key"
+          className="input font-mono"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          value={props.licenseKey}
+          onChange={(e) => props.onLicenseKey(e.target.value)}
+          placeholder={
+            current?.license_key_set
+              ? `Atual: ${current.license_key_masked ?? "definida"} — digite para trocar`
+              : "cb_… (uma chave grátis funciona)"
+          }
+        />
+        <p className="mt-1 text-xs text-gray-500">
+          Uma chave por Manager — todos os perfis dividem as mesmas vagas.{" "}
+          <a
+            href="https://cloakbrowser.dev/free"
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent hover:underline"
+          >
+            Pegar uma chave grátis
+          </a>
+          .
+        </p>
+      </div>
+
+      <div>
+        <span className="label">Pasta de dados</span>
+        <p className="input select-all break-all font-mono text-xs">
+          {current?.data_dir ?? "…"}
+        </p>
+        <p className="mt-1 text-xs text-gray-500">
+          Onde ficam os perfis, o banco e os anexos deste Mac.
+        </p>
       </div>
     </div>
   );
