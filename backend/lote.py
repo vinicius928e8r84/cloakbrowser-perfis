@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from fastapi import HTTPException
 
-from . import aquecimento, aquecimento_cronograma, aquecimento_marca, servidor_routes
+from . import aquecimento, aquecimento_cronograma, aquecimento_marca, aquecimento_tentativas, servidor_routes
 from . import database as db
 from .browser_instance import browser_mgr
 
@@ -144,15 +144,18 @@ def frios(dias: int = DIAS_SEM_AQUECER) -> list[str]:
     return escolhidos
 
 
-def _validar(ids: list[str]) -> list[dict]:
+def _validar(ids: list[str], tolerante: bool = False) -> list[dict]:
     if not ids:
         raise HTTPException(400, SEM_PERFIS)
     perfis = []
     for perfil_id in dict.fromkeys(ids):
         perfil = db.get_profile(perfil_id)
+        fora = perfil is None or perfil.get("archived_at")
+        if fora and tolerante:
+            continue
         if perfil is None:
             raise HTTPException(404, "Perfil não encontrado.")
-        if perfil.get("archived_at"):
+        if fora:
             raise HTTPException(409, ARQUIVADO)
         perfis.append(perfil)
     return perfis
@@ -160,7 +163,9 @@ def _validar(ids: list[str]) -> list[dict]:
 
 def iniciar(ids: list[str], agendado: bool = False) -> dict:
     global _lote
-    perfis = _validar(ids)
+    perfis = _validar(ids, tolerante=agendado)
+    if not perfis:
+        return estado()
     lote = _lote
     if lote is None or lote.terminou:
         lote = _lote = Lote()
@@ -312,6 +317,13 @@ async def _aquecer(lote: Lote, item: Item) -> None:
         item.mensagem = resultado["mensagem"]
     finally:
         lote.atual = None
+        _anotar_tentativa(item)
+
+
+def _anotar_tentativa(item: Item) -> None:
+    fez_a_tentativa = item.estado in ("contou", "nao_contou", "erro") or (item.estado == "pulado" and item.motivo == "proxy")
+    if item.agendado and fez_a_tentativa:
+        aquecimento_tentativas.registrar(item.perfil_id)
 
 
 def _fechar_o_que_sobrou(lote: Lote) -> None:

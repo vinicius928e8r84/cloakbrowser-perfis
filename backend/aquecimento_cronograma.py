@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from . import aquecimento_marca, servidor_routes
+from . import aquecimento_marca, aquecimento_tentativas, servidor_routes
 from . import database as db
 from .browser_instance import browser_mgr
 
@@ -21,12 +21,13 @@ MANTER = "manter"
 TIPOS = (NOVO, MANTER)
 VALIDADE_DO_SERVIDOR = 3600.0
 JA_AQUECEU = "Este perfil já foi aquecido hoje, então o cronograma não aquece de novo."
+JA_TENTOU = "O aquecimento de hoje deste perfil já foi tentado, então o cronograma só tenta de novo amanhã."
 JA_AQUECIDO = "Este perfil já está aquecido, então o cronograma de perfil novo terminou."
 SEM_CRONOGRAMA = "Este perfil não tem cronograma de aquecimento."
 ARQUIVADO = "Este perfil está arquivado, então não tem cronograma."
 TIPO_INVALIDO = "O cronograma é \"novo\" (perfil novo), \"manter\" (manter aquecido) ou vazio (sem cronograma)."
 
-_do_servidor: dict[str, tuple[float, dict]] = {}
+_do_servidor: dict[str, tuple[float, dict | None]] = {}
 
 
 def _arquivo(perfil_id: str) -> Path:
@@ -98,8 +99,7 @@ def _no_servidor(perfil_id: str, fresco: bool) -> dict | None:
     if guardado is not None and not fresco and time.monotonic() - guardado[0] < VALIDADE_DO_SERVIDOR:
         return guardado[1]
     dados = _consultar_servidor(perfil_id)
-    if dados is not None:
-        _do_servidor[perfil_id] = (time.monotonic(), dados)
+    _do_servidor[perfil_id] = (time.monotonic(), dados)
     return dados
 
 
@@ -122,6 +122,11 @@ def motivo_para_nao_aquecer(perfil_id: str, *, fresco: bool = False) -> str | No
     perfil = db.get_profile(perfil_id)
     if perfil is None or perfil.get("archived_at"):
         return ARQUIVADO
+    if aquecimento_tentativas.tentou_hoje(perfil_id):
+        return JA_TENTOU
+    aqui = aquecimento_marca.dias(perfil_id)
+    if aqui and aqui[-1] >= aquecimento_marca.hoje().isoformat():
+        return JA_AQUECEU
     atual = situacao(perfil_id, fresco=fresco)
     if atual["tipo"] is None:
         return SEM_CRONOGRAMA
