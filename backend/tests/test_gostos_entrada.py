@@ -56,6 +56,9 @@ LINHAS_QUE_NAO_PODEM_IR = [
     "99999-8888",
     "3333 4444",
     "999998888",
+    "1133334444",
+    "11 33334444",
+    "fone 3333",
     "tel 12 3456",
     "WhatsApp 11 9 8888",
 ]
@@ -76,6 +79,8 @@ LINHAS_QUE_PODEM_IR = {
     "Agência de viagens": "Agência de viagens",
     "Conta histórias": "Conta histórias",
     "Usa WhatsApp todo dia": "Usa WhatsApp todo dia",
+    "Celular Galaxy S23": "Celular Galaxy S23",
+    "Fone JBL 500": "Fone JBL 500",
     "Morou lá de 2010-2020": "Morou lá de 2010-2020",
     "Mora na Rua 7 de Setembro": "Mora na Rua 7 de Setembro",
     "Cidade: São Paulo": "Cidade: São Paulo",
