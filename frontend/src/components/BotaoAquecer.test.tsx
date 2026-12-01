@@ -17,6 +17,9 @@ describe("rotuloDoAquecimento", () => {
     expect(rotuloDoAquecimento({ fase: "abrindo", site: 0, de: 6, visitados: 0 })).toBe("Abrindo para aquecer…");
     expect(rotuloDoAquecimento({ fase: "aquecendo", site: 3, de: 6, visitados: 2 })).toBe("Aquecendo: site 3 de 6");
     expect(rotuloDoAquecimento({ fase: "enviando", site: 6, de: 6, visitados: 6 })).toBe("Fechando e guardando…");
+    expect(rotuloDoAquecimento({ fase: "pausado", site: 3, de: 6, visitados: 2 })).toBe(
+      "Pausado: você mexeu na janela. Volta sozinho depois de 1 minuto sem mexer.",
+    );
   });
 });
 
@@ -42,6 +45,39 @@ describe("BotaoAquecer", () => {
     expect(await screen.findByText("Aquecendo: site 2 de 6")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Parar agora/ }));
     expect(parar).toHaveBeenCalledWith("p1");
+  });
+
+  it("mostra a pausa só no Manager e deixa assumir a janela", async () => {
+    vi.spyOn(aquecimentoApi, "ler").mockResolvedValue(
+      estado({ andamento: { fase: "pausado", site: 2, de: 6, visitados: 1 } }),
+    );
+    const assumir = vi.spyOn(aquecimentoApi, "assumir").mockResolvedValue({ assumido: true });
+
+    render(<BotaoAquecer profileId="p1" rodando={true} onErro={() => {}} onResultado={() => {}} />);
+
+    expect(await screen.findByText(/Pausado: você mexeu na janela/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Assumir esta janela/ }));
+    expect(assumir).toHaveBeenCalledWith("p1");
+  });
+
+  it("não oferece assumir a janela enquanto ninguém mexeu", async () => {
+    vi.spyOn(aquecimentoApi, "ler").mockResolvedValue(
+      estado({ andamento: { fase: "aquecendo", site: 2, de: 6, visitados: 1 } }),
+    );
+
+    render(<BotaoAquecer profileId="p1" rodando={true} onErro={() => {}} onResultado={() => {}} />);
+
+    await screen.findByText("Aquecendo: site 2 de 6");
+    expect(screen.queryByRole("button", { name: /Assumir esta janela/ })).toBeNull();
+  });
+
+  it("depois de fechar a janela no meio, o botão vira Aquecer de novo", async () => {
+    const ultimo = { contou: false, mensagem: "A janela foi fechada no meio.", janela_fechada: true };
+    vi.spyOn(aquecimentoApi, "ler").mockResolvedValue(estado({ ultimo }));
+
+    render(<BotaoAquecer profileId="p1" rodando={false} onErro={() => {}} onResultado={() => {}} />);
+
+    expect(await screen.findByRole("button", { name: /Aquecer de novo/ })).toBeTruthy();
   });
 
   it("repassa a recusa do servidor em português", async () => {
