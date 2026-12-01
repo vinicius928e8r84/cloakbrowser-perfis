@@ -138,7 +138,7 @@ CloakBrowser Manager runs on your own machine, and every profile inherits the Cl
 - **Each profile is a different machine** — its own fingerprint seed, GPU family, screen, cookies, localStorage, cache, and history, persistent across restarts
 - **Per-profile network and locale** — proxy, GeoIP, timezone, locale, and screen, per profile; timezone and language follow the proxy exit IP automatically
 - **Platform-aware hardware profiles** — automatic Apple Silicon selection and configurable Windows GPU families, coherent within each profile
-- **Profile organization**: create, edit, auto-launch, and delete profiles. Filter by tags or untagged profiles, with counts; selecting multiple tags matches profiles with every selected tag. Search names, proxies, and notes. Tags and notes appear together in the list.
+- **Profile organization**: create, edit, auto-launch, and archive profiles (nothing is ever deleted; archived profiles sit under the "Arquivados" filter and can be unarchived with one click). Profile names are unique, archived ones included. Filter by tags or untagged profiles, with counts; selecting multiple tags matches profiles with every selected tag. Search names, proxies, and notes. Tags and notes appear together in the list.
 - **Configurable sidebar width**: set `SIDEBAR_WIDTH` without rebuilding the frontend (see [Runtime UI configuration](#runtime-ui-configuration)).
 - **Duplicate with browser state** — clone a profile with just its settings, or together with its cookies, logged-in sessions, and storage
 - **Profile files** — send files to a profile and, on a Linux server, keep everything its browser downloads
@@ -291,7 +291,7 @@ disconnects, Chromium falls back to its default download behaviour rather than t
 so capture is re-armed as soon as a proxied CDP connection closes.
 
 Files live beside the profile, not inside it, so duplicating a profile's browser state never
-copies its documents. Deleting a profile deletes its files. Nothing expires on its own: the
+copies its documents. Archiving a profile keeps its files. Nothing expires on its own: the
 limits below are per profile. A file larger than `ARTIFACT_MAX_BYTES` is refused with `413`, and
 an upload that would breach a profile's count or total is refused with `507`; nothing is evicted
 to make room.
