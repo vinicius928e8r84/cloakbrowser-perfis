@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Releases now build only the macOS `.dmg`.** The Windows installer and the Docker image are gone from the release recipe. Numbering is this repo's own, from 1.0.0 (test tags look like `v1.0.0-teste.1` and publish as pre-releases). The release notes are in Portuguese and explain "Open Anyway" (Privacy & Security). Settings → Este Mac shows the Manager version.
 - **The browser no longer updates itself.** The Manager turns the CloakBrowser auto-update off, asks for the fixed password/cookie key (`--use-mock-keychain`) itself, and always uses the Stable channel. The "new Manager version" banner (which looked at the original CloakHQ Manager) and the Preview channel option are gone.
 - **Backend dependencies are pinned to the exact versions in use** instead of "this version or newer".
 
