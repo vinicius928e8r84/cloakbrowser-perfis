@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, type ManagerSettings } from "../lib/api";
+import { listasApi } from "../lib/listasApi";
 import { servidorApi } from "../lib/servidorApi";
 import { SettingsPanel } from "./SettingsPanel";
 
@@ -17,6 +18,16 @@ const status = { tier: "free" } as never;
 function open(overrides: Partial<ManagerSettings> = {}) {
   vi.spyOn(api, "getSettings").mockResolvedValue({ ...settings, ...overrides });
   vi.spyOn(servidorApi, "ler").mockResolvedValue({ endereco: "", conta: "" });
+  vi.spyOn(listasApi, "ler").mockResolvedValue({
+    estado: "ok",
+    mensagem: "",
+    somente_leitura: false,
+    versao: 1,
+    mac: "Mac de casa",
+    quando: "2026-11-26T14:10:00",
+    copiada_em: null,
+    listas: { geral: { sites: [], buscas: [] } },
+  });
   const update = vi.spyOn(api, "updateSettings").mockResolvedValue(status);
   const onClose = vi.fn();
   const onSaved = vi.fn();
@@ -55,6 +66,7 @@ describe("SettingsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aquecimento" }));
     expect(screen.getByRole("heading", { name: "Aquecimento" })).toBeTruthy();
     expect(screen.getByText("igual nos dois Macs")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remover chave" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Este Mac" }));
     expect(screen.getByDisplayValue("Mac do escritório")).toBeTruthy();
