@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Copy, Loader2, RotateCcw, Save, Trash2, X } from "lucide-react";
+import { Archive, Check, ChevronDown, Copy, Loader2, RotateCcw, Save, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../lib/api";
 import type {
@@ -14,7 +14,7 @@ interface ProfileFormProps {
   hostOs: HostOS | null;
   viewerMode: ViewerMode | null;
   onSave: (data: ProfileCreateData) => Promise<void>;
-  onDelete?: () => Promise<void>;
+  onArchive?: () => Promise<void>;
   onReset?: () => Promise<void>;
   onDuplicate?: (includeBrowserState: boolean) => Promise<void>;
   onCancel: () => void;
@@ -40,7 +40,7 @@ const TAG_COLORS = [
   "#ec4899", // pink
 ];
 
-export function ProfileForm({ profile, hostOs, viewerMode, onSave, onDelete, onReset, onDuplicate, onCancel }: ProfileFormProps) {
+export function ProfileForm({ profile, hostOs, viewerMode, onSave, onArchive, onReset, onDuplicate, onCancel }: ProfileFormProps) {
   const isEdit = profile !== null;
 
   const [form, setForm] = useState<ProfileCreateData>({
@@ -69,7 +69,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onDelete, onR
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
@@ -162,14 +162,13 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onDelete, onR
     }
   };
 
-  const handleDelete = async () => {
-    if (!onDelete) return;
-    if (!confirm("Delete this profile? Browser data will be permanently removed.")) return;
-    setDeleting(true);
+  const handleArchive = async () => {
+    if (!onArchive) return;
+    setArchiving(true);
     try {
-      await onDelete();
+      await onArchive();
     } finally {
-      setDeleting(false);
+      setArchiving(false);
     }
   };
 
@@ -347,15 +346,15 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onDelete, onR
               <span>{resetDone ? "Reset done" : resetting ? "Resetting..." : "Reset"}</span>
             </button>
           )}
-          {isEdit && onDelete && (
+          {isEdit && onArchive && (
             <button
               type="button"
-              onClick={handleDelete}
-              disabled={deleting}
-              className="btn-danger flex items-center gap-1.5"
+              onClick={handleArchive}
+              disabled={archiving}
+              className="btn-secondary flex items-center gap-1.5"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{deleting ? "Deleting..." : "Delete"}</span>
+              <Archive className="h-3.5 w-3.5" />
+              <span>{archiving ? "Arquivando..." : "Arquivar"}</span>
             </button>
           )}
         </div>

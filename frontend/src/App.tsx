@@ -13,6 +13,8 @@ import { UpdateBanner } from "./components/UpdateBanner";
 import { LaunchErrorBanner } from "./components/LaunchErrorBanner";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { LoginPage } from "./components/LoginPage";
+import { ArchivedProfileDetail, UnarchiveButton } from "./components/ArchivedProfile";
+import { NameConflictBanner } from "./components/NameConflictBanner";
 
 type AuthState = "checking" | "required" | "ok" | "error";
 type View = "empty" | "create" | "edit" | "view";
@@ -98,7 +100,7 @@ interface AppContentProps {
 }
 
 function AppContent({ authRequired, onLogout }: AppContentProps) {
-  const { profiles, loading, error, create, update, remove, reorder, launch, stop, reset, duplicate } = useProfiles();
+  const { profiles, loading, error, nameConflict, dismissNameConflict, create, update, archive, unarchive, reorder, launch, stop, reset, duplicate } = useProfiles();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>("empty");
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -108,6 +110,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [launchError, setLaunchError] = useState<LaunchDenial | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [stopped, setStopped] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [runtimeConfig, setRuntimeConfig] = useState<RuntimeConfig>(DEFAULT_RUNTIME_CONFIG);
 
   const handleQuit = useCallback(async () => {
@@ -187,12 +190,26 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     await update(selectedId, data);
   }, [selectedId, update]);
 
-  const handleDelete = useCallback(async () => {
+  const handleArchive = useCallback(async () => {
     if (!selectedId) return;
-    await remove(selectedId);
+    await archive(selectedId);
     setSelectedId(null);
     setView("empty");
-  }, [selectedId, remove]);
+  }, [selectedId, archive]);
+
+  const handleUnarchive = useCallback(async (id: string) => {
+    const profile = await unarchive(id);
+    if (!profile) return;
+    setNotice(`${profile.name} voltou para a lista`);
+    setSelectedId(profile.id);
+    setView("edit");
+  }, [unarchive]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const handleLaunch = useCallback(async () => {
     if (!selectedId) return;
@@ -279,6 +296,18 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
       {updateInfo?.update_available && !updateDismissed && (
         <UpdateBanner info={updateInfo} onDismiss={() => setUpdateDismissed(true)} />
       )}
+      {nameConflict && (
+        <NameConflictBanner
+          conflict={nameConflict}
+          onUnarchive={handleUnarchive}
+          onDismiss={dismissNameConflict}
+        />
+      )}
+      {notice && (
+        <div role="status" className="px-4 py-1.5 text-xs text-center bg-green-500/10 border-b border-green-500/30 text-green-300">
+          {notice}
+        </div>
+      )}
       {launchError && (
         <LaunchErrorBanner error={launchError} onDismiss={() => setLaunchError(null)} />
       )}
@@ -335,7 +364,10 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             >
               <Power className="h-4 w-4" />
             </button>
-            {selected && (
+            {selected && selected.archived_at && (
+              <UnarchiveButton onUnarchive={() => handleUnarchive(selected.id)} />
+            )}
+            {selected && !selected.archived_at && (
               <LaunchButton
                 key={selected.id}
                 status={selected.status}
@@ -417,13 +449,17 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             />
           )}
 
-          {view === "edit" && selected && (
+          {view === "edit" && selected && selected.archived_at && (
+            <ArchivedProfileDetail profile={selected} />
+          )}
+
+          {view === "edit" && selected && !selected.archived_at && (
             <ProfileForm
               profile={selected}
               hostOs={systemStatus?.host_os ?? null}
               viewerMode={systemStatus?.viewer_mode ?? null}
               onSave={handleUpdate}
-              onDelete={handleDelete}
+              onArchive={handleArchive}
               onReset={handleReset}
               onDuplicate={handleDuplicate}
               onCancel={() => {

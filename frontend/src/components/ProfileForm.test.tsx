@@ -101,3 +101,30 @@ describe("ProfileForm duplicate split button", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 });
+
+describe("ProfileForm archive", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("offers Arquivar instead of Excluir and archives without asking", async () => {
+    const confirm = vi.fn();
+    vi.stubGlobal("confirm", confirm);
+    const onArchive = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProfileForm
+        profile={profile("stopped")}
+        hostOs="linux"
+        viewerMode="vnc"
+        onSave={vi.fn()}
+        onArchive={onArchive}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /Delete|Excluir/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Arquivar" }));
+
+    await waitFor(() => expect(onArchive).toHaveBeenCalledTimes(1));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+

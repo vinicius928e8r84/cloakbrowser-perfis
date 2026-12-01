@@ -48,6 +48,7 @@ export interface Profile {
   created_at: string;
   updated_at: string;
   sort_order: number;
+  archived_at: string | null;
   tags: { tag: string; color: string | null }[];
   status: "running" | "stopped";
   runtime_mode: RuntimeMode;
@@ -155,6 +156,7 @@ export class ApiError extends Error {
     // by a license/seat problem): "seat_limit" | "license", plus an upgrade URL.
     public reason?: string,
     public upgradeUrl?: string,
+    public archivedProfile?: { id: string; name: string } | null,
   ) {
     super(message);
   }
@@ -189,6 +191,7 @@ async function request<T>(
         detail.message || res.statusText,
         detail.reason,
         detail.upgrade_url,
+        detail.archived_profile,
       );
     }
     throw new ApiError(res.status, detail || res.statusText);
@@ -237,8 +240,11 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  deleteProfile: (id: string) =>
-    request<{ ok: boolean }>(`/api/profiles/${id}`, { method: "DELETE" }),
+  archiveProfile: (id: string) =>
+    request<Profile>(`/api/profiles/${id}/archive`, { method: "POST" }),
+
+  unarchiveProfile: (id: string) =>
+    request<Profile>(`/api/profiles/${id}/unarchive`, { method: "POST" }),
 
   resetProfile: (id: string) =>
     request<Profile>(`/api/profiles/${id}/reset`, { method: "POST" }),
