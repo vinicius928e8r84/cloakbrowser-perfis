@@ -5,8 +5,8 @@ import { PastaBloqueada } from "./PastaBloqueada";
 import { PastaDeDados } from "./PastaDeDados";
 
 const free: DataFolder = {
-  path: "/Users/x/Library/Application Support/CloakBrowser Manager",
-  standard_path: "/Users/x/Library/Application Support/CloakBrowser Manager",
+  path: "~/Library/Application Support/CloakBrowser Manager",
+  standard_path: "~/Library/Application Support/CloakBrowser Manager",
   blocked: false,
   reason: null,
   message: null,
@@ -17,7 +17,7 @@ const free: DataFolder = {
 
 const blocked: DataFolder = {
   ...free,
-  path: "/Users/x/Library/Mobile Documents/com~apple~CloudDocs/Manager",
+  path: "~/Library/Mobile Documents/com~apple~CloudDocs/Manager",
   blocked: true,
   reason: "icloud",
   message: "A pasta de dados está no iCloud Drive.",
@@ -86,11 +86,11 @@ describe("PastaDeDados", () => {
     const move = vi.spyOn(api, "moveDataFolder").mockResolvedValue(moved);
     render(<PastaDeDados />);
     fireEvent.change(await screen.findByLabelText("Escolher outra pasta"), {
-      target: { value: " /Users/x/Meus dados " },
+      target: { value: " ~/Meus dados " },
     });
     fireEvent.click(screen.getByRole("button", { name: "Mover para esta pasta" }));
     expect(await screen.findByText(moved.message)).toBeTruthy();
-    expect(move).toHaveBeenCalledWith("/Users/x/Meus dados");
+    expect(move).toHaveBeenCalledWith("~/Meus dados");
   });
 
   it("sem escrever nada, o botão leva para a pasta padrão", async () => {
@@ -103,9 +103,9 @@ describe("PastaDeDados", () => {
   });
 
   it("lembra a pasta já escolhida que vale depois de reiniciar", async () => {
-    vi.spyOn(api, "getDataFolder").mockResolvedValue({ ...free, next_path: "/Users/x/Meus dados" });
+    vi.spyOn(api, "getDataFolder").mockResolvedValue({ ...free, next_path: "~/Meus dados" });
     render(<PastaDeDados />);
-    expect(await screen.findByText("/Users/x/Meus dados")).toBeTruthy();
+    expect(await screen.findByText("~/Meus dados")).toBeTruthy();
     expect(screen.getByText(/Feche\s+e abra o Manager de novo/)).toBeTruthy();
   });
 

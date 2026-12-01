@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { api, type ManagerSettings, type SystemStatus } from "../lib/api";
 import { VERSAO_DO_MANAGER } from "../lib/versao";
+import { PastaDeDados } from "./PastaDeDados";
 
 interface SettingsPanelProps {
   onClose: () => void;
@@ -253,6 +254,7 @@ function EsteMac(props: EsteMacProps) {
         <p className="mt-1 text-xs text-gray-500">
           Onde ficam os perfis, o banco e os anexos deste Mac.
         </p>
+        <PastaDeDados />
       </div>
 
       <div>
