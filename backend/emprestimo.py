@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from . import artifacts, catalogo, servidor_config, servidor_routes, versao_combinada
+from . import artifacts, catalogo, servidor_config, servidor_routes, subida, versao_combinada
 from . import database as db
 from .pasta_servidor import TAG_SEPARADA, SeparadaNaoEncontrada, Trava, TravaOcupada
 from .servidor_restic import Cancelado
@@ -119,6 +119,7 @@ class Emprestimo:
         self._abrindo: set[str] = set()
         self._reenviando: set[str] = set()
         self._guarda = threading.Lock()
+        self.subida = subida.Subida(self)
         self.avisos: list[str] = []
         self.encerrando: dict | None = None
 
@@ -146,9 +147,15 @@ class Emprestimo:
         atual.cancelar.set()
         return True
 
-    async def pegar_e_baixar(self, perfil: dict) -> None:
+    def ocupado(self, perfil_id: str) -> bool:
+        with self._guarda:
+            return perfil_id in set(self._minhas) | self._abrindo | self._reenviando
+
+    async def pegar_e_baixar(self, perfil: dict, subindo: bool = False) -> None:
         if not self.ligado():
             return
+        if not subindo:
+            await self.subida.subir(perfil)
         with self._guarda:
             if perfil["id"] in self._reenviando:
                 raise HTTPException(409, ENVIANDO_AGORA)
@@ -167,6 +174,9 @@ class Emprestimo:
 
     async def publicar_e_soltar(self, perfil_id: str) -> None:
         await self._terminar(perfil_id, self._publicar_e_soltar, True)
+
+    async def enviar_separada(self, perfil_id: str) -> None:
+        await asyncio.to_thread(self._enviar_separada, perfil_id)
 
     async def _terminar(self, perfil_id: str, passo, propagar: bool) -> None:
         self._andamentos.pop(perfil_id, None)
@@ -220,6 +230,7 @@ class Emprestimo:
     async def varrer(self) -> None:
         for perfil_id in self.pendentes():
             await self.reenviar(perfil_id)
+        self.subida.iniciar()
 
     async def repetir_reenvio(self, intervalo: float = INTERVALO_DO_REENVIO) -> None:
         while True:
@@ -353,6 +364,12 @@ class Emprestimo:
             catalogo.publicar(pasta, perfil_id, mac)
             pasta.soltar_trava(perfil_id, mac)
         _gravar_estado(perfil_id, pendente=False, so_soltar=False)
+
+    def _enviar_separada(self, perfil_id: str) -> None:
+        mac = servidor_routes.nome_deste_mac()
+        pasta = servidor_routes.criar_pasta_servidor()
+        self._enviar(pasta, perfil_id, mac, (TAG_SEPARADA,))
+        catalogo.reconhecer(pasta, perfil_id, mac)
 
     def _publicar_e_soltar(self, perfil_id: str) -> None:
         if perfil_id in self._nao_enviados:

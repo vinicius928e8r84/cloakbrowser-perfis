@@ -14,7 +14,7 @@ from starlette.requests import ClientDisconnect
 from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
-from . import compartilhamento_routes, emprestimo_routes, entrada_routes, liberacao_routes
+from . import compartilhamento_routes, emprestimo_routes, entrada_routes, liberacao_routes, subida_routes
 from . import listas_routes, servidor_routes, versao_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
@@ -53,6 +53,7 @@ router.include_router(emprestimo_routes.router)
 router.include_router(liberacao_routes.router)
 router.include_router(listas_routes.router)
 router.include_router(catalogo_routes.router)
+router.include_router(subida_routes.router)
 router.include_router(aquecimento_routes.router)
 
 

@@ -6,7 +6,8 @@ import logging
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from . import entrada, macs_do_compartilhamento, servidor_routes
+from . import catalogo, entrada, macs_do_compartilhamento, servidor_routes
+from .browser_instance import browser_mgr
 from .servidor_routes import _na_pasta_do_servidor
 from .servidor_transporte import ErroDeTransporte
 
@@ -67,7 +68,7 @@ async def resumo():
         conectado = await _na_pasta_do_servidor(responde)
     except HTTPException:
         conectado = False
-    return await asyncio.to_thread(entrada.resumo, conectado)
+    return await asyncio.to_thread(lambda: entrada.resumo(conectado, len(catalogo.sem_envio())))
 
 
 @router.post("/api/entrada/concluir")
@@ -82,4 +83,5 @@ async def concluir():
         )
     except Exception:
         logger.warning("Não consegui registrar este Mac na lista do servidor.", exc_info=True)
+    browser_mgr.emprestimo.subida.iniciar()
     return situacao
