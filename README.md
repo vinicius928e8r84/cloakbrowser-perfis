@@ -182,6 +182,10 @@ npm run dev
 docker compose up --build
 ```
 
+### CI
+
+The backend tests run on Ubuntu, Windows and macOS. The macOS job that must pass is `backend (macos-15-intel)`; `backend (macos-latest)` (arm64) runs alongside it without blocking, because GitHub's arm64 queue often leaves it without a runner. Make arm64 the required macOS job again once that queue is back to normal, or before August 2027, when GitHub retires `macos-15-intel`.
+
 ## Requirements
 
 - Windows or macOS native: Python 3.10+, Node.js 24.15+
