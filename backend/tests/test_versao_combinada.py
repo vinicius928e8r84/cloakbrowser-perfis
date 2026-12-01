@@ -8,7 +8,13 @@ import pytest
 from starlette.testclient import TestClient
 
 from backend import database as db
-from backend import main, mac_settings, servidor_routes, settings_store, versao_combinada
+from backend import (
+    mac_settings,
+    main,
+    servidor_routes,
+    settings_store,
+    versao_combinada,
+)
 from backend.pasta_servidor import PastaServidor
 from backend.runtime import RuntimeConfig
 from backend.servidor_transporte import ErroDeTransporte, TransporteLocal

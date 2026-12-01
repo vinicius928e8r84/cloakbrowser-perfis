@@ -6,7 +6,7 @@ import logging
 import os
 import re
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 from fastapi import HTTPException
 
@@ -77,10 +77,13 @@ def versao_do_manager() -> str:
 
 def navegador_local() -> str | None:
     try:
-        from cloakbrowser.config import get_effective_version, normalize_requested_version
+        from cloakbrowser.config import (
+            get_effective_version,
+            normalize_requested_version,
+        )
 
         return normalize_requested_version() or get_effective_version(CANAL)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -254,7 +257,7 @@ def combinar(pasta, mac: str, confirmar: bool) -> dict:
     atual = ler_combinada_ou_nada(pasta)
     if _voltaria(local, atual) and not confirmar:
         raise HTTPException(409, AVISO_DE_VOLTA)
-    nova = Combinada(local["manager"], local["navegador"], mac, datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    nova = Combinada(local["manager"], local["navegador"], mac, datetime.now(UTC).isoformat(timespec="seconds"))
     pasta.gravar_registro(REGISTRO, json.dumps(asdict(nova)).encode())
     return conferir()
 
@@ -276,7 +279,7 @@ def baixar_combinado(pasta) -> dict:
     if navegador_local() != combinada.navegador:
         try:
             baixar_navegador_oficial(combinada.navegador)
-        except Exception as erro:
+        except Exception as erro:  # noqa: BLE001
             logger.warning("Download da versão combinada falhou: %s", erro)
             raise HTTPException(
                 502, "Não consegui baixar a versão combinada do navegador agora. Tente de novo em instantes."
@@ -304,7 +307,7 @@ def novidades() -> dict:
 def _procurar(consulta, vale) -> str | None:
     try:
         achada = consulta()
-    except Exception as erro:
+    except Exception as erro:  # noqa: BLE001
         logger.info("Consulta de versão nova falhou: %s", erro)
         return None
     return achada if achada and vale(achada) else None

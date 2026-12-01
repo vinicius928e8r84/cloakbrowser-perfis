@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { servidorApi, type ResultadoDoTeste } from "../lib/servidorApi";
+import { versaoCombinadaApi } from "../lib/versaoCombinadaApi";
+import { VersaoCombinada } from "./VersaoCombinada";
 
 const COR_DO_ESTADO: Record<ResultadoDoTeste["estado"], string> = {
   ok: "text-green-400",
@@ -15,6 +17,23 @@ export function Compartilhamento() {
   const [testando, setTestando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoDoTeste | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [ligado, setLigado] = useState(false);
+
+  useEffect(() => {
+    versaoCombinadaApi
+      .lerOpcao()
+      .then((opcao) => setLigado(opcao.ligado))
+      .catch(() => setLigado(false));
+  }, []);
+
+  const mudarOpcao = async (valor: boolean) => {
+    setErro(null);
+    try {
+      setLigado((await versaoCombinadaApi.gravarOpcao(valor)).ligado);
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Não consegui guardar a opção.");
+    }
+  };
 
   useEffect(() => {
     servidorApi
@@ -48,6 +67,22 @@ export function Compartilhamento() {
   return (
     <div className="space-y-4">
       <h3 className="text-sm font-semibold">Compartilhamento</h3>
+
+      <div>
+        <label className="flex items-center gap-2 text-sm" htmlFor="compartilhamento-ligado">
+          <input
+            id="compartilhamento-ligado"
+            type="checkbox"
+            checked={ligado}
+            onChange={(e) => mudarOpcao(e.target.checked)}
+          />
+          <span>Usar o compartilhamento neste Mac</span>
+        </label>
+        <p className="mt-1 text-xs text-gray-500">
+          Desligado, o Manager funciona como sempre e não fala com o servidor. Ligue só para o teste com os
+          dois Macs.
+        </p>
+      </div>
 
       <div>
         <label className="label" htmlFor="servidor-endereco">
@@ -110,6 +145,8 @@ export function Compartilhamento() {
           {erro}
         </p>
       )}
+
+      <VersaoCombinada key={ligado ? "ligado" : "desligado"} />
     </div>
   );
 }

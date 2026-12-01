@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { servidorApi } from "../lib/servidorApi";
+import { versaoCombinadaApi } from "../lib/versaoCombinadaApi";
 import { Compartilhamento } from "./Compartilhamento";
 
 function abrir(config = { endereco: "", conta: "" }) {
@@ -10,6 +11,21 @@ function abrir(config = { endereco: "", conta: "" }) {
     ...d,
   }));
   const testar = vi.spyOn(servidorApi, "testarConexao");
+  vi.spyOn(versaoCombinadaApi, "lerOpcao").mockResolvedValue({ ligado: false });
+  vi.spyOn(versaoCombinadaApi, "conferir").mockResolvedValue({
+    ligado: false,
+    estado: "desligado",
+    mensagem: "",
+    local: { manager: "1.0.0", navegador: null },
+    combinada: null,
+    pecas: [],
+    volta: false,
+  });
+  vi.spyOn(versaoCombinadaApi, "novidades").mockResolvedValue({
+    navegador_novo: null,
+    manager_novo: null,
+    url_do_manager: null,
+  });
   render(<Compartilhamento />);
   return { gravar, testar };
 }
