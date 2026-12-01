@@ -8,7 +8,8 @@ from starlette.testclient import TestClient
 
 from backend import listas_sugestoes, mac_settings, servidor_config, servidor_routes, settings_store
 from backend.pasta_servidor import PastaServidor
-from backend.servidor_transporte import ErroDeTransporte, TransporteLocal
+from backend.servidor_transporte import ErroDeTransporte, TransporteLocal, TransporteSftp
+from backend.tests.sftp_sobre_pasta import SftpSobrePasta
 
 CRIAR_PASTA_DE_VERDADE = servidor_routes.criar_pasta_servidor
 URL = "/api/aquecimento/listas"
@@ -34,10 +35,16 @@ class Macs:
         self.pasta = tmp_path / "pasta-do-servidor"
         self.pasta.mkdir()
         self.servidor_no_ar = True
+        self.sftp: SftpSobrePasta | None = None
         monkeypatch.setattr(servidor_routes, "criar_pasta_servidor", self._pasta_do_servidor)
 
     def _pasta_do_servidor(self) -> PastaServidor:
-        transporte = TransporteLocal(self.pasta) if self.servidor_no_ar else TransporteQuebrado()
+        if not self.servidor_no_ar:
+            transporte = TransporteQuebrado()
+        elif self.sftp:
+            transporte = TransporteSftp("servidor-de-teste", "conta-de-teste", self.tmp_path / "kh", executar=self.sftp)
+        else:
+            transporte = TransporteLocal(self.pasta)
         return PastaServidor(transporte, None)
 
     def entrar(self, nome: str, ligado: bool = True) -> Macs:

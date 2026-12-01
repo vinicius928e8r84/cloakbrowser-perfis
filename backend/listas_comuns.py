@@ -24,6 +24,7 @@ NAO_SALVOU = (
     "Suas mudanças continuam na tela; confira se a rede privada está ligada e tente de novo."
 )
 NAO_SALVOU_DESLIGADO = "O compartilhamento está desligado neste Mac, então as listas não foram salvas."
+PREPARANDO = "Outro Mac está preparando as listas agora. Tente de novo em instantes."
 SALVANDO_AGORA = (
     "Outro Mac está salvando as listas agora. Suas mudanças continuam aqui embaixo; "
     "recarregue e faça de novo."
@@ -85,7 +86,7 @@ def _ler_ou_semear(pasta, mac: str) -> listas_registro.Versao:
         listas_registro.semear(pasta, mac)
         atual = listas_registro.ultima(pasta)
     if atual is None:
-        raise listas_registro.RegistroIlegivel(listas_registro.ILEGIVEL)
+        raise listas_registro.RegistroIlegivel(PREPARANDO)
     return atual
 
 

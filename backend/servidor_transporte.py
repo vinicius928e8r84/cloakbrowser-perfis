@@ -5,6 +5,8 @@ import re
 import shlex
 import subprocess
 import tempfile
+import time
+from datetime import datetime
 from pathlib import Path
 
 CAMINHO_SEGURO = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
@@ -66,6 +68,12 @@ class TransporteLocal:
         except FileNotFoundError:
             return []
 
+    def idade(self, relativo: str) -> float | None:
+        try:
+            return time.time() - self._caminho(relativo).stat().st_mtime
+        except FileNotFoundError:
+            return None
+
     def remover_arquivo(self, relativo: str) -> None:
         self._caminho(relativo).unlink(missing_ok=True)
 
@@ -80,6 +88,28 @@ class TransporteLocal:
 
     def opcoes_restic(self) -> list[str]:
         return []
+
+
+SEGUNDOS_QUE_O_SFTP_ESCONDE = 60
+MESES = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _idade_da_linha(data: list[str]) -> float | None:
+    mes, dia, hora_ou_ano = data
+    if mes not in MESES or not dia.isdigit():
+        return None
+    agora = datetime.now()
+    try:
+        if ":" in hora_ou_ano:
+            hora, minuto = (int(parte) for parte in hora_ou_ano.split(":"))
+            marca = datetime(agora.year, MESES.index(mes) + 1, int(dia), hora, minuto)
+            if marca > agora:
+                marca = marca.replace(year=agora.year - 1)
+        else:
+            marca = datetime(int(hora_ou_ano), MESES.index(mes) + 1, int(dia))
+    except ValueError:
+        return None
+    return time.time() - marca.timestamp() - SEGUNDOS_QUE_O_SFTP_ESCONDE
 
 
 class TransporteSftp:
@@ -148,6 +178,17 @@ class TransporteSftp:
             if linha.strip() and not linha.startswith("sftp>")
         ]
         return sorted(nome for nome in nomes if nome)
+
+    def idade(self, relativo: str) -> float | None:
+        pai, _, nome = relativo.rpartition("/")
+        feito = self._rodar([f"ls -ln {self._remoto(pai)}"])
+        if feito.returncode != 0:
+            raise ErroDeTransporte(feito.stderr.strip() or "Não consegui ver a idade no servidor.")
+        for linha in feito.stdout.splitlines():
+            campos = linha.split()
+            if len(campos) >= 9 and campos[-1].rstrip("/").rsplit("/", 1)[-1] == nome:
+                return _idade_da_linha(campos[-4:-1])
+        return None
 
     def criar_pasta(self, relativo: str) -> bool:
         partes = self._remoto(relativo).split("/")

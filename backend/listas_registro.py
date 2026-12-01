@@ -10,6 +10,7 @@ from .servidor_transporte import ErroDeTransporte
 
 PASTA = "comum/aquecimento"
 ARQUIVO = "lista.json"
+PRAZO_DA_RESERVA = 120
 NOME_DA_VERSAO = re.compile(r"^v(\d{6})$")
 CODIGO_DE_PAIS = re.compile(r"^[a-z]{2}$")
 TAMANHO_MAXIMO_DO_TEXTO = 200
@@ -123,18 +124,42 @@ def _ler(pasta, numero: int) -> Versao | None:
         raise RegistroIlegivel(ILEGIVEL) from erro
 
 
-def ultima(pasta) -> Versao | None:
+def _recente(pasta, numero: int) -> bool:
+    idade = pasta.idade_do_registro(_nome(numero))
+    return idade is None or idade < PRAZO_DA_RESERVA
+
+
+@dataclass(frozen=True)
+class Exame:
+    atual: Versao | None
+    numeros: list[int]
+    salvando: bool
+    ilegivel: bool
+
+    def proximo(self) -> int:
+        return max(self.numeros, default=0) + 1
+
+
+def _examinar(pasta) -> Exame:
     numeros = _numeros(pasta)
+    salvando = ilegivel = False
     for numero in reversed(numeros):
         try:
             achada = _ler(pasta, numero)
         except RegistroIlegivel:
+            ilegivel = True
             continue
         if achada is not None:
-            return achada
-    if numeros:
+            return Exame(achada, numeros, salvando, ilegivel)
+        salvando = salvando or _recente(pasta, numero)
+    return Exame(None, numeros, salvando, ilegivel)
+
+
+def ultima(pasta) -> Versao | None:
+    exame = _examinar(pasta)
+    if exame.atual is None and exame.ilegivel:
         raise RegistroIlegivel(ILEGIVEL)
-    return None
+    return exame.atual
 
 
 def _gravar_na_vez(pasta, numero: int, mac: str, listas: dict) -> Versao | None:
@@ -150,13 +175,22 @@ def _gravar_na_vez(pasta, numero: int, mac: str, listas: dict) -> Versao | None:
 
 
 def semear(pasta, mac: str) -> Versao | None:
-    return _gravar_na_vez(pasta, 1, mac, validar(sugestoes()))
+    exame = _examinar(pasta)
+    if exame.atual or exame.salvando or exame.ilegivel:
+        return None
+    return _gravar_na_vez(pasta, exame.proximo(), mac, validar(sugestoes()))
 
 
 def salvar(pasta, mac: str, versao_da_tela: int, listas: object) -> Versao:
     limpas = validar(listas)
-    nova = _gravar_na_vez(pasta, versao_da_tela + 1, mac, limpas)
+    exame = _examinar(pasta)
+    atual = exame.atual
+    if atual is not None and atual.versao > versao_da_tela:
+        raise OutroSalvouAntes(atual)
+    if exame.salvando:
+        raise OutroSalvouAntes(None)
+    nova = _gravar_na_vez(pasta, exame.proximo(), mac, limpas)
     if nova is None:
-        atual = ultima(pasta)
+        atual = _examinar(pasta).atual
         raise OutroSalvouAntes(atual if atual and atual.versao > versao_da_tela else None)
     return nova
