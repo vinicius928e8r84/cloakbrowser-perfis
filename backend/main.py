@@ -51,6 +51,7 @@ from .models import (
     UpdateCheckResponse,
 )
 from .runtime import bundle_dir
+from .mac_settings import set_mac_name, settings_response
 from .settings_store import load_settings, save_settings
 
 logger = logging.getLogger("cloakbrowser.manager")
@@ -754,23 +755,6 @@ async def check_for_update():
 # ── Settings ─────────────────────────────────────────────────────────────────
 
 
-def _mask_key(key: str | None) -> str | None:
-    """Show enough of a license key to recognise it, never the whole thing."""
-    if not key:
-        return None
-    if len(key) <= 9:
-        return "…"
-    return f"{key[:5]}…{key[-4:]}"
-
-
-def _settings_response() -> SettingsResponse:
-    return SettingsResponse(
-        license_key_set=bool(browser_mgr.license_key),
-        license_key_masked=_mask_key(browser_mgr.license_key),
-        release_channel=(browser_mgr.release_channel or "stable"),
-    )
-
-
 @app.post("/api/shutdown")
 async def shutdown_manager(request: Request):
     """Stop the Manager: graceful uvicorn shutdown → lifespan closes every
@@ -804,7 +788,12 @@ async def shutdown_manager(request: Request):
 
 @app.get("/api/settings", response_model=SettingsResponse)
 async def get_settings():
-    return _settings_response()
+    return settings_response(
+        browser_mgr.license_key,
+        browser_mgr.release_channel,
+        load_settings(),
+        db.DATA_DIR,
+    )
 
 
 @app.put("/api/settings", response_model=StatusResponse)
@@ -816,6 +805,12 @@ async def update_settings(payload: SettingsUpdate):
     so it runs off the event loop; the request completes when it's ready.
     """
     stored = load_settings()
+
+    if payload.mac_name is not None:
+        try:
+            set_mac_name(stored, payload.mac_name)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
 
     if payload.license_key is not None:
         key = payload.license_key.strip()

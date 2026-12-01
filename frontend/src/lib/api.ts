@@ -140,11 +140,15 @@ export interface ManagerSettings {
   license_key_set: boolean;
   license_key_masked: string | null;
   release_channel: string; // "stable" | "preview"
+  mac_name: string;
+  mac_name_default: string;
+  data_dir: string;
 }
 
 export interface SettingsUpdate {
   license_key?: string | null; // omit = unchanged; "" = clear
   release_channel?: string | null;
+  mac_name?: string | null;
 }
 
 export class ApiError extends Error {

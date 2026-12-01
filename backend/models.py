@@ -196,12 +196,16 @@ class SettingsResponse(BaseModel):
     license_key_set: bool
     license_key_masked: str | None = None
     release_channel: str = "stable"
+    mac_name: str
+    mac_name_default: str
+    data_dir: str
 
 
 class SettingsUpdate(BaseModel):
     # None = leave unchanged; "" = clear the license key.
     license_key: str | None = None
     release_channel: str | None = None
+    mac_name: str | None = None
 
 
 class ProfileStatusResponse(BaseModel):
