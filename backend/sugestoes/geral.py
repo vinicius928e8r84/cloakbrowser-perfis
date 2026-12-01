@@ -13,7 +13,7 @@ time.com n
 euronews.com n
 ikea.com c
 target.com c
-bestbuy.com c
+newegg.com c
 walmart.com c
 etsy.com c
 ebay.com c
