@@ -281,7 +281,7 @@ def test_o_navegador_caindo_no_meio_nao_conta_e_ainda_solta_a_trava(ambiente: Am
 
 
 def test_lista_vazia_recusa_sem_abrir_o_perfil(ambiente: Ambiente):
-    ambiente.preparar("Mac A")
+    ambiente.preparar("Mac A", [])
 
     resposta = ambiente.aquecer()
 
