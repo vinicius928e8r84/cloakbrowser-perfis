@@ -87,6 +87,22 @@ class PastaServidor:
     def gravar_registro(self, nome: str, dados: bytes) -> None:
         self._transporte.gravar(nome, dados)
 
+    def listar_registros(self, pasta: str) -> list[str]:
+        return self._transporte.listar(pasta)
+
+    def uso_do_disco(self) -> int | None:
+        return self._transporte.uso_do_disco()
+
+    def senha_abre_as_versoes(self) -> bool | None:
+        restic = self._com_restic()
+        for perfil_id in self._transporte.listar("perfis"):
+            if not ID_DE_PERFIL.match(perfil_id):
+                continue
+            abriu = restic.abre(self._repositorio(perfil_id))
+            if abriu is not None:
+                return abriu
+        return None
+
     def ler_trava(self, perfil_id: str) -> Trava | None:
         pasta = self._pasta_da_trava(perfil_id)
         dados = self._transporte.ler(f"{pasta}/dono.json")

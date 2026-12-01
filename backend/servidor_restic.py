@@ -119,6 +119,16 @@ class Restic:
             self._conferir(existe, "Não consegui abrir o repositório")
         self._conferir(self._rodar(repositorio, ["init"]), "Não consegui criar o repositório")
 
+    def abre(self, repositorio: str) -> bool | None:
+        feito = self._rodar(repositorio, ["cat", "config"])
+        if feito.returncode == 0:
+            return True
+        if feito.returncode == SAIDA_SENHA_ERRADA:
+            return False
+        if feito.returncode == SAIDA_REPOSITORIO_NAO_EXISTE:
+            return None
+        self._conferir(feito, "Não consegui abrir o repositório")
+
     def enviar(self, repositorio: str, pasta: Path, tags: list[str]) -> str:
         self.garantir_repositorio(repositorio)
         argumentos = ["backup", "--json", "--no-scan"]
