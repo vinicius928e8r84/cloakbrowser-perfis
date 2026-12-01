@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from . import artifacts, catalogo, servidor_config, servidor_routes, versao_combinada
+from . import artifacts, catalogo, extensions, servidor_config, servidor_routes, versao_combinada
 from . import database as db
 from .pasta_servidor import TAG_SEPARADA, SeparadaNaoEncontrada, Trava, TravaOcupada
 from .servidor_restic import Cancelado
@@ -32,6 +32,7 @@ SEM_SERVIDOR = (
     "Confira se a rede privada está ligada e tente de novo."
 )
 TRAVA_PERDIDA = "A trava deste perfil mudou de mãos, então a mudança não foi publicada."
+MARCA_DAS_EXTENSOES = ".sincronizado"
 ENVIO_FALHOU = (
     "Não consegui enviar a mudança ao servidor. A trava continua com este Mac e o perfil fica "
     "como não enviado; confira se a rede privada está ligada e tente de novo."
@@ -39,9 +40,10 @@ ENVIO_FALHOU = (
 
 
 class EmUsoPorOutroMac(HTTPException):
-    def __init__(self, detalhe: str, mac: str):
+    def __init__(self, detalhe: str, mac: str, quando: str = ""):
         super().__init__(409, detalhe)
         self.mac = mac
+        self.quando = quando
 
 
 @dataclass
@@ -90,7 +92,15 @@ def _resumo(perfil_id: str) -> dict:
     perfil = db.get_profile(perfil_id) or {}
     perfil.pop("user_data_dir", None)
     anexos = [a for a in db.list_artifacts(perfil_id) if a["state"] == "ready"]
-    return {"perfil": perfil, "anexos": anexos}
+    return {"perfil": perfil, "anexos": anexos, "extensoes": True}
+
+
+def _pasta_das_extensoes(perfil_id: str) -> Path:
+    return extensions.profile_home(perfil_id) / "extensions"
+
+
+def _caminho_das_extensoes(perfil_id: str) -> str:
+    return f"profile-home/{perfil_id}/extensions"
 
 
 def _aplicar_resumo(perfil_id: str, resumo: dict) -> None:
@@ -280,7 +290,9 @@ class Emprestimo:
             raise HTTPException(502, SEM_SERVIDOR) from erro
         except TravaOcupada as ocupada:
             self._largar(perfil_id, pegou)
-            raise EmUsoPorOutroMac(servidor_routes._traduzir(ocupada).detail, ocupada.trava.mac) from ocupada
+            raise EmUsoPorOutroMac(
+                servidor_routes._traduzir(ocupada).detail, ocupada.trava.mac, servidor_routes._quando(ocupada.trava)
+            ) from ocupada
         except Exception as erro:
             self._largar(perfil_id, pegou)
             raise servidor_routes._traduzir(erro) from erro
@@ -324,10 +336,14 @@ class Emprestimo:
             atual.baixado = somado[0] + baixado
             atual.total = somado[1] + total
 
+        dados = pasta.ler_arquivo(perfil_id, versao, "/" + _caminho_do_resumo(perfil_id))
+        resumo = json.loads(dados)
         partes = [
             (f"profiles/{perfil_id}", Path(db.user_data_dir_for(perfil_id)), True),
             (f"artifacts/{perfil_id}", artifacts.artifact_dir(perfil_id), False),
         ]
+        if resumo.get("extensoes"):
+            partes.append((_caminho_das_extensoes(perfil_id), _pasta_das_extensoes(perfil_id), True))
         for subpasta, destino, apagar in partes:
             ultimo[:] = [0, 0]
             pasta.baixar_parte(
@@ -335,8 +351,7 @@ class Emprestimo:
             )
             somado[0] += ultimo[0]
             somado[1] += ultimo[1]
-        dados = pasta.ler_arquivo(perfil_id, versao, "/" + _caminho_do_resumo(perfil_id))
-        _aplicar_resumo(perfil_id, json.loads(dados))
+        _aplicar_resumo(perfil_id, resumo)
         perfil.update(db.get_profile(perfil_id) or {})
         _gravar_estado(perfil_id, versao=versao)
 
@@ -376,7 +391,14 @@ class Emprestimo:
         arquivo.write_text(json.dumps(_resumo(perfil_id)), encoding="utf-8")
         Path(db.user_data_dir_for(perfil_id)).mkdir(parents=True, exist_ok=True)
         artifacts.artifact_dir(perfil_id).mkdir(parents=True, exist_ok=True)
-        caminhos = [f"profiles/{perfil_id}", f"artifacts/{perfil_id}", _caminho_do_resumo(perfil_id)]
+        _pasta_das_extensoes(perfil_id).mkdir(parents=True, exist_ok=True)
+        (_pasta_das_extensoes(perfil_id) / MARCA_DAS_EXTENSOES).touch()
+        caminhos = [
+            f"profiles/{perfil_id}",
+            f"artifacts/{perfil_id}",
+            _caminho_das_extensoes(perfil_id),
+            _caminho_do_resumo(perfil_id),
+        ]
         return pasta.enviar_dados(perfil_id, raiz, caminhos, mac, tags)
 
     def _usar_versao(self, perfil_id: str, versao: str) -> None:
