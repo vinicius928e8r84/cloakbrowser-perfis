@@ -100,7 +100,7 @@ export function AssistenteDeEntrada({ situacao, onAgoraNao, onConcluida }: Props
           {passo.id === "pasta" && <PassoPasta {...propsDoPasso} />}
           {passo.id === "servidor" && <PassoServidor {...propsDoPasso} />}
           {passo.id === "versoes" && <PassoVersoes {...propsDoPasso} />}
-          {passo.id === "senha" && <PassoSenha {...propsDoPasso} />}
+          {passo.id === "senha" && <PassoSenha {...propsDoPasso} onPular={continuar} />}
           {passo.id === "perfis" && <PassoPerfis {...propsDoPasso} resumo={resumo} />}
           {passo.id === "pronto" && <PassoPronto resumo={resumo} />}
           {erro && (

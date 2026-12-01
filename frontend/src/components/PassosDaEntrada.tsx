@@ -219,7 +219,7 @@ export function FolhaParaImprimir({ folha }: { folha: FolhaDeRecuperacao }) {
   );
 }
 
-export function PassoSenha({ situacao, onPronto }: PropsDoPasso) {
+export function PassoSenha({ situacao, onPronto, onPular }: PropsDoPasso & { onPular: () => void }) {
   const [papel, setPapel] = useState<"primeiro" | "outro" | null>(situacao.senha_neste_mac ? situacao.papel : null);
   const [trabalhando, setTrabalhando] = useState(false);
   const [folha, setFolha] = useState<FolhaDeRecuperacao | null>(null);
@@ -273,6 +273,9 @@ export function PassoSenha({ situacao, onPronto }: PropsDoPasso) {
             <button onClick={imprimir} className="btn-secondary">
               Imprimir a folha
             </button>
+            <button onClick={onPular} className="btn-secondary">
+              Pular
+            </button>
           </div>
         </>
       )}
@@ -281,7 +284,6 @@ export function PassoSenha({ situacao, onPronto }: PropsDoPasso) {
           Este é o outro Mac. Li a senha do restic no servidor e guardei no Keychain deste Mac, sem você digitar nada.
         </p>
       )}
-      {papel === "primeiro" && <p className="text-gray-500">Para pular a folha, use "Continuar".</p>}
       {folha && <FolhaParaImprimir folha={folha} />}
       {erro && (
         <p role="alert" className="text-red-400">

@@ -220,7 +220,7 @@ describe("Entrada no compartilhamento", () => {
     expect(screen.getByText("senha-de-teste")).toBeTruthy();
     await waitFor(() => expect(imprimir).toHaveBeenCalled());
     expect(screen.queryByText(/rede privada/i)).toBeNull();
-    await continuar();
+    fireEvent.click(screen.getByRole("button", { name: "Pular" }));
     expect(await screen.findByText(/Este Mac tem/)).toBeTruthy();
   });
 
