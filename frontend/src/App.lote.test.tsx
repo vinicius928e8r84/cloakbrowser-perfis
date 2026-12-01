@@ -76,7 +76,7 @@ describe("App com lote de aquecimento", () => {
 
     render(<App />);
     await screen.findByRole("button", { name: /🔥 1 de 2/ });
-    fireEvent.click(screen.getByTitle("Quit Manager (stops the server)"));
+    fireEvent.click(screen.getByTitle("Sair do Manager (para o servidor)"));
 
     await waitFor(() => expect(confirmar).toHaveBeenCalled());
     expect(confirmar.mock.calls[0][0]).toContain("lote de aquecimento andando");
@@ -90,7 +90,7 @@ describe("App com lote de aquecimento", () => {
 
     render(<App />);
     await screen.findByLabelText("Profile sidebar");
-    fireEvent.click(screen.getByTitle("Quit Manager (stops the server)"));
+    fireEvent.click(screen.getByTitle("Sair do Manager (para o servidor)"));
 
     expect(confirmar.mock.calls[0][0]).not.toContain("lote");
   });
