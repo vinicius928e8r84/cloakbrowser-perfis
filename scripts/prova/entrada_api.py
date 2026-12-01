@@ -16,7 +16,7 @@ def servir():
 
     import uvicorn
 
-    from backend import chaveiro, entrada, main, rede_privada, servidor_routes
+    from backend import chaveiro, entrada, main, rede_privada, senha_do_mac, servidor_routes
     from backend.servidor_transporte import TransporteLocal
 
     arquivo = Path(os.environ["PROVA_CHAVEIRO"])
@@ -24,6 +24,11 @@ def servir():
     chaveiro.ler_senha = lambda: arquivo.read_text() if arquivo.exists() else None
     chaveiro.gravar_senha = lambda senha: arquivo.write_text(senha)
     entrada.filevault = lambda: "desligado"
+    disco = Path(os.environ["PROVA_DISCO"])
+    TransporteLocal.uso_do_disco = lambda self: int(disco.read_text())
+    aparelho = os.environ.get("PROVA_APARELHO", "mac-de-prova")
+    servidor_routes.ler_status_da_rede = lambda: {"Self": {"HostName": aparelho, "DNSName": f"{aparelho}.exemplo.ts.net."}}
+    senha_do_mac.confere = lambda digitada: digitada == "senha-do-mac-de-prova"
     servidor_routes._testar = lambda pasta, status, endereco: (pasta.testar(), rede_privada.TUDO_CERTO)[1]
     if sys.platform != "darwin":
         main.browser_mgr.vnc.validate_available = MagicMock()
@@ -68,7 +73,9 @@ def subir(repo, base, nome, porta):
         CLOAKBROWSER_CACHE_DIR=str(base / f"cache-{nome}"),
         PROVA_SERVIDOR=str(base / "servidor"),
         PROVA_CHAVEIRO=str(base / f"chaveiro-{nome}.txt"),
+        PROVA_DISCO=str(base / "disco-simulado.txt"),
         PROVA_PORTA=str(porta),
+        PROVA_APARELHO=f"mac-{nome.lower()}",
         PYTHONPATH=str(repo),
     )
     log = open(base / f"log-{nome}.txt", "ab")
@@ -105,6 +112,8 @@ def preparar_mac(porta):
 
 def prova(repo, base, porta_a, porta_b):
     (base / "servidor").mkdir(parents=True, exist_ok=True)
+    disco = base / "disco-simulado.txt"
+    disco.write_text("40")
     pids = []
     pa = subir(repo, base, "A", porta_a)
     pb = subir(repo, base, "B", porta_b)
@@ -157,6 +166,43 @@ def prova(repo, base, porta_a, porta_b):
             resumo["servidor"]["conectado"] is True and resumo["perfis_neste_mac"] == 1 and resumo["nome_do_mac"],
             json.dumps({k: resumo[k] for k in ("nome_do_mac", "perfis_neste_mac")}),
         )
+        st, _ = chamar(porta_b, "POST", "/api/entrada/concluir")
+        conferir("B conclui a entrada", st == 200)
+        _, situacao = chamar(porta_a, "POST", "/api/compartilhamento/conferir")
+        nomes = {m["id"]: m for m in situacao["macs"]}
+        conferir("a lista tem os dois Macs, com nome e data", len(nomes) == 2 and all(m["nome"] and m["desde"] for m in nomes.values()))
+        conferir("a lista marca qual é este Mac", sorted(m["este"] for m in nomes.values()) == [False, True])
+        conferir("FileVault desligado aparece", situacao["filevault"] == "desligado")
+        conferir("disco simulado a 40%: sem aviso", situacao["disco"] == {"percentual": 40, "aviso": None})
+        disco.write_text("90")
+        _, cheio = chamar(porta_a, "POST", "/api/compartilhamento/conferir")
+        conferir("disco simulado a 90%: avisa", cheio["disco"]["percentual"] == 90 and "90%" in cheio["disco"]["aviso"])
+        disco.write_text("40")
+        st, recusa = chamar(porta_a, "POST", "/api/compartilhamento/folha", {"senha_do_mac": "errada"})
+        conferir("a folha com a senha do Mac errada é recusada", st == 403 and "senha_do_restic" not in json.dumps(recusa))
+        st, folha_ok = chamar(porta_a, "POST", "/api/compartilhamento/folha", {"senha_do_mac": "senha-do-mac-de-prova"})
+        conferir("a folha com a senha do Mac certa sai", st == 200 and folha_ok["senha_do_restic"] == senha_a)
+        outro = next(i for i, m in nomes.items() if not m["este"])
+        st, tirado = chamar(porta_a, "POST", f"/api/compartilhamento/macs/{outro}/tirar")
+        conferir("Tirar um Mac marca e diz qual aparelho tirar", st == 200 and "mac-b" in tirado["instrucao"], str(tirado))
+        _, depois = chamar(porta_a, "POST", "/api/compartilhamento/conferir")
+        conferir("o Mac tirado fica como fora e continua na lista", any(m["id"] == outro and m["fora"] for m in depois["macs"]))
+        st, _ = chamar(porta_a, "POST", f"/api/compartilhamento/macs/{next(i for i, m in nomes.items() if m['este'])}/tirar")
+        conferir("o Manager não deixa tirar o próprio Mac", st == 409)
+
+        LIXO = bytes([255, 254]) + b" lixo"
+        arquivo_senha = base / "servidor" / "comum" / "senha-restic"
+        arquivo_senha.unlink()
+        _, refeita = chamar(porta_a, "POST", "/api/compartilhamento/conferir")
+        conferir("senha apagada no servidor: refeita a partir do Keychain", arquivo_senha.read_text() == senha_a and refeita["senha_refeita"] is not None)
+        conferir("a mensagem diz que foi refeita a partir deste Mac", "refeita a partir deste Mac" in refeita["senha_refeita"]["mensagem"])
+        arquivo_senha.write_bytes(LIXO)
+        chamar(porta_a, "POST", "/api/compartilhamento/conferir")
+        guardados = sorted((base / "servidor" / "comum").glob("senha-restic.estragada-*"))
+        conferir("senha estragada: refeita e a estragada fica guardada com outro nome", arquivo_senha.read_text() == senha_a and any(g.read_bytes() == LIXO for g in guardados))
+        st, _ = chamar(porta_a, "DELETE", "/api/compartilhamento/aviso-da-senha")
+        _, limpo = chamar(porta_a, "POST", "/api/compartilhamento/conferir")
+        conferir("o aviso da senha some depois de dispensado", st == 200 and limpo["senha_refeita"] is None)
         conferir("nada foi apagado no A", arvore(raiz) == antes_arquivos and chamar(porta_a, "GET", "/api/profiles")[1][0]["id"] == perfil["id"])
     finally:
         for processo in (pa, pb):

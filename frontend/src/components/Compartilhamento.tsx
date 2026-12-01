@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { servidorApi, type ResultadoDoTeste } from "../lib/servidorApi";
 import { EVENTO_DA_ENTRADA } from "../lib/entradaApi";
 import { versaoCombinadaApi } from "../lib/versaoCombinadaApi";
+import { PainelDoCompartilhamento } from "./PainelDoCompartilhamento";
 import { VersaoCombinada } from "./VersaoCombinada";
 
 const COR_DO_ESTADO: Record<ResultadoDoTeste["estado"], string> = {
@@ -147,6 +148,8 @@ export function Compartilhamento() {
           {erro}
         </p>
       )}
+
+      {ligado && <PainelDoCompartilhamento />}
 
       <VersaoCombinada key={ligado ? "ligado" : "desligado"} />
     </div>
