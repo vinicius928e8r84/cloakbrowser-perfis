@@ -4,6 +4,7 @@ import { api, type ManagerSettings, type SystemStatus } from "../lib/api";
 import { VERSAO_DO_MANAGER } from "../lib/versao";
 import { PastaDeDados } from "./PastaDeDados";
 import { Compartilhamento } from "./Compartilhamento";
+import { ListasDeAquecimento } from "./ListasDeAquecimento";
 
 interface SettingsPanelProps {
   onClose: () => void;
@@ -22,7 +23,7 @@ const MAC_NAME_MAX = 60;
 
 /**
  * Janela de Configurações: menu à esquerda, uma seção por vez.
- * "Este Mac" tem nome, licença e pasta de dados; as outras duas ainda estão vazias.
+ * "Este Mac" tem nome, licença e pasta de dados; "Aquecimento" tem as listas comuns, que salvam sozinhas.
  */
 export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
   const [section, setSection] = useState<Section>("este-mac");
@@ -91,7 +92,7 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
       <div
         role="dialog"
         aria-label="Configurações"
-        className="flex h-[32rem] max-h-full w-full max-w-3xl flex-col rounded-lg border border-border bg-surface-1 shadow-xl"
+        className="flex h-[40rem] max-h-full w-full max-w-5xl flex-col rounded-lg border border-border bg-surface-1 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -137,47 +138,39 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
               />
             )}
             {section === "compartilhamento" && <Compartilhamento />}
-            {section === "aquecimento" && (
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold">Aquecimento</h3>
-                <span className="rounded bg-surface-2 px-2 py-0.5 text-xs text-gray-400">
-                  igual nos dois Macs
-                </span>
-              </div>
-            )}
-            {section === "aquecimento" && (
-              <p className="mt-3 text-xs text-gray-500">Nada para configurar aqui ainda.</p>
-            )}
+            {section === "aquecimento" && <ListasDeAquecimento />}
             {error && <p className="mt-4 text-xs text-red-400">{error}</p>}
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
-          {current?.license_key_set ? (
-            <button
-              onClick={handleClearKey}
-              disabled={saving}
-              className="text-xs text-gray-500 hover:text-red-400 disabled:opacity-50"
-            >
-              Remover chave
-            </button>
-          ) : (
-            <span />
-          )}
-          <div className="flex items-center gap-2">
-            <button onClick={onClose} disabled={saving} className="btn-secondary">
-              Cancelar
-            </button>
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="btn-primary flex items-center gap-1.5"
-            >
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>{saving ? "Aplicando…" : "Salvar"}</span>
-            </button>
+        {section !== "aquecimento" && (
+          <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
+            {current?.license_key_set ? (
+              <button
+                onClick={handleClearKey}
+                disabled={saving}
+                className="text-xs text-gray-500 hover:text-red-400 disabled:opacity-50"
+              >
+                Remover chave
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-2">
+              <button onClick={onClose} disabled={saving} className="btn-secondary">
+                Cancelar
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="btn-primary flex items-center gap-1.5"
+              >
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>{saving ? "Aplicando…" : "Salvar"}</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
