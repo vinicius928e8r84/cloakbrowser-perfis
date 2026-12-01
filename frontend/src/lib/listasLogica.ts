@@ -1,4 +1,4 @@
-import type { ItemDaLista, ListaDoPais, ListasComuns } from "./listasApi";
+import type { ItemDaLista, ListaDoPais, ListasComuns, Mudanca } from "./listasApi";
 
 export const TIPOS = [
   "notícias",
@@ -93,4 +93,61 @@ export function dataEHora(iso: string | null): string {
   if (!data || Number.isNaN(data.getTime())) return "data desconhecida";
   const dia = `${dois(data.getDate())}/${dois(data.getMonth() + 1)}`;
   return `${dia} às ${dois(data.getHours())}:${dois(data.getMinutes())}`;
+}
+
+export function horaDe(iso: string | null): string {
+  const data = iso ? new Date(iso) : null;
+  if (!data || Number.isNaN(data.getTime())) return "há pouco";
+  return `${dois(data.getHours())}:${dois(data.getMinutes())}`;
+}
+
+const SINGULAR = { sites: "site", buscas: "busca" } as const;
+
+function linha(sinal: Mudanca["sinal"], pais: string, o_que: Mudanca["o_que"], item?: ItemDaLista): Mudanca {
+  return {
+    sinal,
+    pais,
+    o_que,
+    texto: item?.texto ?? null,
+    tipo: item?.tipo ?? null,
+    com_cidade: item?.com_cidade === true,
+  };
+}
+
+function mudancasDoPais(pais: string, antes: ListaDoPais, depois: ListaDoPais): Mudanca[] {
+  const linhas: Mudanca[] = [];
+  for (const [aba, o_que] of Object.entries(SINGULAR) as [Aba, "site" | "busca"][]) {
+    const velhos = new Set(antes[aba].map(chaveDoItem));
+    const novos = new Set(depois[aba].map(chaveDoItem));
+    linhas.push(...depois[aba].filter((i) => !velhos.has(chaveDoItem(i))).map((i) => linha("+", pais, o_que, i)));
+    linhas.push(...antes[aba].filter((i) => !novos.has(chaveDoItem(i))).map((i) => linha("-", pais, o_que, i)));
+  }
+  return linhas;
+}
+
+export function listarMudancas(base: ListasComuns, tela: ListasComuns): Mudanca[] {
+  const linhas: Mudanca[] = [];
+  for (const [pais, lista] of Object.entries(tela)) {
+    const antes = base[pais];
+    if (antes) {
+      linhas.push(...mudancasDoPais(pais, antes, lista));
+      continue;
+    }
+    linhas.push(linha("+", pais, "lista"));
+    linhas.push(...mudancasDoPais(pais, listaVazia(), lista));
+  }
+  for (const pais of Object.keys(base)) {
+    if (!tela[pais]) linhas.push(linha("-", pais, "lista"));
+  }
+  return linhas;
+}
+
+export function descreverMudanca(m: Mudanca): string {
+  const sinal = m.sinal === "+" ? "+" : "−";
+  const pais = nomeDoPais(m.pais);
+  if (m.o_que === "lista") {
+    return m.sinal === "+" ? `${sinal} ${pais} · lista nova` : `${sinal} ${pais} · lista tirada (volta a usar a geral)`;
+  }
+  const detalhe = m.com_cidade ? `${m.tipo}, com cidade` : m.tipo;
+  return `${sinal} ${pais} · ${m.o_que} “${m.texto}” (${detalhe})`;
 }
