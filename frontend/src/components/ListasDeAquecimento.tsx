@@ -19,6 +19,7 @@ import {
   listarMudancas,
   nomeDoPais,
 } from "../lib/listasLogica";
+import { loteApi } from "../lib/loteApi";
 import { AvisoDoOutroMac, type ConflitoDeSalvar } from "./AvisoDoOutroMac";
 import { TabelaDaLista } from "./TabelaDaLista";
 import { VersoesAnteriores } from "./VersoesAnteriores";
@@ -44,6 +45,7 @@ export function ListasDeAquecimento() {
   const [conflito, setConflito] = useState<ConflitoDeSalvar | null>(null);
   const [doOutroMac, setDoOutroMac] = useState<RespostaDasListas | null>(null);
   const [voltou, setVoltou] = useState<string | null>(null);
+  const [falhas, setFalhas] = useState<Record<string, { falhas: number; de: number }>>({});
 
   const receber = useCallback((nova: RespostaDasListas) => {
     setResposta(nova);
@@ -56,6 +58,13 @@ export function ListasDeAquecimento() {
       .then(receber)
       .catch((err) => setErro(mensagemDoErro(err, "Não consegui ler as listas.")));
   }, [receber]);
+
+  useEffect(() => {
+    loteApi
+      .sitesQueFalham()
+      .then((r) => setFalhas(r.sites))
+      .catch(() => setFalhas({}));
+  }, []);
 
   if (!resposta) {
     return (
@@ -291,6 +300,7 @@ export function ListasDeAquecimento() {
                 lista={lista}
                 base={base?.[pais]}
                 somenteLeitura={somenteLeitura}
+                falhas={falhas}
                 onMudar={mudarLista}
               />
             </div>
