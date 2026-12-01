@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.requests import ClientDisconnect
 
-from . import artifacts
+from . import aquecimento_routes, artifacts
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
 from . import emprestimo_routes, entrada_routes, listas_routes, servidor_routes, versao_routes
@@ -49,6 +49,7 @@ router.include_router(versao_routes.router)
 router.include_router(entrada_routes.router)
 router.include_router(emprestimo_routes.router)
 router.include_router(listas_routes.router)
+router.include_router(aquecimento_routes.router)
 
 
 def _profile_response(profile: dict) -> ProfileResponse:
