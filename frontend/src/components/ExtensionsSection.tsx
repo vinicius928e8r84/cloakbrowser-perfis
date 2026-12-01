@@ -167,9 +167,10 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
     });
 
   const candidatos = (atual: Lote): Profile[] => {
-    const todos = profile ? [profile, ...others] : others;
+    const ativos = others.filter((p) => !p.archived_at);
+    const todos = profile ? [profile, ...ativos] : ativos;
     if (atual.tipo === "add") return todos;
-    if (atual.tipo === "copy") return others;
+    if (atual.tipo === "copy") return ativos;
     return todos.filter((p) => p.id === profile?.id || p.extension_paths?.includes(atual.entry ?? ""));
   };
 
@@ -250,7 +251,7 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
           key={`${lote.tipo}:${lote.entry ?? ""}:${lote.folder ?? ""}`}
           titulo={TITULO_DO_LOTE[lote.tipo]}
           perfis={candidatos(lote)}
-          marcadosNoInicio={lote.tipo === "copy" ? [] : candidatos(lote).map((p) => p.id)}
+          marcadosNoInicio={lote.tipo === "copy" ? [] : lote.tipo === "add" ? [profile.id] : candidatos(lote).map((p) => p.id)}
           ocupado={busy}
           rotuloDoBotao={(n) => `${BOTAO_DO_LOTE[lote.tipo]} ${n} ${n === 1 ? "perfil" : "perfis"}`}
           onAplicar={aplicar}

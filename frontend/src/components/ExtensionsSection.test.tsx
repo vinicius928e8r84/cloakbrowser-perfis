@@ -65,9 +65,64 @@ describe("ExtensionsSection", () => {
     ]);
     renderSection();
     fireEvent.click(await screen.findByText("+ Adicionar pasta de extensão…"));
-    fireEvent.click(await screen.findByText("Adicionar em 2 perfis"));
+    fireEvent.click(await screen.findByText("Adicionar em 1 perfil"));
     expect(await screen.findByText("Tradutor 2.0.0 · ID abc · a key foi criada na cópia")).toBeTruthy();
-    expect(mocks.addExtensionToProfiles).toHaveBeenCalledWith("/pasta/ext", ["p1", "p2"]);
+    expect(mocks.addExtensionToProfiles).toHaveBeenCalledWith("/pasta/ext", ["p1"]);
+  });
+
+  it("adicionar começa só com o perfil da tela marcado e deixa marcar outros", async () => {
+    mocks.pickExtensionFolder.mockResolvedValue({ path: "/pasta/ext" });
+    mocks.addExtensionToProfiles.mockResolvedValue([feito("p1"), feito("p2")]);
+    renderSection();
+    fireEvent.click(await screen.findByText("+ Adicionar pasta de extensão…"));
+    expect((await screen.findByLabelText(/Loja 01/) as HTMLInputElement).checked).toBe(true);
+    const loja2 = screen.getByLabelText(/Loja 02/) as HTMLInputElement;
+    expect(loja2.checked).toBe(false);
+    fireEvent.click(loja2);
+    fireEvent.click(screen.getByText("Adicionar em 2 perfis"));
+    await waitFor(() => expect(mocks.addExtensionToProfiles).toHaveBeenCalledWith("/pasta/ext", ["p1", "p2"]));
+  });
+
+  it("perfil arquivado fica fora da escolha de adicionar, atualizar e usar também em", async () => {
+    const arquivado = profile({ id: "p9", name: "Loja Velha", archived_at: "2026-11-01T10:00:00", extension_paths: ["extensions/abc"] });
+    mocks.listProfiles.mockResolvedValue([profile({ extension_paths: ["extensions/abc"] }), profile({ id: "p2", name: "Loja 02", extension_paths: ["extensions/abc"] }), arquivado]);
+    mocks.pickExtensionFolder.mockResolvedValue({ path: "/novo" });
+    mocks.updateExtensionInProfiles.mockResolvedValue([feito("p1", { result: "atualizada" }), feito("p2", { result: "atualizada" })]);
+    renderSection(profile({ extension_paths: ["extensions/abc"] }));
+    await screen.findByText("Bloqueador de anúncios");
+
+    fireEvent.click(screen.getByText("+ Adicionar pasta de extensão…"));
+    await screen.findByText("Adicionar em quais perfis?");
+    expect(screen.getByLabelText(/Loja 02/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Loja Velha/)).toBeNull();
+    fireEvent.click(screen.getByText("Cancelar"));
+
+    fireEvent.click(screen.getByText("Usar também em…"));
+    await screen.findByText("Usar também em quais perfis?");
+    expect(screen.queryByLabelText(/Loja Velha/)).toBeNull();
+    fireEvent.click(screen.getByText("Cancelar"));
+
+    fireEvent.click(screen.getByText("Atualizar…"));
+    await screen.findByText("Atualizar em quais perfis?");
+    expect(screen.queryByLabelText(/Loja Velha/)).toBeNull();
+    fireEvent.click(screen.getByText("Atualizar em 2 perfis"));
+    await waitFor(() => expect(mocks.updateExtensionInProfiles).toHaveBeenCalledWith("extensions/abc", "/novo", ["p1", "p2"]));
+  });
+
+  it("falha no meio do lote mostra o que mudou e o que não mudou em cada perfil", async () => {
+    mocks.listProfiles.mockResolvedValue([profile(), profile({ id: "p2", name: "Loja 02" }), profile({ id: "p3", name: "Loja 03" })]);
+    mocks.copyExtension.mockResolvedValue([
+      feito("p2", { result: "copiada" }),
+      feito("p3", { result: "falhou", mensagem: "Algo deu errado neste perfil e ele ficou sem a mudança. Tente de novo." }),
+    ]);
+    renderSection();
+    fireEvent.click(await screen.findByText("Usar também em…"));
+    fireEvent.click(await screen.findByLabelText(/Loja 02/));
+    fireEvent.click(screen.getByLabelText(/Loja 03/));
+    fireEvent.click(screen.getByText("Copiar para 2 perfis"));
+    expect(await screen.findByText(/✅ Loja 02 · Pegou a trava/)).toBeTruthy();
+    expect(screen.getByText(/⚠️ Loja 03 · Algo deu errado neste perfil/)).toBeTruthy();
+    expect(screen.getByText("Tentar de novo nos que faltaram")).toBeTruthy();
   });
 
   it("fora do Mac deixa digitar o caminho da pasta", async () => {
@@ -79,9 +134,9 @@ describe("ExtensionsSection", () => {
     fireEvent.click(await screen.findByText("+ Adicionar pasta de extensão…"));
     fireEvent.change(await screen.findByLabelText("Caminho da pasta"), { target: { value: "C:\\ext" } });
     fireEvent.click(screen.getByText("Usar esta pasta"));
-    fireEvent.click(await screen.findByText("Adicionar em 2 perfis"));
+    fireEvent.click(await screen.findByText("Adicionar em 1 perfil"));
     expect(await screen.findByText(/a key já existia/)).toBeTruthy();
-    expect(mocks.addExtensionToProfiles).toHaveBeenCalledWith("C:\\ext", ["p1", "p2"]);
+    expect(mocks.addExtensionToProfiles).toHaveBeenCalledWith("C:\\ext", ["p1"]);
   });
 
   it("atualizar mostra a troca de versão com o mesmo ID", async () => {
