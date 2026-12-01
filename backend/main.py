@@ -770,8 +770,6 @@ async def set_clipboard(profile_id: str, body: ClipboardRequest):
             detail="Clipboard relay is available only in Docker/VNC mode",
         )
 
-    import os
-
     # Kill previous xclip for this display (it stays alive to serve paste)
     old = _xclip_procs.pop(running.display, None)
     if old and old.returncode is None:
@@ -829,8 +827,6 @@ async def get_clipboard(profile_id: str):
         logger.debug("Playwright clipboard read failed: %s", exc)
 
     # Fallback: xclip for non-Chrome clipboard owners
-    import os
-
     env = {**os.environ, "DISPLAY": f":{running.display}"}
     proc = await asyncio.create_subprocess_exec(
         "xclip", "-selection", "clipboard", "-o",
