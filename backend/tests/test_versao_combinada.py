@@ -74,6 +74,8 @@ def navegador(monkeypatch: pytest.MonkeyPatch):
     abrir = AsyncMock(return_value=contexto)
     monkeypatch.setattr(module, "launch_persistent_context_async", abrir)
     monkeypatch.setattr(main.browser_mgr, "_wait_for_cdp", AsyncMock())
+    emprestimo = MagicMock(pegar_e_baixar=AsyncMock(), enviar_e_soltar=AsyncMock(), desistir=AsyncMock())
+    monkeypatch.setattr(main.browser_mgr, "emprestimo", emprestimo)
     return abrir
 
 

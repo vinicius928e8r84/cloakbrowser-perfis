@@ -368,6 +368,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             {selected && !selected.archived_at && (
               <LaunchButton
                 key={selected.id}
+                profileId={selected.id}
                 status={selected.status}
                 onLaunch={handleLaunch}
                 onStop={handleStop}

@@ -1,0 +1,120 @@
+import { useCallback, useEffect, useState } from "react";
+import { Loader2, X } from "lucide-react";
+import { listasApi, type RespostaDasListas, type VersaoDaLista } from "../lib/listasApi";
+import { dataEHora } from "../lib/listasLogica";
+import { MudancasEmLinhas } from "./MudancasEmLinhas";
+
+const LINHAS_POR_VERSAO = 6;
+
+interface VersoesAnterioresProps {
+  versaoDaTela: number;
+  somenteLeitura: boolean;
+  naoSalvas: number;
+  onFechar: () => void;
+  onVoltou: (resposta: RespostaDasListas, numero: number) => void;
+}
+
+function mensagemDoErro(err: unknown, padrao: string): string {
+  return err instanceof Error ? err.message : padrao;
+}
+
+function aviso(naoSalvas: number): string {
+  if (naoSalvas === 0) return "";
+  return naoSalvas === 1
+    ? " A mudança não salva que está na tela será descartada."
+    : ` As ${naoSalvas} mudanças não salvas que estão na tela serão descartadas.`;
+}
+
+export function VersoesAnteriores({ versaoDaTela, somenteLeitura, naoSalvas, onFechar, onVoltou }: VersoesAnterioresProps) {
+  const [versoes, setVersoes] = useState<VersaoDaLista[] | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [escolhida, setEscolhida] = useState<number | null>(null);
+  const [gravando, setGravando] = useState(false);
+
+  const carregar = useCallback(() => {
+    listasApi
+      .versoes()
+      .then((achadas) => setVersoes(achadas.versoes))
+      .catch((err) => setErro(mensagemDoErro(err, "Não consegui ler as versões anteriores.")));
+  }, []);
+
+  useEffect(carregar, [carregar]);
+
+  const voltar = async (numero: number) => {
+    setGravando(true);
+    setErro(null);
+    try {
+      onVoltou(await listasApi.voltar(numero, versaoDaTela), numero);
+      carregar();
+    } catch (err) {
+      setErro(mensagemDoErro(err, "Não consegui voltar a essa versão."));
+      carregar();
+    } finally {
+      setGravando(false);
+      setEscolhida(null);
+    }
+  };
+
+  return (
+    <aside aria-label="Versões anteriores" className="w-80 shrink-0 space-y-3 border-l border-border pl-4">
+      <div className="flex items-center justify-between">
+        <h4 className="text-sm font-semibold">Versões anteriores</h4>
+        <button aria-label="Fechar versões anteriores" className="text-gray-500 hover:text-gray-200" onClick={onFechar}>
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <p className="text-xs text-gray-500">
+        Cada salvar é uma versão, guardada para sempre. “Voltar a esta” grava uma versão nova igual a ela; nada é apagado.
+      </p>
+      {erro && (
+        <p role="alert" className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
+          {erro}
+        </p>
+      )}
+      {!versoes && !erro && <p className="text-xs text-gray-500">Carregando as versões…</p>}
+      <ul className="space-y-2">
+        {versoes?.map((v) => (
+          <li key={v.versao} aria-label={`Versão ${v.versao}`} className="space-y-1.5 rounded border border-border bg-surface-2 p-2 text-xs">
+            <div className="flex justify-between gap-2">
+              <strong>Versão {v.versao}</strong>
+              <span className="text-gray-500">
+                {dataEHora(v.quando)} · {v.mac}
+              </span>
+            </div>
+            {v.atual && <span className="text-green-400">a atual</span>}
+            {v.primeira ? (
+              <p className="text-gray-400">Primeira versão, com as sugestões do Manager</p>
+            ) : v.mudancas.length === 0 ? (
+              <p className="text-gray-400">Sem mudanças nas listas.</p>
+            ) : (
+              <MudancasEmLinhas mudancas={v.mudancas} limite={LINHAS_POR_VERSAO} />
+            )}
+            {!v.atual && !somenteLeitura && escolhida !== v.versao && (
+              <button className="btn-secondary" disabled={gravando} onClick={() => setEscolhida(v.versao)}>
+                Voltar a esta
+              </button>
+            )}
+            {escolhida === v.versao && (
+              <div role="alertdialog" className="space-y-2 rounded border border-border bg-surface-1 p-2">
+                <p className="font-medium">Voltar à versão {v.versao}?</p>
+                <p className="text-gray-400">
+                  As listas ficam como na versão {v.versao} e isso é gravado como uma versão nova. A versão de agora
+                  continua guardada.{aviso(naoSalvas)}
+                </p>
+                <div className="flex gap-2">
+                  <button className="btn-secondary" disabled={gravando} onClick={() => setEscolhida(null)}>
+                    Cancelar
+                  </button>
+                  <button className="btn-primary flex items-center gap-1.5" disabled={gravando} onClick={() => voltar(v.versao)}>
+                    {gravando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>Voltar a esta</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}

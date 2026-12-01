@@ -1,14 +1,32 @@
 import { Play, Square, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { aberturaApi, rotuloDaAbertura, type AndamentoDaAbertura } from "../lib/aberturaApi";
 
 interface LaunchButtonProps {
+  profileId: string;
   status: "running" | "stopped";
   onLaunch: () => Promise<void>;
   onStop: () => Promise<void>;
 }
 
-export function LaunchButton({ status, onLaunch, onStop }: LaunchButtonProps) {
+const INTERVALO_DA_ABERTURA_MS = 500;
+
+export function LaunchButton({ profileId, status, onLaunch, onStop }: LaunchButtonProps) {
   const [loading, setLoading] = useState(false);
+  const [abertura, setAbertura] = useState<AndamentoDaAbertura | null>(null);
+
+  useEffect(() => {
+    if (!loading || status === "running") return;
+    let vivo = true;
+    const olhar = () => {
+      aberturaApi.ler(profileId).then((a) => vivo && setAbertura(a)).catch(() => {});
+    };
+    const timer = setInterval(olhar, INTERVALO_DA_ABERTURA_MS);
+    return () => {
+      vivo = false;
+      clearInterval(timer);
+    };
+  }, [loading, status, profileId]);
 
   const handleClick = async () => {
     setLoading(true);
@@ -24,16 +42,26 @@ export function LaunchButton({ status, onLaunch, onStop }: LaunchButtonProps) {
       console.error("Action failed:", err);
     } finally {
       setLoading(false);
+      setAbertura(null);
     }
   };
 
   if (loading) {
-    const label = status === "running" ? "Stopping..." : "Launching...";
+    const rotulo = rotuloDaAbertura(abertura);
+    const label = status === "running" ? "Stopping..." : (rotulo ?? "Launching...");
+    const podeCancelar = abertura?.etapa === "trava" || abertura?.etapa === "baixando";
     return (
-      <button disabled className="btn-secondary opacity-60 cursor-not-allowed flex items-center gap-1.5">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        <span>{label}</span>
-      </button>
+      <>
+        <button disabled className="btn-secondary opacity-60 cursor-not-allowed flex items-center gap-1.5">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <span>{label}</span>
+        </button>
+        {podeCancelar && (
+          <button onClick={() => aberturaApi.cancelar(profileId).catch(() => {})} className="btn-secondary">
+            Cancelar
+          </button>
+        )}
+      </>
     );
   }
 

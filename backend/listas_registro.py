@@ -124,6 +124,22 @@ def _ler(pasta, numero: int) -> Versao | None:
         raise RegistroIlegivel(ILEGIVEL) from erro
 
 
+def lida(pasta, numero: int) -> Versao | None:
+    return _ler(pasta, numero)
+
+
+def legiveis(pasta) -> list[Versao]:
+    achadas = []
+    for numero in _numeros(pasta):
+        try:
+            achada = _ler(pasta, numero)
+        except RegistroIlegivel:
+            continue
+        if achada is not None:
+            achadas.append(achada)
+    return achadas
+
+
 def _recente(pasta, numero: int) -> bool:
     idade = pasta.idade_do_registro(_nome(numero))
     return idade is None or idade < PRAZO_DA_RESERVA
