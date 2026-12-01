@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from .restic_versao import VERSAO
@@ -20,6 +21,7 @@ NAO_VIAJA = (
     "GPUCache",
     "last_screenshot.jpg",
     "last_screenshot.jpg.tmp",
+    ".downloads",
 )
 SAIDA_REPOSITORIO_NAO_EXISTE = 10
 SAIDA_SENHA_ERRADA = 12
@@ -30,6 +32,10 @@ class ErroRestic(RuntimeError):
 
 
 class SenhaErrada(ErroRestic):
+    pass
+
+
+class Cancelado(ErroRestic):
     pass
 
 
@@ -79,19 +85,29 @@ class Restic:
         opcoes: list[str],
         cache: Path | None = None,
         executar=subprocess.run,
+        iniciar=subprocess.Popen,
     ):
         self.executavel = Path(executavel)
         self._senha = senha
         self._opcoes = list(opcoes)
         self._cache = cache
         self._executar = executar
+        self._iniciar = iniciar
 
-    def _rodar(self, repositorio: str, argumentos: list[str], cwd: Path | None = None):
+    def _ambiente(self) -> dict:
         ambiente = {k: v for k, v in os.environ.items() if not k.startswith("RESTIC_")}
         ambiente["RESTIC_PASSWORD"] = self._senha
+        ambiente["RESTIC_PROGRESS_FPS"] = "2"
         if self._cache is not None:
             ambiente["RESTIC_CACHE_DIR"] = str(self._cache)
-        comando = [str(self.executavel), "-r", repositorio, *self._opcoes, *argumentos]
+        return ambiente
+
+    def _comando(self, repositorio: str, argumentos: list[str]) -> list[str]:
+        return [str(self.executavel), "-r", repositorio, *self._opcoes, *argumentos]
+
+    def _rodar(self, repositorio: str, argumentos: list[str], cwd: Path | None = None):
+        ambiente = self._ambiente()
+        comando = self._comando(repositorio, argumentos)
         try:
             return self._executar(
                 comando,
@@ -119,14 +135,16 @@ class Restic:
             self._conferir(existe, "Não consegui abrir o repositório")
         self._conferir(self._rodar(repositorio, ["init"]), "Não consegui criar o repositório")
 
-    def enviar(self, repositorio: str, pasta: Path, tags: list[str]) -> str:
+    def enviar(
+        self, repositorio: str, pasta: Path, tags: list[str], caminhos: list[str] | None = None
+    ) -> str:
         self.garantir_repositorio(repositorio)
         argumentos = ["backup", "--json", "--no-scan"]
         for padrao in NAO_VIAJA:
             argumentos += ["--exclude", padrao]
         for tag in tags:
             argumentos += ["--tag", tag]
-        feito = self._rodar(repositorio, [*argumentos, "."], cwd=pasta)
+        feito = self._rodar(repositorio, [*argumentos, *(caminhos or ["."])], cwd=pasta)
         self._conferir(feito, "Não consegui enviar a versão")
         for linha in reversed(feito.stdout.splitlines()):
             try:
@@ -152,3 +170,65 @@ class Restic:
         destino.mkdir(parents=True, exist_ok=True)
         feito = self._rodar(repositorio, ["restore", versao["versao"], "--target", str(destino)])
         self._conferir(feito, "Não consegui baixar a versão")
+
+    def ler_arquivo(self, repositorio: str, versao: str, caminho: str) -> bytes:
+        feito = self._rodar(repositorio, ["dump", versao, caminho])
+        self._conferir(feito, "Não consegui ler um arquivo da versão")
+        return feito.stdout.encode("utf-8")
+
+    def baixar_parte(
+        self,
+        repositorio: str,
+        versao: str,
+        subpasta: str,
+        destino: Path,
+        apagar: bool,
+        progresso=None,
+        cancelado=None,
+    ) -> None:
+        destino.mkdir(parents=True, exist_ok=True)
+        argumentos = ["restore", f"{versao}:{subpasta}", "--target", str(destino), "--json"]
+        argumentos += ["--overwrite", "if-changed"] + (["--delete"] if apagar else [])
+        for padrao in NAO_VIAJA:
+            argumentos += ["--exclude", padrao]
+        try:
+            processo = self._iniciar(
+                self._comando(repositorio, argumentos),
+                env=self._ambiente(),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+        except (OSError, subprocess.SubprocessError) as erro:
+            raise ErroRestic("Não consegui rodar o restic.") from erro
+        fim = threading.Event()
+        if cancelado is not None:
+            threading.Thread(target=_vigiar, args=(processo, cancelado, fim), daemon=True).start()
+        sobras: list[str] = []
+        try:
+            for linha in processo.stdout:
+                _andamento_do_restic(linha, progresso, sobras)
+            codigo = processo.wait()
+        finally:
+            fim.set()
+        if cancelado is not None and cancelado():
+            raise Cancelado("O download foi cancelado.")
+        if codigo != 0:
+            raise ErroRestic(f"Não consegui baixar a versão: {' '.join(sobras[-3:]) or 'o restic falhou'}")
+
+
+def _vigiar(processo, cancelado, fim: threading.Event) -> None:
+    while not fim.wait(0.2):
+        if cancelado():
+            processo.kill()
+            return
+
+
+def _andamento_do_restic(linha: str, progresso, sobras: list[str]) -> None:
+    try:
+        mensagem = json.loads(linha)
+    except json.JSONDecodeError:
+        sobras.append(linha.strip())
+        return
+    if progresso is not None and mensagem.get("message_type") == "status":
+        progresso(int(mensagem.get("bytes_restored", 0)), int(mensagem.get("total_bytes", 0)))
