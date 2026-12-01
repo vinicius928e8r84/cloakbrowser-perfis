@@ -205,7 +205,7 @@ def _proximo(lote: Lote) -> Item | None:
 async def _dormir(lote: Lote, segundos: float) -> None:
     try:
         await asyncio.wait_for(lote.acordar.wait(), segundos)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         return
 
 
@@ -338,6 +338,6 @@ async def fechar() -> None:
     parar_agora()
     try:
         await asyncio.wait_for(asyncio.shield(lote.tarefa), ENCERRAR_EM)
-    except (asyncio.TimeoutError, asyncio.CancelledError):
+    except (TimeoutError, asyncio.CancelledError):
         lote.tarefa.cancel()
         await asyncio.gather(lote.tarefa, return_exceptions=True)
