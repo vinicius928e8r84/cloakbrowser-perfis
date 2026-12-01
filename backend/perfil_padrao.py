@@ -1,5 +1,3 @@
-"""Default bookmarks written the first time a profile opens."""
-
 from __future__ import annotations
 
 import json
@@ -11,14 +9,12 @@ logger = logging.getLogger("cloakbrowser.manager.browser")
 
 
 def init_profile_defaults(user_data_dir: Path) -> None:
-    """Set up default bookmarks on first launch."""
     default_dir = user_data_dir / "Default"
     default_dir.mkdir(parents=True, exist_ok=True)
 
-    # --- Bookmarks (only on first launch) ---
     bookmarks_path = default_dir / "Bookmarks"
     if not bookmarks_path.exists():
-        ts = str(int(time.time() * 1_000_000))  # Chrome timestamp format
+        ts = str(int(time.time() * 1_000_000))
         _id = 1
 
         def bm(name: str, url: str) -> dict:
