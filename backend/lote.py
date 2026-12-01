@@ -331,7 +331,7 @@ async def _rodar(lote: Lote) -> None:
         await asyncio.to_thread(_notificar, _frase_do_fim(lote))
 
 
-async def encerrar() -> None:
+async def fechar() -> None:
     lote = _lote
     if lote is None or lote.terminou or lote.tarefa is None:
         return

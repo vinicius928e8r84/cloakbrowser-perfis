@@ -550,7 +550,7 @@ async def lifespan(app: FastAPI):
     if browser_mgr._auto_launch_task and not browser_mgr._auto_launch_task.done():
         browser_mgr._auto_launch_task.cancel()
         await asyncio.gather(browser_mgr._auto_launch_task, return_exceptions=True)
-    await lote.encerrar()
+    await lote.fechar()
     await browser_mgr.cleanup_all()
 
 

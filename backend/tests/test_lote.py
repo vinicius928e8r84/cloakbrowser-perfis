@@ -415,7 +415,7 @@ def test_fechar_o_manager_no_meio_para_como_parar_agora_e_solta_tudo(ambiente: A
     comecar(ambiente, ids)
     esperar_estado(ambiente, lambda e: e["atual"] is not None and portao.preso())
     portao.aberto.set()
-    ambiente.client.portal.call(lote.encerrar)
+    ambiente.client.portal.call(lote.fechar)
 
     fim = ler(ambiente)
     assert fim["terminou"] is True
@@ -427,7 +427,7 @@ def test_fechar_o_manager_no_meio_para_como_parar_agora_e_solta_tudo(ambiente: A
 def test_o_lote_nao_continua_depois_de_fechado(ambiente: Ambiente):
     ambiente.preparar("Mac A", SITES)
 
-    ambiente.client.portal.call(lote.encerrar)
+    ambiente.client.portal.call(lote.fechar)
 
     assert lote._lote is None
 
