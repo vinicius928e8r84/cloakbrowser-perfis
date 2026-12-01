@@ -65,6 +65,13 @@ def _profile(profile_id: str) -> dict:
     return profile
 
 
+def _writable(profile_id: str) -> dict:
+    profile = _profile(profile_id)
+    if profile.get("archived_at"):
+        raise HTTPException(status_code=409, detail="Este perfil está arquivado. Desarquive para usar.")
+    return profile
+
+
 async def choose_folder() -> str | None:
     if sys.platform != "darwin":
         raise HTTPException(status_code=501, detail="A janela de escolher pasta só existe no Mac. Digite o caminho da pasta.")
@@ -98,17 +105,17 @@ async def list_extensions(profile_id: str):
 
 @router.post("/api/profiles/{profile_id}/extensions", response_model=ExtensionAdded, status_code=201)
 async def add_extension(profile_id: str, req: FolderRequest):
-    return _added(await _run(extensions.add, _profile(profile_id), req.folder))
+    return _added(await _run(extensions.add, _writable(profile_id), req.folder))
 
 
 @router.post("/api/profiles/{profile_id}/extensions/update", response_model=ExtensionAdded)
 async def update_extension(profile_id: str, req: UpdateRequest):
-    return _added(await _run(extensions.update, _profile(profile_id), req.entry, req.folder))
+    return _added(await _run(extensions.update, _writable(profile_id), req.entry, req.folder))
 
 
 @router.post("/api/profiles/{profile_id}/extensions/remove")
 async def remove_extension(profile_id: str, req: EntryRequest):
-    await _run(extensions.remove, _profile(profile_id), req.entry)
+    await _run(extensions.remove, _writable(profile_id), req.entry)
     return {"ok": True}
 
 
@@ -117,7 +124,7 @@ async def copy_extension(profile_id: str, req: CopyRequest):
     source = _profile(profile_id)
     results = []
     for target_id in req.profile_ids:
-        target = _profile(target_id)
+        target = _writable(target_id)
         results.append(CopyResult(profile_id=target_id, result=await _run(extensions.copy_to, source, req.entry, target)))
     return results
 

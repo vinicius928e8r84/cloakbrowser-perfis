@@ -209,3 +209,22 @@ def test_migration_adds_the_column_without_losing_anything_and_repeated_names_st
     assert app_client.post(f"/api/profiles/{second['id']}/launch").status_code == 200
     kept_name = app_client.put(f"/api/profiles/{first['id']}", json={"name": "Repetido", "notes": "outra"})
     assert kept_name.status_code == 200
+
+
+def test_an_archived_profile_does_not_gain_or_lose_extensions(app_client: TestClient):
+    source = _new(app_client, "Origem")["id"]
+    pid = _new(app_client)["id"]
+    app_client.post(f"/api/profiles/{pid}/archive")
+    entry = "extensions/x"
+
+    for path, body in (
+        ("", {"folder": "/tmp/nao-existe"}),
+        ("/update", {"entry": entry, "folder": "/tmp/nao-existe"}),
+        ("/remove", {"entry": entry}),
+    ):
+        response = app_client.post(f"/api/profiles/{pid}/extensions{path}", json=body)
+        assert response.status_code == 409, path
+        assert "arquivado" in response.json()["detail"]
+    copy = app_client.post(f"/api/profiles/{source}/extensions/copy", json={"entry": entry, "profile_ids": [pid]})
+    assert copy.status_code == 409
+    assert app_client.get(f"/api/profiles/{pid}").json()["extension_paths"] == []
