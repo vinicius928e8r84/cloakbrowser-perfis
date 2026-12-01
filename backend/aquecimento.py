@@ -28,6 +28,7 @@ logger = logging.getLogger("cloakbrowser.manager.aquecimento")
 DURACAO_EM_SEGUNDOS = 600
 PAGINAS_POR_SITE = (1, 3)
 PASSO_MAXIMO = 5.0
+MARGEM_EM_SEGUNDOS = 0.001
 PROXY_FORA = "O proxy não respondeu, então o perfil não foi aquecido. Confira o proxy e tente de novo."
 JA_ABERTO = "Este perfil já está aberto ou aquecendo. Feche-o antes de aquecer."
 ARQUIVADO = "Este perfil está arquivado, então não pode ser aquecido."
@@ -184,30 +185,24 @@ async def _rodar(ativo: Aquecimento, rodando, escolhidos: list[str], reservas: l
         else:
             logger.warning("Aquecimento do perfil %s interrompido: %s", ativo.perfil_id, erro)
     finally:
-        await _encerrar(ativo, aba, resultado, assumiu)
-
-
-async def _encerrar(ativo: Aquecimento, aba, resultado: dict, assumiu: bool) -> None:
-    ativo.fase = "enviando"
-    if assumiu:
+        ativo.fase = "enviando"
         if aba is not None:
-            aba.soltar()
-        _ultimos[ativo.perfil_id] = resultado
-        _ativos.pop(ativo.perfil_id, None)
-        return
-    if aba is not None:
-        await aba.fechar()
-    if resultado["contou"]:
+            if assumiu:
+                aba.soltar()
+            else:
+                await aba.fechar()
+        if resultado["contou"]:
+            try:
+                aquecimento_marca.registrar(ativo.perfil_id, ativo.visitas)
+            except OSError as erro:
+                logger.error("Aquecimento do perfil %s: não gravei a marca: %s", ativo.perfil_id, erro)
+                resultado = {"contou": False, "mensagem": "Não consegui gravar a marca do aquecimento."}
         try:
-            aquecimento_marca.registrar(ativo.perfil_id, ativo.visitas)
-        except OSError as erro:
-            logger.error("Aquecimento do perfil %s: não gravei a marca: %s", ativo.perfil_id, erro)
-            resultado = {"contou": False, "mensagem": "Não consegui gravar a marca do aquecimento."}
-    try:
-        await browser_mgr.stop(ativo.perfil_id)
-    finally:
-        _ultimos[ativo.perfil_id] = resultado
-        _ativos.pop(ativo.perfil_id, None)
+            if not assumiu:
+                await browser_mgr.stop(ativo.perfil_id)
+        finally:
+            _ultimos[ativo.perfil_id] = resultado
+            _ativos.pop(ativo.perfil_id, None)
 
 
 def _resultado(ativo: Aquecimento) -> dict:
@@ -257,7 +252,7 @@ async def _ler_pagina(ativo: Aquecimento, aba, segundos: float, sorteio: random.
     fim = _agora(ativo) + segundos
     await _liberar(ativo)
     await aba.aceitar_avisos()
-    while _agora(ativo) < fim and not ativo.parar.is_set():
+    while fim - _agora(ativo) > MARGEM_EM_SEGUNDOS and not ativo.parar.is_set():
         await _liberar(ativo)
         await aba.rolar(sorteio.randint(150, 700))
         await _pausa(ativo, min(sorteio.uniform(1.0, 4.0), max(fim - _agora(ativo), 0)))
