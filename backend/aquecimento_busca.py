@@ -95,12 +95,14 @@ async def _seguir_link_de_fora(ativo, aba, orcamento: float, sorteio: random.Ran
     links = await aba.links_de_fora()
     if not links:
         return
+    await ativo.liberar()
     chegou = await aba.clicar_em_link_de_fora(sorteio.choice(links))
     if chegou is not None:
         await paginas(ativo, aba, chegou, orcamento / 3, sorteio)
 
 
 async def _buscar_no_google(ativo, aba, busca: Busca, orcamento: float, sorteio: random.Random, paginas) -> None:
+    await ativo.liberar()
     estado = await aba.buscar_no_google(busca.texto)
     if eh_do_google(aba.url):
         ativo.visitas.append(aba.url)
@@ -111,6 +113,7 @@ async def _buscar_no_google(ativo, aba, busca: Busca, orcamento: float, sorteio:
     if estado != BUSCA_FEITA or ativo.parar.is_set():
         return
     url = escolher_resultado(await aba.resultados_do_google(), sorteio)
+    await ativo.liberar()
     chegou = await aba.clicar_resultado(url) if url else None
     if chegou is None:
         return
@@ -131,13 +134,16 @@ async def no_google(ativo, aba, ponto: int, orcamento: float, sorteio: random.Ra
 
 
 async def _buscar_no_site(ativo, aba, busca: Busca, url: str, orcamento: float, sorteio: random.Random, paginas):
+    await ativo.liberar()
     if await aba.ir(url) is None:
         return
     await aba.aceitar_avisos()
+    await ativo.liberar()
     if not await aba.buscar_no_site(busca.texto):
         return
     links = await aba.links_do_site()
     if links:
+        await ativo.liberar()
         await aba.clicar_em(sorteio.choice(links))
     await paginas(ativo, aba, aba.url, orcamento / 2, sorteio)
 

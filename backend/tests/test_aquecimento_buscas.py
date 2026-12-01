@@ -76,8 +76,9 @@ def preparar_buscas(amb: Ambiente, buscas: list[dict], resultados=None, quantas=
     amb.mp.setattr(aquecimento_sorteio, "MENOS_SITES", 5)
     amb.mp.setattr(aquecimento_sorteio, "MAIS_SITES", 5)
 
-    async def abrir(_contexto):
+    async def abrir(_contexto, mao=None):
         amb.aba = AbaComBuscaFalsa(amb.fora_do_ar, resultados if resultados is not None else [], **aba)
+        amb.aba.mao = mao
         return amb.aba
 
     amb.mp.setattr(aquecimento_aba, "abrir_aba", abrir)
