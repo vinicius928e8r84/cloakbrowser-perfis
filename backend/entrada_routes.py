@@ -68,7 +68,7 @@ async def resumo():
         conectado = await _na_pasta_do_servidor(responde)
     except HTTPException:
         conectado = False
-    return await asyncio.to_thread(lambda: entrada.resumo(conectado, len(catalogo.sem_envio())))
+    return await asyncio.to_thread(lambda: entrada.resumo(conectado, len([p for p in catalogo.sem_envio() if not p.get("archived_at")])))
 
 
 @router.post("/api/entrada/concluir")

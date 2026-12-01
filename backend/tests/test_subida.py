@@ -11,6 +11,7 @@ from starlette.testclient import TestClient
 
 from backend import catalogo, servidor_routes, subida
 from backend import database as db
+from backend.browser_instance import browser_mgr
 from backend.tests.test_catalogo import perfis
 from backend.tests.test_entrada import DoisMacs
 
@@ -219,3 +220,24 @@ def test_extensao_por_caminho_vira_copia_dentro_do_perfil_e_a_original_fica(
     avisos = app_client.get("/api/emprestimo").json()["avisos"]
     assert any("Tradutor" in aviso and "recomeçam do zero" in aviso for aviso in avisos)
     assert any(str(sumida) in aviso and "não existem mais" in aviso for aviso in avisos)
+
+
+def test_perfil_aberto_no_navegador_nao_sobe_nem_perde_a_trava(
+    app_client, macs, monkeypatch: pytest.MonkeyPatch
+):
+    [aberto, fechado] = criar_antes(macs, app_client, "Mac A", "Aberto", "Fechado")
+    monkeypatch.setattr(browser_mgr.emprestimo.subida, "aberto", lambda perfil_id: perfil_id == aberto["id"])
+
+    entrar_e_concluir(app_client, macs, "Mac A", "primeiro")
+    estado = esperar_a_subida(app_client)
+
+    assert estado["aguardando"] == 1
+    pasta = servidor_routes.criar_pasta_servidor()
+    assert pasta.versoes_normais(aberto["id"]) == []
+    assert len(pasta.versoes_normais(fechado["id"])) == 1
+    assert perfis(app_client)[aberto["id"]]["aguardando_envio"] is True
+
+    monkeypatch.setattr(browser_mgr.emprestimo.subida, "aberto", lambda perfil_id: False)
+    assert app_client.post("/api/entrada/concluir").status_code == 200
+    assert esperar_a_subida(app_client)["aguardando"] == 0
+    assert len(servidor_routes.criar_pasta_servidor().versoes_normais(aberto["id"])) == 1

@@ -11,6 +11,7 @@ from .servidor_transporte import ErroDeTransporte
 
 logger = logging.getLogger("cloakbrowser.manager.subida")
 
+PAROU = "A subida dos perfis parou por um erro inesperado. Os perfis seguem aguardando envio e o Manager tenta de novo."
 SEM_SERVIDOR = (
     "Não consegui falar com o servidor agora. Os perfis continuam aguardando envio "
     "e o Manager tenta de novo sozinho."
@@ -18,24 +19,21 @@ SEM_SERVIDOR = (
 
 
 def _no_servidor(perfil_id: str) -> bool:
-    try:
-        pasta = servidor_routes.criar_pasta_servidor()
-        return (
-            bool(pasta.versoes_normais(perfil_id))
-            or catalogo.entrada_do_servidor(pasta, perfil_id) is not None
-            or pasta.ler_trava(perfil_id) is not None
-        )
-    except HTTPException:
-        raise
-    except ErroDeTransporte as erro:
-        raise HTTPException(502, SEM_SERVIDOR) from erro
-    except Exception as erro:
-        raise servidor_routes._traduzir(erro) from erro
+    pasta = servidor_routes.criar_pasta_servidor()
+    return (
+        bool(pasta.versoes_normais(perfil_id))
+        or catalogo.entrada_do_servidor(pasta, perfil_id) is not None
+        or pasta.ler_trava(perfil_id) is not None
+    )
 
 
 def _conferir(pendente) -> None:
+    catalogo.conferir(servidor_routes.criar_pasta_servidor(), pendente)
+
+
+def _no_servidor_ou_502(funcao, *args):
     try:
-        catalogo.conferir(servidor_routes.criar_pasta_servidor(), pendente)
+        return funcao(*args)
     except HTTPException:
         raise
     except ErroDeTransporte as erro:
@@ -47,6 +45,7 @@ def _conferir(pendente) -> None:
 class Subida:
     def __init__(self, emprestimo) -> None:
         self._em = emprestimo
+        self.aberto = lambda perfil_id: False
         self._tarefa: asyncio.Task | None = None
         self._trancas: dict[str, asyncio.Lock] = {}
         self.posicao = 0
@@ -80,12 +79,14 @@ class Subida:
         self.erro = None
         self.posicao = self.total = 0
         try:
-            await asyncio.to_thread(_conferir, self._em.pendente)
-            fila = [p for p in catalogo.sem_envio() if not self._em.pendente(p["id"])]
+            await asyncio.to_thread(_no_servidor_ou_502, _conferir, self._em.pendente)
+            fila = [p for p in catalogo.sem_envio() if not self._em.pendente(p["id"]) and not self.aberto(p["id"])]
             self.total = len(fila)
             for posicao, perfil in enumerate(fila, 1):
                 if self._em.encerrando is not None or not catalogo.subida_ativa():
                     break
+                if self.aberto(perfil["id"]):
+                    continue
                 self.posicao, self.atual = posicao, perfil["name"]
                 try:
                     await self.subir(perfil)
@@ -96,8 +97,8 @@ class Subida:
         except HTTPException as erro:
             self.erro = str(erro.detail)
         except Exception as erro:  # noqa: BLE001
-            logger.warning("A subida dos perfis parou: %s", erro)
-            self.erro = SEM_SERVIDOR
+            logger.warning("A subida dos perfis parou: %s", erro, exc_info=True)
+            self.erro = PAROU
         finally:
             self.atual = None
 
@@ -118,7 +119,7 @@ class Subida:
         perfil_id = perfil["id"]
         await asyncio.to_thread(self._copiar_extensoes, perfil_id)
         perfil.update(db.get_profile(perfil_id) or {})
-        if await asyncio.to_thread(_no_servidor, perfil_id):
+        if await asyncio.to_thread(_no_servidor_ou_502, _no_servidor, perfil_id):
             await self._em.enviar_separada(perfil_id)
         else:
             await self._em.pegar_e_baixar(perfil, subindo=True)

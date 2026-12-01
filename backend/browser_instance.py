@@ -15,3 +15,4 @@ def _resolve_setting(env_key: str, settings_key: str) -> str | None:
 LICENSE_KEY: str | None = _resolve_setting("CLOAKBROWSER_LICENSE_KEY", "license_key")
 
 browser_mgr = BrowserManager(license_key=LICENSE_KEY)
+browser_mgr.emprestimo.subida.aberto = browser_mgr.is_active
