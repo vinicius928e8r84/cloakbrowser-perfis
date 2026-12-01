@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
-from backend import entrada, macs_do_compartilhamento, senha_do_mac
+from backend import entrada, macs_do_compartilhamento, senha_do_mac, servidor_routes
 from backend import database as db
-from backend.servidor_transporte import ErroDeTransporte, TransporteLocal
+from backend.servidor_transporte import ErroDeTransporte, TransporteLocal, TransporteSftp
 
 from .apoio_servidor import DoisMacs, escrever, ler_arvore
 
@@ -195,6 +196,31 @@ def test_servidor_fora_do_alcance_a_secao_ainda_responde_e_diz_o_motivo(
     assert "Não consegui falar com o servidor" in situacao["motivo"]
     assert situacao["macs"] == []
     assert situacao["filevault"] == "desligado"
+
+
+def test_servidor_que_nao_existe_de_verdade_diz_que_nao_deu_para_falar_com_ele(
+    app_client: TestClient, macs: DoisMacs, monkeypatch: pytest.MonkeyPatch
+):
+    macs.entrar("Mac A", app_client)
+    macs.configurar_servidor(app_client)
+    macs.ligar(app_client)
+
+    def sftp_sem_servidor(comando, **_):
+        erro = "ssh: Could not resolve hostname servidor-que-nao-existe.invalid"
+        return subprocess.CompletedProcess(comando, 255, stdout="", stderr=erro)
+
+    monkeypatch.setattr(
+        servidor_routes,
+        "TransporteSftp",
+        lambda endereco, conta, known_hosts: TransporteSftp(endereco, conta, known_hosts, executar=sftp_sem_servidor),
+    )
+
+    situacao = conferir(app_client)
+
+    assert situacao["servidor"] is False
+    assert "Não consegui falar com o servidor" in situacao["motivo"]
+    assert situacao["macs"] == []
+    assert situacao["disco"] is None
 
 
 def test_sumiu_o_arquivo_da_senha_o_manager_refaz_e_o_outro_mac_ainda_abre_os_perfis(

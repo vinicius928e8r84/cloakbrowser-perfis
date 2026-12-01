@@ -230,6 +230,7 @@ class TransporteSftp:
     def listar(self, relativo: str) -> list[str]:
         feito = self._rodar([f"ls -1 {self._remoto(relativo)}"])
         if feito.returncode != 0:
+            self.testar()
             if not self.existe(relativo):
                 return []
             raise ErroDeTransporte(feito.stderr.strip() or "Não consegui listar a pasta no servidor.")

@@ -35,15 +35,16 @@ def test_listar_devolve_so_os_nomes_e_ignora_o_eco_do_sftp(tmp_path: Path):
 
 
 def test_listar_pasta_que_nao_existe_devolve_lista_vazia(tmp_path: Path):
-    falso = SftpComSaida((1, "", "not found"), (1, "", "not found"))
+    falso = SftpComSaida((1, "", "not found"), (0, "", ""), (1, "", "not found"))
 
     assert sftp(tmp_path, falso).listar("comum/macs") == []
 
 
 def test_listar_com_o_servidor_fora_do_ar_vira_erro_de_transporte(tmp_path: Path):
-    falso = SftpComSaida((255, "", "Connection timed out"), (0, "", ""))
+    sem_nome = "ssh: Could not resolve hostname servidor-que-nao-existe.invalid"
+    falso = SftpComSaida(*[(255, "", sem_nome)] * 3)
 
-    with pytest.raises(ErroDeTransporte, match="timed out"):
+    with pytest.raises(ErroDeTransporte, match="Could not resolve hostname"):
         sftp(tmp_path, falso).listar("comum/macs")
 
 
