@@ -225,6 +225,7 @@ def test_extensao_por_caminho_vira_copia_dentro_do_perfil_e_a_original_fica(
 def test_perfil_aberto_no_navegador_nao_sobe_nem_perde_a_trava(
     app_client, macs, monkeypatch: pytest.MonkeyPatch
 ):
+    assert browser_mgr.emprestimo.subida.aberto == browser_mgr.is_active
     [aberto, fechado] = criar_antes(macs, app_client, "Mac A", "Aberto", "Fechado")
     monkeypatch.setattr(browser_mgr.emprestimo.subida, "aberto", lambda perfil_id: perfil_id == aberto["id"])
 
