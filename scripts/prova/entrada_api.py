@@ -24,6 +24,8 @@ def servir():
     chaveiro.ler_senha = lambda: arquivo.read_text() if arquivo.exists() else None
     chaveiro.gravar_senha = lambda senha: arquivo.write_text(senha)
     entrada.filevault = lambda: "desligado"
+    disco = Path(os.environ["PROVA_DISCO"])
+    TransporteLocal.uso_do_disco = lambda self: int(disco.read_text())
     aparelho = os.environ.get("PROVA_APARELHO", "mac-de-prova")
     servidor_routes.ler_status_da_rede = lambda: {"Self": {"HostName": aparelho, "DNSName": f"{aparelho}.exemplo.ts.net."}}
     senha_do_mac.confere = lambda digitada: digitada == "senha-do-mac-de-prova"
@@ -71,6 +73,7 @@ def subir(repo, base, nome, porta):
         CLOAKBROWSER_CACHE_DIR=str(base / f"cache-{nome}"),
         PROVA_SERVIDOR=str(base / "servidor"),
         PROVA_CHAVEIRO=str(base / f"chaveiro-{nome}.txt"),
+        PROVA_DISCO=str(base / "disco-simulado.txt"),
         PROVA_PORTA=str(porta),
         PROVA_APARELHO=f"mac-{nome.lower()}",
         PYTHONPATH=str(repo),
@@ -109,6 +112,8 @@ def preparar_mac(porta):
 
 def prova(repo, base, porta_a, porta_b):
     (base / "servidor").mkdir(parents=True, exist_ok=True)
+    disco = base / "disco-simulado.txt"
+    disco.write_text("40")
     pids = []
     pa = subir(repo, base, "A", porta_a)
     pb = subir(repo, base, "B", porta_b)
@@ -168,7 +173,11 @@ def prova(repo, base, porta_a, porta_b):
         conferir("a lista tem os dois Macs, com nome e data", len(nomes) == 2 and all(m["nome"] and m["desde"] for m in nomes.values()))
         conferir("a lista marca qual é este Mac", sorted(m["este"] for m in nomes.values()) == [False, True])
         conferir("FileVault desligado aparece", situacao["filevault"] == "desligado")
-        conferir("disco do servidor sem aviso", situacao["disco"]["aviso"] is None and situacao["disco"]["percentual"] is not None)
+        conferir("disco simulado a 40%: sem aviso", situacao["disco"] == {"percentual": 40, "aviso": None})
+        disco.write_text("90")
+        _, cheio = chamar(porta_a, "POST", "/api/compartilhamento/conferir")
+        conferir("disco simulado a 90%: avisa", cheio["disco"]["percentual"] == 90 and "90%" in cheio["disco"]["aviso"])
+        disco.write_text("40")
         st, recusa = chamar(porta_a, "POST", "/api/compartilhamento/folha", {"senha_do_mac": "errada"})
         conferir("a folha com a senha do Mac errada é recusada", st == 403 and "senha_do_restic" not in json.dumps(recusa))
         st, folha_ok = chamar(porta_a, "POST", "/api/compartilhamento/folha", {"senha_do_mac": "senha-do-mac-de-prova"})
