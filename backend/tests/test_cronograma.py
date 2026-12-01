@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 from starlette.testclient import TestClient
 
-from backend import aquecimento, aquecimento_agenda, aquecimento_cronograma, aquecimento_marca, lote
+from backend import aquecimento, aquecimento_agenda, aquecimento_cronograma, aquecimento_marca, aquecimento_tentativas, lote
 from backend import browser_manager as modulo
 from backend import database as db
 from backend.browser_instance import browser_mgr
@@ -268,6 +268,120 @@ def test_o_manager_liga_a_repeticao_do_cronograma_ao_iniciar(ambiente: Ambiente)
     ambiente.client.portal.call(browser_mgr.ao_iniciar)
 
     assert sorted(ligadas) == ["cronograma", "reenvio"]
+
+
+def test_aquecimento_que_nao_contou_nao_repete_na_conferencia_seguinte_do_mesmo_dia(ambiente: Ambiente):
+    ambiente.mp.setattr(base.aquecimento_sorteio, "MENOS_SITES", 6)
+    ambiente.mp.setattr(base.aquecimento_sorteio, "MAIS_SITES", 6)
+    ambiente.preparar("Mac A", ["a.com", "b.com", "c.com", "d.com", "e.com", "f.com"])
+    definir(ambiente, "manter")
+    ambiente.fora_do_ar = {"a.com", "b.com", "c.com", "d.com"}
+
+    escolhidos, fim = conferir_e_esperar(ambiente)
+    assert escolhidos == [PERFIL] and fim["itens"][0]["estado"] == "nao_contou"
+    assert aquecimento_marca.marca(PERFIL)["dias"] == 0
+
+    assert conferir(ambiente) == []
+    assert aquecimento_cronograma.motivo_para_nao_aquecer(PERFIL) == aquecimento_cronograma.JA_TENTOU
+    assert len(ambiente.opcoes) == 1
+    dia(ambiente, 1)
+    ambiente.fora_do_ar = set()
+    escolhidos, fim = conferir_e_esperar(ambiente)
+    assert escolhidos == [PERFIL] and fim["itens"][0]["estado"] == "contou"
+
+
+def test_aquecimento_com_erro_ou_proxy_fora_tambem_so_tenta_uma_vez_no_dia(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    definir(ambiente, "manter")
+    base.proxy_saindo_por(ambiente.mp, "BR", ok=False)
+    db.update_profile(PERFIL, proxy=base.PROXY)
+
+    escolhidos, fim = conferir_e_esperar(ambiente)
+    assert escolhidos == [PERFIL] and fim["itens"][0]["motivo"] == "proxy"
+
+    assert conferir(ambiente) == []
+    assert ambiente.opcoes == []
+
+
+def test_a_tentativa_do_dia_sobrevive_a_reiniciar_o_manager(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    definir(ambiente, "manter")
+    conferir_e_esperar(ambiente)
+    arquivo = aquecimento_tentativas._arquivo()
+    assert arquivo.is_file()
+    aquecimento_marca._arquivo(PERFIL).unlink()
+
+    assert aquecimento_cronograma.motivo_para_nao_aquecer(PERFIL) == aquecimento_cronograma.JA_TENTOU
+    dia(ambiente, 1)
+    assert aquecimento_cronograma.motivo_para_nao_aquecer(PERFIL) is None
+
+
+def test_perfil_do_outro_usuario_nao_conta_como_tentativa_e_o_mac_tenta_na_conferencia_seguinte(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    definir(ambiente, "manter")
+    outro_mac_pega(ambiente, PERFIL)
+    conferir_e_esperar(ambiente)
+
+    assert aquecimento_cronograma.motivo_para_nao_aquecer(PERFIL) is None
+
+
+def test_a_conferencia_nao_consulta_o_servidor_de_novo_nem_de_quem_ja_aqueceu_hoje(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    outros = [base.PERFIL.replace("5555", f"000{n}") for n in (2, 3, 4)]
+    for n, perfil in enumerate(outros, start=2):
+        db.create_profile(f"Loja {n}", 100 + n, profile_id=perfil)
+    aquecimento_marca.registrar(PERFIL, ["https://a.com"])
+    consultas: list[str] = []
+    original = aquecimento_cronograma._consultar_servidor
+
+    def contar(perfil_id: str):
+        consultas.append(perfil_id)
+        return original(perfil_id)
+
+    ambiente.mp.setattr(aquecimento_cronograma, "_consultar_servidor", contar)
+
+    assert conferir(ambiente) == []
+    assert conferir(ambiente) == []
+
+    assert PERFIL not in consultas
+    assert sorted(consultas) == sorted(outros)
+
+
+def test_perfil_arquivado_entre_a_conferencia_e_o_inicio_sai_do_lote_sem_recusar_o_lote(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    outro = base.PERFIL.replace("5555", "0002")
+    db.create_profile("Loja 2", 102, profile_id=outro)
+    for perfil in (PERFIL, outro):
+        aquecimento_cronograma.gravar(perfil, "manter")
+    ambiente.mp.setattr(aquecimento_agenda, "_devidos", lambda: [PERFIL, outro, "sumiu"])
+    db.archive_profile(PERFIL)
+
+    assert conferir(ambiente) == [PERFIL, outro, "sumiu"]
+    fim = esperar_fim(ambiente)
+
+    assert [i["perfil_id"] for i in fim["itens"]] == [outro]
+    assert fim["itens"][0]["estado"] == "contou"
+    assert len(ambiente.opcoes) == 1
+
+
+def test_se_todos_os_devidos_sairam_antes_do_inicio_nao_nasce_lote_e_nada_estoura(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    aquecimento_cronograma.gravar(PERFIL, "manter")
+    ambiente.mp.setattr(aquecimento_agenda, "_devidos", lambda: [PERFIL])
+    db.archive_profile(PERFIL)
+
+    conferir(ambiente)
+
+    assert ambiente.client.get("/api/aquecimento/lote").json()["existe"] is False
+
+
+def test_o_pedido_a_mao_do_lote_continua_recusando_arquivado(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    db.archive_profile(PERFIL)
+
+    resposta = ambiente.client.post("/api/aquecimento/lote", json={"perfis": [PERFIL]})
+
+    assert resposta.status_code == 409
 
 
 @pytest.mark.skipif(not _tem_restic(), reason="o restic do Manager não está baixado (python -m scripts.baixar_restic build_restic)")
