@@ -1,3 +1,4 @@
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -57,6 +58,10 @@ def test_outro_mac_nao_pega_nem_solta_a_trava_de_quem_chegou_antes(
     assert trava["mac"] == "Mac A"
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="o compartilhamento entre Macs não roda no Windows (ler o dono.json durante a troca dá PermissionError)",
+)
 def test_pedidos_no_mesmo_instante_so_um_ganha(tmp_path: Path):
     pasta = PastaServidor(TransporteLocal(tmp_path / "servidor"), None)
 
