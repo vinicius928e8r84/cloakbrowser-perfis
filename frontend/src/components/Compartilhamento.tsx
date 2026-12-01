@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { servidorApi, type ResultadoDoTeste } from "../lib/servidorApi";
+import { EVENTO_DA_ENTRADA } from "../lib/entradaApi";
 import { versaoCombinadaApi } from "../lib/versaoCombinadaApi";
 import { VersaoCombinada } from "./VersaoCombinada";
 
@@ -30,6 +31,7 @@ export function Compartilhamento() {
     setErro(null);
     try {
       setLigado((await versaoCombinadaApi.gravarOpcao(valor)).ligado);
+      window.dispatchEvent(new Event(EVENTO_DA_ENTRADA));
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não consegui guardar a opção.");
     }

@@ -10,6 +10,7 @@ import { LaunchButton } from "./components/LaunchButton";
 import { StatusIndicator } from "./components/StatusIndicator";
 import { SystemStatusBadge } from "./components/SystemStatusBadge";
 import { LaunchErrorBanner } from "./components/LaunchErrorBanner";
+import { EntradaNoCompartilhamento } from "./components/EntradaNoCompartilhamento";
 import { PastaBloqueada } from "./components/PastaBloqueada";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { LoginPage } from "./components/LoginPage";
@@ -292,6 +293,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
         />
       )}
       <PastaBloqueada />
+      <EntradaNoCompartilhamento />
       {nameConflict && (
         <NameConflictBanner
           conflict={nameConflict}

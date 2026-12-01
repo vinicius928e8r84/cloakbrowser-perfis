@@ -23,7 +23,11 @@ function mensagemDoErro(err: unknown, padrao: string): string {
   return err instanceof Error ? err.message : padrao;
 }
 
-export function VersaoCombinada() {
+interface VersaoCombinadaProps {
+  onConferencia?: (conferencia: ConferenciaDeVersao) => void;
+}
+
+export function VersaoCombinada({ onConferencia }: VersaoCombinadaProps = {}) {
   const [conferencia, setConferencia] = useState<ConferenciaDeVersao | null>(null);
   const [novidades, setNovidades] = useState<NovidadesDeVersao | null>(null);
   const [ocupado, setOcupado] = useState<"combinar" | "baixar" | null>(null);
@@ -32,11 +36,13 @@ export function VersaoCombinada() {
 
   const conferir = useCallback(async () => {
     try {
-      setConferencia(await versaoCombinadaApi.conferir());
+      const atual = await versaoCombinadaApi.conferir();
+      setConferencia(atual);
+      onConferencia?.(atual);
     } catch (err) {
       setErro(mensagemDoErro(err, "Não consegui conferir a versão combinada."));
     }
-  }, []);
+  }, [onConferencia]);
 
   useEffect(() => {
     conferir();
@@ -50,7 +56,9 @@ export function VersaoCombinada() {
     setOcupado(qual);
     setErro(null);
     try {
-      setConferencia(await acao());
+      const atual = await acao();
+      setConferencia(atual);
+      onConferencia?.(atual);
       setConfirmando(false);
     } catch (err) {
       setErro(mensagemDoErro(err, "Não consegui concluir."));
