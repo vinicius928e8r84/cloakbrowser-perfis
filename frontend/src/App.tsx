@@ -18,6 +18,10 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { LoginPage } from "./components/LoginPage";
 import { ArchivedProfileDetail, UnarchiveButton } from "./components/ArchivedProfile";
 import { NameConflictBanner } from "./components/NameConflictBanner";
+import { VistaVazia } from "./components/VistaVazia";
+import { BotaoDoLote } from "./components/BotaoDoLote";
+import { PainelDoLote } from "./components/PainelDoLote";
+import { useLote } from "./hooks/useLote";
 
 type AuthState = "checking" | "required" | "ok" | "error";
 type View = "empty" | "create" | "edit" | "view";
@@ -112,10 +116,12 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const lote = useLote();
+  const [painelDoLote, setPainelDoLote] = useState(false);
   const [runtimeConfig, setRuntimeConfig] = useState<RuntimeConfig>(DEFAULT_RUNTIME_CONFIG);
 
   const handleQuit = useCallback(async () => {
-    if (!window.confirm("Quit CloakBrowser Manager? This stops the server and closes all running profiles.")) {
+    if (!window.confirm(`Quit CloakBrowser Manager? This stops the server and closes all running profiles.${lote.avisoAoSair}`)) {
       return;
     }
     setStopped(true);
@@ -124,7 +130,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     } catch {
       // The server exits mid-request, so a network error here is expected.
     }
-  }, []);
+  }, [lote.avisoAoSair]);
 
   useEffect(() => {
     api.getStatus().then(setSystemStatus).catch(() => setSystemStatus(null));
@@ -330,12 +336,13 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             onSelect={handleSelect}
             onNew={handleNew}
             onReorder={reorder}
+            lote={lote.paraALista}
           />
         </div>
       )}
 
       {/* Main panel */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="relative flex-1 flex flex-col min-w-0">
         {/* Top bar */}
         <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-surface-1">
           <div className="flex items-center gap-3">
@@ -372,6 +379,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             {selected && selected.archived_at && (
               <UnarchiveButton onUnarchive={() => handleUnarchive(selected.id)} />
             )}
+            {lote.visivel && <BotaoDoLote estado={lote.estado} onAbrir={() => setPainelDoLote(!painelDoLote)} />}
             {selected && !selected.archived_at && (
               <BotaoAquecer
                 key={selected.id}
@@ -402,6 +410,21 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
           </div>
         </div>
 
+        {painelDoLote && lote.visivel && (
+          <PainelDoLote
+            estado={lote.estado}
+            onFechar={() => setPainelDoLote(false)}
+            onPararDepois={lote.pararDepois}
+            onPararAgora={lote.pararAgora}
+            onAquecerDeNovo={lote.iniciar}
+            onEditarProxy={(id) => {
+              setPainelDoLote(false);
+              handleSelect(id);
+            }}
+            onDispensar={lote.dispensar}
+          />
+        )}
+
         {/* Error banner */}
         {error && (
           <div className="px-4 py-2 bg-red-600/15 border-b border-red-600/30 text-red-400 text-sm">
@@ -415,48 +438,9 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
-          {view === "empty" &&
-            ((systemStatus?.license_tier ?? "none") === "none" ? (
-              <div className="flex items-center justify-center h-full px-6">
-                <div className="max-w-sm text-center">
-                  <p className="text-sm font-medium text-gray-200">No license key set</p>
-                  <p className="mt-1.5 text-sm text-gray-500">
-                    Profiles need a key to launch. A free key takes one email and
-                    runs the latest build.
-                  </p>
-                  <div className="mt-5 flex flex-col items-center gap-2">
-                    <button
-                      onClick={() => setSettingsOpen(true)}
-                      className="btn-primary w-56"
-                    >
-                      Enter a key in Settings
-                    </button>
-                    <a
-                      href="https://cloakbrowser.dev/free"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-secondary w-56"
-                    >
-                      Get a free key
-                    </a>
-                    <a
-                      href="https://cloakbrowser.dev/#pricing"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs text-gray-500 hover:text-gray-300"
-                    >
-                      See Pro plans &rarr;
-                    </a>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center">
-                  <p className="text-gray-500 text-sm">Select a profile or create a new one</p>
-                </div>
-              </div>
-            ))}
+          {view === "empty" && (
+            <VistaVazia semChave={(systemStatus?.license_tier ?? "none") === "none"} onAbrirConfiguracoes={() => setSettingsOpen(true)} />
+          )}
 
           {view === "create" && (
             <ProfileForm
