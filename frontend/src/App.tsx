@@ -6,6 +6,9 @@ import { ProfileList } from "./components/ProfileList";
 import { ProfileForm } from "./components/ProfileForm";
 import { ProfileViewer } from "./components/ProfileViewer";
 import { NativeWindowStatus } from "./components/NativeWindowStatus";
+import { PERGUNTA_DE_SAIR } from "./lib/emprestimoApi";
+import { EnviandoPerfis } from "./components/EnviandoPerfis";
+import { EnviosDoEmprestimo } from "./components/EnviosDoEmprestimo";
 import { BotaoAquecer } from "./components/BotaoAquecer";
 import { LaunchButton } from "./components/LaunchButton";
 import { UsoDoPerfil } from "./components/UsoDoPerfil";
@@ -111,19 +114,24 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [launchError, setLaunchError] = useState<LaunchDenial | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [stopped, setStopped] = useState(false);
+  const [enviando, setEnviando] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [runtimeConfig, setRuntimeConfig] = useState<RuntimeConfig>(DEFAULT_RUNTIME_CONFIG);
 
   const handleQuit = useCallback(async () => {
-    if (!window.confirm("Quit CloakBrowser Manager? This stops the server and closes all running profiles.")) {
+    if (!window.confirm(PERGUNTA_DE_SAIR)) {
       return;
     }
-    setStopped(true);
     try {
-      await api.shutdown();
+      const resposta = await api.shutdown();
+      if (resposta.enviando) {
+        setEnviando(resposta.enviando);
+        return;
+      }
     } catch {
       // The server exits mid-request, so a network error here is expected.
     }
+    setStopped(true);
   }, []);
 
   useEffect(() => {
@@ -280,13 +288,17 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     );
   }
 
+  if (enviando && !stopped) {
+    return <EnviandoPerfis quantos={enviando} onTerminou={() => setStopped(true)} />;
+  }
+
   if (stopped) {
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-surface-0 text-center px-6">
         <Power className="h-10 w-10 text-gray-600 mb-4" />
-        <h1 className="text-lg font-medium mb-1">CloakBrowser Manager has stopped</h1>
-        <p className="text-sm text-gray-500">The server is no longer running. You can close this tab.</p>
-        <p className="text-xs text-gray-600 mt-4">Relaunch the app to start it again.</p>
+        <h1 className="text-lg font-medium mb-1">O CloakBrowser Manager parou</h1>
+        <p className="text-sm text-gray-500">O servidor não está mais rodando. Você pode fechar esta aba.</p>
+        <p className="text-xs text-gray-600 mt-4">Abra o aplicativo de novo para ligá-lo.</p>
       </div>
     );
   }
@@ -301,6 +313,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
       )}
       <PastaBloqueada />
       <EntradaNoCompartilhamento />
+      <EnviosDoEmprestimo profiles={profiles} />
       {nameConflict && (
         <NameConflictBanner
           conflict={nameConflict}
@@ -365,7 +378,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             <button
               onClick={handleQuit}
               className="text-gray-500 hover:text-red-400 p-1"
-              title="Quit Manager (stops the server)"
+              title="Sair do Manager (para o servidor)"
             >
               <Power className="h-4 w-4" />
             </button>
