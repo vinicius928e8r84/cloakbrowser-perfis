@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from . import (
     aquecimento_aba,
     aquecimento_busca,
+    aquecimento_falhas,
     aquecimento_marca,
     aquecimento_pais,
     aquecimento_sorteio,
@@ -254,7 +255,9 @@ async def _roteiro(ativo: Aquecimento, aba, escolhidos: list[str], reservas: lis
         await aquecimento_busca.no_google(ativo, aba, sites_feitos, orcamento, sorteio, _paginas)
         site = fila.pop(0)
         url = aquecimento_sorteio.url_do_site(site)
-        if await _visitar(ativo, aba, url, orcamento, sorteio):
+        funcionou = await _visitar(ativo, aba, url, orcamento, sorteio)
+        aquecimento_falhas.registrar(site, funcionou)
+        if funcionou:
             ativo.visitados += 1
             await aquecimento_busca.no_site(ativo, aba, sites_feitos, url, orcamento, sorteio, _paginas)
         elif reservas:

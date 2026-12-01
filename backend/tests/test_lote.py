@@ -479,3 +479,4 @@ def test_dois_managers_com_restic_de_verdade_pula_o_travado_pelo_b_e_tenta_no_fi
     assert app_client.post(f"/api/profiles/{ids[0]}/launch").status_code == 200
     assert app_client.get(f"/api/profiles/{ids[0]}/aquecimento").json()["marca"]["dias"] == 1
     app_client.post(f"/api/profiles/{ids[0]}/stop")
+

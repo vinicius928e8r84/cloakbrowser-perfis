@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from . import lote
+from . import aquecimento_falhas, lote
 
 router = APIRouter()
 
@@ -35,3 +35,8 @@ async def parar_o_lote_agora():
 @router.get("/api/aquecimento/frios")
 async def perfis_nao_aquecidos(dias: int = lote.DIAS_SEM_AQUECER):
     return {"dias": dias, "perfis": lote.frios(dias)}
+
+
+@router.get("/api/aquecimento/falhas")
+async def sites_que_falham_muito():
+    return {"sites": aquecimento_falhas.com_aviso()}
