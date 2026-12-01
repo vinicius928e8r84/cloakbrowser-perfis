@@ -23,6 +23,9 @@ SISTEMA = (
 )
 
 
+RESPOSTA_ILEGIVEL = "a resposta da IA veio num formato que não entendi"
+
+
 class ErroDaIA(RuntimeError):
     def __init__(self, motivo: str):
         super().__init__(motivo)
@@ -47,8 +50,8 @@ def _texto_da_resposta(resposta: httpx.Response) -> str:
     try:
         blocos = resposta.json()["content"]
         return "".join(b["text"] for b in blocos if b.get("type") == "text")
-    except (ValueError, KeyError, TypeError, AttributeError):
-        raise ErroDaIA("a resposta da IA veio num formato que não entendi") from None
+    except (ValueError, KeyError, TypeError, AttributeError, httpx.HTTPError, httpx.StreamError):
+        raise ErroDaIA(RESPOSTA_ILEGIVEL) from None
 
 
 def _enviar(chave: str, corpo: dict) -> str:
@@ -60,6 +63,8 @@ def _enviar(chave: str, corpo: dict) -> str:
         raise ErroDaIA("a IA não respondeu a tempo") from None
     except httpx.TransportError:
         raise ErroDaIA("sem internet ou a IA fora do ar") from None
+    except (httpx.HTTPError, httpx.StreamError):
+        raise ErroDaIA(RESPOSTA_ILEGIVEL) from None
     if resposta.status_code in (401, 403):
         raise ErroDaIA("a IA recusou a chave")
     if resposta.status_code != 200:
@@ -74,7 +79,7 @@ def _objeto(texto: str) -> dict:
     except ValueError:
         objeto = None
     if not isinstance(objeto, dict):
-        raise ErroDaIA("a resposta da IA veio num formato que não entendi")
+        raise ErroDaIA(RESPOSTA_ILEGIVEL)
     return objeto
 
 

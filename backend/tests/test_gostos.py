@@ -4,6 +4,7 @@ import json
 import logging
 import random
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -22,6 +23,7 @@ SENHA_DO_PROXY = "senha-fake-do-proxy"
 PROXY_COM_SENHA = f"http://usuario:{SENHA_DO_PROXY}@proxy.exemplo:8080"
 RESPOSTA_BOA = {"gostos": ["esportes", "vídeo"], "cidade": "Cidade"}
 ESPORTES = [f"esporte{n}.com.br" for n in range(6)]
+ILEGIVEL = "a resposta da IA veio num formato que não entendi"
 VIDEOS = [f"video{n}.com.br" for n in range(6)]
 
 
@@ -31,12 +33,15 @@ class IaFalsa:
         self.resposta: dict | None = RESPOSTA_BOA
         self.status = 200
         self.erro: Exception | None = None
+        self.crua: Callable[[], httpx.Response] | None = None
         monkeypatch.setattr(gostos_ia, "criar_cliente", lambda: httpx.Client(transport=httpx.MockTransport(self._atender)))
 
     def _atender(self, pedido: httpx.Request) -> httpx.Response:
         self.pedidos.append(pedido)
         if self.erro:
             raise self.erro
+        if self.crua is not None:
+            return self.crua()
         texto = json.dumps(self.resposta) if isinstance(self.resposta, dict) else str(self.resposta)
         return httpx.Response(self.status, json={"content": [{"type": "text", "text": texto}]})
 
@@ -181,6 +186,9 @@ def test_sem_chave_o_perfil_aquece_sem_gostos_e_o_resumo_do_lote_tem_a_linha(amb
         ({"status": 529}, "a IA respondeu com erro (529)"),
         ({"erro": httpx.ConnectError("sem rede")}, "sem internet ou a IA fora do ar"),
         ({"erro": httpx.ReadTimeout("devagar")}, "a IA não respondeu a tempo"),
+        ({"crua": lambda: httpx.Response(200, headers={"content-encoding": "gzip"}, content=b"nao e gzip")}, ILEGIVEL),
+        ({"crua": lambda: httpx.Response(200, content=bytes([255, 254, 32]))}, ILEGIVEL),
+        ({"crua": lambda: httpx.Response(200, json=["nao", "e", "objeto"])}, ILEGIVEL),
         ({"resposta": "isto não é json"}, "a resposta da IA veio num formato que não entendi"),
         ({"resposta": {"gostos": ["pesca"], "cidade": "X"}}, "a IA não achou gostos nos dados do perfil"),
     ],
@@ -202,7 +210,7 @@ def test_erro_da_ia_aquece_sem_gostos_tenta_de_novo_na_proxima_e_mostra_o_motivo
     assert [a["titulo"] for a in fim["avisos"]] == [f"gostos não descobertos: {motivo}"]
     assert gostos_perfil.ler(ids[0]) is None
     assert CHAVE not in caplog.text and CHAVE not in json.dumps(fim)
-    ia.erro, ia.status, ia.resposta = None, 200, RESPOSTA_BOA
+    ia.erro, ia.crua, ia.status, ia.resposta = None, None, 200, RESPOSTA_BOA
     comecar(ambiente, ids)
     depois = esperar_fim(ambiente)
     assert depois["avisos"] == [] and gostos_perfil.ler(ids[0])["gostos"] == ["esportes", "vídeo"]

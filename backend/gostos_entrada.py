@@ -11,12 +11,18 @@ MAXIMO_DA_ETIQUETA = 40
 MAXIMO_DE_ETIQUETAS = 20
 ENDERECO = re.compile(r"(?:[a-z][a-z0-9+.\-]*://|www\.)\S+", re.IGNORECASE)
 EMAIL = re.compile(r"\S+@\S+\.\S+")
-COMPRIDO = re.compile(r"\S{24,}")
+NUMERO_LONGO = re.compile(r"\d(?:[ .\-/]?\d){10,}")
 SENSIVEL = re.compile(
-    r"senha|password|passwd|\bpass\b|\bpwd\b|cookie|token|secret|segredo|api[ _-]?key|chave|credencia|"
-    r"\bpin\b|\bcvv\b|\bcpf\b|\bcnpj\b|2fa|\botp\b|\bseed\b|\bproxy\b",
+    r"senha|password|passwd|\bpass\w*|\bpwd?\w*|\blogi?n\b|\blogon\b|\bsign[ -]?in\b|\busu[aá]rio|\buser\w*|\busr\b|"
+    r"cookie|token|secret|segredo|api[ _-]?key|chave|credencia|cart[aã]o|\bcard\b|cr[eé]dito|d[eé]bito|\biban\b|"
+    r"\bpix\b|\bpin\b|\bcvv\b|\bcpf\b|\bcnpj\b|2fa|\botp\b|\bseed\b|\bproxy\b",
     re.IGNORECASE,
 )
+SO_O_SITE = re.compile(r"^[a-z0-9-]+(?:\.[a-z0-9-]+)+$", re.IGNORECASE)
+PARECE_SENHA = re.compile(r"(?=.*[A-Za-z])(?=.*(?:\d|[!@#$%&*+=?^~]))\S{6,}")
+JUNTO_COM_SEPARADOR = re.compile(r"^[^\s:/|;]+[:/|;][^\s:/|;]+$")
+PAR_SEPARADO = re.compile(r"^(\S+)\s+[:/|;]\s+(\S+)$")
+TAMANHO_DO_LONGO = 20
 
 
 def _so_o_site(achado: re.Match) -> str:
@@ -25,11 +31,23 @@ def _so_o_site(achado: re.Match) -> str:
     return (partes.hostname or "").removeprefix("www.")
 
 
+def _suspeita(linha: str) -> bool:
+    if SENSIVEL.search(linha) or EMAIL.search(linha) or NUMERO_LONGO.search(linha):
+        return True
+    reduzida = " ".join(ENDERECO.sub(_so_o_site, linha).split())
+    pedacos = [p.strip(".,;!?()[]\"'") for p in reduzida.split()]
+    pedacos = [p for p in pedacos if not SO_O_SITE.match(p)]
+    if any(len(p) >= TAMANHO_DO_LONGO or PARECE_SENHA.fullmatch(p) for p in pedacos):
+        return True
+    if JUNTO_COM_SEPARADOR.match(reduzida):
+        return True
+    par = PAR_SEPARADO.match(reduzida)
+    return bool(par) and any(re.search(r"[^\w-]|\d", lado) for lado in par.groups())
+
+
 def limpar(texto: str | None, maximo: int) -> str:
-    linhas = [linha for linha in (texto or "").splitlines() if not SENSIVEL.search(linha)]
-    junto = " ".join(" ".join(linhas).split())
-    junto = ENDERECO.sub(_so_o_site, junto)
-    junto = COMPRIDO.sub("", EMAIL.sub("", junto))
+    linhas = [linha for linha in (texto or "").splitlines() if not _suspeita(linha)]
+    junto = ENDERECO.sub(_so_o_site, " ".join(linhas))
     return " ".join(junto.split())[:maximo]
 
 
