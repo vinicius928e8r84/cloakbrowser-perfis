@@ -9,6 +9,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+SEM_CONEXAO = 255
 CAMINHO_SEGURO = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 BASE_NO_SERVIDOR = "cloakbrowser"
 ENDERECO_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,252}$")
@@ -147,7 +148,7 @@ class TransporteSftp:
 
     def _rodar(self, comandos: list[str]):
         try:
-            return self._executar(
+            feito = self._executar(
                 self.comando_sftp(),
                 input="\n".join(comandos) + "\n",
                 capture_output=True,
@@ -157,6 +158,9 @@ class TransporteSftp:
             )
         except (OSError, subprocess.SubprocessError) as erro:
             raise ErroDeTransporte("Não consegui rodar o sftp.") from erro
+        if feito.returncode == SEM_CONEXAO:
+            raise ErroDeTransporte(feito.stderr.strip() or "Não consegui falar com o servidor.")
+        return feito
 
     def testar(self) -> None:
         feito = self._rodar(["pwd"])

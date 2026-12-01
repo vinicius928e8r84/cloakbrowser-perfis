@@ -193,3 +193,19 @@ def test_idade_de_pasta_que_nao_aparece_ou_data_estranha_e_desconhecida(tmp_path
 def test_idade_com_erro_do_sftp_vira_erro_de_transporte(tmp_path: Path):
     with pytest.raises(ErroDeTransporte, match="timed out"):
         transporte(SftpDeMentira((255, "Connection timed out")), tmp_path).idade("comum/aquecimento/v000002")
+
+
+def test_servidor_fora_do_alcance_ao_ler_e_listar_e_erro_e_nao_arquivo_que_falta(tmp_path: Path):
+    fora = (255, "ssh: Could not resolve hostname servidor-de-teste")
+
+    with pytest.raises(ErroDeTransporte, match="resolve hostname"):
+        transporte(SftpDeMentira(fora, fora), tmp_path).ler("perfis/abc/trava/dono.json")
+    with pytest.raises(ErroDeTransporte, match="resolve hostname"):
+        transporte(SftpDeMentira(fora, fora), tmp_path).listar("perfis/abc/separadas")
+    with pytest.raises(ErroDeTransporte, match="resolve hostname"):
+        transporte(SftpDeMentira(fora), tmp_path).existe("perfis/abc")
+
+
+def test_arquivo_que_falta_no_servidor_continua_sendo_none(tmp_path: Path):
+    assert transporte(SftpDeMentira((1, "No such file or directory")), tmp_path).ler("perfis/abc/x.json") is None
+    assert transporte(SftpDeMentira((1, "not found"), (1, "not found")), tmp_path).listar("perfis/abc") == []
