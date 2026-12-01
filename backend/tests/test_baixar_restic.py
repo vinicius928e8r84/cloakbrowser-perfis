@@ -1,6 +1,7 @@
 import bz2
 import hashlib
 import io
+import sys
 import zipfile
 from pathlib import Path
 
@@ -27,8 +28,17 @@ def test_baixa_confere_a_soma_e_deixa_o_executavel(tmp_path: Path):
 
     assert caminho == tmp_path / "saida" / "restic"
     assert caminho.read_bytes() == b"programa de mentira"
-    assert caminho.stat().st_mode & 0o111
     assert pedidos == [restic_versao.URL_BASE + "restic_x_linux_amd64.bz2"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="o Windows não tem bit de execução")
+def test_o_arquivo_baixado_e_executavel(tmp_path: Path):
+    dados = bz2.compress(b"programa de mentira")
+    somas = _somas_de("restic_x_linux_amd64.bz2", dados)
+
+    caminho = baixar_restic.baixar("linux-amd64", tmp_path, lambda url: io.BytesIO(dados), somas)
+
+    assert caminho.stat().st_mode & 0o111
 
 
 def test_recusa_arquivo_com_soma_diferente(tmp_path: Path):
