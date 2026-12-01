@@ -31,6 +31,7 @@ function profile(overrides: Partial<Profile>): Profile {
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
     sort_order: 0,
+    archived_at: null,
     tags: [],
     status: "stopped",
     runtime_mode: "docker",
@@ -78,7 +79,7 @@ describe("ProfileList", () => {
     expect(screen.queryByText("No matches")).not.toBeNull();
   });
 
-  it("defaults to All and toggles All and Ungrouped as mutually exclusive filters", () => {
+  it("defaults to Todos and toggles Todos and Ungrouped as mutually exclusive filters", () => {
     renderList([
       profile({ id: "plain", name: "Plain Account" }),
       profile({
@@ -93,7 +94,7 @@ describe("ProfileList", () => {
       }),
     ]);
 
-    expect(pressed(/^All\s+3$/)).toBe("true");
+    expect(pressed(/^Todos\s+3$/)).toBe("true");
     expect(pressed(/^Ungrouped\s+1$/)).toBe("false");
     expect(screen.queryByText("Plain Account")).not.toBeNull();
     expect(screen.queryByText("Claude Account")).not.toBeNull();
@@ -101,15 +102,15 @@ describe("ProfileList", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^Ungrouped\s+1$/ }));
 
-    expect(pressed(/^All\s+3$/)).toBe("false");
+    expect(pressed(/^Todos\s+3$/)).toBe("false");
     expect(pressed(/^Ungrouped\s+1$/)).toBe("true");
     expect(screen.queryByText("Plain Account")).not.toBeNull();
     expect(screen.queryByText("Claude Account")).toBeNull();
     expect(screen.queryByText("Team Account")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /^All\s+3$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Todos\s+3$/ }));
 
-    expect(pressed(/^All\s+3$/)).toBe("true");
+    expect(pressed(/^Todos\s+3$/)).toBe("true");
     expect(pressed(/^Ungrouped\s+1$/)).toBe("false");
     expect(screen.queryByText("Claude Account")).not.toBeNull();
     expect(screen.queryByText("Team Account")).not.toBeNull();
@@ -155,7 +156,7 @@ describe("ProfileList", () => {
     fireEvent.click(screen.getByRole("button", { name: /^team\s+2$/ }));
     fireEvent.click(screen.getByRole("button", { name: /^claude\s+2$/ }));
 
-    expect(pressed(/^All\s+3$/)).toBe("true");
+    expect(pressed(/^Todos\s+3$/)).toBe("true");
     expect(screen.queryByText("Claude Account")).not.toBeNull();
     expect(screen.queryByText("Team Account")).not.toBeNull();
   });
@@ -227,5 +228,82 @@ describe("ProfileList", () => {
     fireEvent.click(screen.getByRole("button", { name: /^team\s+1$/ }));
 
     expect(row?.className).not.toContain("cursor-grab");
+  });
+
+  it("shows Arquivados (N) only when something is archived, and Todos counts only profiles in use", () => {
+    const { rerender } = render(
+      <ProfileList profiles={[profile({ id: "a", name: "Loja 01" })]} selectedId={null} onSelect={vi.fn()} onNew={vi.fn()} onReorder={vi.fn()} />,
+    );
+    expect(screen.queryByRole("button", { name: /Arquivados/ })).toBeNull();
+
+    rerender(
+      <ProfileList
+        profiles={[
+          profile({ id: "a", name: "Loja 01" }),
+          profile({ id: "b", name: "Loja 02", archived_at: "2026-11-26T12:00:00Z", tags: [{ tag: "br", color: null }] }),
+        ]}
+        selectedId={null}
+        onSelect={vi.fn()}
+        onNew={vi.fn()}
+        onReorder={vi.fn()}
+      />,
+    );
+
+    expect(pressed(/^Todos\s+1$/)).toBe("true");
+    expect(screen.queryByRole("button", { name: /^br\s+1$/ })).toBeNull();
+    expect(screen.queryByText("Loja 02")).toBeNull();
+    expect(screen.getByRole("button", { name: "Arquivados (1)" })).not.toBeNull();
+  });
+
+  it("lists archived profiles read-only under the filter, with the archive date", () => {
+    renderList([
+      profile({ id: "a", name: "Loja 01" }),
+      profile({ id: "b", name: "Loja 02", archived_at: "2026-11-26T12:00:00Z" }),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Arquivados (1)" }));
+
+    expect(screen.queryByText("Loja 01")).toBeNull();
+    const row = screen.getByText("Loja 02").closest("button");
+    expect(row?.className).not.toContain("cursor-grab");
+    expect(screen.getByText("Arquivado em 26/11")).not.toBeNull();
+  });
+
+  it("warns that an archived profile has the searched name and jumps to the archived filter", () => {
+    renderList([
+      profile({ id: "a", name: "Loja 01" }),
+      profile({ id: "b", name: "Loja BR 07", archived_at: "2026-11-26T12:00:00Z" }),
+    ]);
+
+    fireEvent.change(screen.getByPlaceholderText("Search profiles..."), { target: { value: "br 07" } });
+
+    expect(screen.queryByText(/1 perfil arquivado também tem esse nome/)).not.toBeNull();
+    expect(screen.queryByText("Loja BR 07")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver arquivados" }));
+
+    expect(screen.queryByText("Loja BR 07")).not.toBeNull();
+    expect(screen.queryByText(/também tem esse nome/)).toBeNull();
+  });
+
+  it("does not warn when no archived profile matches the search", () => {
+    renderList([
+      profile({ id: "a", name: "Loja 01" }),
+      profile({ id: "b", name: "Loja BR 07", archived_at: "2026-11-26T12:00:00Z" }),
+    ]);
+
+    fireEvent.change(screen.getByPlaceholderText("Search profiles..."), { target: { value: "loja 01" } });
+
+    expect(screen.queryByText(/arquivado também tem esse nome/)).toBeNull();
+  });
+
+  it("mostra 🧩 com a contagem só nos perfis que têm extensão", () => {
+    renderList([
+      profile({ id: "com", name: "Com Extensões", extension_paths: ["extensions/a", "extensions/b"] }),
+      profile({ id: "sem", name: "Sem Extensões", extension_paths: [] }),
+    ]);
+
+    expect(screen.getByText("Com Extensões").closest("button")?.textContent).toContain("🧩 2");
+    expect(screen.getByText("Sem Extensões").closest("button")?.textContent).not.toContain("🧩");
   });
 });

@@ -36,6 +36,8 @@ class ProfileCreate(BaseModel):
     portable_cookies: bool = False
     notes: str | None = None
     tags: list[TagCreate] | None = None
+    extension_copy_from: str | None = None
+    extension_folders: list[str] = Field(default_factory=list)
 
 
 class ProfileUpdate(BaseModel):
@@ -147,6 +149,7 @@ class ProfileResponse(BaseModel):
     created_at: str
     updated_at: str
     sort_order: int = 0
+    archived_at: str | None = None
     tags: list[TagResponse] = Field(default_factory=list)
     status: str = "stopped"
     runtime_mode: RuntimeMode = "docker"

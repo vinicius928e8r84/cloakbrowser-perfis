@@ -58,16 +58,31 @@ describe("api.updateProfile", () => {
   });
 });
 
-// ── deleteProfile ───────────────────────────────────────────────────────────
+// ── archiveProfile / unarchiveProfile ───────────────────────────────────────
 
-describe("api.deleteProfile", () => {
-  it("sends DELETE request", async () => {
-    mockFetch.mockResolvedValueOnce(jsonResponse({ ok: true }));
-    const result = await api.deleteProfile("1");
-    expect(result).toEqual({ ok: true });
-    const [url, options] = mockFetch.mock.calls[0];
-    expect(url).toBe("/api/profiles/1");
-    expect(options.method).toBe("DELETE");
+describe("api.archiveProfile", () => {
+  it("posts to archive and to unarchive, never DELETE", async () => {
+    mockFetch.mockResolvedValue(jsonResponse({ id: "1" }));
+    await api.archiveProfile("1");
+    await api.unarchiveProfile("1");
+    const calls = mockFetch.mock.calls.map(([url, options]) => [url, options.method]);
+    expect(calls).toEqual([
+      ["/api/profiles/1/archive", "POST"],
+      ["/api/profiles/1/unarchive", "POST"],
+    ]);
+  });
+
+  it("reports a refused name with the archived profile that holds it", async () => {
+    const detail = {
+      message: "Já existe um perfil arquivado chamado Loja BR 07.",
+      archived_profile: { id: "9", name: "Loja BR 07" },
+    };
+    mockFetch.mockResolvedValueOnce(jsonResponse({ detail }, 409));
+    await expect(api.createProfile({ name: "Loja BR 07" })).rejects.toMatchObject({
+      status: 409,
+      message: detail.message,
+      archivedProfile: { id: "9", name: "Loja BR 07" },
+    });
   });
 });
 

@@ -70,6 +70,7 @@ def app_client(tmp_db: Path, monkeypatch: pytest.MonkeyPatch):
         "runtime",
         RuntimeConfig("linux", "docker", "vnc", tmp_db),
     )
+    monkeypatch.setattr(db, "RUNTIME", main.browser_mgr.runtime)
     monkeypatch.setattr(main.browser_mgr.vnc, "enabled", True)
 
     # Patch lifespan-called methods to avoid host KasmVNC/process requirements.

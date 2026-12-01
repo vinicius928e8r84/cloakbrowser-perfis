@@ -313,29 +313,6 @@ def test_update_profile_updates_timestamp(sample_profile: dict):
     assert updated["updated_at"] > sample_profile["created_at"]
 
 
-# ── delete_profile ───────────────────────────────────────────────────────────
-
-
-def test_delete_profile_exists(sample_profile: dict):
-    assert db.delete_profile(sample_profile["id"]) is True
-    assert db.get_profile(sample_profile["id"]) is None
-
-
-def test_delete_profile_not_found(tmp_db: Path):
-    assert db.delete_profile("nonexistent") is False
-
-
-def test_delete_profile_cascades_tags(tmp_db: Path):
-    p = db.create_profile("Tagged", tags=[{"tag": "a"}, {"tag": "b"}])
-    db.delete_profile(p["id"])
-    # Verify tags are gone
-    with db.get_db() as conn:
-        rows = conn.execute(
-            "SELECT * FROM profile_tags WHERE profile_id = ?", (p["id"],)
-        ).fetchall()
-    assert len(rows) == 0
-
-
 # ── reset_profile ────────────────────────────────────────────────────────────
 
 
