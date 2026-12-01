@@ -86,6 +86,19 @@ export function PainelDoLote({
           </div>
         )}
         {!estado.ativo && estado.resumo && <p className="mt-3 text-sm text-gray-200">{estado.resumo}</p>}
+        {!estado.ativo &&
+          (estado.avisos ?? []).map((aviso) => (
+            <details key={aviso.tipo + aviso.titulo} className="mt-2 text-xs text-gray-300">
+              <summary className="cursor-pointer">
+                {aviso.titulo} ({aviso.perfis.length} {aviso.perfis.length === 1 ? "perfil" : "perfis"})
+              </summary>
+              <ul className="mt-1 list-disc pl-5 text-gray-400">
+                {aviso.perfis.map((perfil) => (
+                  <li key={perfil.perfil_id}>{perfil.nome}</li>
+                ))}
+              </ul>
+            </details>
+          ))}
         {!estado.ativo && semResultado.length > 0 && (
           <button
             type="button"

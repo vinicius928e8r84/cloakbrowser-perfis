@@ -116,4 +116,39 @@ describe("PainelDoLote", () => {
     expect(props.onDispensar).toHaveBeenCalled();
     expect(props.onFechar).toHaveBeenCalled();
   });
+
+  it("no fim do lote mostra as linhas de aviso agrupadas e que abrem com os perfis", () => {
+    const itens = [item({ perfil_id: "a", nome: "Loja 01", estado: "contou" }), item({ perfil_id: "b", nome: "Loja 02", estado: "contou" })];
+    painel(
+      lote(itens, {
+        ativo: false,
+        terminou: true,
+        avisos: [
+          {
+            tipo: "gostos_nao_descobertos",
+            titulo: "gostos não descobertos: sem chave da IA em Configurações",
+            perfis: [
+              { perfil_id: "a", nome: "Loja 01" },
+              { perfil_id: "b", nome: "Loja 02" },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const resumo = screen.getByText(/gostos não descobertos: sem chave da IA em Configurações \(2 perfis\)/);
+    const grupo = resumo.closest("details") as HTMLDetailsElement;
+    expect(grupo.open).toBe(false);
+    expect(within(grupo).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Loja 01", "Loja 02"]);
+  });
+
+  it("com o lote andando não mostra as linhas de aviso", () => {
+    painel(
+      lote([item({ perfil_id: "a", estado: "aquecendo" })], {
+        avisos: [{ tipo: "sem_busca_com_cidade", titulo: "sem busca com cidade: x", perfis: [{ perfil_id: "a", nome: "A" }] }],
+      }),
+    );
+
+    expect(screen.queryByText(/sem busca com cidade/)).toBeNull();
+  });
 });

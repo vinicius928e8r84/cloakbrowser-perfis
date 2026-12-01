@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from fastapi import HTTPException
 
-from . import aquecimento, aquecimento_cronograma, aquecimento_marca, aquecimento_tentativas, servidor_routes
+from . import aquecimento, aquecimento_cronograma, aquecimento_marca, aquecimento_tentativas, lote_notas, servidor_routes
 from . import database as db
 from .browser_instance import browser_mgr
 
@@ -42,6 +42,7 @@ class Item:
     motivo: str | None = None
     tentativas: int = 0
     agendado: bool = False
+    notas: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -128,6 +129,7 @@ def estado() -> dict:
         "parar_agora": lote.parar_agora,
         "contagem": _contagem(lote),
         "resumo": _frase_do_fim(lote) if lote.terminou else None,
+        "avisos": lote_notas.agrupar(lote.itens.values()),
         "itens": itens,
     }
 
@@ -305,7 +307,7 @@ async def _iniciar_o_aquecimento(lote: Lote, item: Item) -> bool:
 
 async def _aquecer(lote: Lote, item: Item) -> None:
     item.tentativas += 1
-    item.estado, item.mensagem, item.motivo = "aquecendo", "", None
+    item.estado, item.mensagem, item.motivo, item.notas = "aquecendo", "", None, {}
     lote.atual = item.perfil_id
     try:
         if not await _iniciar_o_aquecimento(lote, item):
@@ -315,6 +317,7 @@ async def _aquecer(lote: Lote, item: Item) -> None:
         resultado = await aquecimento.esperar_fim(item.perfil_id)
         item.estado = "contou" if resultado["contou"] else "nao_contou"
         item.mensagem = resultado["mensagem"]
+        item.notas = aquecimento.notas_do_fim(item.perfil_id)
     finally:
         lote.atual = None
         _anotar_tentativa(item)

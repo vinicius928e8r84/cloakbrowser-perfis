@@ -20,6 +20,7 @@ from . import (
     aquecimento_pais,
     aquecimento_sorteio,
     browser_manager,
+    gostos_aquecimento,
     listas_comuns,
 )
 from . import database as db
@@ -58,6 +59,7 @@ class Aquecimento:
     tarefa: asyncio.Task | None = None
     buscas: aquecimento_busca.Plano = field(default_factory=aquecimento_busca.Plano)
     avisos: list[str] = field(default_factory=list)
+    notas: dict = field(default_factory=dict)
 
     async def liberar(self) -> None:
         await _liberar(self)
@@ -65,6 +67,7 @@ class Aquecimento:
 
 _ativos: dict[str, Aquecimento] = {}
 _ultimos: dict[str, dict] = {}
+_notas: dict[str, dict] = {}
 
 
 async def _esperar(segundos: float) -> None:
@@ -106,6 +109,10 @@ async def esperar_fim(perfil_id: str) -> dict:
     if ativo is not None and ativo.tarefa is not None:
         await asyncio.wait([ativo.tarefa])
     return _ultimos.get(perfil_id) or {"contou": False, "mensagem": "O aquecimento foi interrompido e não contou."}
+
+
+def notas_do_fim(perfil_id: str) -> dict:
+    return dict(_notas.get(perfil_id) or {})
 
 
 def assumir(perfil_id: str) -> bool:
@@ -166,11 +173,13 @@ async def iniciar(perfil_id: str) -> dict:
     itens = aquecimento_sorteio.escolher_lista(resposta.get("listas"), saida.get("country"))
     if not itens:
         raise HTTPException(409, aquecimento_sorteio.LISTA_VAZIA)
-    escolhidos, reservas = aquecimento_sorteio.sortear(itens, _sorteio())
-    ativo = Aquecimento(perfil_id, len(escolhidos))
-    ativo.buscas = aquecimento_busca.planejar(resposta.get("listas"), saida, len(escolhidos), _sorteio())
+    preparo = await asyncio.to_thread(gostos_aquecimento.preparar, perfil, saida)
+    escolhidos, reservas = aquecimento_sorteio.sortear(itens, _sorteio(), preparo.gostos)
+    ativo = Aquecimento(perfil_id, len(escolhidos), notas=preparo.notas())
+    ativo.buscas = aquecimento_busca.planejar(resposta.get("listas"), preparo.saida, len(escolhidos), _sorteio())
     _ativos[perfil_id] = ativo
     _ultimos.pop(perfil_id, None)
+    _notas.pop(perfil_id, None)
     try:
         ativo.frente = await aquecimento_janela.guardar_frente()
         rodando = await _abrir(perfil)
@@ -221,6 +230,7 @@ async def _rodar(ativo: Aquecimento, rodando, escolhidos: list[str], reservas: l
                 await browser_mgr.stop(ativo.perfil_id)
         finally:
             _ultimos[ativo.perfil_id] = resultado
+            _notas[ativo.perfil_id] = ativo.notas
             _ativos.pop(ativo.perfil_id, None)
 
 
