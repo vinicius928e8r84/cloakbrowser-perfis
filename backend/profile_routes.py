@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from starlette.requests import ClientDisconnect
 
 from . import artifacts
-from . import extension_routes, extensions
+from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
 from cloakbrowser.license import CloakBrowserLicenseError
 
@@ -42,6 +42,7 @@ logger = logging.getLogger("cloakbrowser.manager")
 
 router = APIRouter()
 router.include_router(extension_routes.router)
+router.include_router(pasta_de_dados_routes.router)
 
 
 def _profile_response(profile: dict) -> ProfileResponse:

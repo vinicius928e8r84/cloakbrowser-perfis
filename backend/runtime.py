@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from collections.abc import Mapping
@@ -16,6 +17,7 @@ ViewerMode = Literal["native-window", "vnc"]
 _RUNTIME_ENV = "CLOAKBROWSER_MANAGER_RUNTIME"
 _DATA_DIR_ENV = "CLOAKBROWSER_MANAGER_DATA_DIR"
 _LEGACY_DATA_DIR_ENVS = ("CLOAKBROWSER_DATA_DIR",)
+POINTER_FILE = "pasta-de-dados.json"
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,57 @@ def detect_host_os(platform_name: str | None = None) -> HostOS:
     raise RuntimeError(f"Unsupported operating system: {value}")
 
 
+def standard_data_dir(
+    host_os: HostOS,
+    environ: Mapping[str, str] | None = None,
+    home: Path | None = None,
+) -> Path:
+    env = os.environ if environ is None else environ
+    user_home = home or Path.home()
+    if host_os == "windows":
+        local_app_data = env.get("LOCALAPPDATA")
+        base = Path(local_app_data) if local_app_data else user_home / "AppData" / "Local"
+        return base / "CloakBrowser Manager"
+    if host_os == "macos":
+        return user_home / "Library" / "Application Support" / "CloakBrowser Manager"
+    return Path("/data")
+
+
+def data_dir_pinned_by_env(environ: Mapping[str, str] | None = None) -> bool:
+    env = os.environ if environ is None else environ
+    return any(env.get(name) for name in (_DATA_DIR_ENV, *_LEGACY_DATA_DIR_ENVS))
+
+
+def read_chosen_data_dir(
+    host_os: HostOS,
+    environ: Mapping[str, str] | None = None,
+    home: Path | None = None,
+) -> Path | None:
+    if host_os == "linux":
+        return None
+    pointer = standard_data_dir(host_os, environ, home) / POINTER_FILE
+    try:
+        value = json.loads(pointer.read_text(encoding="utf-8")).get("data_dir")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if isinstance(value, str) and value.strip():
+        return Path(value).expanduser()
+    return None
+
+
+def write_chosen_data_dir(
+    host_os: HostOS,
+    target: Path,
+    environ: Mapping[str, str] | None = None,
+    home: Path | None = None,
+) -> None:
+    pointer = standard_data_dir(host_os, environ, home) / POINTER_FILE
+    pointer.parent.mkdir(parents=True, exist_ok=True)
+    temporary = pointer.with_name(POINTER_FILE + ".tmp")
+    temporary.write_text(json.dumps({"data_dir": str(target)}, indent=2), encoding="utf-8")
+    os.replace(temporary, pointer)
+
+
 def default_data_dir(
     host_os: HostOS,
     environ: Mapping[str, str] | None = None,
@@ -73,14 +126,7 @@ def default_data_dir(
         if legacy_value:
             return Path(legacy_value).expanduser()
 
-    user_home = home or Path.home()
-    if host_os == "windows":
-        local_app_data = env.get("LOCALAPPDATA")
-        base = Path(local_app_data) if local_app_data else user_home / "AppData" / "Local"
-        return base / "CloakBrowser Manager"
-    if host_os == "macos":
-        return user_home / "Library" / "Application Support" / "CloakBrowser Manager"
-    return Path("/data")
+    return read_chosen_data_dir(host_os, env, home) or standard_data_dir(host_os, env, home)
 
 
 def resolve_runtime(
