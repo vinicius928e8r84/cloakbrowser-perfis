@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from . import (
     aquecimento_aba,
     aquecimento_busca,
+    aquecimento_cronograma,
     aquecimento_falhas,
     aquecimento_janela,
     aquecimento_mao,
@@ -88,6 +89,7 @@ def estado(perfil_id: str) -> dict:
         "marca": aquecimento_marca.marca(perfil_id),
         "andamento": andamento,
         "ultimo": _ultimos.get(perfil_id),
+        "cronograma": aquecimento_cronograma.tipo(perfil_id),
     }
 
 

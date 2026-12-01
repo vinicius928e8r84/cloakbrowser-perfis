@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from fastapi import HTTPException
 
-from . import aquecimento, aquecimento_marca, servidor_routes
+from . import aquecimento, aquecimento_cronograma, aquecimento_marca, servidor_routes
 from . import database as db
 from .browser_instance import browser_mgr
 
@@ -41,6 +41,7 @@ class Item:
     mensagem: str = ""
     motivo: str | None = None
     tentativas: int = 0
+    agendado: bool = False
 
 
 @dataclass
@@ -157,7 +158,7 @@ def _validar(ids: list[str]) -> list[dict]:
     return perfis
 
 
-def iniciar(ids: list[str]) -> dict:
+def iniciar(ids: list[str], agendado: bool = False) -> dict:
     global _lote
     perfis = _validar(ids)
     lote = _lote
@@ -166,7 +167,7 @@ def iniciar(ids: list[str]) -> dict:
     for perfil in perfis:
         item = lote.itens.get(perfil["id"])
         if item is None or item.estado in FINAIS:
-            lote.itens[perfil["id"]] = Item(perfil["id"], perfil["name"])
+            lote.itens[perfil["id"]] = Item(perfil["id"], perfil["name"], agendado=agendado)
     if lote.tarefa is None:
         lote.tarefa = asyncio.ensure_future(_rodar(lote))
     return estado()
@@ -271,6 +272,11 @@ def _recusar(item: Item, erro: HTTPException) -> None:
 
 
 async def _iniciar_o_aquecimento(lote: Lote, item: Item) -> bool:
+    if item.agendado:
+        motivo = await asyncio.to_thread(aquecimento_cronograma.motivo_para_nao_aquecer, item.perfil_id, fresco=True)
+        if motivo:
+            item.estado, item.motivo, item.mensagem = "pulado", "cronograma", motivo
+            return False
     limite = time.monotonic() + ESPERA_DE_VAGA
     while True:
         try:
