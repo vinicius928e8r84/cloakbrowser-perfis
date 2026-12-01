@@ -38,18 +38,20 @@ def profile_home(profile_id: str) -> Path:
 
 
 def resolve_entry(profile_id: str, entry: str) -> Path:
-    path = Path(entry)
-    if path.is_absolute():
-        return path
+    if not entry.startswith(ENTRY_PREFIX):
+        return Path(entry)
     home = profile_home(profile_id)
-    target = (home / path).resolve()
+    target = (home / entry).resolve()
     if home.resolve() not in target.parents:
         raise ExtensionError("Lugar de extensão inválido.")
     return target
 
 
 def launch_paths(profile: dict[str, Any]) -> list[str]:
-    return [str(resolve_entry(profile["id"], entry)) for entry in profile.get("extension_paths") or []]
+    return [
+        str(resolve_entry(profile["id"], entry)) if entry.startswith(ENTRY_PREFIX) else entry
+        for entry in profile.get("extension_paths") or []
+    ]
 
 
 def _der(tag: int, body: bytes) -> bytes:
