@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from . import artifacts, servidor_config, servidor_routes, versao_combinada
+from . import artifacts, catalogo, servidor_config, servidor_routes, versao_combinada
 from . import database as db
 from .pasta_servidor import TAG_SEPARADA, SeparadaNaoEncontrada, Trava, TravaOcupada
 from .servidor_restic import Cancelado
@@ -30,6 +30,11 @@ NAO_ENVIADO = (
 SEM_SERVIDOR = (
     "Não consegui falar com o servidor, então o perfil não foi aberto. "
     "Confira se a rede privada está ligada e tente de novo."
+)
+TRAVA_PERDIDA = "A trava deste perfil mudou de mãos, então a mudança não foi publicada."
+ENVIO_FALHOU = (
+    "Não consegui enviar a mudança ao servidor. A trava continua com este Mac e o perfil fica "
+    "como não enviado; confira se a rede privada está ligada e tente de novo."
 )
 
 
@@ -121,6 +126,10 @@ class Emprestimo:
     def ligado() -> bool:
         return versao_combinada.ligado(load_settings())
 
+    @staticmethod
+    def pendente(perfil_id: str) -> bool:
+        return bool(_ler_estado(perfil_id).get("pendente"))
+
     def andamento(self, perfil_id: str) -> dict | None:
         atual = self._andamentos.get(perfil_id)
         if atual is None:
@@ -153,14 +162,26 @@ class Emprestimo:
                 self._abrindo.discard(perfil["id"])
         atual.etapa = "abrindo"
 
-    async def enviar_e_soltar(self, perfil_id: str) -> None:
+    async def enviar_e_soltar(self, perfil_id: str, propagar: bool = False) -> None:
+        await self._terminar(perfil_id, self._enviar_e_soltar, propagar)
+
+    async def publicar_e_soltar(self, perfil_id: str) -> None:
+        await self._terminar(perfil_id, self._publicar_e_soltar, True)
+
+    async def _terminar(self, perfil_id: str, passo, propagar: bool) -> None:
         self._andamentos.pop(perfil_id, None)
         if perfil_id not in self._minhas:
             return
         try:
-            await asyncio.to_thread(self._enviar_e_soltar, perfil_id)
+            await asyncio.to_thread(passo, perfil_id)
         except Exception as erro:  # noqa: BLE001
-            logger.warning("Perfil %s: não consegui enviar ao fechar, a trava fica: %s", perfil_id, erro)
+            logger.warning("Perfil %s: não consegui enviar, a trava fica: %s", perfil_id, erro)
+            if propagar:
+                self._minhas.pop(perfil_id, None)
+                self._nao_enviados.discard(perfil_id)
+                if isinstance(erro, HTTPException):
+                    raise
+                raise HTTPException(502, ENVIO_FALHOU) from erro
         self._minhas.pop(perfil_id, None)
         self._nao_enviados.discard(perfil_id)
 
@@ -246,6 +267,7 @@ class Emprestimo:
                 self._nao_enviados.add(perfil_id)
             else:
                 self._baixar_o_que_mudou(pasta, perfil, atual)
+                catalogo.marcar_baixado(perfil_id)
             _gravar_estado(perfil_id, pendente=True, so_soltar=False, trava=asdict(trava))
         except HTTPException:
             self._largar(perfil_id, pegou)
@@ -328,8 +350,23 @@ class Emprestimo:
             versao = self._enviar(pasta, perfil_id, mac, (TAG_SEPARADA,) if perdeu else ())
             _gravar_estado(perfil_id, versao=versao, so_soltar=not perdeu)
         if not perdeu:
+            catalogo.publicar(pasta, perfil_id, mac)
             pasta.soltar_trava(perfil_id, mac)
         _gravar_estado(perfil_id, pendente=False, so_soltar=False)
+
+    def _publicar_e_soltar(self, perfil_id: str) -> None:
+        if perfil_id in self._nao_enviados:
+            self._enviar_e_soltar(perfil_id)
+            return
+        mac = servidor_routes.nome_deste_mac()
+        pasta = servidor_routes.criar_pasta_servidor()
+        minha = self._minhas[perfil_id]
+        atual = pasta.ler_trava(perfil_id)
+        if atual is None or (atual.mac, atual.desde) != (minha.mac, minha.desde):
+            raise HTTPException(409, TRAVA_PERDIDA)
+        catalogo.publicar(pasta, perfil_id, mac)
+        _gravar_estado(perfil_id, pendente=False)
+        pasta.soltar_trava(perfil_id, mac)
 
     @staticmethod
     def _enviar(pasta, perfil_id: str, mac: str, tags: tuple[str, ...]) -> str:

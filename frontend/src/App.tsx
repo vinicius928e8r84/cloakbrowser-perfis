@@ -1,11 +1,13 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Lock, PanelLeftClose, PanelLeft, Settings, Power } from "lucide-react";
 import { useProfiles } from "./hooks/useProfiles";
+import { useSalvarSoOQueMudou } from "./hooks/useSalvarSoOQueMudou";
 import { api, ApiError, setOnUnauthorized, type ProfileCreateData, type SystemStatus, type LaunchDenial, type RuntimeConfig } from "./lib/api";
 import { ProfileList } from "./components/ProfileList";
 import { ProfileForm } from "./components/ProfileForm";
 import { ProfileViewer } from "./components/ProfileViewer";
 import { NativeWindowStatus } from "./components/NativeWindowStatus";
+import { AvisoSoLeitura, EmUso } from "./components/EstadoDoCatalogo";
 import { PERGUNTA_DE_SAIR } from "./lib/emprestimoApi";
 import { EnviandoPerfis } from "./components/EnviandoPerfis";
 import { EnviosDoEmprestimo } from "./components/EnviosDoEmprestimo";
@@ -200,10 +202,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     return Boolean(profile);
   }, [create]);
 
-  const handleUpdate = useCallback(async (data: ProfileCreateData) => {
-    if (!selectedId) return false;
-    return Boolean(await update(selectedId, data));
-  }, [selectedId, update]);
+  const handleUpdate = useSalvarSoOQueMudou(selectedId, selected, update);
 
   const handleArchive = useCallback(async () => {
     if (!selectedId) return;
@@ -393,7 +392,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
               <UnarchiveButton onUnarchive={() => handleUnarchive(selected.id)} />
             )}
             {lote.visivel && <BotaoDoLote estado={lote.estado} onAbrir={() => setPainelDoLote(!painelDoLote)} />}
-            {selected && !selected.archived_at && (
+            {selected && !selected.archived_at && !selected.trava && (
               <BotaoAquecer
                 key={selected.id}
                 profileId={selected.id}
@@ -402,7 +401,8 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
                 onResultado={setNotice}
               />
             )}
-            {selected && !selected.archived_at && (
+            {selected && !selected.archived_at && selected.trava && <EmUso />}
+            {selected && !selected.archived_at && !selected.trava && (
               <LaunchButton
                 key={selected.id}
                 profileId={selected.id}
@@ -470,19 +470,24 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
           )}
 
           {view === "edit" && selected && !selected.archived_at && (
-            <ProfileForm
-              profile={selected}
-              hostOs={systemStatus?.host_os ?? null}
-              viewerMode={systemStatus?.viewer_mode ?? null}
-              onSave={handleUpdate}
-              onArchive={handleArchive}
-              onReset={handleReset}
-              onDuplicate={handleDuplicate}
-              onCancel={() => {
-                setSelectedId(null);
-                setView("empty");
-              }}
-            />
+            <>
+              <AvisoSoLeitura profile={selected} />
+              <fieldset disabled={Boolean(selected.trava)} className="min-w-0">
+                <ProfileForm
+                  profile={selected}
+                  hostOs={systemStatus?.host_os ?? null}
+                  viewerMode={systemStatus?.viewer_mode ?? null}
+                  onSave={handleUpdate}
+                  onArchive={handleArchive}
+                  onReset={handleReset}
+                  onDuplicate={handleDuplicate}
+                  onCancel={() => {
+                    setSelectedId(null);
+                    setView("empty");
+                  }}
+                />
+              </fieldset>
+            </>
           )}
 
           {view === "view" && selected && selected.status === "running" && (

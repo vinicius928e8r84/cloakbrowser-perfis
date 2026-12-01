@@ -16,6 +16,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Profile } from "../lib/api";
+import { EstadoNaLista as EstadoDoCatalogoNaLista } from "./EstadoDoCatalogo";
 import type { ItemDoLote } from "../lib/loteApi";
 import { EscolhaParaAquecer } from "./EscolhaParaAquecer";
 import { EstadoNaLista } from "./EstadoNaLista";
@@ -80,6 +81,7 @@ function SortableProfileRow({ profile, selected, draggable, onSelect, marcada, i
       {profile.archived_at && (
         <div className="mt-1 ml-4 text-xs text-gray-500">{archivedOn(profile)}</div>
       )}
+      <EstadoDoCatalogoNaLista profile={profile} />
       {(profile.tags.length > 0 || profile.notes) && (
         <div className="mt-1 ml-4 flex min-w-0 items-center gap-1.5">
           {profile.tags.map((t) => (

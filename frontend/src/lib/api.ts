@@ -58,6 +58,10 @@ export interface Profile {
   // Set when the last launch closed on a license denial (out of seats / bad
   // key). Cleared on the next launch. Shown under the Launch button.
   last_error: LaunchDenial | null;
+  trava?: { mac: string; desde: string } | null;
+  novo?: boolean;
+  criado_em_mac?: string | null;
+  nome_repetido?: boolean;
 }
 
 export interface LaunchDenial {

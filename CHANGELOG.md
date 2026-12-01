@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Lending a profile between the Macs, behind the sharing option.**
 
+- **Shared profile catalog, behind the sharing option.** Creating a profile sends it to the server; the list checks locks and new profiles on open and every 30 s, shows a padlock ("Com Mac do escritório desde 14:32 (há 2 h)"), a "Novo · criado em …" badge and "Nome repetido, renomeie um". Editing, archiving, resetting and duplicating take the lock first and are refused while the other Mac holds it. Nothing is deleted.
+
 - **A failed upload keeps the lock and is retried; closing the Manager sends first (behind the sharing option).** A profile that could not be uploaded shows "Não enviado — tentando de novo" with an "Enviar agora" button, the Manager retries by itself every three minutes, and this Mac can reopen the profile meanwhile (without the server). Quitting with profiles open closes them, shows "Enviando N perfis…" and exits only after the upload. At start, profiles still waiting for upload are sent before auto-launch, and an auto-launch profile held by the other Mac is skipped with a notice. With the option off nothing changes.
 
 
