@@ -15,7 +15,7 @@ from . import aquecimento_routes, artifacts, lote_routes
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
 from . import compartilhamento_routes, emprestimo_routes, entrada_routes, liberacao_routes
-from . import listas_routes, servidor_routes, versao_routes
+from . import ia_routes, listas_routes, servidor_routes, versao_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
 from .browser_instance import browser_mgr
@@ -54,6 +54,7 @@ router.include_router(liberacao_routes.router)
 router.include_router(listas_routes.router)
 router.include_router(aquecimento_routes.router)
 router.include_router(lote_routes.router)
+router.include_router(ia_routes.router)
 
 
 def _profile_response(profile: dict) -> ProfileResponse:

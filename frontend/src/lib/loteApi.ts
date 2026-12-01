@@ -21,6 +21,12 @@ export interface ItemDoLote {
   andamento: AndamentoDoAquecimento | null;
 }
 
+export interface AvisoDoLote {
+  tipo: "gostos_nao_descobertos" | "sem_busca_com_cidade";
+  titulo: string;
+  perfis: { perfil_id: string; nome: string }[];
+}
+
 export interface EstadoDoLote {
   existe: boolean;
   ativo: boolean;
@@ -31,6 +37,7 @@ export interface EstadoDoLote {
   parar_depois?: boolean;
   parar_agora?: boolean;
   resumo?: string | null;
+  avisos?: AvisoDoLote[];
   itens: ItemDoLote[];
 }
 
