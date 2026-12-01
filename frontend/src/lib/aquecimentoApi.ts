@@ -14,10 +14,13 @@ export interface AndamentoDoAquecimento {
   visitados: number;
 }
 
+export type TipoDeCronograma = "novo" | "manter";
+
 export interface EstadoDoAquecimento {
   marca: MarcaDeAquecimento;
   andamento: AndamentoDoAquecimento | null;
   ultimo: { contou: boolean; mensagem: string; usado_a_mao?: boolean; janela_fechada?: boolean } | null;
+  cronograma: TipoDeCronograma | null;
 }
 
 export const aquecimentoApi = {
@@ -27,6 +30,12 @@ export const aquecimentoApi = {
 
   assumir: (id: string) =>
     request<{ assumido: boolean }>(`/api/profiles/${id}/aquecimento/assumir`, { method: "POST" }),
+
+  definirCronograma: (id: string, tipo: TipoDeCronograma | null) =>
+    request<EstadoDoAquecimento>(`/api/profiles/${id}/aquecimento/cronograma`, {
+      method: "PUT",
+      body: JSON.stringify({ tipo }),
+    }),
 
   parar: (id: string) =>
     request<{ parado: boolean }>(`/api/profiles/${id}/aquecimento/parar`, { method: "POST" }),
