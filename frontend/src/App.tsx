@@ -8,6 +8,7 @@ import { ProfileViewer } from "./components/ProfileViewer";
 import { NativeWindowStatus } from "./components/NativeWindowStatus";
 import { BotaoAquecer } from "./components/BotaoAquecer";
 import { LaunchButton } from "./components/LaunchButton";
+import { UsoDoPerfil } from "./components/UsoDoPerfil";
 import { StatusIndicator } from "./components/StatusIndicator";
 import { SystemStatusBadge } from "./components/SystemStatusBadge";
 import { LaunchErrorBanner } from "./components/LaunchErrorBanner";
@@ -406,6 +407,10 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
           <div className="px-4 py-2 bg-red-600/15 border-b border-red-600/30 text-red-400 text-sm">
             {error}
           </div>
+        )}
+
+        {selected && !selected.archived_at && (
+          <UsoDoPerfil key={selected.id} profileId={selected.id} status={selected.status} />
         )}
 
         {/* Content */}
