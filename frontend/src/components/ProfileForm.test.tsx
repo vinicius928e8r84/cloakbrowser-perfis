@@ -102,6 +102,46 @@ describe("ProfileForm duplicate split button", () => {
   });
 });
 
+describe("ProfileForm archive", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("offers Arquivar instead of Excluir and archives without asking", async () => {
+    const confirm = vi.fn();
+    vi.stubGlobal("confirm", confirm);
+    const onArchive = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProfileForm
+        profile={profile("stopped")}
+        hostOs="linux"
+        viewerMode="vnc"
+        onSave={vi.fn()}
+        onArchive={onArchive}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /Delete|Excluir/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Arquivar" }));
+
+    await waitFor(() => expect(onArchive).toHaveBeenCalledTimes(1));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProfileForm refused save", () => {
+  it("does not show Saved when the save was refused", async () => {
+    const onSave = vi.fn().mockResolvedValue(false);
+    render(
+      <ProfileForm profile={profile("stopped")} hostOs="linux" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Saved")).toBeNull();
+  });
+});
+
 describe("ProfileForm extensões", () => {
   afterEach(() => vi.unstubAllGlobals());
 
