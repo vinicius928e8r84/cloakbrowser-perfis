@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from . import (
     aquecimento_aba,
     aquecimento_busca,
+    aquecimento_falhas,
     aquecimento_janela,
     aquecimento_mao,
     aquecimento_marca,
@@ -96,6 +97,13 @@ def parar(perfil_id: str) -> bool:
         return False
     ativo.parar.set()
     return True
+
+
+async def esperar_fim(perfil_id: str) -> dict:
+    ativo = _ativos.get(perfil_id)
+    if ativo is not None and ativo.tarefa is not None:
+        await asyncio.wait([ativo.tarefa])
+    return _ultimos.get(perfil_id) or {"contou": False, "mensagem": "O aquecimento foi interrompido e não contou."}
 
 
 def assumir(perfil_id: str) -> bool:
@@ -307,7 +315,9 @@ async def _roteiro(ativo: Aquecimento, aba, escolhidos: list[str], reservas: lis
         await aquecimento_busca.no_google(ativo, aba, sites_feitos, orcamento, sorteio, _paginas)
         site = fila.pop(0)
         url = aquecimento_sorteio.url_do_site(site)
-        if await _visitar(ativo, aba, url, orcamento, sorteio):
+        funcionou = await _visitar(ativo, aba, url, orcamento, sorteio)
+        aquecimento_falhas.registrar(site, funcionou)
+        if funcionou:
             ativo.visitados += 1
             await aquecimento_busca.no_site(ativo, aba, sites_feitos, url, orcamento, sorteio, _paginas)
         elif reservas:

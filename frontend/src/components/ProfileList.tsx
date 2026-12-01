@@ -16,8 +16,18 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Profile } from "../lib/api";
-import { EstadoNaLista } from "./EstadoDoCatalogo";
+import { EstadoNaLista as EstadoDoCatalogoNaLista } from "./EstadoDoCatalogo";
+import type { ItemDoLote } from "../lib/loteApi";
+import { EscolhaParaAquecer } from "./EscolhaParaAquecer";
+import { EstadoNaLista } from "./EstadoNaLista";
 import { StatusIndicator } from "./StatusIndicator";
+import {
+  archivedOn,
+  filterButtonClass,
+  getProfileSearchText,
+  getTagFilters,
+  type FilterMode,
+} from "./apoioDaLista";
 
 interface ProfileListProps {
   profiles: Profile[];
@@ -25,6 +35,7 @@ interface ProfileListProps {
   onSelect: (id: string) => void;
   onNew: () => void;
   onReorder: (orderedIds: string[]) => void;
+  lote?: { itens: Record<string, ItemDoLote>; ativo: boolean; iniciar: (ids: string[]) => Promise<void> };
 }
 
 interface RowProps {
@@ -32,59 +43,11 @@ interface RowProps {
   selected: boolean;
   draggable: boolean;
   onSelect: (id: string) => void;
+  marcada?: boolean;
+  item?: ItemDoLote;
 }
 
-function getProfileSearchText(profile: Profile): string {
-  return [profile.name, profile.proxy, profile.notes]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
-
-interface TagFilter {
-  tag: string;
-  color: string | null;
-  count: number;
-}
-
-type FilterMode = "all" | "ungrouped" | "tags" | "archived";
-
-function archivedOn(profile: Profile): string {
-  const when = new Date(profile.archived_at ?? "");
-  return `Arquivado em ${when.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`;
-}
-
-function getTagFilters(profiles: Profile[]): TagFilter[] {
-  const tags = new Map<string, TagFilter>();
-
-  profiles.forEach((profile) => {
-    profile.tags.forEach((tag) => {
-      const current = tags.get(tag.tag);
-      if (current) {
-        current.count += 1;
-        current.color = current.color ?? tag.color;
-        return;
-      }
-      tags.set(tag.tag, { tag: tag.tag, color: tag.color, count: 1 });
-    });
-  });
-
-  return Array.from(tags.values()).sort((a, b) =>
-    a.tag.localeCompare(b.tag, undefined, { numeric: true, sensitivity: "base" }),
-  );
-}
-
-function filterButtonClass(active: boolean): string {
-  return [
-    "shrink-0 rounded-full border px-2 py-1 text-[11px] font-medium transition-colors",
-    "focus:outline-none focus:ring-1 focus:ring-accent/50",
-    active
-      ? "border-accent bg-accent text-white"
-      : "border-border bg-surface-2 text-gray-400 hover:bg-surface-3 hover:text-gray-200",
-  ].join(" ");
-}
-
-function SortableProfileRow({ profile, selected, draggable, onSelect }: RowProps) {
+function SortableProfileRow({ profile, selected, draggable, onSelect, marcada, item }: RowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: profile.id, disabled: !draggable });
 
@@ -95,6 +58,7 @@ function SortableProfileRow({ profile, selected, draggable, onSelect }: RowProps
       onClick={() => onSelect(profile.id)}
       {...attributes}
       {...listeners}
+      {...(marcada === undefined ? {} : { role: "checkbox", "aria-checked": marcada })}
       className={`w-full text-left px-3 py-1 rounded-md mb-1 transition-colors ${
         draggable ? "cursor-grab active:cursor-grabbing" : ""
       } ${isDragging ? "opacity-50" : ""} ${
@@ -104,8 +68,10 @@ function SortableProfileRow({ profile, selected, draggable, onSelect }: RowProps
       }`}
     >
       <div className="flex items-center gap-2">
+        {marcada !== undefined && <span aria-hidden="true">{marcada ? "☑" : "☐"}</span>}
         <StatusIndicator status={profile.status} />
         <span className="text-sm font-medium truncate">{profile.name}</span>
+        {item && <EstadoNaLista item={item} />}
         {(profile.extension_paths?.length ?? 0) > 0 && (
           <span className="ml-auto shrink-0 text-[11px] text-gray-400" title="Extensões neste perfil">
             🧩 {profile.extension_paths.length}
@@ -115,7 +81,7 @@ function SortableProfileRow({ profile, selected, draggable, onSelect }: RowProps
       {profile.archived_at && (
         <div className="mt-1 ml-4 text-xs text-gray-500">{archivedOn(profile)}</div>
       )}
-      <EstadoNaLista profile={profile} />
+      <EstadoDoCatalogoNaLista profile={profile} />
       {(profile.tags.length > 0 || profile.notes) && (
         <div className="mt-1 ml-4 flex min-w-0 items-center gap-1.5">
           {profile.tags.map((t) => (
@@ -139,9 +105,10 @@ function SortableProfileRow({ profile, selected, draggable, onSelect }: RowProps
   );
 }
 
-export function ProfileList({ profiles: allProfiles, selectedId, onSelect, onNew, onReorder }: ProfileListProps) {
+export function ProfileList({ profiles: allProfiles, selectedId, onSelect, onNew, onReorder, lote }: ProfileListProps) {
   const profiles = useMemo(() => allProfiles.filter((p) => !p.archived_at), [allProfiles]);
   const archived = useMemo(() => allProfiles.filter((p) => p.archived_at), [allProfiles]);
+  const [escolha, setEscolha] = useState<Set<string> | null>(null);
   const [search, setSearch] = useState("");
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -215,7 +182,14 @@ export function ProfileList({ profiles: allProfiles, selectedId, onSelect, onNew
 
   // Reordering is disabled while any filter is active because dragging within
   // a filtered subset is ambiguous. All + empty search preserves list order.
-  const dragEnabled = normalizedSearch === "" && filterMode === "all";
+  const escolhendo = escolha !== null && filterMode !== "archived";
+  const dragEnabled = normalizedSearch === "" && filterMode === "all" && !escolhendo;
+  const alternar = (id: string) =>
+    setEscolha((atual) => {
+      const novo = new Set(atual);
+      if (!novo.delete(id)) novo.add(id);
+      return novo;
+    });
 
   // A small activation distance so a plain click still selects (no accidental drag).
   const sensors = useSensors(
@@ -308,6 +282,15 @@ export function ProfileList({ profiles: allProfiles, selectedId, onSelect, onNew
             )}
           </div>
         )}
+        {lote && filterMode !== "archived" && (
+          <EscolhaParaAquecer
+            profiles={profiles}
+            escolha={escolha}
+            onEscolha={setEscolha}
+            onIniciar={lote.iniciar}
+            loteAtivo={lote.ativo}
+          />
+        )}
       </div>
 
       {archivedWithThisName > 0 && (
@@ -337,7 +320,9 @@ export function ProfileList({ profiles: allProfiles, selectedId, onSelect, onNew
                 profile={profile}
                 selected={selectedId === profile.id}
                 draggable={dragEnabled}
-                onSelect={onSelect}
+                onSelect={escolhendo ? alternar : onSelect}
+                marcada={escolhendo ? escolha.has(profile.id) : undefined}
+                item={lote?.itens[profile.id]}
               />
             ))}
           </SortableContext>

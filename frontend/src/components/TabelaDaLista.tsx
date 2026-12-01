@@ -7,6 +7,7 @@ interface TabelaDaListaProps {
   lista: ListaDoPais;
   base: ListaDoPais | undefined;
   somenteLeitura: boolean;
+  falhas?: Record<string, { falhas: number; de: number }>;
   onMudar: (lista: ListaDoPais) => void;
 }
 
@@ -15,7 +16,16 @@ const TEXTO_DO_NOVO: Record<Aba, string> = {
   buscas: "Nova busca, por exemplo horário do mercado",
 };
 
-export function TabelaDaLista({ lista, base, somenteLeitura, onMudar }: TabelaDaListaProps) {
+function AvisoDeFalha({ falha }: { falha?: { falhas: number; de: number } }) {
+  if (!falha) return null;
+  return (
+    <p className="mt-0.5 text-xs text-amber-400">
+      ⚠ Falhou em {falha.falhas} das últimas {falha.de} visitas. Vale trocar por outro.
+    </p>
+  );
+}
+
+export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: TabelaDaListaProps) {
   const [aba, setAba] = useState<Aba>("sites");
   const [procura, setProcura] = useState("");
   const [tipo, setTipo] = useState("");
@@ -162,6 +172,7 @@ export function TabelaDaLista({ lista, base, somenteLeitura, onMudar }: TabelaDa
                   disabled={somenteLeitura}
                   onChange={(e) => mudarItem(indice, { texto: e.target.value })}
                 />
+                {aba === "sites" && <AvisoDeFalha falha={falhas?.[item.texto.trim().toLowerCase()]} />}
               </td>
               <td className="py-1 pr-2">
                 <select
