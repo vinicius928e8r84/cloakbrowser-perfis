@@ -21,8 +21,9 @@ from cloakbrowser.license import (
     read_denial_file,
 )
 
-from . import downloads
+from . import downloads, extensions
 from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
+from .profile_os import check_can_open, fingerprint_platform
 from .runtime import RuntimeConfig, resolve_runtime
 from .vnc_manager import VNCManager
 
@@ -343,14 +344,11 @@ class BrowserManager:
             )
             logger.info("Binary ready: tier=%s version=%s", tier, version)
         except Exception as exc:
-            logger.error(
-                "Binary pre-download failed: %s",
-                exc,
-                exc_info=True,
-            )
+            logger.error("Binary pre-download failed: %s", exc, exc_info=True)
 
     async def launch(self, profile: dict[str, Any]) -> RunningProfile:
         """Launch a browser instance using the configured host runtime."""
+        check_can_open(profile, self.runtime.host_os)
         profile_id = profile["id"]
 
         # Per-launch context so any launch failure carries the inputs that
@@ -447,7 +445,7 @@ class BrowserManager:
                 "human_preset": profile.get("human_preset", "default"),
                 "geoip": bool(profile.get("geoip", False)),
                 "color_scheme": profile.get("color_scheme") or None,
-                "extension_paths": profile.get("extension_paths") or [],
+                "extension_paths": extensions.launch_paths(profile),
                 "license_key": self.license_key,
                 "release_channel": CANAL,
             }
@@ -952,9 +950,7 @@ class BrowserManager:
         if seed is not None:
             args.append(f"--fingerprint={seed}")
 
-        # Persona is always determined by the runtime, not editable profile data.
-        platform = "macos" if self.runtime.host_os == "macos" else "windows"
-        args.append(f"--fingerprint-platform={platform}")
+        args.append(f"--fingerprint-platform={fingerprint_platform(profile, self.runtime.host_os)}")
 
         # Apple GPU models are selected automatically by the seeded macOS
         # persona. Windows vendor-family overrides are incoherent on macOS.

@@ -296,4 +296,14 @@ describe("ProfileList", () => {
 
     expect(screen.queryByText(/arquivado também tem esse nome/)).toBeNull();
   });
+
+  it("mostra 🧩 com a contagem só nos perfis que têm extensão", () => {
+    renderList([
+      profile({ id: "com", name: "Com Extensões", extension_paths: ["extensions/a", "extensions/b"] }),
+      profile({ id: "sem", name: "Sem Extensões", extension_paths: [] }),
+    ]);
+
+    expect(screen.getByText("Com Extensões").closest("button")?.textContent).toContain("🧩 2");
+    expect(screen.getByText("Sem Extensões").closest("button")?.textContent).not.toContain("🧩");
+  });
 });

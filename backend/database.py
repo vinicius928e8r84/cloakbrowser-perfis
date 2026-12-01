@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from .profile_os import add_origin_os_column
 from .runtime import resolve_runtime
 
 RUNTIME = resolve_runtime()
@@ -23,10 +24,10 @@ _PROFILE_COLUMNS = (
     "geoip", "clipboard_sync", "auto_launch", "color_scheme", "launch_args",
     "extension_paths", "allow_3p_cookies", "search_engine", "capture_preview",
     "restore_session", "transparent_proxy", "portable_cookies", "notes", "user_data_dir",
-    "created_at", "updated_at", "sort_order", "archived_at",
+    "created_at", "updated_at", "sort_order", "origin_os", "archived_at",
 )
 
-_NEVER_UPDATED = {"id", "user_data_dir", "created_at", "updated_at", "archived_at"}
+_NEVER_UPDATED = {"id", "user_data_dir", "created_at", "updated_at", "origin_os", "archived_at"}
 
 _PROFILE_SCHEMA = """
 CREATE TABLE profiles (
@@ -58,6 +59,7 @@ CREATE TABLE profiles (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0,
+    origin_os TEXT NOT NULL,
     archived_at TEXT
 )
 """
@@ -176,6 +178,7 @@ def init_db():
             _create_artifacts_table(conn)
             conn.commit()
             return
+        add_origin_os_column(conn, RUNTIME.host_os)
         old_columns = {row[1] for row in conn.execute("PRAGMA table_info(profiles)").fetchall()}
         if "archived_at" not in old_columns:
             conn.execute("ALTER TABLE profiles ADD COLUMN archived_at TEXT")
@@ -236,6 +239,7 @@ def create_profile(
         "transparent_proxy": fields.get("transparent_proxy", False),
         "portable_cookies": fields.get("portable_cookies", False), "notes": fields.get("notes"),
         "user_data_dir": user_data_dir, "created_at": now, "updated_at": now,
+        "origin_os": fields.get("origin_os") or RUNTIME.host_os,
         "archived_at": None,
     }
     with get_db() as conn:

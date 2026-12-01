@@ -91,6 +91,27 @@ export interface ProfileCreateData {
   portable_cookies?: boolean;
   notes?: string | null;
   tags?: { tag: string; color: string | null }[];
+  extension_copy_from?: string | null;
+  extension_folders?: string[];
+}
+
+export interface ExtensionItem {
+  entry: string;
+  ext_id: string | null;
+  name: string;
+  version: string;
+  missing: boolean;
+  managed: boolean;
+  also_in: string[];
+  newer_elsewhere: string | null;
+}
+
+export interface ExtensionAdded {
+  entry: string;
+  ext_id: string | null;
+  name: string;
+  version: string;
+  key_created: boolean;
 }
 
 export interface LaunchResult {
@@ -248,6 +269,35 @@ export const api = {
     request<Profile>(`/api/profiles/${id}/duplicate`, {
       method: "POST",
       body: JSON.stringify({ include_browser_state: includeBrowserState }),
+    }),
+
+  pickExtensionFolder: () =>
+    request<{ path: string | null }>("/api/extensions/pick-folder", { method: "POST" }),
+
+  listExtensions: (id: string) => request<ExtensionItem[]>(`/api/profiles/${id}/extensions`),
+
+  addExtension: (id: string, folder: string) =>
+    request<ExtensionAdded>(`/api/profiles/${id}/extensions`, {
+      method: "POST",
+      body: JSON.stringify({ folder }),
+    }),
+
+  updateExtension: (id: string, entry: string, folder: string) =>
+    request<ExtensionAdded>(`/api/profiles/${id}/extensions/update`, {
+      method: "POST",
+      body: JSON.stringify({ entry, folder }),
+    }),
+
+  removeExtension: (id: string, entry: string) =>
+    request<{ ok: boolean }>(`/api/profiles/${id}/extensions/remove`, {
+      method: "POST",
+      body: JSON.stringify({ entry }),
+    }),
+
+  copyExtension: (id: string, entry: string, profileIds: string[]) =>
+    request<{ profile_id: string; result: string }[]>(`/api/profiles/${id}/extensions/copy`, {
+      method: "POST",
+      body: JSON.stringify({ entry, profile_ids: profileIds }),
     }),
 
   listProfileFiles: (id: string) =>
