@@ -24,6 +24,24 @@ export interface RespostaDasListas {
   listas: ListasComuns | null;
 }
 
+export interface Mudanca {
+  sinal: "+" | "-";
+  pais: string;
+  o_que: "lista" | "site" | "busca";
+  texto: string | null;
+  tipo: string | null;
+  com_cidade: boolean;
+}
+
+export interface VersaoDaLista {
+  versao: number;
+  mac: string;
+  quando: string;
+  atual: boolean;
+  primeira: boolean;
+  mudancas: Mudanca[];
+}
+
 export const listasApi = {
   ler: () => request<RespostaDasListas>("/api/aquecimento/listas"),
 
@@ -31,5 +49,13 @@ export const listasApi = {
     request<RespostaDasListas>("/api/aquecimento/listas", {
       method: "PUT",
       body: JSON.stringify({ versao, listas }),
+    }),
+
+  versoes: () => request<{ versoes: VersaoDaLista[] }>("/api/aquecimento/listas/versoes"),
+
+  voltar: (numero: number, versao: number) =>
+    request<RespostaDasListas>(`/api/aquecimento/listas/versoes/${numero}/voltar`, {
+      method: "POST",
+      body: JSON.stringify({ versao }),
     }),
 };
