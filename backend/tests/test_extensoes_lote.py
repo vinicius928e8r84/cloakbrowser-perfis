@@ -253,3 +253,44 @@ def test_erro_inesperado_no_meio_do_lote_mostra_o_resultado_de_cada_perfil(dois,
     assert resultados[1]["mensagem"] == "Algo deu errado neste perfil e ele ficou sem a mudança. Tente de novo."
     assert [extensoes_de(p) for p in (p1, p2, p3)] == [[ENTRADA], [], [ENTRADA]]
     assert not trava_de(macs, p2)
+
+
+def _desligado(app_client: TestClient, macs: DoisMacs, nomes: tuple[str, ...]) -> list[str]:
+    macs.entrar("Mac A", app_client)
+    return [criar(app_client, nome)["id"] for nome in nomes]
+
+
+def test_pasta_sem_key_ganha_o_mesmo_id_em_todos_os_perfis_do_lote_e_nas_adicoes_seguintes(
+    app_client: TestClient, macs: DoisMacs, tmp_path: Path
+):
+    p1, p2, p3 = _desligado(app_client, macs, ("Loja 1", "Loja 2", "Loja 3"))
+    pasta = make_extension(tmp_path / "origem", "Sem Key")
+    original = (pasta / "manifest.json").read_text(encoding="utf-8")
+
+    resultados = aplicar(app_client, "/api/extensions/add", {"folder": str(pasta), "profile_ids": [p1, p2]})
+    depois = aplicar(app_client, "/api/extensions/add", {"folder": str(pasta), "profile_ids": [p3]})
+
+    ids = {r["extensao"]["ext_id"] for r in resultados + depois}
+    assert len(ids) == 1
+    assert all(r["extensao"]["key_created"] for r in resultados)
+    entrada = f"extensions/{ids.pop()}"
+    assert [extensoes_de(p) for p in (p1, p2, p3)] == [[entrada]] * 3
+    assert (pasta / "manifest.json").read_text(encoding="utf-8") == original
+    copiada = aplicar(app_client, f"/api/profiles/{p1}/extensions/copy", {"entry": entrada, "profile_ids": [p2]})
+    assert [r["result"] for r in copiada] == ["ja_tinha"]
+    nova = make_extension(tmp_path / "v2", "Sem Key", version="2.0.0")
+    corpo = {"folder": str(nova), "entry": entrada, "profile_ids": [p1, p2, p3]}
+    assert [r["result"] for r in aplicar(app_client, "/api/extensions/update", corpo)] == ["atualizada"] * 3
+
+
+def test_pasta_com_key_mantem_a_key_dela_em_todos_os_perfis(app_client: TestClient, macs: DoisMacs, tmp_path: Path):
+    p1, p2 = _desligado(app_client, macs, ("Loja 1", "Loja 2"))
+    pasta = make_extension(tmp_path / "origem", "Com Key", key=FIXED_KEY)
+    original = (pasta / "manifest.json").read_text(encoding="utf-8")
+
+    resultados = aplicar(app_client, "/api/extensions/add", {"folder": str(pasta), "profile_ids": [p1, p2]})
+
+    assert [(r["extensao"]["ext_id"], r["extensao"]["key_created"]) for r in resultados] == [(FIXED_ID, False)] * 2
+    for perfil in (p1, p2):
+        assert extensions.read_manifest(pasta_da_extensao(perfil))["key"] == FIXED_KEY
+    assert (pasta / "manifest.json").read_text(encoding="utf-8") == original
