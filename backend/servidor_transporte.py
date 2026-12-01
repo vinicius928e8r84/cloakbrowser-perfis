@@ -90,6 +90,8 @@ class TransporteSftp:
         self.endereco = endereco
         self.conta = conta
         self.known_hosts = Path(known_hosts)
+        if '"' in str(self.known_hosts):
+            raise ErroDeTransporte("A pasta de dados tem aspas no caminho; o ssh não a aceita.")
         self.base = validar_caminho(base)
         self._executar = executar
 
@@ -97,7 +99,7 @@ class TransporteSftp:
         return [
             "-o", "BatchMode=yes",
             "-o", "StrictHostKeyChecking=yes",
-            "-o", f"UserKnownHostsFile={self.known_hosts}",
+            "-o", f'UserKnownHostsFile="{self.known_hosts}"',
             "-o", "ConnectTimeout=10",
         ]
 
@@ -180,4 +182,5 @@ class TransporteSftp:
         ssh = shlex.join(
             ["ssh", *self._opcoes_ssh(), f"{self.conta}@{self.endereco}", "-s", "sftp"]
         )
-        return ["-o", f"sftp.command={ssh}"]
+        campo = f"sftp.command={ssh}".replace('"', '""')
+        return ["-o", f'"{campo}"']

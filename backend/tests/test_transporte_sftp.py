@@ -1,3 +1,5 @@
+import csv
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -17,6 +19,13 @@ class SftpDeMentira:
         return subprocess.CompletedProcess(comando, codigo, stdout="", stderr=erro)
 
 
+def sftp_command(opcoes: list[str]) -> list[str]:
+    assert opcoes[0] == "-o"
+    (campo,) = next(csv.reader([opcoes[1]]))
+    assert campo.startswith("sftp.command=")
+    return shlex.split(campo.removeprefix("sftp.command="))
+
+
 def transporte(sftp, tmp_path: Path) -> TransporteSftp:
     return TransporteSftp("servidor-de-teste", "conta-de-teste", tmp_path / "known_hosts", executar=sftp)
 
@@ -29,7 +38,8 @@ def test_o_sftp_so_confia_na_chave_do_known_hosts_do_manager(tmp_path: Path):
     comando, entrada = sftp.chamadas[0]
     assert comando[0] == "sftp"
     assert "StrictHostKeyChecking=yes" in comando
-    assert f"UserKnownHostsFile={tmp_path / 'known_hosts'}" in comando
+    known_hosts = tmp_path / "known_hosts"
+    assert f'UserKnownHostsFile="{known_hosts}"' in comando
     assert "BatchMode=yes" in comando
     assert comando[-1] == "conta-de-teste@servidor-de-teste"
     assert entrada == "pwd\n"
@@ -69,10 +79,22 @@ def test_o_restic_usa_o_mesmo_ssh_travado_e_o_caminho_do_servidor(tmp_path: Path
     assert alvo.repositorio_restic("perfis/abc/restic") == (
         "sftp:conta-de-teste@servidor-de-teste:cloakbrowser/perfis/abc/restic"
     )
-    assert opcoes[0] == "-o"
-    assert opcoes[1].startswith("sftp.command=ssh ")
-    assert "StrictHostKeyChecking=yes" in opcoes[1]
-    assert opcoes[1].endswith("conta-de-teste@servidor-de-teste -s sftp")
+    ssh = sftp_command(opcoes)
+    assert ssh[0] == "ssh"
+    assert "StrictHostKeyChecking=yes" in ssh
+    assert ssh[-3:] == ["conta-de-teste@servidor-de-teste", "-s", "sftp"]
+
+
+def test_known_hosts_em_pasta_com_espaco_vai_entre_aspas(tmp_path: Path):
+    known_hosts = tmp_path / "Application Support" / "CloakBrowser Manager" / "known_hosts"
+    sftp = SftpDeMentira()
+
+    alvo = TransporteSftp("servidor-de-teste", "conta-de-teste", known_hosts, executar=sftp)
+    alvo.testar()
+
+    opcao = f'UserKnownHostsFile="{known_hosts}"'
+    assert opcao in sftp.chamadas[0][0]
+    assert opcao in sftp_command(alvo.opcoes_restic())
 
 
 @pytest.mark.parametrize("caminho", ["../fora", "perfis/../../fora", "/absoluto", "com espaço", "a;b"])
