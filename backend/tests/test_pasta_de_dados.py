@@ -417,3 +417,17 @@ def test_linha_de_inicio_do_log_diz_que_a_pasta_esta_bloqueada(
 
     assert f"data_dir={na_nuvem} blocked=icloud" in linha
     assert pasta_de_dados.current_restriction("macos") is not None
+
+
+def test_pasta_padrao_do_mac_nao_consulta_atributos_nem_incomoda(casa: Path):
+    padrao = casa / "Library" / "Application Support" / "CloakBrowser Manager"
+    padrao.mkdir(parents=True)
+
+    def nao_deveria_ser_chamado(path: Path) -> set[str]:
+        raise AssertionError("a pasta padrão não precisa de atributos")
+
+    achado = pasta_de_dados.classify(
+        padrao, "macos", casa, attributes=nao_deveria_ser_chamado, mounts=_montagens
+    )
+
+    assert achado is None

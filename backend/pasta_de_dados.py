@@ -118,9 +118,13 @@ def _by_attribute(
     if home is None:
         return None
     home_text = _normalized(home).rstrip("/").lower()
+    path_text = _normalized(path).lower()
+    below = path_text[len(home_text) + 1:].split("/") if path_text.startswith(home_text + "/") else []
+    if not below or below[0] == "library":
+        return None
     for candidate in [path, *path.parents]:
         candidate_text = _normalized(candidate).lower()
-        if candidate_text != home_text and not candidate_text.startswith(home_text + "/"):
+        if candidate_text == home_text or not candidate_text.startswith(home_text + "/"):
             break
         if candidate.exists() and attributes(candidate) & SYNC_ATTRIBUTES:
             return _text_of("icloud")
