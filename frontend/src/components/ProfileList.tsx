@@ -100,6 +100,11 @@ function SortableProfileRow({ profile, selected, draggable, onSelect }: RowProps
       <div className="flex items-center gap-2">
         <StatusIndicator status={profile.status} />
         <span className="text-sm font-medium truncate">{profile.name}</span>
+        {(profile.extension_paths?.length ?? 0) > 0 && (
+          <span className="ml-auto shrink-0 text-[11px] text-gray-400" title="Extensões neste perfil">
+            🧩 {profile.extension_paths.length}
+          </span>
+        )}
       </div>
       {(profile.tags.length > 0 || profile.notes) && (
         <div className="mt-1 ml-4 flex min-w-0 items-center gap-1.5">

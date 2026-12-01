@@ -101,3 +101,18 @@ describe("ProfileForm duplicate split button", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 });
+
+describe("ProfileForm extensões", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("salvar um perfil existente não manda extension_paths, para não desfazer o que a seção fez", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProfileForm profile={profile("stopped")} hostOs="linux" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />,
+    );
+    expect(screen.getByText("Extensões")).toBeTruthy();
+    fireEvent.submit(screen.getByText("Extensões").closest("form") as HTMLFormElement);
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty("extension_paths");
+  });
+});
