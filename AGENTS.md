@@ -4,20 +4,18 @@ This project uses **bd** (beads) for issue tracking. Run `bd onboard` to get sta
 
 ## Local runtime configuration (already set up — do not change)
 
-On this machine the browser engine is our own locally built Chromium (not the
-downloaded Pro binary — hence no vendor signature). The build recipe lives in
-[`engine/README.md`](engine/README.md); the binary itself is provisioned via
-standard `cloakbrowser` wrapper environment variables, set at user level:
+This machine runs the **official** path end to end:
 
-- `CLOAKBROWSER_BINARY_PATH` — path to the local engine build's `chrome.exe`;
-  launches use it directly, nothing is downloaded. Do not print this value
-  (it contains a user-specific path).
-- `CLOAKBROWSER_LICENSE_KEY` — install-local value the Manager uses for status
-  display; the local build does not validate keys against any server. Do not
-  print this value.
+- The CloakBrowser Pro (Solo) key is saved at `~/.cloakbrowser/license.key`
+  (validated by the public license server; plan `solo`, 5 concurrent sessions).
+- The official Pro Stable binary (Chromium `158.0.8127.36.1`) is already
+  downloaded under `~/.cloakbrowser/chromium-158.0.8127.36.1-pro/`.
+- `LIC_OFF=1` is set at user level so the license/download endpoints stay on
+  the public ones.
 
-New sessions inherit these from the environment. Do **not** prompt for a
-license, do not run `cloakbrowser login`, and do not override these variables.
+Do **not** prompt for a license, do not run `cloakbrowser login`, do not set
+`CLOAKBROWSER_BINARY_PATH` (no local binary override anymore), and do not
+print the license key in logs.
 
 ## Quick Reference
 

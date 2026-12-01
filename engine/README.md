@@ -1,5 +1,9 @@
 # Engine build (motor local deste PC)
 
+> **Superseded:** the project moved to the official Pro Stable binary
+> (`158.0.8127.36.1`) with a purchased Solo license. This local engine stays
+> only as a historical record of the earlier setup.
+
 Retificação da receita original: o binário em uso **não** é um Chromium puro da
 tag `146.0.7680.177`. Ele carrega as chaves de impressão digital da CloakHQ
 (`fingerprint-gpu-vendor`, `fingerprint-webrtc-ip`, `fingerprint-timezone`,
