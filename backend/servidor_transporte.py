@@ -60,6 +60,12 @@ class TransporteLocal:
     def existe(self, relativo: str) -> bool:
         return self._caminho(relativo).exists()
 
+    def listar(self, relativo: str) -> list[str]:
+        try:
+            return sorted(filho.name for filho in self._caminho(relativo).iterdir())
+        except FileNotFoundError:
+            return []
+
     def remover_arquivo(self, relativo: str) -> None:
         self._caminho(relativo).unlink(missing_ok=True)
 
@@ -129,6 +135,19 @@ class TransporteSftp:
 
     def existe(self, relativo: str) -> bool:
         return self._rodar([f"ls {self._remoto(relativo)}"]).returncode == 0
+
+    def listar(self, relativo: str) -> list[str]:
+        feito = self._rodar([f"ls -1 {self._remoto(relativo)}"])
+        if feito.returncode != 0:
+            if not self.existe(relativo):
+                return []
+            raise ErroDeTransporte(feito.stderr.strip() or "Não consegui listar no servidor.")
+        nomes = [
+            linha.strip().rstrip("/").rsplit("/", 1)[-1]
+            for linha in feito.stdout.splitlines()
+            if linha.strip() and not linha.startswith("sftp>")
+        ]
+        return sorted(nome for nome in nomes if nome)
 
     def criar_pasta(self, relativo: str) -> bool:
         partes = self._remoto(relativo).split("/")

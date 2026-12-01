@@ -132,3 +132,30 @@ def test_trava_sem_dono_nao_fica_para_tras_se_a_gravacao_falha(tmp_path: Path):
         pasta.pegar_trava("abc", "Mac A")
 
     assert pasta.ler_trava("abc") is None
+
+
+class SftpQueListaArquivos(SftpDeMentira):
+    def __init__(self, saida: str):
+        super().__init__()
+        self.saida = saida
+
+    def __call__(self, comando, input="", **_):
+        self.chamadas.append((comando, input))
+        return subprocess.CompletedProcess(comando, 0, stdout=self.saida, stderr="")
+
+
+def test_listar_devolve_so_os_nomes_ordenados_sem_o_eco_do_sftp(tmp_path: Path):
+    sftp = SftpQueListaArquivos(
+        "sftp> ls -1 cloakbrowser/comum/aquecimento\n"
+        "cloakbrowser/comum/aquecimento/v000002\n"
+        "cloakbrowser/comum/aquecimento/v000001\n"
+    )
+
+    assert transporte(sftp, tmp_path).listar("comum/aquecimento") == ["v000001", "v000002"]
+    assert sftp.chamadas[0][1] == "ls -1 cloakbrowser/comum/aquecimento\n"
+
+
+def test_listar_pasta_que_nao_existe_devolve_lista_vazia(tmp_path: Path):
+    sftp = SftpDeMentira((1, "Can't ls: not found"), (1, "not found"))
+
+    assert transporte(sftp, tmp_path).listar("comum/aquecimento") == []
