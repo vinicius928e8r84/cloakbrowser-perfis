@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Lock, PanelLeftClose, PanelLeft, Settings, Power } from "lucide-react";
 import { useProfiles } from "./hooks/useProfiles";
+import { useSalvarSoOQueMudou } from "./hooks/useSalvarSoOQueMudou";
 import { api, ApiError, setOnUnauthorized, type ProfileCreateData, type SystemStatus, type LaunchDenial, type RuntimeConfig } from "./lib/api";
 import { ProfileList } from "./components/ProfileList";
 import { ProfileForm } from "./components/ProfileForm";
@@ -185,10 +186,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     return Boolean(profile);
   }, [create]);
 
-  const handleUpdate = useCallback(async (data: ProfileCreateData) => {
-    if (!selectedId) return false;
-    return Boolean(await update(selectedId, data));
-  }, [selectedId, update]);
+  const handleUpdate = useSalvarSoOQueMudou(selectedId, selected, update);
 
   const handleArchive = useCallback(async () => {
     if (!selectedId) return;

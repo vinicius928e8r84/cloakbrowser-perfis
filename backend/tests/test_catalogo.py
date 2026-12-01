@@ -226,3 +226,25 @@ def test_nada_e_apagado(dois):
     assert not {c for c in antes_no_servidor if not c.endswith((".novo", "trava", "reserva"))} - depois
     assert len(db.list_profiles()) >= linhas_b
     assert criado["id"] in perfis(client)
+
+
+def test_mudanca_de_b_so_de_um_campo_nao_desfaz_o_que_a_mudou_antes(dois):
+    client, macs = dois
+    criado = criar(client, "Loja")
+    entrar_no_b(client, macs)
+    conferir(client)
+    lido_por_b = perfis(client)[criado["id"]]
+    assert (lido_por_b["name"], lido_por_b["proxy"], lido_por_b["notes"]) == ("Loja", None, None)
+
+    ir_para(client, macs, "Mac A")
+    nova = client.put(f"/api/profiles/{criado['id']}", json={"name": "Loja nova", "proxy": "http://p:1"})
+    assert nova.status_code == 200, nova.text
+    ir_para(client, macs, "Mac B")
+    conferir(client)
+    assert perfis(client)[criado["id"]]["name"] == "Loja nova"
+    assert client.put(f"/api/profiles/{criado['id']}", json={"notes": "nota de B"}).status_code == 200
+
+    ir_para(client, macs, "Mac A")
+    conferir(client)
+    visto = perfis(client)[criado["id"]]
+    assert (visto["name"], visto["proxy"], visto["notes"]) == ("Loja nova", "http://p:1", "nota de B")
