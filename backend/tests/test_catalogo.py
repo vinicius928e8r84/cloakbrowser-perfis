@@ -248,3 +248,23 @@ def test_mudanca_de_b_so_de_um_campo_nao_desfaz_o_que_a_mudou_antes(dois):
     conferir(client)
     visto = perfis(client)[criado["id"]]
     assert (visto["name"], visto["proxy"], visto["notes"]) == ("Loja nova", "http://p:1", "nota de B")
+
+
+def test_edicao_que_nao_enviou_fica_pendente_e_e_reenviada(dois, monkeypatch: pytest.MonkeyPatch):
+    client, macs = dois
+    criado = criar(client, "Loja")
+    publicar = catalogo.publicar
+
+    def fora(*_a, **_k):
+        raise OSError("sem rede")
+
+    monkeypatch.setattr(catalogo, "publicar", fora)
+    resposta = client.put(f"/api/profiles/{criado['id']}", json={"notes": "x"})
+    assert resposta.status_code == 502
+    assert (macs.servidor / "perfis" / criado["id"] / "trava").exists()
+    assert client.get("/api/emprestimo").json()["pendentes"] == [criado["id"]]
+
+    monkeypatch.setattr(catalogo, "publicar", publicar)
+    assert client.post(f"/api/profiles/{criado['id']}/enviar-agora").json() == {"enviado": True}
+    assert not (macs.servidor / "perfis" / criado["id"] / "trava").exists()
+    assert client.get("/api/emprestimo").json()["pendentes"] == []
