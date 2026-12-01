@@ -65,6 +65,8 @@ class AbaPlaywright:
             except Exception as erro:  # noqa: BLE001
                 logger.debug("Aquecimento: não soltei o ouvinte %s: %s", evento, erro)
         self._ouvintes = []
+        if self.observador is not None:
+            self.observador.desligar()
 
     async def trazer_para_frente(self) -> None:
         with self._agindo():
@@ -197,6 +199,7 @@ async def _aba_nova(outra, observador: aquecimento_mao_aba.Observador | None) ->
             aberta_por_site = False
         if not aberta_por_site:
             observador.mao.mexeu()
+            await aquecimento_mao_aba.observar(outra.context, outra, observador, principal=False)
             return
     await _fechar_aba_de_fora(outra)
 

@@ -33,6 +33,7 @@ class Observador:
         self._relogio = relogio
         self._agindo = 0
         self._ate = 0.0
+        self.sessoes: list = []
         self.outras_abas: Callable[[], int] = lambda: 0
         self.janela_minimizada: Callable[[], object] = lambda: False
 
@@ -60,10 +61,23 @@ class Observador:
             return
         self.mao.mexeu()
 
+    def desligar(self) -> None:
+        sessoes, self.sessoes = self.sessoes, []
+        for sessao in sessoes:
+            asyncio.ensure_future(_desligar(sessao))
 
-async def observar(contexto, pagina, observador: Observador) -> None:
+
+async def _desligar(sessao) -> None:
+    try:
+        await sessao.detach()
+    except Exception as erro:  # noqa: BLE001
+        logger.debug("Aquecimento: não desliguei a sessão que percebe a mão: %s", erro)
+
+
+async def observar(contexto, pagina, observador: Observador, principal: bool = True) -> None:
     try:
         sessao = await contexto.new_cdp_session(pagina)
+        observador.sessoes.append(sessao)
 
         def chegou(dados: dict) -> None:
             if dados.get("name") != BINDING:
@@ -80,8 +94,9 @@ async def observar(contexto, pagina, observador: Observador) -> None:
             except Exception:  # noqa: BLE001
                 return False
 
-        observador.janela_minimizada = minimizada
-        observador.outras_abas = lambda: len([p for p in contexto.pages if p is not pagina])
+        if principal:
+            observador.janela_minimizada = minimizada
+            observador.outras_abas = lambda: len([p for p in contexto.pages if p is not pagina])
         sessao.on("Runtime.bindingCalled", chegou)
         await sessao.send("Runtime.enable")
         await sessao.send("Page.enable")

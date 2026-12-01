@@ -207,9 +207,40 @@ def test_o_programa_da_frente_so_e_lido_e_devolvido_no_mac(monkeypatch, sistema,
     assert all(c[0] == "lsappinfo" or c[0] == "open" for c in chamadas)
 
 
+class SessaoFalsa:
+    def __init__(self):
+        self.ouvintes = {}
+        self.enviados = []
+        self.desligada = False
+
+    def on(self, evento, funcao):
+        self.ouvintes[evento] = funcao
+
+    async def send(self, metodo, parametros=None):
+        self.enviados.append(metodo)
+        return {}
+
+    async def detach(self):
+        self.desligada = True
+
+    def tocar(self, tipo):
+        self.ouvintes["Runtime.bindingCalled"]({"name": aquecimento_mao_aba.BINDING, "payload": tipo})
+
+
+class ContextoFalso:
+    def __init__(self):
+        self.sessoes = {}
+        self.pages = []
+
+    async def new_cdp_session(self, pagina):
+        self.sessoes[pagina] = SessaoFalsa()
+        return self.sessoes[pagina]
+
+
 class PaginaFalsa:
-    def __init__(self, aberta_por=None):
+    def __init__(self, aberta_por=None, contexto=None):
         self.aberta_por = aberta_por
+        self.context = contexto or ContextoFalso()
         self.fechada = False
 
     async def opener(self):
@@ -330,3 +361,49 @@ def test_a_mao_no_meio_de_uma_busca_interrompe_e_nao_e_engolida_pela_busca(ambie
     assert fim["ultimo"][chave] is True and fim["ultimo"]["contou"] is False
     assert ambiente.aba.cliques == []
     assert fim["marca"]["dias"] == 0
+
+
+def test_usar_uma_aba_aberta_a_mao_segura_a_pausa_e_leva_aos_5_minutos():
+    contexto = ContextoFalso()
+    obs, relogio = observador()
+    a_mao = PaginaFalsa(contexto=contexto)
+
+    asyncio.run(aquecimento_aba._aba_nova(a_mao, obs))
+    assert obs.mao.pausada() and "Runtime.addBinding" in contexto.sessoes[a_mao].enviados
+
+    situacoes = []
+    for passo in range(1, 11):
+        relogio["t"] = passo * 30.0
+        contexto.sessoes[a_mao].tocar("keydown" if passo % 2 else "wheel")
+        situacoes.append(obs.mao.avaliar())
+
+    assert situacoes[:-1] == [aquecimento_mao.PAUSADA] * 9
+    assert situacoes[-1] == aquecimento_mao.ASSUMIDA
+    assert not obs.mao.retomada()
+
+
+def test_o_que_o_aquecimento_faz_numa_aba_aberta_a_mao_tambem_nao_conta_como_mao():
+    contexto = ContextoFalso()
+    obs, _ = observador()
+    a_mao = PaginaFalsa(contexto=contexto)
+    asyncio.run(aquecimento_aba._aba_nova(a_mao, obs))
+    obs.mao.situacao = aquecimento_mao.LIVRE
+
+    with obs.agindo():
+        contexto.sessoes[a_mao].tocar("mousedown")
+
+    assert not obs.mao.pausada()
+
+
+def test_assumir_a_janela_desliga_a_sessao_que_percebe_a_mao_em_todas_as_abas():
+    async def rodar():
+        contexto = ContextoFalso()
+        obs, _ = observador()
+        a_mao = PaginaFalsa(contexto=contexto)
+        await aquecimento_aba._aba_nova(a_mao, obs)
+        aba = aquecimento_aba.AbaPlaywright(PaginaFalsa(contexto=contexto), obs)
+        aba.soltar()
+        await asyncio.sleep(0)
+        return contexto.sessoes[a_mao].desligada
+
+    assert asyncio.run(rodar()) is True
