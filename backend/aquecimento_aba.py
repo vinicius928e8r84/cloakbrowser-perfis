@@ -233,4 +233,7 @@ async def abrir_aba(contexto, mao: Mao | None = None) -> AbaPlaywright:
     await _recusar_permissoes(contexto, pagina)
     if observador is not None:
         await aquecimento_mao_aba.observar(contexto, pagina, observador)
+        for antiga in list(contexto.pages):
+            if antiga is not pagina:
+                await aquecimento_mao_aba.observar(contexto, antiga, observador, principal=False)
     return aba

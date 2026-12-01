@@ -236,12 +236,18 @@ class ContextoFalso:
         self.sessoes[pagina] = SessaoFalsa()
         return self.sessoes[pagina]
 
+    def on(self, evento, funcao):
+        pass
+
 
 class PaginaFalsa:
     def __init__(self, aberta_por=None, contexto=None):
         self.aberta_por = aberta_por
         self.context = contexto or ContextoFalso()
         self.fechada = False
+
+    def on(self, evento, funcao):
+        pass
 
     async def opener(self):
         return self.aberta_por
@@ -407,3 +413,36 @@ def test_assumir_a_janela_desliga_a_sessao_que_percebe_a_mao_em_todas_as_abas():
         return contexto.sessoes[a_mao].desligada
 
     assert asyncio.run(rodar()) is True
+
+
+def test_usar_a_aba_que_ja_estava_na_janela_da_sessao_restaurada_segura_a_pausa():
+    async def rodar():
+        contexto = ContextoFalso()
+        restaurada = PaginaFalsa(contexto=contexto)
+        contexto.pages.append(restaurada)
+
+        async def nova():
+            pagina = PaginaFalsa(contexto=contexto)
+            contexto.pages.append(pagina)
+            return pagina
+
+        contexto.new_page = nova
+        relogio = {"t": 0.0}
+        mao = aquecimento_mao.Mao(lambda: relogio["t"])
+        aba = await aquecimento_aba.abrir_aba(contexto, mao)
+        return contexto, restaurada, aba, mao, relogio
+
+    contexto, restaurada, aba, mao, relogio = asyncio.run(rodar())
+    assert restaurada in contexto.sessoes and aba.pagina in contexto.sessoes
+    assert not restaurada.fechada
+
+    contexto.sessoes[restaurada].tocar("mousedown")
+    situacoes = []
+    for passo in range(1, 11):
+        relogio["t"] = passo * 30.0
+        contexto.sessoes[restaurada].tocar("keydown")
+        situacoes.append(mao.avaliar())
+
+    assert situacoes[:-1] == [aquecimento_mao.PAUSADA] * 9
+    assert situacoes[-1] == aquecimento_mao.ASSUMIDA
+    assert not mao.retomada()
