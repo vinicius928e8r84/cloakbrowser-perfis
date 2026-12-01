@@ -1,7 +1,10 @@
 import { X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../lib/api";
-import type { ExtensionAdded, ExtensionItem, Profile } from "../lib/api";
+import type { ExtensionAdded, ExtensionItem, Profile, ResultadoNoPerfil } from "../lib/api";
+import { textoDaTrava } from "../lib/catalogoApi";
+import { EscolhaDePerfisDaExtensao } from "./EscolhaDePerfisDaExtensao";
+import { faltou, ResultadoDaExtensaoPorPerfil } from "./ResultadoDaExtensaoPorPerfil";
 
 interface ExtensionsSectionProps {
   profile: Profile | null;
@@ -15,6 +18,25 @@ function describeAdded(added: ExtensionAdded): string {
   return `${added.name} ${added.version} · ID ${added.ext_id} · ${key}`;
 }
 
+interface Lote {
+  tipo: "add" | "update" | "copy";
+  entry?: string;
+  folder?: string;
+}
+
+interface UltimoLote {
+  rotulo: string;
+  resultados: ResultadoNoPerfil[];
+  refazer: (ids: string[]) => Promise<ResultadoNoPerfil[]>;
+}
+
+const TITULO_DO_LOTE = {
+  add: "Adicionar em quais perfis?",
+  update: "Atualizar em quais perfis?",
+  copy: "Usar também em quais perfis?",
+};
+const BOTAO_DO_LOTE = { add: "Adicionar em", update: "Atualizar em", copy: "Copiar para" };
+
 function baseName(path: string): string {
   return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 }
@@ -27,9 +49,12 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
   const [error, setError] = useState<string | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
   const [typedPath, setTypedPath] = useState("");
-  const [sharing, setSharing] = useState<string | null>(null);
-  const [targets, setTargets] = useState<string[]>([]);
+  const [lote, setLote] = useState<Lote | null>(null);
+  const [ultimo, setUltimo] = useState<UltimoLote | null>(null);
+  const [verResultado, setVerResultado] = useState(false);
   const profileId = profile?.id;
+  const soParaVer = Boolean(profile?.trava);
+  const faltaram = ultimo ? ultimo.resultados.filter(faltou).length : 0;
 
   const load = useCallback(async () => {
     if (!profileId) return;
@@ -44,9 +69,14 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
     load();
   }, [load, profile?.extension_paths?.length]);
 
+  const loadProfiles = useCallback(
+    () => api.listProfiles().then((all) => setOthers(all.filter((p) => p.id !== profileId))).catch(() => setOthers([])),
+    [profileId],
+  );
+
   useEffect(() => {
-    api.listProfiles().then((all) => setOthers(all.filter((p) => p.id !== profileId))).catch(() => setOthers([]));
-  }, [profileId]);
+    loadProfiles();
+  }, [loadProfiles]);
 
   const run = async (job: () => Promise<string | void>) => {
     setBusy(true);
@@ -81,10 +111,7 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
       onCreateChange(copyFrom ?? null, [...folders, folder]);
       return;
     }
-    if (target === "add") return describeAdded(await api.addExtension(profile.id, folder));
-    const before = items.find((item) => item.entry === target);
-    const updated = await api.updateExtension(profile.id, target, folder);
-    return `${before?.name ?? updated.name}: ${before?.version} → ${updated.version}, mesmo ID ✓`;
+    setLote(target === "add" ? { tipo: "add", folder } : { tipo: "update", entry: target, folder });
   };
 
   const pickFor = (target: string) =>
@@ -109,24 +136,61 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
     });
   };
 
-  const share = (item: ExtensionItem) =>
+  const aplicar = (ids: string[]) =>
     run(async () => {
-      if (!profile) return;
-      const results = await api.copyExtension(profile.id, item.entry, targets);
-      setSharing(null);
-      setTargets([]);
-      const done = results.filter((r) => r.result === "copiada").length;
-      return `${item.name}: copiada para ${done} de ${results.length} perfis.`;
+      if (!profile || !lote) return;
+      const refazer = (alvos: string[]) =>
+        lote.tipo === "add"
+          ? api.addExtensionToProfiles(lote.folder ?? "", alvos)
+          : lote.tipo === "update"
+            ? api.updateExtensionInProfiles(lote.entry ?? "", lote.folder ?? "", alvos)
+            : api.copyExtension(profile.id, lote.entry ?? "", alvos);
+      const resultados = await refazer(ids);
+      const antes = items.find((item) => item.entry === lote.entry);
+      const nova = resultados.find((r) => r.extensao)?.extensao;
+      setLote(null);
+      setUltimo({ rotulo: antes?.name ?? nova?.name ?? "Extensão", resultados, refazer });
+      setVerResultado(true);
+      await loadProfiles();
+      if (!nova) return;
+      if (lote.tipo === "add") return describeAdded(nova);
+      return `${antes?.name ?? nova.name}: ${antes?.version} → ${nova.version}, mesmo ID ✓`;
     });
 
-  const toggleTarget = (id: string) =>
-    setTargets((current) => (current.includes(id) ? current.filter((t) => t !== id) : [...current, id]));
+  const tentarDeNovo = () =>
+    run(async () => {
+      if (!ultimo) return;
+      setVerResultado(true);
+      const novos = new Map((await ultimo.refazer(ultimo.resultados.filter(faltou).map((r) => r.profile_id))).map((r) => [r.profile_id, r]));
+      setUltimo({ ...ultimo, resultados: ultimo.resultados.map((r) => novos.get(r.profile_id) ?? r) });
+      await loadProfiles();
+    });
+
+  const candidatos = (atual: Lote): Profile[] => {
+    const todos = profile ? [profile, ...others] : others;
+    if (atual.tipo === "add") return todos;
+    if (atual.tipo === "copy") return others;
+    return todos.filter((p) => p.id === profile?.id || p.extension_paths?.includes(atual.entry ?? ""));
+  };
 
   return (
     <section>
       <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Extensões</h3>
       {profile?.status === "running" && (
         <p className="text-xs text-amber-400 mb-2">Vale na próxima vez que você abrir este perfil.</p>
+      )}
+      {soParaVer && profile?.trava && (
+        <p className="text-xs text-amber-400 mb-2">
+          🔒 {textoDaTrava(profile.trava)}: as extensões aparecem só para ver. Para mudar, espere o outro Mac fechar o perfil.
+        </p>
+      )}
+      {faltaram > 0 && !verResultado && (
+        <p role="status" className="mb-2 flex flex-wrap items-center gap-2 text-xs text-amber-400">
+          🔒 {faltaram} {faltaram === 1 ? "perfil ficou" : "perfis ficaram"} sem a mudança de {ultimo?.rotulo}.
+          <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={tentarDeNovo}>
+            Tentar de novo nos que faltaram
+          </button>
+        </p>
       )}
       {profile && items.length === 0 && <p className="text-xs text-gray-500 mb-2">Nenhuma extensão neste perfil.</p>}
       <div className="space-y-2 mb-3">
@@ -149,32 +213,20 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
                 {item.also_in.length > 0 ? `Também em: ${item.also_in.join(", ")}` : "Só neste perfil"}
               </p>
             )}
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              {item.managed && (
-                <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => setSharing(sharing === item.entry ? null : item.entry)}>
-                  Usar também em…
-                </button>
-              )}
-              {item.managed && (
-                <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => pickFor(item.entry)}>
-                  Atualizar…
-                </button>
-              )}
-              <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => remove(item)}>
-                Tirar
-              </button>
-            </div>
-            {sharing === item.entry && (
-              <div className="mt-2 space-y-1">
-                {others.length === 0 && <p className="text-gray-500">Não há outros perfis.</p>}
-                {others.map((other) => (
-                  <label key={other.id} className="flex items-center gap-2 text-gray-300">
-                    <input type="checkbox" checked={targets.includes(other.id)} onChange={() => toggleTarget(other.id)} />
-                    {other.name}
-                  </label>
-                ))}
-                <button type="button" className="btn-secondary text-xs" disabled={busy || targets.length === 0} onClick={() => share(item)}>
-                  Copiar para os marcados
+            {!soParaVer && (
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {item.managed && (
+                  <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => setLote(lote?.entry === item.entry && lote.tipo === "copy" ? null : { tipo: "copy", entry: item.entry })}>
+                    Usar também em…
+                  </button>
+                )}
+                {item.managed && (
+                  <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => pickFor(item.entry)}>
+                    Atualizar…
+                  </button>
+                )}
+                <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => remove(item)}>
+                  Tirar
                 </button>
               </div>
             )}
@@ -192,6 +244,28 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
             </div>
           ))}
         </div>
+      )}
+      {profile && lote && (
+        <EscolhaDePerfisDaExtensao
+          key={`${lote.tipo}:${lote.entry ?? ""}:${lote.folder ?? ""}`}
+          titulo={TITULO_DO_LOTE[lote.tipo]}
+          perfis={candidatos(lote)}
+          marcadosNoInicio={lote.tipo === "copy" ? [] : candidatos(lote).map((p) => p.id)}
+          ocupado={busy}
+          rotuloDoBotao={(n) => `${BOTAO_DO_LOTE[lote.tipo]} ${n} ${n === 1 ? "perfil" : "perfis"}`}
+          onAplicar={aplicar}
+          onCancelar={() => setLote(null)}
+        />
+      )}
+      {profile && ultimo && verResultado && (
+        <ResultadoDaExtensaoPorPerfil
+          rotulo={ultimo.rotulo}
+          resultados={ultimo.resultados}
+          perfis={profile ? [profile, ...others] : others}
+          ocupado={busy}
+          onTentarDeNovo={tentarDeNovo}
+          onFechar={() => setVerResultado(false)}
+        />
       )}
       {!profile && (
         <label className="block text-xs text-gray-400 mb-2">
