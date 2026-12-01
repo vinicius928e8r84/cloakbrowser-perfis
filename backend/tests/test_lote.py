@@ -85,11 +85,13 @@ class Portao:
     def __init__(self, amb: Ambiente):
         self.aberto = threading.Event()
         self.segurando: list[str] = []
+        self.segurou = threading.Event()
         original = amb._esperar
 
         async def esperar(segundos: float):
             if not self.aberto.is_set():
                 self.segurando.append("sim")
+                self.segurou.set()
             while not self.aberto.is_set():
                 await asyncio.sleep(0.01)
             await original(segundos)
@@ -145,7 +147,8 @@ def test_o_estado_mostra_quem_esta_aquecendo_e_o_andamento(ambiente: Ambiente):
     portao = Portao(ambiente)
 
     comecar(ambiente, ids)
-    meio = esperar_estado(ambiente, lambda e: e["atual"] is not None and portao.preso())
+    assert portao.segurou.wait(15)
+    meio = esperar_estado(ambiente, lambda e: e["atual"] is not None)
 
     assert meio["ativo"] is True and meio["feitos"] == 0 and meio["total"] == 2
     assert meio["atual"]["perfil_id"] == ids[0] and meio["atual"]["estado"] == "aquecendo"
