@@ -1,14 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useProfiles } from "./useProfiles";
+import { ApiError } from "../lib/api";
 
 // Mock the api module
-vi.mock("../lib/api", () => ({
+vi.mock("../lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/api")>()),
   api: {
     listProfiles: vi.fn(),
     createProfile: vi.fn(),
     updateProfile: vi.fn(),
-    deleteProfile: vi.fn(),
+    archiveProfile: vi.fn(),
+    unarchiveProfile: vi.fn(),
     reorderProfiles: vi.fn(),
     launchProfile: vi.fn(),
     stopProfile: vi.fn(),
@@ -22,7 +25,8 @@ const mockApi = api as {
   listProfiles: ReturnType<typeof vi.fn>;
   createProfile: ReturnType<typeof vi.fn>;
   updateProfile: ReturnType<typeof vi.fn>;
-  deleteProfile: ReturnType<typeof vi.fn>;
+  archiveProfile: ReturnType<typeof vi.fn>;
+  unarchiveProfile: ReturnType<typeof vi.fn>;
   reorderProfiles: ReturnType<typeof vi.fn>;
   launchProfile: ReturnType<typeof vi.fn>;
   stopProfile: ReturnType<typeof vi.fn>;
@@ -53,6 +57,7 @@ const fakeProfile = {
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
   sort_order: 0,
+  archived_at: null,
   tags: [],
   status: "stopped" as const,
   runtime_mode: "docker" as const,
@@ -111,18 +116,63 @@ describe("useProfiles", () => {
     expect(result.current.profiles[0].name).toBe("Renamed");
   });
 
-  it("remove filters from list", async () => {
-    mockApi.deleteProfile.mockResolvedValue({ ok: true });
+  it("archive keeps the profile in the list, marked as archived, and unarchive brings it back", async () => {
+    const archived = { ...fakeProfile, archived_at: "2026-11-26T10:00:00Z" };
+    mockApi.archiveProfile.mockResolvedValue(archived);
+    mockApi.unarchiveProfile.mockResolvedValue(fakeProfile);
 
     const { result } = renderHook(() => useProfiles());
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.profiles).toHaveLength(1);
 
     await act(async () => {
-      await result.current.remove("abc-123");
+      await result.current.archive("abc-123");
+    });
+    expect(result.current.profiles).toEqual([archived]);
+
+    await act(async () => {
+      await result.current.unarchive("abc-123");
+    });
+    expect(result.current.profiles).toEqual([fakeProfile]);
+  });
+
+  it("a refused repeated name becomes a conflict with the archived profile, not an error banner", async () => {
+    mockApi.createProfile.mockRejectedValue(
+      new ApiError(409, "Já existe um perfil arquivado chamado Test.", undefined, undefined, {
+        id: "old",
+        name: "Test",
+      }),
+    );
+
+    const { result } = renderHook(() => useProfiles());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.create({ name: "Test" });
     });
 
-    expect(result.current.profiles).toHaveLength(0);
+    expect(result.current.error).toBeNull();
+    expect(result.current.nameConflict).toEqual({
+      message: "Já existe um perfil arquivado chamado Test.",
+      archived: { id: "old", name: "Test" },
+    });
+
+    await act(async () => {
+      result.current.dismissNameConflict();
+    });
+    expect(result.current.nameConflict).toBeNull();
+  });
+
+  it("reordering the profiles in use does not drop the archived ones", async () => {
+    const archived = { ...fakeProfile, id: "gone", archived_at: "2026-11-26T10:00:00Z" };
+    mockApi.listProfiles.mockResolvedValue([fakeProfile, archived]);
+    mockApi.reorderProfiles.mockResolvedValue({ ok: true });
+
+    const { result } = renderHook(() => useProfiles());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.reorder(["abc-123"]);
+    });
+
+    expect(result.current.profiles.map((p) => p.id)).toEqual(["abc-123", "gone"]);
   });
 
   it("reorder optimistically updates order then persists", async () => {

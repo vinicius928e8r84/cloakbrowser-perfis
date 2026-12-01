@@ -75,6 +75,8 @@ async def create_profile(req: ProfileCreate):
         data["tags"] = [t.model_dump() if hasattr(t, "model_dump") else t for t in tags]
     else:
         data["tags"] = []
+    if refusal := _name_taken(req.name):
+        raise refusal
     if copy_from or folders:
         return _profile_response(await extension_routes.create_with_extensions(data, copy_from, folders))
     return _profile_response(db.create_profile(**data))
@@ -96,7 +98,15 @@ async def get_profile(profile_id: str):
 
 @router.put("/api/profiles/{profile_id}", response_model=ProfileResponse)
 async def update_profile(profile_id: str, req: ProfileUpdate):
+    current = db.get_profile(profile_id)
+    if not current:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    _not_archived(current)
     data = req.model_dump(exclude_unset=True)
+    if data.get("name") not in (None, current["name"]) and (
+        refusal := _name_taken(data["name"], profile_id)
+    ):
+        raise refusal
     tags = data.pop("tags", None)
     if tags is not None:
         data["tags"] = [t.model_dump() if hasattr(t, "model_dump") else t for t in tags]
@@ -108,28 +118,43 @@ async def update_profile(profile_id: str, req: ProfileUpdate):
     return _profile_response(profile)
 
 
-@router.delete("/api/profiles/{profile_id}")
-async def delete_profile(profile_id: str):
+def _name_taken(name: str, exclude_id: str | None = None) -> HTTPException | None:
+    other = db.name_conflict(name, exclude_id=exclude_id)
+    if other is None:
+        return None
+    archived = other["archived_at"] is not None
+    message = f"Já existe um perfil {'arquivado ' if archived else ''}chamado {other['name']}."
+    detail = {"message": message, "archived_profile": {"id": other["id"], "name": other["name"]} if archived else None}
+    return HTTPException(status_code=409, detail=detail)
+
+
+def _not_archived(profile: dict) -> dict:
+    if profile["archived_at"]:
+        raise HTTPException(
+            status_code=409, detail="Este perfil está arquivado. Desarquive para usar."
+        )
+    return profile
+
+
+@router.post("/api/profiles/{profile_id}/archive", response_model=ProfileResponse)
+async def archive_profile(profile_id: str):
+    if not db.get_profile(profile_id):
+        raise HTTPException(status_code=404, detail="Profile not found")
     if profile_id in browser_mgr.running:
         await browser_mgr.stop(profile_id)
-
-    profile = db.get_profile(profile_id)
-    if not profile:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    user_data_dir = Path(profile["user_data_dir"])
-
     try:
         async with browser_mgr.hold_stopped(profile_id):
-            db.delete_profile(profile_id)
-            if user_data_dir.exists():
-                shutil.rmtree(user_data_dir, ignore_errors=True)
-            artifacts.remove_profile_artifacts(profile_id)
-            artifacts.refresh_picker_bookmarks()
+            archived = db.archive_profile(profile_id)
     except ProfileBusyError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _profile_response(archived)
 
-    return {"ok": True}
+
+@router.post("/api/profiles/{profile_id}/unarchive", response_model=ProfileResponse)
+async def unarchive_profile(profile_id: str):
+    if not db.get_profile(profile_id):
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return _profile_response(db.unarchive_profile(profile_id))
 
 
 _RESET_STATE_FILES = [
@@ -165,6 +190,7 @@ async def reset_profile(profile_id: str):
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
+    _not_archived(profile)
 
     if profile_id in browser_mgr.running:
         await browser_mgr.stop(profile_id)
@@ -223,6 +249,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
+    _not_archived(profile)
     include_state = bool(req and req.include_browser_state)
 
     if not include_state:
@@ -273,11 +300,11 @@ def _artifact_response(row: dict) -> ArtifactResponse:
     )
 
 
-def _require_profile(profile_id: str) -> dict:
+def _require_profile(profile_id: str, *, writable: bool = False) -> dict:
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
-    return profile
+    return _not_archived(profile) if writable else profile
 
 
 @router.get("/api/profiles/{profile_id}/files", response_model=list[ArtifactResponse])
@@ -305,7 +332,7 @@ def _upload_content_type(request: Request, name: str) -> str | None:
 
 @router.post("/api/profiles/{profile_id}/files", response_model=ArtifactResponse, status_code=201)
 async def upload_profile_file(profile_id: str, request: Request):
-    _require_profile(profile_id)
+    _require_profile(profile_id, writable=True)
     encoded_name = request.headers.get("x-file-name")
     if encoded_name is None:
         raise HTTPException(
@@ -378,7 +405,7 @@ async def download_profile_file(profile_id: str, artifact_id: str):
 
 @router.delete("/api/profiles/{profile_id}/files/{artifact_id}")
 async def delete_profile_file(profile_id: str, artifact_id: str):
-    _require_profile(profile_id)
+    _require_profile(profile_id, writable=True)
     row = db.get_artifact(profile_id, artifact_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Artifact not found")
@@ -398,6 +425,7 @@ async def launch_profile(profile_id: str):
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
+    _not_archived(profile)
     if profile_id in browser_mgr.running:
         raise HTTPException(status_code=409, detail="Profile is already running")
 

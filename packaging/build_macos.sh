@@ -16,7 +16,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 APP_NAME="CloakBrowser Manager"
-VERSION="$(git describe --tags --always 2>/dev/null || echo dev)"
+if [ -n "${CB_VERSION:-}" ]; then
+  VERSION="${CB_VERSION#v}"
+  export CB_VERSION="$VERSION"
+else
+  VERSION="$(git describe --tags --always 2>/dev/null || echo dev)"
+fi
 DIST="$ROOT/dist_native"
 BUILD="$ROOT/build_native"
 BUILD_VENV="${PACKAGING_VENV:-$ROOT/.venv-build}"

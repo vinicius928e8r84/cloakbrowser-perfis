@@ -46,7 +46,12 @@ interface TagFilter {
   count: number;
 }
 
-type FilterMode = "all" | "ungrouped" | "tags";
+type FilterMode = "all" | "ungrouped" | "tags" | "archived";
+
+function archivedOn(profile: Profile): string {
+  const when = new Date(profile.archived_at ?? "");
+  return `Arquivado em ${when.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`;
+}
 
 function getTagFilters(profiles: Profile[]): TagFilter[] {
   const tags = new Map<string, TagFilter>();
@@ -106,6 +111,9 @@ function SortableProfileRow({ profile, selected, draggable, onSelect }: RowProps
           </span>
         )}
       </div>
+      {profile.archived_at && (
+        <div className="mt-1 ml-4 text-xs text-gray-500">{archivedOn(profile)}</div>
+      )}
       {(profile.tags.length > 0 || profile.notes) && (
         <div className="mt-1 ml-4 flex min-w-0 items-center gap-1.5">
           {profile.tags.map((t) => (
@@ -129,7 +137,9 @@ function SortableProfileRow({ profile, selected, draggable, onSelect }: RowProps
   );
 }
 
-export function ProfileList({ profiles, selectedId, onSelect, onNew, onReorder }: ProfileListProps) {
+export function ProfileList({ profiles: allProfiles, selectedId, onSelect, onNew, onReorder }: ProfileListProps) {
+  const profiles = useMemo(() => allProfiles.filter((p) => !p.archived_at), [allProfiles]);
+  const archived = useMemo(() => allProfiles.filter((p) => p.archived_at), [allProfiles]);
   const [search, setSearch] = useState("");
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -153,7 +163,10 @@ export function ProfileList({ profiles, selectedId, onSelect, onNew, onReorder }
     if (filterMode === "tags" && selectedTags.length === 0) {
       setFilterMode("all");
     }
-  }, [filterMode, selectedTags.length]);
+    if (filterMode === "archived" && archived.length === 0) {
+      setFilterMode("all");
+    }
+  }, [filterMode, selectedTags.length, archived.length]);
 
   const selectAll = () => {
     setFilterMode("all");
@@ -173,10 +186,20 @@ export function ProfileList({ profiles, selectedId, onSelect, onNew, onReorder }
     setFilterMode(nextTags.length === 0 ? "all" : "tags");
   };
 
-  const filtered = profiles.filter((profile) => {
+  const selectArchived = () => {
+    setFilterMode("archived");
+    setSelectedTags([]);
+  };
+
+  const archivedWithThisName =
+    normalizedSearch === "" || filterMode === "archived"
+      ? 0
+      : archived.filter((p) => p.name.toLowerCase().includes(normalizedSearch)).length;
+
+  const filtered = (filterMode === "archived" ? archived : profiles).filter((profile) => {
     const matchesSearch = getProfileSearchText(profile).includes(normalizedSearch);
     const matchesTag = (() => {
-      if (filterMode === "all") return true;
+      if (filterMode === "all" || filterMode === "archived") return true;
       if (filterMode === "ungrouped") return profile.tags.length === 0;
       if (selectedTags.length === 0) return true;
 
@@ -231,7 +254,7 @@ export function ProfileList({ profiles, selectedId, onSelect, onNew, onReorder }
             className="input pl-8 py-1.5 text-xs"
           />
         </div>
-        {profiles.length > 0 && (
+        {allProfiles.length > 0 && (
           <div
             role="group"
             aria-label="Profile tag filters"
@@ -239,12 +262,12 @@ export function ProfileList({ profiles, selectedId, onSelect, onNew, onReorder }
           >
             <button
               type="button"
-              aria-label={`All ${profiles.length}`}
+              aria-label={`Todos ${profiles.length}`}
               aria-pressed={filterMode === "all"}
               onClick={selectAll}
               className={filterButtonClass(filterMode === "all")}
             >
-              <span>All</span>
+              <span>Todos</span>
               <span className="ml-1 opacity-70">{profiles.length}</span>
             </button>
             <button
@@ -271,15 +294,37 @@ export function ProfileList({ profiles, selectedId, onSelect, onNew, onReorder }
                 <span className="ml-1 opacity-70">{tag.count}</span>
               </button>
             ))}
+            {archived.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={filterMode === "archived"}
+                onClick={selectArchived}
+                className={filterButtonClass(filterMode === "archived")}
+              >
+                Arquivados ({archived.length})
+              </button>
+            )}
           </div>
         )}
       </div>
+
+      {archivedWithThisName > 0 && (
+        <div className="px-4 py-2 text-xs text-gray-400 border-b border-border">
+          {archivedWithThisName === 1
+            ? "1 perfil arquivado também tem esse nome"
+            : `${archivedWithThisName} perfis arquivados também têm esse nome`}
+          {" · "}
+          <button type="button" onClick={selectArchived} className="underline hover:text-gray-200">
+            Ver arquivados
+          </button>
+        </div>
+      )}
 
       {/* Profile list */}
       <div className="flex-1 overflow-y-auto p-2">
         {filtered.length === 0 && (
           <div className="text-center text-gray-500 text-xs py-8">
-            {profiles.length === 0 ? "No profiles yet" : "No matches"}
+            {allProfiles.length === 0 ? "No profiles yet" : "No matches"}
           </div>
         )}
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>

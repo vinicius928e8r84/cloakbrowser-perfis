@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type Profile, type ProfileCreateData } from "../lib/api";
+import { api, ApiError, type Profile, type ProfileCreateData } from "../lib/api";
+
+export interface NameConflict {
+  message: string;
+  archived: { id: string; name: string } | null;
+}
+
+function nameConflictOf(err: unknown): NameConflict | null {
+  if (err instanceof ApiError && err.status === 409 && err.archivedProfile !== undefined) {
+    return { message: err.message, archived: err.archivedProfile };
+  }
+  return null;
+}
 
 export function useProfiles() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [nameConflict, setNameConflict] = useState<NameConflict | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -30,8 +43,11 @@ export function useProfiles() {
       try {
         const profile = await api.createProfile(data);
         setProfiles((prev) => [profile, ...prev]);
+        setNameConflict(null);
         return profile;
       } catch (err) {
+        const conflict = nameConflictOf(err);
+        if (conflict) return void setNameConflict(conflict);
         setError(err instanceof Error ? err.message : "Failed to create profile");
       }
     },
@@ -43,8 +59,11 @@ export function useProfiles() {
       try {
         const profile = await api.updateProfile(id, data);
         setProfiles((prev) => prev.map((p) => (p.id === id ? profile : p)));
+        setNameConflict(null);
         return profile;
       } catch (err) {
+        const conflict = nameConflictOf(err);
+        if (conflict) return void setNameConflict(conflict);
         setError(err instanceof Error ? err.message : "Failed to update profile");
       }
     },
@@ -57,9 +76,10 @@ export function useProfiles() {
     async (orderedIds: string[]) => {
       setProfiles((prev) => {
         const byId = new Map(prev.map((p) => [p.id, p]));
-        return orderedIds
+        const ordered = orderedIds
           .map((id) => byId.get(id))
           .filter((p): p is Profile => p !== undefined);
+        return [...ordered, ...prev.filter((p) => !orderedIds.includes(p.id))];
       });
       try {
         await api.reorderProfiles(orderedIds);
@@ -71,13 +91,27 @@ export function useProfiles() {
     [refresh],
   );
 
-  const remove = useCallback(
+  const archive = useCallback(
     async (id: string) => {
       try {
-        await api.deleteProfile(id);
-        setProfiles((prev) => prev.filter((p) => p.id !== id));
+        const archived = await api.archiveProfile(id);
+        setProfiles((prev) => prev.map((p) => (p.id === id ? archived : p)));
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to delete profile");
+        setError(err instanceof Error ? err.message : "Não consegui arquivar o perfil");
+      }
+    },
+    [],
+  );
+
+  const unarchive = useCallback(
+    async (id: string): Promise<Profile | undefined> => {
+      try {
+        const profile = await api.unarchiveProfile(id);
+        setProfiles((prev) => prev.map((p) => (p.id === id ? profile : p)));
+        setNameConflict(null);
+        return profile;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Não consegui desarquivar o perfil");
       }
     },
     [],
@@ -139,5 +173,7 @@ export function useProfiles() {
     [],
   );
 
-  return { profiles, loading, error, refresh, create, update, remove, reorder, launch, stop, reset, duplicate };
+  const dismissNameConflict = useCallback(() => setNameConflict(null), []);
+
+  return { profiles, loading, error, nameConflict, dismissNameConflict, refresh, create, update, archive, unarchive, reorder, launch, stop, reset, duplicate };
 }

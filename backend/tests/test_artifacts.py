@@ -155,13 +155,12 @@ def test_delete_removes_row_and_bytes(app_client: TestClient, tmp_db: Path):
 # ── lifecycle interactions ───────────────────────────────────────────────────
 
 
-def test_deleting_a_profile_removes_its_artifacts(app_client: TestClient, tmp_db: Path):
+def test_archiving_a_profile_keeps_its_artifacts(app_client: TestClient, tmp_db: Path):
     pid = _new_profile(app_client)
     art = _upload(app_client, pid).json()
-    assert app_client.delete(f"/api/profiles/{pid}").status_code == 200
-    assert not Path(art["container_path"]).exists()
-    assert not artifacts.artifact_dir(pid).exists()
-    assert db.list_artifacts(pid) == []
+    assert app_client.post(f"/api/profiles/{pid}/archive").status_code == 200
+    assert Path(art["container_path"]).exists()
+    assert [row["id"] for row in db.list_artifacts(pid)] == [art["id"]]
 
 
 def test_duplicate_with_browser_state_does_not_carry_artifacts(app_client: TestClient, tmp_db: Path):
