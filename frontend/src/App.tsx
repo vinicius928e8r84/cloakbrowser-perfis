@@ -6,6 +6,7 @@ import { ProfileList } from "./components/ProfileList";
 import { ProfileForm } from "./components/ProfileForm";
 import { ProfileViewer } from "./components/ProfileViewer";
 import { NativeWindowStatus } from "./components/NativeWindowStatus";
+import { AvisoSoLeitura, EmUso } from "./components/EstadoDoCatalogo";
 import { LaunchButton } from "./components/LaunchButton";
 import { StatusIndicator } from "./components/StatusIndicator";
 import { SystemStatusBadge } from "./components/SystemStatusBadge";
@@ -365,7 +366,8 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             {selected && selected.archived_at && (
               <UnarchiveButton onUnarchive={() => handleUnarchive(selected.id)} />
             )}
-            {selected && !selected.archived_at && (
+            {selected && !selected.archived_at && selected.trava && <EmUso />}
+            {selected && !selected.archived_at && !selected.trava && (
               <LaunchButton
                 key={selected.id}
                 profileId={selected.id}
@@ -453,19 +455,24 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
           )}
 
           {view === "edit" && selected && !selected.archived_at && (
-            <ProfileForm
-              profile={selected}
-              hostOs={systemStatus?.host_os ?? null}
-              viewerMode={systemStatus?.viewer_mode ?? null}
-              onSave={handleUpdate}
-              onArchive={handleArchive}
-              onReset={handleReset}
-              onDuplicate={handleDuplicate}
-              onCancel={() => {
-                setSelectedId(null);
-                setView("empty");
-              }}
-            />
+            <>
+              <AvisoSoLeitura profile={selected} />
+              <fieldset disabled={Boolean(selected.trava)} className="min-w-0">
+                <ProfileForm
+                  profile={selected}
+                  hostOs={systemStatus?.host_os ?? null}
+                  viewerMode={systemStatus?.viewer_mode ?? null}
+                  onSave={handleUpdate}
+                  onArchive={handleArchive}
+                  onReset={handleReset}
+                  onDuplicate={handleDuplicate}
+                  onCancel={() => {
+                    setSelectedId(null);
+                    setView("empty");
+                  }}
+                />
+              </fieldset>
+            </>
           )}
 
           {view === "view" && selected && selected.status === "running" && (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Profile, type ProfileCreateData } from "../lib/api";
+import { catalogoApi, INTERVALO_DA_CONFERENCIA_MS } from "../lib/catalogoApi";
 
 export interface NameConflict {
   message: string;
@@ -35,7 +36,13 @@ export function useProfiles() {
     refresh();
     // Poll for status changes every 3 seconds
     const interval = setInterval(refresh, 3000);
-    return () => clearInterval(interval);
+    const conferir = () => catalogoApi.conferir().then(refresh, () => {});
+    conferir();
+    const conferencia = setInterval(conferir, INTERVALO_DA_CONFERENCIA_MS);
+    return () => {
+      clearInterval(interval);
+      clearInterval(conferencia);
+    };
   }, [refresh]);
 
   const create = useCallback(

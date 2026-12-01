@@ -37,8 +37,8 @@ const TAG_COLORS = [
   "#ef4444", // red
   "#06b6d4", // cyan
   "#a855f7", // purple
-  "#f97316", // orange
-  "#ec4899", // pink
+  "#f97316",
+  "#ec4899",
 ];
 
 export function ProfileForm({ profile, hostOs, viewerMode, onSave, onArchive, onReset, onDuplicate, onCancel }: ProfileFormProps) {
@@ -351,7 +351,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onArchive, on
           </button>
           <button type="submit" disabled={saving || saved} className="btn-primary flex items-center gap-1.5">
             {saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
-            <span>{saved ? "Saved" : saving ? "Saving..." : isEdit ? "Save" : "Create"}</span>
+            <span>{saved ? "Saved" : saving ? "Salvando…" : isEdit ? "Save" : "Create"}</span>
           </button>
         </div>
       </div>
