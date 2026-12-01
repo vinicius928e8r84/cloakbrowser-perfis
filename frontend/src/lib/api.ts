@@ -132,10 +132,14 @@ export interface RuntimeConfig {
 export interface ManagerSettings {
   license_key_set: boolean;
   license_key_masked: string | null;
+  mac_name: string;
+  mac_name_default: string;
+  data_dir: string;
 }
 
 export interface SettingsUpdate {
   license_key?: string | null; // omit = unchanged; "" = clear
+  mac_name?: string | null;
 }
 
 export class ApiError extends Error {
@@ -280,7 +284,6 @@ export const api = {
   getStatus: () => request<SystemStatus>("/api/status"),
 
   getConfig: () => request<RuntimeConfig>("/api/config"),
-
 
   openExternal: (url: string) =>
     request<{ ok: boolean }>("/api/open-external", {

@@ -11,7 +11,13 @@ vi.mock("./hooks/useProfiles", () => ({
 const respostas: Record<string, unknown> = {
   "/api/auth/status": { auth_required: false, authenticated: false },
   "/api/config": { sidebar_width: "20rem" },
-  "/api/settings": { license_key_set: false, license_key_masked: null },
+  "/api/settings": {
+    license_key_set: false,
+    license_key_masked: null,
+    mac_name: "Mac de teste",
+    mac_name_default: "Mac de teste",
+    data_dir: "/dados/de/teste",
+  },
 };
 
 let chamadas: string[];
@@ -58,8 +64,9 @@ describe("navegador parado", () => {
     render(<SettingsPanel onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await waitFor(() => expect(chamadas).toContain("/api/settings"));
-    expect(screen.getByText("CloakBrowser license key")).toBeTruthy();
-    expect(screen.queryByText(/release channel/i)).toBeNull();
-    expect(screen.queryByText(/preview/i)).toBeNull();
+    expect(await screen.findByDisplayValue("Mac de teste")).toBeTruthy();
+    expect(screen.getByLabelText("Chave de licença do CloakBrowser")).toBeTruthy();
+    expect(screen.queryByText(/canal/i)).toBeNull();
+    expect(screen.queryByText(/prévia|preview/i)).toBeNull();
   });
 });

@@ -317,7 +317,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             <button
               onClick={() => setSettingsOpen(true)}
               className="text-gray-500 hover:text-gray-300 p-1"
-              title="Settings"
+              title="Configurações"
             >
               <Settings className="h-4 w-4" />
             </button>
