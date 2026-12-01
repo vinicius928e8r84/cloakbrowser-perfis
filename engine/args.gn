@@ -1,0 +1,10 @@
+# Chromium 146.0.7680.177 — Windows x64 release
+is_official_build = true
+is_debug = false
+target_cpu = "x64"
+symbol_level = 0
+blink_symbol_level = 0
+enable_nacl = false
+ffmpeg_branding = "Chrome"
+proprietary_codecs = true
+chrome_pgo_phase = 0

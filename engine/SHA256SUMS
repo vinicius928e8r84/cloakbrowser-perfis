@@ -1,0 +1,4 @@
+# Artefatos produzidos por esta receita na máquina de build original.
+# Compare com: sha256sum chrome.exe chrome.dll
+03f53661a5c47e7b0a661bee2bce8a0d302b7a60834c328df417561fa0636d80  chrome.exe
+ed7009a70d76fa4da222a5b37c34012d77fcc04092ef8df5fb572062940fa4dd  chrome.dll
