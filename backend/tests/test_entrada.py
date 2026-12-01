@@ -70,7 +70,7 @@ def mac_a(app_client: TestClient, macs: DoisMacs):
 
 
 def _criar_perfil(client: TestClient, nome: str, arquivos: dict[str, bytes]) -> tuple[str, Path]:
-    perfil = client.post("/api/profiles", json={"name": nome}).json()
+    perfil = db.create_profile(nome)
     raiz = Path(perfil["user_data_dir"])
     escrever(raiz, arquivos)
     return perfil["id"], raiz

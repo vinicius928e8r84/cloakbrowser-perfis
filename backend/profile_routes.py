@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.requests import ClientDisconnect
 
-from . import artifacts
+from . import artifacts, catalogo, catalogo_fluxo, catalogo_routes
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
 from . import emprestimo_routes, entrada_routes, listas_routes, servidor_routes, versao_routes
@@ -49,17 +49,21 @@ router.include_router(versao_routes.router)
 router.include_router(entrada_routes.router)
 router.include_router(emprestimo_routes.router)
 router.include_router(listas_routes.router)
+router.include_router(catalogo_routes.router)
 
 
-def _profile_response(profile: dict) -> ProfileResponse:
-    payload = {**profile, **browser_mgr.get_status(profile["id"])}
+def _profile_response(profile: dict, extras: dict | None = None) -> ProfileResponse:
+    extras = extras or catalogo.extras_de([profile])[profile["id"]]
+    payload = {**profile, **browser_mgr.get_status(profile["id"]), **extras}
     payload["tags"] = [TagResponse(**tag) for tag in profile.get("tags", [])]
     return ProfileResponse(**payload)
 
 
 @router.get("/api/profiles", response_model=list[ProfileResponse])
 async def list_profiles():
-    return [_profile_response(profile) for profile in db.list_profiles()]
+    perfis = db.list_profiles()
+    extras = catalogo.extras_de(perfis)
+    return [_profile_response(profile, extras[profile["id"]]) for profile in perfis]
 
 
 @router.post("/api/profiles/test-proxy", response_model=ProxyTestResponse)
@@ -80,11 +84,15 @@ async def create_profile(req: ProfileCreate):
         data["tags"] = [t.model_dump() if hasattr(t, "model_dump") else t for t in tags]
     else:
         data["tags"] = []
+    await catalogo_fluxo.antes_de_criar()
     if refusal := _name_taken(req.name):
         raise refusal
-    if copy_from or folders:
-        return _profile_response(await extension_routes.create_with_extensions(data, copy_from, folders))
-    return _profile_response(db.create_profile(**data))
+    async with catalogo_fluxo.criando(data):
+        if copy_from or folders:
+            created = await extension_routes.create_with_extensions(data, copy_from, folders)
+        else:
+            created = db.create_profile(**data)
+    return _profile_response(created)
 
 
 @router.post("/api/profiles/reorder")
@@ -115,7 +123,8 @@ async def update_profile(profile_id: str, req: ProfileUpdate):
     tags = data.pop("tags", None)
     if tags is not None:
         data["tags"] = [t.model_dump() if hasattr(t, "model_dump") else t for t in tags]
-    profile = db.update_profile(profile_id, **data)
+    async with catalogo_fluxo.com_trava(profile_id):
+        profile = db.update_profile(profile_id, **data)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
     if "name" in data:
@@ -148,8 +157,9 @@ async def archive_profile(profile_id: str):
     if profile_id in browser_mgr.running:
         await browser_mgr.stop(profile_id)
     try:
-        async with browser_mgr.hold_stopped(profile_id):
-            archived = db.archive_profile(profile_id)
+        async with catalogo_fluxo.com_trava(profile_id, enviar=False):
+            async with browser_mgr.hold_stopped(profile_id):
+                archived = db.archive_profile(profile_id)
     except ProfileBusyError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return _profile_response(archived)
@@ -159,7 +169,9 @@ async def archive_profile(profile_id: str):
 async def unarchive_profile(profile_id: str):
     if not db.get_profile(profile_id):
         raise HTTPException(status_code=404, detail="Profile not found")
-    return _profile_response(db.unarchive_profile(profile_id))
+    async with catalogo_fluxo.com_trava(profile_id, enviar=False):
+        unarchived = db.unarchive_profile(profile_id)
+    return _profile_response(unarchived)
 
 
 _RESET_STATE_FILES = [
@@ -203,7 +215,7 @@ async def reset_profile(profile_id: str):
     user_data_dir = Path(profile["user_data_dir"])
     default_dir = user_data_dir / "Default"
     try:
-        async with browser_mgr.hold_stopped(profile_id):
+        async with catalogo_fluxo.com_trava(profile_id), browser_mgr.hold_stopped(profile_id):
             if default_dir.exists():
                 for fname in _RESET_STATE_FILES:
                     (default_dir / fname).unlink(missing_ok=True)
@@ -256,12 +268,15 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
         raise HTTPException(status_code=404, detail="Profile not found")
     _not_archived(profile)
     include_state = bool(req and req.include_browser_state)
+    clone_id = db.new_profile_id()
 
     if not include_state:
-        clone = db.duplicate_profile(profile_id)
-        if not clone:
-            raise HTTPException(status_code=500, detail="Failed to duplicate profile")
-        extensions.copy_all(profile, clone)
+        async with catalogo_fluxo.duplicando(profile_id, clone_id):
+            profile = db.get_profile(profile_id)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id)
+            if not clone:
+                raise HTTPException(status_code=500, detail="Failed to duplicate profile")
+            extensions.copy_all(profile, clone)
         return _profile_response(clone)
 
     if browser_mgr.is_active(profile_id):
@@ -269,14 +284,15 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
             status_code=409, detail="Stop the profile before duplicating its browser state"
         )
 
-    clone_id = db.new_profile_id()
     src_dir = Path(profile["user_data_dir"])
     dst_dir = Path(db.user_data_dir_for(clone_id))
     try:
-        async with browser_mgr.hold_stopped(profile_id):
+        async with catalogo_fluxo.duplicando(profile_id, clone_id), browser_mgr.hold_stopped(profile_id):
             if src_dir.is_dir():
                 await _copy_browser_state_to_completion(src_dir, dst_dir)
             clone = db.duplicate_profile(profile_id, new_id=clone_id)
+    except HTTPException:
+        raise
     except ProfileBusyError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except asyncio.CancelledError:

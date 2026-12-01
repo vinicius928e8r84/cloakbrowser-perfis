@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from . import artifacts, servidor_config, servidor_routes, versao_combinada
+from . import artifacts, catalogo, servidor_config, servidor_routes, versao_combinada
 from . import database as db
 from .pasta_servidor import TravaOcupada
 from .servidor_restic import Cancelado
@@ -22,6 +22,10 @@ CANCELADO = "Abertura cancelada. A trava do perfil foi solta."
 SEM_SERVIDOR = (
     "Não consegui falar com o servidor, então o perfil não foi aberto. "
     "Confira se a rede privada está ligada e tente de novo."
+)
+ENVIO_FALHOU = (
+    "Não consegui enviar a mudança ao servidor. A trava continua com este Mac e o perfil fica "
+    "como não enviado; confira se a rede privada está ligada e tente de novo."
 )
 
 
@@ -89,6 +93,10 @@ class Emprestimo:
     def ligado() -> bool:
         return versao_combinada.ligado(load_settings())
 
+    @staticmethod
+    def pendente(perfil_id: str) -> bool:
+        return bool(_ler_estado(perfil_id).get("pendente"))
+
     def andamento(self, perfil_id: str) -> dict | None:
         atual = self._andamentos.get(perfil_id)
         if atual is None:
@@ -110,14 +118,22 @@ class Emprestimo:
         await asyncio.to_thread(self._pegar_e_baixar, perfil, atual)
         atual.etapa = "abrindo"
 
-    async def enviar_e_soltar(self, perfil_id: str) -> None:
+    async def enviar_e_soltar(self, perfil_id: str, propagar: bool = False) -> None:
+        await self._terminar(perfil_id, self._enviar_e_soltar, propagar)
+
+    async def publicar_e_soltar(self, perfil_id: str) -> None:
+        await self._terminar(perfil_id, self._publicar_e_soltar, True)
+
+    async def _terminar(self, perfil_id: str, passo, propagar: bool) -> None:
         self._andamentos.pop(perfil_id, None)
         if perfil_id not in self._minhas:
             return
         try:
-            await asyncio.to_thread(self._enviar_e_soltar, perfil_id)
+            await asyncio.to_thread(passo, perfil_id)
         except Exception as erro:  # noqa: BLE001
-            logger.warning("Perfil %s: não consegui enviar ao fechar, a trava fica: %s", perfil_id, erro)
+            logger.warning("Perfil %s: não consegui enviar, a trava fica: %s", perfil_id, erro)
+            if propagar:
+                raise HTTPException(502, ENVIO_FALHOU) from erro
         self._minhas.discard(perfil_id)
         self._nao_enviados.discard(perfil_id)
 
@@ -146,6 +162,7 @@ class Emprestimo:
                 self._nao_enviados.add(perfil_id)
             else:
                 self._baixar_o_que_mudou(pasta, perfil, atual)
+                catalogo.marcar_baixado(perfil_id)
             _gravar_estado(perfil_id, pendente=True)
         except HTTPException:
             self._largar(perfil_id, pegou)
@@ -223,6 +240,17 @@ class Emprestimo:
         caminhos = [f"profiles/{perfil_id}", f"artifacts/{perfil_id}", _caminho_do_resumo(perfil_id)]
         versao = pasta.enviar_dados(perfil_id, raiz, caminhos, mac)
         _gravar_estado(perfil_id, versao=versao, pendente=False)
+        catalogo.publicar(pasta, perfil_id, mac)
+        pasta.soltar_trava(perfil_id, mac)
+
+    def _publicar_e_soltar(self, perfil_id: str) -> None:
+        if perfil_id in self._nao_enviados:
+            self._enviar_e_soltar(perfil_id)
+            return
+        mac = servidor_routes.nome_deste_mac()
+        pasta = servidor_routes.criar_pasta_servidor()
+        catalogo.publicar(pasta, perfil_id, mac)
+        _gravar_estado(perfil_id, pendente=False)
         pasta.soltar_trava(perfil_id, mac)
 
     def _soltar_sem_enviar(self, perfil_id: str) -> None:
