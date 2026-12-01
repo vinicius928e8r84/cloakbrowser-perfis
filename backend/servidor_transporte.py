@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+import os
+import re
+import shlex
+import subprocess
+import tempfile
+from pathlib import Path
+
+CAMINHO_SEGURO = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
+BASE_NO_SERVIDOR = "cloakbrowser"
+
+
+class ErroDeTransporte(RuntimeError):
+    pass
+
+
+def validar_caminho(relativo: str) -> str:
+    partes = relativo.split("/")
+    if not CAMINHO_SEGURO.match(relativo) or any(parte in (".", "..") for parte in partes):
+        raise ErroDeTransporte(f"Caminho recusado: {relativo!r}.")
+    return relativo
+
+
+class TransporteLocal:
+    def __init__(self, raiz: Path):
+        self.raiz = Path(raiz)
+
+    def _caminho(self, relativo: str) -> Path:
+        return self.raiz / validar_caminho(relativo)
+
+    def criar_pasta(self, relativo: str) -> bool:
+        destino = self._caminho(relativo)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            destino.mkdir()
+        except FileExistsError:
+            return False
+        return True
+
+    def ler(self, relativo: str) -> bytes | None:
+        try:
+            return self._caminho(relativo).read_bytes()
+        except FileNotFoundError:
+            return None
+
+    def gravar(self, relativo: str, dados: bytes) -> None:
+        destino = self._caminho(relativo)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        provisorio = destino.with_name(destino.name + ".novo")
+        provisorio.write_bytes(dados)
+        os.replace(provisorio, destino)
+
+    def existe(self, relativo: str) -> bool:
+        return self._caminho(relativo).exists()
+
+    def remover_arquivo(self, relativo: str) -> None:
+        self._caminho(relativo).unlink(missing_ok=True)
+
+    def remover_pasta_vazia(self, relativo: str) -> None:
+        try:
+            self._caminho(relativo).rmdir()
+        except FileNotFoundError:
+            return
+
+    def repositorio_restic(self, relativo: str) -> str:
+        return str(self._caminho(relativo))
+
+    def opcoes_restic(self) -> list[str]:
+        return []
+
+
+class TransporteSftp:
+    def __init__(
+        self,
+        endereco: str,
+        conta: str,
+        known_hosts: Path,
+        base: str = BASE_NO_SERVIDOR,
+        executar=subprocess.run,
+    ):
+        self.endereco = endereco
+        self.conta = conta
+        self.known_hosts = Path(known_hosts)
+        self.base = validar_caminho(base)
+        self._executar = executar
+
+    def _opcoes_ssh(self) -> list[str]:
+        return [
+            "-o", "BatchMode=yes",
+            "-o", "StrictHostKeyChecking=yes",
+            "-o", f"UserKnownHostsFile={self.known_hosts}",
+            "-o", "ConnectTimeout=10",
+        ]
+
+    def _remoto(self, relativo: str) -> str:
+        return f"{self.base}/{validar_caminho(relativo)}"
+
+    def comando_sftp(self) -> list[str]:
+        return ["sftp", "-b", "-", *self._opcoes_ssh(), f"{self.conta}@{self.endereco}"]
+
+    def _rodar(self, comandos: list[str]):
+        try:
+            return self._executar(
+                self.comando_sftp(),
+                input="\n".join(comandos) + "\n",
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as erro:
+            raise ErroDeTransporte("Não consegui rodar o sftp.") from erro
+
+    def testar(self) -> None:
+        feito = self._rodar(["pwd"])
+        if feito.returncode != 0:
+            raise ErroDeTransporte(feito.stderr.strip() or "O sftp de teste falhou.")
+
+    def existe(self, relativo: str) -> bool:
+        return self._rodar([f"ls {self._remoto(relativo)}"]).returncode == 0
+
+    def criar_pasta(self, relativo: str) -> bool:
+        partes = self._remoto(relativo).split("/")
+        pais = ["/".join(partes[:n]) for n in range(1, len(partes))]
+        feito = self._rodar([*(f"-mkdir {pai}" for pai in pais), f"mkdir {'/'.join(partes)}"])
+        if feito.returncode == 0:
+            return True
+        if self.existe(relativo):
+            return False
+        raise ErroDeTransporte(feito.stderr.strip() or "Não consegui criar a pasta no servidor.")
+
+    def ler(self, relativo: str) -> bytes | None:
+        with tempfile.TemporaryDirectory() as pasta:
+            local = Path(pasta) / "dado"
+            feito = self._rodar([f"get {self._remoto(relativo)} {local}"])
+            if feito.returncode == 0:
+                return local.read_bytes()
+        if "No such file" in feito.stderr or not self.existe(relativo):
+            return None
+        raise ErroDeTransporte(feito.stderr.strip() or "Não consegui ler do servidor.")
+
+    def gravar(self, relativo: str, dados: bytes) -> None:
+        remoto = self._remoto(relativo)
+        with tempfile.TemporaryDirectory() as pasta:
+            local = Path(pasta) / "dado"
+            local.write_bytes(dados)
+            feito = self._rodar(
+                [
+                    f"put {local} {remoto}.novo",
+                    f"-rm {remoto}",
+                    f"rename {remoto}.novo {remoto}",
+                ]
+            )
+        if feito.returncode != 0:
+            raise ErroDeTransporte(feito.stderr.strip() or "Não consegui gravar no servidor.")
+
+    def remover_arquivo(self, relativo: str) -> None:
+        feito = self._rodar([f"-rm {self._remoto(relativo)}"])
+        if feito.returncode != 0:
+            raise ErroDeTransporte(feito.stderr.strip() or "Não consegui remover no servidor.")
+
+    def remover_pasta_vazia(self, relativo: str) -> None:
+        feito = self._rodar([f"-rmdir {self._remoto(relativo)}"])
+        if feito.returncode != 0:
+            raise ErroDeTransporte(feito.stderr.strip() or "Não consegui remover no servidor.")
+
+    def repositorio_restic(self, relativo: str) -> str:
+        return f"sftp:{self.conta}@{self.endereco}:{self._remoto(relativo)}"
+
+    def opcoes_restic(self) -> list[str]:
+        ssh = shlex.join(
+            ["ssh", *self._opcoes_ssh(), f"{self.conta}@{self.endereco}", "-s", "sftp"]
+        )
+        return ["-o", f"sftp.command={ssh}"]
