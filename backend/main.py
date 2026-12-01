@@ -35,7 +35,7 @@ from .env_file import load_env_file
 # (database.resolve_runtime, AUTH_TOKEN, the license config in browser_instance).
 load_env_file()
 
-from . import artifacts, encerramento
+from . import artifacts, encerramento, lote
 from . import database as db
 from . import profile_routes
 from .browser_instance import browser_mgr
@@ -550,6 +550,7 @@ async def lifespan(app: FastAPI):
     if browser_mgr._auto_launch_task and not browser_mgr._auto_launch_task.done():
         browser_mgr._auto_launch_task.cancel()
         await asyncio.gather(browser_mgr._auto_launch_task, return_exceptions=True)
+    await lote.fechar()
     await browser_mgr.cleanup_all()
 
 
@@ -766,8 +767,6 @@ async def set_clipboard(profile_id: str, body: ClipboardRequest):
             detail="Clipboard relay is available only in Docker/VNC mode",
         )
 
-    import os
-
     # Kill previous xclip for this display (it stays alive to serve paste)
     old = _xclip_procs.pop(running.display, None)
     if old and old.returncode is None:
@@ -825,8 +824,6 @@ async def get_clipboard(profile_id: str):
         logger.debug("Playwright clipboard read failed: %s", exc)
 
     # Fallback: xclip for non-Chrome clipboard owners
-    import os
-
     env = {**os.environ, "DISPLAY": f":{running.display}"}
     proc = await asyncio.create_subprocess_exec(
         "xclip", "-selection", "clipboard", "-o",
