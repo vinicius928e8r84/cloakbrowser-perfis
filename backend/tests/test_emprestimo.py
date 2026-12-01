@@ -173,6 +173,23 @@ async def test_se_nao_consegue_enviar_a_trava_fica_e_o_mesmo_mac_reabre_sem_baix
     assert next(iter(repos.repositorios.values()))[-1]["arquivos"][f"profiles/{PERFIL}/Default/Cookies"] == b"so-aqui"
 
 
+async def test_fechar_com_o_servidor_sem_configuracao_so_registra_e_a_trava_fica(
+    macs: Macs, repos: ReposFalsos, monkeypatch: pytest.MonkeyPatch
+):
+    macs.entrar("Mac A")
+    em = emprestimo.Emprestimo()
+    await abrir(em)
+
+    def incompleto():
+        raise HTTPException(409, "Preencha o endereço do servidor.")
+
+    monkeypatch.setattr(servidor_routes, "criar_pasta_servidor", incompleto)
+
+    await em.enviar_e_soltar(PERFIL)
+
+    assert macs.trava().mac == "Mac A"
+
+
 async def test_reabrir_sem_lancar_um_perfil_nao_enviado_segura_a_trava(macs: Macs, repos: ReposFalsos):
     macs.entrar("Mac A")
     em = emprestimo.Emprestimo()

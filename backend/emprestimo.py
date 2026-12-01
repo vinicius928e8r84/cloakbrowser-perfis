@@ -141,7 +141,7 @@ class Emprestimo:
             await asyncio.to_thread(passo, perfil_id)
         except Exception as erro:  # noqa: BLE001
             logger.warning("Perfil %s: não consegui enviar, a trava fica: %s", perfil_id, erro)
-            if isinstance(erro, HTTPException):
+            if propagar and isinstance(erro, HTTPException):
                 self._minhas.pop(perfil_id, None)
                 self._nao_enviados.discard(perfil_id)
                 raise
