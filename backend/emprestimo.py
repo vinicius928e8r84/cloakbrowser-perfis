@@ -264,6 +264,7 @@ class Emprestimo:
                 raise HTTPException(409, NAO_ENVIADO)
             pasta.pegar_trava(perfil_id, mac)
             try:
+                _gravar_estado(perfil_id, versao=None)
                 self._baixar_versao(pasta, perfil, versao, Andamento())
                 nova = self._enviar(pasta, perfil_id, mac, (f"usou:{versao}",))
                 _gravar_estado(perfil_id, versao=nova, pendente=False)

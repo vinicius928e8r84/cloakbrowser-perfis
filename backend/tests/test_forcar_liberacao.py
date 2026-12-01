@@ -11,6 +11,7 @@ from starlette.testclient import TestClient
 from backend import emprestimo, liberacao, servidor_routes
 from backend import database as db
 from backend.browser_instance import browser_mgr
+from backend.servidor_transporte import ErroDeTransporte
 from backend.tests.apoio_macs import PERFIL, Macs, ReposFalsos, abrir, arvore
 from backend.tests.apoio_servidor import escrever
 
@@ -304,6 +305,33 @@ async def test_usar_recusa_se_este_mac_tem_mudancas_nao_enviadas(dois: Dois):
     assert resposta.status_code == 409
     assert "não enviadas" in resposta.json()["detail"]
     assert arvore(dois.macs.raiz) == {"Default/Cookies": b"so-no-B"}
+
+
+async def test_usar_que_cai_no_meio_do_download_faz_o_proximo_abrir_baixar_de_novo(dois: Dois):
+    em_a = await a_abre_e_trabalha(dois, b"v1")
+    await em_a.enviar_e_soltar(PERFIL)
+    em_a = await a_abre_e_trabalha(dois, b"v2-do-A")
+    dois.como("Mac B")
+    dois.forcar()
+    dois.como("Mac A")
+    await em_a.enviar_e_soltar(PERFIL)
+    em_b = dois.como("Mac B")
+    await abrir(em_b)
+    await em_b.enviar_e_soltar(PERFIL)
+    separada = dois.uso()["separadas"][0]["versao"]
+
+    def cair():
+        dois.repos.durante = None
+        escrever(dois.macs.raiz, {"Default/Cookies": b"pela-metade"})
+        raise ErroDeTransporte("caiu no meio")
+
+    dois.repos.durante = cair
+    usar = dois.client.post(f"/api/profiles/{PERFIL}/versoes-separadas/{separada}/usar")
+    await abrir(em_b)
+
+    assert usar.status_code == 502
+    assert arvore(dois.macs.raiz) == {"Default/Cookies": b"v1"}
+    assert len(dois.uso()["separadas"]) == 1
 
 
 async def test_uma_versao_que_nao_e_separada_nao_pode_ser_usada(dois: Dois):
