@@ -81,6 +81,12 @@ class PastaServidor:
     def liberar_reserva(self, nome: str) -> None:
         self._transporte.remover_pasta_vazia(nome)
 
+    def listar_registros(self, nome: str) -> list[str]:
+        return self._transporte.listar(nome)
+
+    def idade_do_registro(self, nome: str) -> float | None:
+        return self._transporte.idade(nome)
+
     def ler_registro(self, nome: str) -> bytes | None:
         return self._transporte.ler(nome)
 

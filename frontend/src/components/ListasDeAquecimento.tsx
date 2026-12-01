@@ -1,0 +1,278 @@
+import { useCallback, useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import {
+  listasApi,
+  type ListaDoPais,
+  type ListasComuns,
+  type RespostaDasListas,
+} from "../lib/listasApi";
+import {
+  PAISES,
+  contarMudancas,
+  copiar,
+  copiarLista,
+  dataEHora,
+  estaVazia,
+  listaVazia,
+  nomeDoPais,
+} from "../lib/listasLogica";
+import { TabelaDaLista } from "./TabelaDaLista";
+
+function mensagemDoErro(err: unknown, padrao: string): string {
+  return err instanceof Error ? err.message : padrao;
+}
+
+function contagem(lista: ListaDoPais | undefined): string {
+  return lista ? `${lista.sites.length} · ${lista.buscas.length}` : "usa a geral";
+}
+
+export function ListasDeAquecimento() {
+  const [resposta, setResposta] = useState<RespostaDasListas | null>(null);
+  const [tela, setTela] = useState<ListasComuns | null>(null);
+  const [pais, setPais] = useState("geral");
+  const [salvando, setSalvando] = useState(false);
+  const [escolhendoPais, setEscolhendoPais] = useState(false);
+  const [paisNovo, setPaisNovo] = useState("");
+  const [tirando, setTirando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const receber = useCallback((nova: RespostaDasListas) => {
+    setResposta(nova);
+    setTela(nova.listas ? copiar(nova.listas) : null);
+  }, []);
+
+  useEffect(() => {
+    listasApi
+      .ler()
+      .then(receber)
+      .catch((err) => setErro(mensagemDoErro(err, "Não consegui ler as listas.")));
+  }, [receber]);
+
+  if (!resposta) {
+    return (
+      <div className="space-y-2">
+        <Titulo />
+        {erro ? (
+          <p role="alert" className="text-xs text-red-400">
+            {erro}
+          </p>
+        ) : (
+          <p className="text-xs text-gray-500">Carregando as listas…</p>
+        )}
+      </div>
+    );
+  }
+
+  const base = resposta.listas;
+  const somenteLeitura = resposta.somente_leitura || !tela || !base;
+  const mudancas = tela && base ? contarMudancas(base, tela) : 0;
+  const lista = tela?.[pais] ?? listaVazia();
+  const livres = Object.keys(PAISES).filter((codigo) => codigo !== "geral" && !tela?.[codigo]);
+
+  const mudarLista = (nova: ListaDoPais) => tela && setTela({ ...tela, [pais]: nova });
+
+  const salvar = async () => {
+    if (!tela) return;
+    setSalvando(true);
+    setErro(null);
+    try {
+      receber(await listasApi.salvar(resposta.versao ?? 0, tela));
+    } catch (err) {
+      setErro(mensagemDoErro(err, "Não consegui salvar as listas."));
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const criarPais = () => {
+    if (!tela || !paisNovo) return;
+    setTela({ ...tela, [paisNovo]: listaVazia() });
+    setPais(paisNovo);
+    setEscolhendoPais(false);
+    setPaisNovo("");
+  };
+
+  const tirarPais = () => {
+    if (!tela) return;
+    const resto = { ...tela };
+    delete resto[pais];
+    setTela(resto);
+    setPais("geral");
+    setTirando(false);
+  };
+
+  return (
+    <div className="space-y-3">
+      <Titulo />
+      <p className="text-xs text-gray-500">
+        {resposta.estado === "ok"
+          ? `Última mudança: ${resposta.mac}, ${dataEHora(resposta.quando)}`
+          : resposta.copiada_em && `Cópia guardada neste Mac em ${dataEHora(resposta.copiada_em)}`}
+      </p>
+      {resposta.estado !== "ok" && (
+        <p role="status" className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
+          {resposta.mensagem}
+        </p>
+      )}
+      {erro && (
+        <p role="alert" className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
+          {erro}
+        </p>
+      )}
+
+      {tela && (
+        <div className="flex gap-4">
+          <div className="w-44 shrink-0 space-y-1">
+            {Object.keys(tela).map((codigo) => (
+              <button
+                key={codigo}
+                onClick={() => {
+                  setPais(codigo);
+                  setTirando(false);
+                }}
+                aria-current={codigo === pais ? "true" : undefined}
+                className={`flex w-full justify-between gap-2 rounded px-2 py-1.5 text-left text-xs ${
+                  codigo === pais ? "bg-surface-3 text-gray-100" : "text-gray-400 hover:bg-surface-2"
+                }`}
+              >
+                <span>{nomeDoPais(codigo)}</span>
+                <span className="whitespace-nowrap text-gray-500">{contagem(tela[codigo])}</span>
+              </button>
+            ))}
+            <p className="px-2 text-[11px] text-gray-600">sites · buscas</p>
+            {!somenteLeitura && !escolhendoPais && (
+              <button
+                className="btn-secondary w-full"
+                onClick={() => {
+                  setEscolhendoPais(true);
+                  setPaisNovo(livres[0] ?? "");
+                }}
+                disabled={livres.length === 0}
+              >
+                + País
+              </button>
+            )}
+            {escolhendoPais && (
+              <div className="space-y-1">
+                <select
+                  className="input"
+                  aria-label="País da lista nova"
+                  value={paisNovo}
+                  onChange={(e) => setPaisNovo(e.target.value)}
+                >
+                  {livres.map((codigo) => (
+                    <option key={codigo} value={codigo}>
+                      {nomeDoPais(codigo)}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex gap-1">
+                  <button className="btn-secondary" onClick={() => setEscolhendoPais(false)}>
+                    Cancelar
+                  </button>
+                  <button className="btn-primary" onClick={criarPais}>
+                    Criar a lista
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium">{nomeDoPais(pais)}</span>
+              {pais !== "geral" && !somenteLeitura && (
+                <button
+                  className="text-xs text-gray-500 underline hover:text-red-400"
+                  onClick={() => setTirando(true)}
+                >
+                  Tirar a lista deste país
+                </button>
+              )}
+            </div>
+            {tirando && (
+              <div role="alertdialog" className="rounded border border-border bg-surface-2 p-3 text-xs">
+                <p>
+                  Tirar a lista de {nomeDoPais(pais)}? Os perfis com proxy desse país voltam a usar a lista
+                  geral. A lista continua guardada nas versões anteriores.
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button className="btn-secondary" onClick={() => setTirando(false)}>
+                    Cancelar
+                  </button>
+                  <button className="btn-danger" onClick={tirarPais}>
+                    Tirar a lista
+                  </button>
+                </div>
+              </div>
+            )}
+            {pais !== "geral" && estaVazia(lista) && (
+              <div className="rounded border border-border bg-surface-2 p-3 text-xs text-gray-400">
+                <p>
+                  Esta lista está vazia, então os perfis com proxy de {nomeDoPais(pais)} seguem usando a
+                  geral.
+                </p>
+                {!somenteLeitura && (
+                  <button
+                    className="btn-secondary mt-2"
+                    onClick={() => tela.geral && mudarLista(copiarLista(tela.geral))}
+                  >
+                    Copiar da lista geral
+                  </button>
+                )}
+              </div>
+            )}
+            <TabelaDaLista
+              key={pais}
+              lista={lista}
+              base={base?.[pais]}
+              somenteLeitura={somenteLeitura}
+              onMudar={mudarLista}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+        <span className="text-xs text-gray-400">
+          {somenteLeitura
+            ? "Só para ler"
+            : mudancas
+              ? `${mudancas} ${mudancas === 1 ? "mudança não salva" : "mudanças não salvas"}`
+              : "Nada a salvar"}
+        </span>
+        <div className="flex gap-2">
+          <button
+            className="btn-secondary"
+            disabled={somenteLeitura || mudancas === 0 || salvando}
+            onClick={() => {
+              receber(resposta);
+              setErro(null);
+            }}
+          >
+            Descartar
+          </button>
+          <button
+            className="btn-primary flex items-center gap-1.5"
+            disabled={somenteLeitura || mudancas === 0 || salvando}
+            onClick={salvar}
+          >
+            {salvando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            <span>Salvar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Titulo() {
+  return (
+    <div className="flex items-center gap-2">
+      <h3 className="text-sm font-semibold">Aquecimento</h3>
+      <span className="rounded bg-surface-2 px-2 py-0.5 text-xs text-gray-400">
+        igual nos dois Macs
+      </span>
+    </div>
+  );
+}

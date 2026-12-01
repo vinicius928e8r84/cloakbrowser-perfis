@@ -132,3 +132,64 @@ def test_trava_sem_dono_nao_fica_para_tras_se_a_gravacao_falha(tmp_path: Path):
         pasta.pegar_trava("abc", "Mac A")
 
     assert pasta.ler_trava("abc") is None
+
+
+class SftpQueListaArquivos(SftpDeMentira):
+    def __init__(self, saida: str):
+        super().__init__()
+        self.saida = saida
+
+    def __call__(self, comando, input="", **_):
+        self.chamadas.append((comando, input))
+        return subprocess.CompletedProcess(comando, 0, stdout=self.saida, stderr="")
+
+
+def test_listar_devolve_so_os_nomes_ordenados_sem_o_eco_do_sftp(tmp_path: Path):
+    sftp = SftpQueListaArquivos(
+        "sftp> ls -1 cloakbrowser/comum/aquecimento\n"
+        "cloakbrowser/comum/aquecimento/v000002\n"
+        "cloakbrowser/comum/aquecimento/v000001\n"
+    )
+
+    assert transporte(sftp, tmp_path).listar("comum/aquecimento") == ["v000001", "v000002"]
+    assert sftp.chamadas[0][1] == "ls -1 cloakbrowser/comum/aquecimento\n"
+
+
+def test_listar_pasta_que_nao_existe_devolve_lista_vazia(tmp_path: Path):
+    sftp = SftpDeMentira((1, "Can't ls: not found"), (1, "not found"))
+
+    assert transporte(sftp, tmp_path).listar("comum/aquecimento") == []
+
+
+def _linha(quando: str, nome: str = "v000002") -> str:
+    return f"drwxr-xr-x    2 1000     1000         4096 {quando} {nome}\n"
+
+
+def _idade(saida: str, tmp_path: Path, nome: str = "v000002") -> float | None:
+    return transporte(SftpQueListaArquivos(saida), tmp_path).idade(f"comum/aquecimento/{nome}")
+
+
+def test_idade_da_pasta_vem_da_data_que_o_sftp_mostra(tmp_path: Path):
+    import time
+
+    agora = time.localtime(time.time() - 600)
+    mostrada = time.strftime("%b ", agora) + f"{agora.tm_mday:2d} " + time.strftime("%H:%M", agora)
+    saida = _linha("Jan  1 00:00", "v000001") + _linha(mostrada)
+
+    idade = _idade(saida, tmp_path)
+
+    assert idade is not None
+    assert 480 <= idade <= 660
+    assert _idade(_linha("Mar  3  2020"), tmp_path) > 86400 * 365
+
+
+def test_idade_de_pasta_que_nao_aparece_ou_data_estranha_e_desconhecida(tmp_path: Path):
+    assert _idade(_linha("Jan  1 00:00", "v000001"), tmp_path, "v000001") is not None
+    assert _idade(_linha("Jan  1 00:00", "v000001"), tmp_path) is None
+    assert _idade(_linha("xxx  1 10:00"), tmp_path) is None
+    assert _idade(_linha("Feb 31 10:00"), tmp_path) is None
+
+
+def test_idade_com_erro_do_sftp_vira_erro_de_transporte(tmp_path: Path):
+    with pytest.raises(ErroDeTransporte, match="timed out"):
+        transporte(SftpDeMentira((255, "Connection timed out")), tmp_path).idade("comum/aquecimento/v000002")
