@@ -35,7 +35,7 @@ from .env_file import load_env_file
 # (database.resolve_runtime, AUTH_TOKEN, the license config in browser_instance).
 load_env_file()
 
-from . import artifacts
+from . import artifacts, lote
 from . import database as db
 from . import profile_routes
 from .browser_instance import browser_mgr
@@ -550,6 +550,7 @@ async def lifespan(app: FastAPI):
     if browser_mgr._auto_launch_task and not browser_mgr._auto_launch_task.done():
         browser_mgr._auto_launch_task.cancel()
         await asyncio.gather(browser_mgr._auto_launch_task, return_exceptions=True)
+    await lote.encerrar()
     await browser_mgr.cleanup_all()
 
 

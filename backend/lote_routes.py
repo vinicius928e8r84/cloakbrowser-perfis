@@ -1,0 +1,37 @@
+from __future__ import annotations
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from . import lote
+
+router = APIRouter()
+
+
+class PedidoDeLote(BaseModel):
+    perfis: list[str]
+
+
+@router.get("/api/aquecimento/lote")
+async def ler_lote():
+    return lote.estado()
+
+
+@router.post("/api/aquecimento/lote")
+async def aquecer_em_lote(pedido: PedidoDeLote):
+    return lote.iniciar(pedido.perfis)
+
+
+@router.post("/api/aquecimento/lote/parar-depois")
+async def parar_o_lote_depois():
+    return lote.parar_depois()
+
+
+@router.post("/api/aquecimento/lote/parar-agora")
+async def parar_o_lote_agora():
+    return lote.parar_agora()
+
+
+@router.get("/api/aquecimento/frios")
+async def perfis_nao_aquecidos(dias: int = lote.DIAS_SEM_AQUECER):
+    return {"dias": dias, "perfis": lote.frios(dias)}

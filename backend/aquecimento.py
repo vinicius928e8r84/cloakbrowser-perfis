@@ -85,6 +85,13 @@ def parar(perfil_id: str) -> bool:
     return True
 
 
+async def esperar_fim(perfil_id: str) -> dict:
+    ativo = _ativos.get(perfil_id)
+    if ativo is not None and ativo.tarefa is not None:
+        await asyncio.wait([ativo.tarefa])
+    return _ultimos.get(perfil_id) or {"contou": False, "mensagem": "O aquecimento foi interrompido e não contou."}
+
+
 async def _conferir_proxy(perfil: dict) -> str | None:
     if not perfil.get("proxy"):
         return None
