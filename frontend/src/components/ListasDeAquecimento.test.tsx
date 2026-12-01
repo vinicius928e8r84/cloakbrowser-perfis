@@ -6,6 +6,7 @@ import {
   type ListasComuns,
   type RespostaDasListas,
 } from "../lib/listasApi";
+import { loteApi } from "../lib/loteApi";
 import { ListasDeAquecimento } from "./ListasDeAquecimento";
 
 const listas: ListasComuns = {
@@ -233,5 +234,15 @@ describe("ListasDeAquecimento", () => {
 
     expect(screen.queryByRole("button", { name: /Brasil/ })).toBeNull();
     expect(screen.getByText("1 mudança não salva")).toBeTruthy();
+  });
+});
+
+describe("sites que falham muito", () => {
+  it("põe o aviso na linha do site", async () => {
+    vi.spyOn(loteApi, "sitesQueFalham").mockResolvedValue({ sites: { "wikipedia.org": { falhas: 3, de: 5 } } });
+    abrir();
+
+    expect(await screen.findByText(/Falhou em 3 das últimas 5 visitas/)).toBeTruthy();
+    expect(screen.getAllByText(/Falhou em/)).toHaveLength(1);
   });
 });

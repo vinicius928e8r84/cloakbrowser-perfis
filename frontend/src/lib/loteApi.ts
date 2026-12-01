@@ -1,0 +1,87 @@
+import { request } from "./api";
+import type { AndamentoDoAquecimento } from "./aquecimentoApi";
+
+export type EstadoDoItem =
+  | "na_fila"
+  | "aquecendo"
+  | "esperando_vaga"
+  | "contou"
+  | "nao_contou"
+  | "pulado"
+  | "erro"
+  | "pausado";
+
+export interface ItemDoLote {
+  perfil_id: string;
+  nome: string;
+  estado: EstadoDoItem;
+  mensagem: string;
+  motivo: "outro_usuario" | "proxy" | "sem_vaga" | "parado" | null;
+  tentativas: number;
+  andamento: AndamentoDoAquecimento | null;
+}
+
+export interface EstadoDoLote {
+  existe: boolean;
+  ativo: boolean;
+  terminou?: boolean;
+  total?: number;
+  feitos?: number;
+  atual?: ItemDoLote | null;
+  parar_depois?: boolean;
+  parar_agora?: boolean;
+  resumo?: string | null;
+  itens: ItemDoLote[];
+}
+
+const JSON_POST = (corpo: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(corpo) });
+
+export const loteApi = {
+  ler: () => request<EstadoDoLote>("/api/aquecimento/lote"),
+
+  iniciar: (perfis: string[]) => request<EstadoDoLote>("/api/aquecimento/lote", JSON_POST({ perfis })),
+
+  pararDepois: () => request<EstadoDoLote>("/api/aquecimento/lote/parar-depois", { method: "POST" }),
+
+  pararAgora: () => request<EstadoDoLote>("/api/aquecimento/lote/parar-agora", { method: "POST" }),
+
+  frios: (dias = 7) => request<{ dias: number; perfis: string[] }>(`/api/aquecimento/frios?dias=${dias}`),
+
+  sitesQueFalham: () =>
+    request<{ sites: Record<string, { falhas: number; de: number }> }>("/api/aquecimento/falhas"),
+};
+
+export const ROTULO_DO_ESTADO: Record<EstadoDoItem, string> = {
+  na_fila: "na fila",
+  aquecendo: "aquecendo",
+  esperando_vaga: "esperando vaga",
+  contou: "contou",
+  nao_contou: "não contou",
+  pulado: "pulado",
+  erro: "erro",
+  pausado: "pausado",
+};
+
+export function rotuloDoBotao(estado: EstadoDoLote): string {
+  const total = estado.total ?? estado.itens.length;
+  if (!estado.ativo) {
+    const contaram = estado.itens.filter((i) => i.estado === "contou").length;
+    return `✓ Lote terminou · ${contaram} de ${total} contaram`;
+  }
+  const atual = estado.atual;
+  const feitos = estado.feitos ?? 0;
+  const partes = [`🔥 ${Math.min(feitos + 1, total)} de ${total}`];
+  if (atual) {
+    partes.push(atual.nome);
+    if (atual.estado === "esperando_vaga") partes.push("esperando vaga");
+    else if (atual.andamento?.fase === "aquecendo") {
+      partes.push(`site ${Math.min(atual.andamento.site, atual.andamento.de)} de ${atual.andamento.de}`);
+    }
+  }
+  return partes.join(" · ");
+}
+
+export function porcentagemDoLote(estado: EstadoDoLote): number {
+  const total = estado.total ?? estado.itens.length;
+  return total === 0 ? 0 : Math.round((100 * (estado.feitos ?? 0)) / total);
+}

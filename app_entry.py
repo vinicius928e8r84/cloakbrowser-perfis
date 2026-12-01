@@ -52,6 +52,22 @@ def _wait_until_ready(timeout: float = 20.0) -> bool:
     return False
 
 
+FECHAR_COM_LOTE = (
+    "Há um lote de aquecimento andando. Fechar agora faz o mesmo que \"Parar agora\": "
+    "o perfil que está aquecendo não conta e o lote não continua depois. Fechar mesmo assim?"
+)
+
+
+def lote_andando(abrir=urllib.request.urlopen) -> bool:
+    import json
+
+    try:
+        with abrir(f"{SERVER_URL}/api/aquecimento/lote", timeout=2) as resposta:
+            return bool(json.loads(resposta.read()).get("ativo"))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def _open_browser_when_ready() -> None:
     if _wait_until_ready():
         webbrowser.open(SERVER_URL)
@@ -252,6 +268,12 @@ def _run_webview(server) -> int:
     def _on_moved(x, y):
         state["x"], state["y"] = int(x), int(y)
 
+    def _on_closing():
+        if not lote_andando():
+            return True
+        return bool(window.create_confirmation_dialog(WINDOW_TITLE, FECHAR_COM_LOTE))
+
+    window.events.closing += _on_closing
     window.events.resized += _on_resized
     window.events.moved += _on_moved
     # Set the Dock/taskbar icon once the window exists, on the main thread.
