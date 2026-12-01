@@ -112,11 +112,6 @@ async def _locked(profile_id: str, func, *args):
         return await _run(func, _writable(profile_id), *args)
 
 
-def _all_writable(profile_ids: list[str]) -> None:
-    for profile_id in profile_ids:
-        _writable(profile_id)
-
-
 @router.post("/api/profiles/{profile_id}/extensions", response_model=ExtensionAdded, status_code=201)
 async def add_extension(profile_id: str, req: FolderRequest):
     return _added(await _locked(profile_id, extensions.add, req.folder))
@@ -135,7 +130,6 @@ async def remove_extension(profile_id: str, req: EntryRequest):
 
 @router.post("/api/extensions/add", response_model=list[extension_lote.ResultadoNoPerfil])
 async def add_to_profiles(req: LoteRequest):
-    _all_writable(req.profile_ids)
     await _run(extensions.read_manifest, Path(req.folder).expanduser())
     return await extension_lote.aplicar(
         req.profile_ids, lambda profile: ("adicionada", _added(extensions.add(profile, req.folder)).model_dump())
@@ -144,7 +138,6 @@ async def add_to_profiles(req: LoteRequest):
 
 @router.post("/api/extensions/update", response_model=list[extension_lote.ResultadoNoPerfil])
 async def update_in_profiles(req: LoteUpdateRequest):
-    _all_writable(req.profile_ids)
     await _run(extensions.read_manifest, Path(req.folder).expanduser())
     return await extension_lote.aplicar(
         req.profile_ids,
@@ -155,7 +148,6 @@ async def update_in_profiles(req: LoteUpdateRequest):
 @router.post("/api/profiles/{profile_id}/extensions/copy", response_model=list[extension_lote.ResultadoNoPerfil])
 async def copy_extension(profile_id: str, req: CopyRequest):
     source = _profile(profile_id)
-    _all_writable(req.profile_ids)
     return await extension_lote.aplicar(
         req.profile_ids, lambda target: (extensions.copy_to(source, req.entry, target), None)
     )

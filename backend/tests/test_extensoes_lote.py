@@ -204,3 +204,52 @@ def test_desligado_aplica_sem_trava_e_sem_servidor(app_client: TestClient, macs:
 
     assert [(r["result"], r["mensagem"]) for r in resultados] == [("adicionada", "Gravou.")]
     assert extensoes_de(perfil) == [ENTRADA]
+
+
+def test_perfil_arquivado_no_lote_sai_no_resultado_e_nao_barra_os_outros(dois, tmp_path: Path):
+    client, macs = dois
+    p1, p2 = (criar(client, f"Loja {n}")["id"] for n in (1, 2))
+    db.archive_profile(p2)
+    pasta = make_extension(tmp_path / "origem", "Bloqueador", key=FIXED_KEY)
+
+    resultados = aplicar(client, "/api/extensions/add", {"folder": str(pasta), "profile_ids": [p1, p2]})
+
+    assert [r["result"] for r in resultados] == ["adicionada", "falhou"]
+    assert "arquivado" in resultados[1]["mensagem"]
+    assert [extensoes_de(p) for p in (p1, p2)] == [[ENTRADA], []]
+    assert not trava_de(macs, p2)
+
+
+def test_copiar_para_quem_ja_tinha_nao_gera_versao_nova(dois, tmp_path: Path):
+    client, macs = dois
+    p1, p2 = (criar(client, f"Loja {n}")["id"] for n in (1, 2))
+    pasta = make_extension(tmp_path / "origem", "Bloqueador", key=FIXED_KEY)
+    aplicar(client, "/api/extensions/add", {"folder": str(pasta), "profile_ids": [p1, p2]})
+    antes = versoes(macs, p2)
+
+    resultados = aplicar(client, f"/api/profiles/{p1}/extensions/copy", {"entry": ENTRADA, "profile_ids": [p2]})
+
+    assert [(r["result"], r["mensagem"]) for r in resultados] == [("ja_tinha", "Já tinha. Não mudou.")]
+    assert versoes(macs, p2) == antes
+    assert not trava_de(macs, p2)
+
+
+def test_erro_inesperado_no_meio_do_lote_mostra_o_resultado_de_cada_perfil(dois, tmp_path: Path, monkeypatch):
+    client, macs = dois
+    p1, p2, p3 = (criar(client, f"Loja {n}")["id"] for n in (1, 2, 3))
+    pasta = make_extension(tmp_path / "origem", "Bloqueador", key=FIXED_KEY)
+    original = extensions.add
+
+    def quebra_no_segundo(perfil, folder):
+        if perfil["id"] == p2:
+            raise RuntimeError("disco sumiu")
+        return original(perfil, folder)
+
+    monkeypatch.setattr(extensions, "add", quebra_no_segundo)
+
+    resultados = aplicar(client, "/api/extensions/add", {"folder": str(pasta), "profile_ids": [p1, p2, p3]})
+
+    assert [r["result"] for r in resultados] == ["adicionada", "falhou", "adicionada"]
+    assert resultados[1]["mensagem"] == "Algo deu errado neste perfil e ele ficou sem a mudança. Tente de novo."
+    assert [extensoes_de(p) for p in (p1, p2, p3)] == [[ENTRADA], [], [ENTRADA]]
+    assert not trava_de(macs, p2)
