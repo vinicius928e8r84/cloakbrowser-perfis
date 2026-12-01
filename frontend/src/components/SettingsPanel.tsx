@@ -4,6 +4,7 @@ import { api, type ManagerSettings, type SystemStatus } from "../lib/api";
 import { VERSAO_DO_MANAGER } from "../lib/versao";
 import { PastaDeDados } from "./PastaDeDados";
 import { Compartilhamento } from "./Compartilhamento";
+import { ChaveDaIa } from "./ChaveDaIa";
 import { ListasDeAquecimento } from "./ListasDeAquecimento";
 
 interface SettingsPanelProps {
@@ -138,7 +139,12 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
               />
             )}
             {section === "compartilhamento" && <Compartilhamento />}
-            {section === "aquecimento" && <ListasDeAquecimento />}
+            {section === "aquecimento" && (
+              <>
+                <ChaveDaIa />
+                <ListasDeAquecimento />
+              </>
+            )}
             {error && <p className="mt-4 text-xs text-red-400">{error}</p>}
           </div>
         </div>
