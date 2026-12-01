@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Copy, Loader2, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../lib/api";
+import { ExtensionsSection } from "./ExtensionsSection";
 import type {
   HostOS,
   Profile,
@@ -59,7 +60,6 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onDelete, onR
     restore_session: true,
     transparent_proxy: false,
     portable_cookies: false,
-    extension_paths: [],
     launch_args: [],
     tags: [],
   });
@@ -87,7 +87,6 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onDelete, onR
   }, []);
   const [tagInput, setTagInput] = useState("");
   const [tagColor, setTagColor] = useState<string | null>("#6366f1");
-  const [extensionPathInput, setExtensionPathInput] = useState("");
   const [launchArgInput, setLaunchArgInput] = useState("");
 
   useEffect(() => {
@@ -106,7 +105,6 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onDelete, onR
         geoip: profile.geoip,
         clipboard_sync: profile.clipboard_sync,
         auto_launch: profile.auto_launch,
-        extension_paths: profile.extension_paths ?? [],
         allow_3p_cookies: profile.allow_3p_cookies,
         search_engine: profile.search_engine,
         capture_preview: profile.capture_preview,
@@ -248,17 +246,6 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onDelete, onR
 
   const removeTag = (tag: string) => {
     set("tags", (form.tags ?? []).filter((t) => t.tag !== tag));
-  };
-
-  const addExtensionPath = () => {
-    const path = extensionPathInput.trim();
-    if (!path || (form.extension_paths ?? []).includes(path)) return;
-    set("extension_paths", [...(form.extension_paths ?? []), path]);
-    setExtensionPathInput("");
-  };
-
-  const removeExtensionPath = (index: number) => {
-    set("extension_paths", (form.extension_paths ?? []).filter((_, i) => i !== index));
   };
 
   const addLaunchArg = () => {
@@ -778,33 +765,12 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onDelete, onR
           </div>
         </section>
 
-        {/* Extensions */}
-        <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Extensions</h3>
-          <p className="text-xs text-gray-500 mb-2">Add one unpacked Chrome extension directory per path.</p>
-          {(form.extension_paths ?? []).length > 0 && (
-            <div className="space-y-1.5 mb-3">
-              {(form.extension_paths ?? []).map((path, index) => (
-                <div key={`${path}-${index}`} className="flex items-center gap-2 rounded-md bg-surface-3 px-2 py-1.5">
-                  <code className="flex-1 truncate text-xs text-gray-300">{path}</code>
-                  <button type="button" onClick={() => removeExtensionPath(index)} className="hover:opacity-70">
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="flex gap-2">
-            <input
-              className="input flex-1 font-mono"
-              value={extensionPathInput}
-              onChange={(e) => setExtensionPathInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addExtensionPath(); } }}
-              placeholder="/data/extensions/ublock"
-            />
-            <button type="button" onClick={addExtensionPath} className="btn-secondary text-xs">Add</button>
-          </div>
-        </section>
+        <ExtensionsSection
+          profile={profile}
+          copyFrom={form.extension_copy_from}
+          folders={form.extension_folders ?? []}
+          onCreateChange={(copyFrom, folders) => setForm((prev) => ({ ...prev, extension_copy_from: copyFrom, extension_folders: folders }))}
+        />
 
         {/* Advanced */}
         <details className="rounded-md border border-border bg-surface-1 p-3">
