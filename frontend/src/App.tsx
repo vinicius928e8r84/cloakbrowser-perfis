@@ -11,6 +11,7 @@ import { AvisoSoLeitura, EmUso } from "./components/EstadoDoCatalogo";
 import { PERGUNTA_DE_SAIR } from "./lib/emprestimoApi";
 import { EnviandoPerfis } from "./components/EnviandoPerfis";
 import { EnviosDoEmprestimo } from "./components/EnviosDoEmprestimo";
+import { SubidaDosPerfis } from "./components/SubidaDosPerfis";
 import { BotaoAquecer } from "./components/BotaoAquecer";
 import { LaunchButton } from "./components/LaunchButton";
 import { UsoDoPerfil } from "./components/UsoDoPerfil";
@@ -312,6 +313,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
       )}
       <PastaBloqueada />
       <EntradaNoCompartilhamento />
+      <SubidaDosPerfis />
       <EnviosDoEmprestimo profiles={profiles} />
       {nameConflict && (
         <NameConflictBanner

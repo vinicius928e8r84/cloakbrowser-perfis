@@ -3,9 +3,10 @@ import type { Profile } from "../lib/api";
 import { textoDaTrava, textoDoSelo } from "../lib/catalogoApi";
 
 export const NOME_REPETIDO = "Nome repetido, renomeie um";
+export const AGUARDANDO_ENVIO = "Aguardando envio";
 
 export function EstadoNaLista({ profile }: { profile: Profile }) {
-  if (!profile.trava && !profile.novo && !profile.nome_repetido) return null;
+  if (!profile.trava && !profile.novo && !profile.nome_repetido && !profile.aguardando_envio) return null;
   return (
     <div className="mt-1 ml-4 flex flex-col gap-0.5 text-[11px]">
       {profile.trava && (
@@ -19,6 +20,7 @@ export function EstadoNaLista({ profile }: { profile: Profile }) {
           {textoDoSelo(profile.criado_em_mac)}
         </span>
       )}
+      {profile.aguardando_envio && <span className="text-amber-400">{AGUARDANDO_ENVIO}</span>}
       {profile.nome_repetido && <span className="text-red-400">{NOME_REPETIDO}</span>}
     </div>
   );
