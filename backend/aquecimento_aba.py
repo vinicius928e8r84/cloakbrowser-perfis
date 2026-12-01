@@ -204,7 +204,9 @@ async def _aba_nova(outra, observador: aquecimento_mao_aba.Observador | None) ->
 async def abrir_aba(contexto, mao: Mao | None = None) -> AbaPlaywright:
     pagina = await contexto.new_page()
     observador = aquecimento_mao_aba.Observador(mao) if mao is not None else None
-    aba = AbaPlaywright(pagina, observador)
+    from .aquecimento_busca_aba import AbaComBuscas
+
+    aba = AbaComBuscas(pagina, observador)
 
     def dialogo(aviso) -> None:
         asyncio.ensure_future(_dispensar(aviso))

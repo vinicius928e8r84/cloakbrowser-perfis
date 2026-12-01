@@ -7,7 +7,7 @@ from datetime import date
 
 import pytest
 
-from backend import aquecimento, aquecimento_aba, aquecimento_janela, aquecimento_mao, aquecimento_mao_aba
+from backend import aquecimento, aquecimento_aba, aquecimento_busca, aquecimento_janela, aquecimento_mao, aquecimento_mao_aba
 from backend.tests import test_aquecimento as base
 from backend.tests.test_aquecimento import AQUECER, ESTADO, PERFIL, SITES
 
@@ -307,3 +307,26 @@ def test_o_script_que_percebe_a_mao_nao_escuta_passar_o_mouse_mover_nem_redimens
     for nome in ("mousemove", "mouseover", "pointermove", "resize", "blur", "focus"):
         assert nome not in aquecimento_mao_aba.SCRIPT
     assert all(nome in aquecimento_mao_aba.SCRIPT for nome in ouvidos)
+
+
+@pytest.mark.parametrize("gesto, chave", [("assumir", "usado_a_mao"), ("fechou", "janela_fechada")])
+def test_a_mao_no_meio_de_uma_busca_interrompe_e_nao_e_engolida_pela_busca(ambiente, gesto, chave):
+    from backend.tests.test_aquecimento_buscas import COMUM, busca, preparar_buscas
+
+    preparar_buscas(ambiente, [busca("receita de bolo")], [{"url": COMUM, "patrocinado": False}], no_site=0.0)
+    from backend.tests.test_aquecimento_buscas import AbaComBuscaFalsa
+
+    buscar = AbaComBuscaFalsa.buscar_no_google
+
+    async def buscando(aba, texto):
+        getattr(aba.mao, gesto)()
+        return await buscar(aba, texto)
+
+    ambiente.mp.setattr(AbaComBuscaFalsa, "buscar_no_google", buscando)
+    ambiente.mp.setattr(aquecimento_busca, "MENOS_BUSCAS", 1)
+
+    fim = ambiente.aquecer_e_esperar()
+
+    assert fim["ultimo"][chave] is True and fim["ultimo"]["contou"] is False
+    assert ambiente.aba.cliques == []
+    assert fim["marca"]["dias"] == 0

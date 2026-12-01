@@ -13,11 +13,15 @@ USADO_A_MAO = "Você usou a janela, então o perfil virou uso normal e o aquecim
 JANELA_FECHADA = "A janela foi fechada no meio, então o aquecimento parou e não contou. Use Aquecer de novo."
 
 
-class UsoNormal(Exception):
+class Interrupcao(BaseException):
     pass
 
 
-class JanelaFechada(Exception):
+class UsoNormal(Interrupcao):
+    pass
+
+
+class JanelaFechada(Interrupcao):
     pass
 
 
