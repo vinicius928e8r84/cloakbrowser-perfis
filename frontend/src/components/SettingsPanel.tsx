@@ -3,6 +3,7 @@ import { Loader2, X } from "lucide-react";
 import { api, type ManagerSettings, type SystemStatus } from "../lib/api";
 import { VERSAO_DO_MANAGER } from "../lib/versao";
 import { PastaDeDados } from "./PastaDeDados";
+import { Compartilhamento } from "./Compartilhamento";
 
 interface SettingsPanelProps {
   onClose: () => void;
@@ -135,9 +136,7 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
                 onLicenseKey={setLicenseKey}
               />
             )}
-            {section === "compartilhamento" && (
-              <h3 className="text-sm font-semibold">Compartilhamento</h3>
-            )}
+            {section === "compartilhamento" && <Compartilhamento />}
             {section === "aquecimento" && (
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold">Aquecimento</h3>
@@ -146,7 +145,7 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
                 </span>
               </div>
             )}
-            {section !== "este-mac" && (
+            {section === "aquecimento" && (
               <p className="mt-3 text-xs text-gray-500">Nada para configurar aqui ainda.</p>
             )}
             {error && <p className="mt-4 text-xs text-red-400">{error}</p>}

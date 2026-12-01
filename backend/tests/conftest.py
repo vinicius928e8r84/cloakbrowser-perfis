@@ -116,3 +116,35 @@ def docker_runtime(tmp_db: Path, monkeypatch: pytest.MonkeyPatch):
     """
     monkeypatch.setattr(db, "RUNTIME", RuntimeConfig("linux", "docker", "vnc", tmp_db))
     return db.RUNTIME
+
+
+@pytest.fixture()
+def configuracoes_deste_mac(tmp_path: Path, tmp_db: Path, monkeypatch: pytest.MonkeyPatch):
+    from backend import mac_settings, settings_store
+
+    arquivo = tmp_path / "settings.json"
+    monkeypatch.setattr(settings_store, "_settings_path", lambda: arquivo)
+    monkeypatch.setattr(mac_settings, "default_mac_name", lambda: "Mac A")
+    return arquivo
+
+
+@pytest.fixture()
+def servidor_local(tmp_path: Path, configuracoes_deste_mac: Path, monkeypatch: pytest.MonkeyPatch):
+    if sys.platform == "win32":
+        pytest.skip("o compartilhamento entre Macs não roda no Windows")
+
+    from backend import servidor_routes
+    from backend.pasta_servidor import PastaServidor
+    from backend.servidor_restic import Restic, localizar_restic
+    from backend.servidor_transporte import TransporteLocal
+
+    pasta = tmp_path / "pasta-do-servidor"
+    pasta.mkdir()
+    transporte = TransporteLocal(pasta)
+    restic = Restic(
+        localizar_restic(), "senha-de-teste", transporte.opcoes_restic(), tmp_path / "cache-restic"
+    )
+    monkeypatch.setattr(
+        servidor_routes, "criar_pasta_servidor", lambda: PastaServidor(transporte, restic)
+    )
+    return pasta
