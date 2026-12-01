@@ -13,7 +13,6 @@ vi.mock("./lib/api", async (importOriginal) => {
       authStatus: vi.fn(),
       getConfig: vi.fn(),
       getStatus: vi.fn(),
-      checkUpdate: vi.fn(),
       logout: vi.fn(),
     },
     setOnUnauthorized: vi.fn(),
@@ -28,7 +27,6 @@ const mockApi = api as typeof api & {
   authStatus: ReturnType<typeof vi.fn>;
   getConfig: ReturnType<typeof vi.fn>;
   getStatus: ReturnType<typeof vi.fn>;
-  checkUpdate: ReturnType<typeof vi.fn>;
   logout: ReturnType<typeof vi.fn>;
 };
 const mockUseProfiles = useProfiles as ReturnType<typeof vi.fn>;
@@ -37,7 +35,6 @@ beforeEach(() => {
   mockApi.authStatus.mockResolvedValue({ auth_required: false, authenticated: false });
   mockApi.getConfig.mockResolvedValue({ sidebar_width: "20rem" });
   mockApi.getStatus.mockRejectedValue(new Error("not available in unit test"));
-  mockApi.checkUpdate.mockRejectedValue(new Error("not available in unit test"));
   mockApi.logout.mockResolvedValue({ ok: true });
   mockUseProfiles.mockReturnValue({
     profiles: [],
