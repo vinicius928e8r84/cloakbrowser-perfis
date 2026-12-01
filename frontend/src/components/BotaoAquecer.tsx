@@ -1,4 +1,4 @@
-import { Flame, Loader2, Square } from "lucide-react";
+import { Flame, Hand, Loader2, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aquecimentoApi, rotuloDoAquecimento, type EstadoDoAquecimento } from "../lib/aquecimentoApi";
 
@@ -70,6 +70,16 @@ export function BotaoAquecer({ profileId, rodando, onErro, onResultado }: BotaoA
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           <span>{rotuloDoAquecimento(estado.andamento)}</span>
         </button>
+        {estado.andamento.fase === "pausado" && (
+          <button
+            onClick={() => aquecimentoApi.assumir(profileId).catch(() => {})}
+            className="btn-secondary flex items-center gap-1.5"
+            title="Passa a usar esta janela como um perfil aberto comum. O aquecimento não conta."
+          >
+            <Hand className="h-3.5 w-3.5" />
+            <span>Assumir esta janela</span>
+          </button>
+        )}
         <button onClick={() => aquecimentoApi.parar(profileId).catch(() => {})} className="btn-danger flex items-center gap-1.5">
           <Square className="h-3.5 w-3.5" />
           <span>Parar agora</span>
@@ -88,7 +98,7 @@ export function BotaoAquecer({ profileId, rodando, onErro, onResultado }: BotaoA
         title="Visita alguns sites do país do perfil, como uma pessoa, para o perfil ganhar histórico"
       >
         {pedindo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Flame className="h-3.5 w-3.5" />}
-        <span>{pedindo ? "Preparando…" : "Aquecer"}</span>
+        <span>{pedindo ? "Preparando…" : estado?.ultimo?.janela_fechada ? "Aquecer de novo" : "Aquecer"}</span>
       </button>
     </>
   );

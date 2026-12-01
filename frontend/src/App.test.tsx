@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { api } from "./lib/api";
+import { PERGUNTA_DE_SAIR } from "./lib/emprestimoApi";
 import { useProfiles } from "./hooks/useProfiles";
 
 vi.mock("./lib/api", async (importOriginal) => {
@@ -60,5 +61,17 @@ describe("App", () => {
 
     await waitFor(() => expect(mockApi.getConfig).toHaveBeenCalled());
     await waitFor(() => expect(sidebar.getAttribute("style")).toContain("width: 20rem"));
+  });
+
+  it("pergunta em português antes de sair e não para o servidor se o dono desiste", async () => {
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const parar = vi.spyOn(api, "shutdown");
+    render(<App />);
+
+    fireEvent.click(await screen.findByTitle("Sair do Manager (para o servidor)"));
+
+    expect(confirmar).toHaveBeenCalledWith(PERGUNTA_DE_SAIR);
+    expect(PERGUNTA_DE_SAIR.startsWith("Sair do CloakBrowser Manager?")).toBe(true);
+    expect(parar).not.toHaveBeenCalled();
   });
 });

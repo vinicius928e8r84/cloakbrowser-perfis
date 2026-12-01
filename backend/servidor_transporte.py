@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import tempfile
 import time
@@ -63,12 +64,6 @@ class TransporteLocal:
     def existe(self, relativo: str) -> bool:
         return self._caminho(relativo).exists()
 
-    def listar(self, relativo: str) -> list[str]:
-        try:
-            return sorted(filho.name for filho in self._caminho(relativo).iterdir())
-        except FileNotFoundError:
-            return []
-
     def idade(self, relativo: str) -> float | None:
         try:
             return time.time() - self._caminho(relativo).stat().st_mtime
@@ -83,6 +78,16 @@ class TransporteLocal:
             self._caminho(relativo).rmdir()
         except FileNotFoundError:
             return
+
+    def listar(self, relativo: str) -> list[str]:
+        pasta = self._caminho(relativo)
+        if not pasta.is_dir():
+            return []
+        return sorted(item.name for item in pasta.iterdir())
+
+    def uso_do_disco(self) -> int | None:
+        uso = shutil.disk_usage(self.raiz)
+        return round(100 * uso.used / (uso.used + uso.free))
 
     def repositorio_restic(self, relativo: str) -> str:
         return str(self._caminho(relativo))
@@ -170,19 +175,6 @@ class TransporteSftp:
     def existe(self, relativo: str) -> bool:
         return self._rodar([f"ls {self._remoto(relativo)}"]).returncode == 0
 
-    def listar(self, relativo: str) -> list[str]:
-        feito = self._rodar([f"ls -1 {self._remoto(relativo)}"])
-        if feito.returncode != 0:
-            if not self.existe(relativo):
-                return []
-            raise ErroDeTransporte(feito.stderr.strip() or "Não consegui listar no servidor.")
-        nomes = [
-            linha.strip().rstrip("/").rsplit("/", 1)[-1]
-            for linha in feito.stdout.splitlines()
-            if linha.strip() and not linha.startswith("sftp>")
-        ]
-        return sorted(nome for nome in nomes if nome)
-
     def idade(self, relativo: str) -> float | None:
         pai, _, nome = relativo.rpartition("/")
         feito = self._rodar([f"ls -ln {self._remoto(pai)}"])
@@ -238,6 +230,31 @@ class TransporteSftp:
         feito = self._rodar([f"-rmdir {self._remoto(relativo)}"])
         if feito.returncode != 0:
             raise ErroDeTransporte(feito.stderr.strip() or "Não consegui remover no servidor.")
+
+    def listar(self, relativo: str) -> list[str]:
+        feito = self._rodar([f"ls -1 {self._remoto(relativo)}"])
+        if feito.returncode != 0:
+            if not self.existe(relativo):
+                return []
+            raise ErroDeTransporte(feito.stderr.strip() or "Não consegui listar a pasta no servidor.")
+        nomes = []
+        for linha in feito.stdout.splitlines():
+            nome = linha.strip().rstrip("/").rsplit("/", 1)[-1]
+            if nome and not linha.startswith("sftp>") and CAMINHO_SEGURO.match(nome) and nome not in (".", ".."):
+                nomes.append(nome)
+        return sorted(nomes)
+
+    def uso_do_disco(self) -> int | None:
+        for alvo in (f"df {self.base}", "df"):
+            feito = self._rodar([alvo])
+            if feito.returncode != 0:
+                continue
+            for linha in reversed(feito.stdout.splitlines()):
+                numeros = linha.split()
+                if len(numeros) >= 3 and all(n.isdigit() for n in numeros[:3]):
+                    usado, livre = int(numeros[1]), int(numeros[2])
+                    return round(100 * usado / (usado + livre)) if usado + livre else None
+        return None
 
     def repositorio_restic(self, relativo: str) -> str:
         return f"sftp:{self.conta}@{self.endereco}:{self._remoto(relativo)}"

@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from . import entrada
+from . import entrada, macs_do_compartilhamento, servidor_routes
 from .servidor_routes import _na_pasta_do_servidor
 from .servidor_transporte import ErroDeTransporte
 
 router = APIRouter()
+logger = logging.getLogger("cloakbrowser.manager.entrada")
 
 
 class NomeDoMac(BaseModel):
@@ -70,4 +72,14 @@ async def resumo():
 
 @router.post("/api/entrada/concluir")
 async def concluir():
-    return await asyncio.to_thread(_conferir, entrada.concluir)
+    situacao = await asyncio.to_thread(_conferir, entrada.concluir)
+    try:
+        status = await asyncio.to_thread(servidor_routes.ler_status_da_rede)
+        await _na_pasta_do_servidor(
+            lambda pasta: macs_do_compartilhamento.registrar(
+                pasta, servidor_routes.nome_deste_mac(), status, reentrar=True
+            )
+        )
+    except Exception:
+        logger.warning("Não consegui registrar este Mac na lista do servidor.", exc_info=True)
+    return situacao
