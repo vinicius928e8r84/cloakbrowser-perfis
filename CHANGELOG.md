@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Entry assistant for the sharing (Settings › Sharing).** Turning "Usar o compartilhamento neste Mac" on opens, the first time, a seven-step assistant in Portuguese: Mac name, data folder (FileVault line and backup-encryption sentence), server ("Testar conexão"), versions, restic password, profiles and "Pronto". The Manager looks at the server itself. With no password and no profiles this is the first Mac: it creates the restic password, keeps it on the server and in this Mac's Keychain (its own item, never "Safe Storage") and offers "Imprimir a folha" (restic password, server address and files account, never the private-network password) or skipping. On the other Mac it reads the password from the server into the Keychain, with nothing to type. A server that has profiles but no password is never given a new one. "Agora não" leaves the banner "Este Mac ainda não entrou no compartilhamento. Continuar a entrada". With the option off (the default) there is no assistant, banner or server call, and opening profiles is untouched. Uploading profiles comes later.
 
+- **Lending a profile between the Macs, behind the sharing option.**
+
 
 ### Changed
 - **Releases now build only the macOS `.dmg`.** The Windows installer and the Docker image are gone from the release recipe. Numbering is this repo's own, from 1.0.0 (test tags look like `v1.0.0-teste.1` and publish as pre-releases). The release notes are in Portuguese and explain "Open Anyway" (Privacy & Security). Settings → Este Mac shows the Manager version.

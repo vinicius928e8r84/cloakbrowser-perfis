@@ -126,6 +126,28 @@ class PastaServidor:
         restic = self._com_restic()
         return restic.enviar(self._repositorio(perfil_id), pasta, [f"mac:{mac}"])
 
+    def enviar_dados(self, perfil_id: str, raiz: Path, caminhos: list[str], mac: str) -> str:
+        restic = self._com_restic()
+        return restic.enviar(self._repositorio(perfil_id), raiz, [f"mac:{mac}"], caminhos)
+
+    def baixar_parte(
+        self,
+        perfil_id: str,
+        versao: str,
+        subpasta: str,
+        destino: Path,
+        apagar: bool,
+        progresso=None,
+        cancelado=None,
+    ) -> None:
+        restic = self._com_restic()
+        restic.baixar_parte(
+            self._repositorio(perfil_id), versao, subpasta, destino, apagar, progresso, cancelado
+        )
+
+    def ler_arquivo(self, perfil_id: str, versao: str, caminho: str) -> bytes:
+        return self._com_restic().ler_arquivo(self._repositorio(perfil_id), versao, caminho)
+
     def versoes(self, perfil_id: str) -> list[dict]:
         return self._com_restic().versoes(self._repositorio(perfil_id))
 

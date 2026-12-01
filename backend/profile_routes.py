@@ -14,7 +14,7 @@ from starlette.requests import ClientDisconnect
 from . import artifacts
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
-from . import entrada_routes, listas_routes, servidor_routes, versao_routes
+from . import emprestimo_routes, entrada_routes, listas_routes, servidor_routes, versao_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
 from .browser_instance import browser_mgr
@@ -47,6 +47,7 @@ router.include_router(pasta_de_dados_routes.router)
 router.include_router(servidor_routes.router)
 router.include_router(versao_routes.router)
 router.include_router(entrada_routes.router)
+router.include_router(emprestimo_routes.router)
 router.include_router(listas_routes.router)
 
 
@@ -435,6 +436,8 @@ async def launch_profile(profile_id: str):
 
     try:
         running = await browser_mgr.launch(profile)
+    except HTTPException:
+        raise
     except CloakBrowserLicenseError as exc:
         logger.warning("License denial launching profile %s: %s", profile_id, exc)
         detail = license_error_detail(exc)
