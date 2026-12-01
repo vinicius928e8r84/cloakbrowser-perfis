@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **"Excluir" is gone; "Arquivar" takes its place.** `DELETE /api/profiles/{id}` no longer exists. `POST /api/profiles/{id}/archive` hides a profile (it does not open, change, reset or duplicate, and automatic launch skips it) and `POST /api/profiles/{id}/unarchive` brings it back to the same place in the list. The folder, database row, tags and attached files are never touched. The list gets an "Arquivados (N)" filter, a warning when a search also matches an archived name, and a read-only view with "Desarquivar".
 - **Profile names are unique, archived ones included.** Creating or renaming to a name already in use is refused with 409 and a message in Portuguese, plus a "Desarquivar" shortcut when an archived profile holds the name. Profiles that already share a name keep opening. Duplicating twice now gives "(copy)" and "(copy 2)".
 - **Database migration:** `profiles` gains a nullable `archived_at` column. The column is added in place; no row is moved, copied or removed.
+- **The browser no longer updates itself.** The Manager turns the CloakBrowser auto-update off, asks for the fixed password/cookie key (`--use-mock-keychain`) itself, and always uses the Stable channel. The "new Manager version" banner (which looked at the original CloakHQ Manager) and the Preview channel option are gone.
+- **Backend dependencies are pinned to the exact versions in use** instead of "this version or newer".
 
 ## [0.2.2] - 2026-11-20
 

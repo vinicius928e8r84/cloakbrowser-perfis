@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Lock, PanelLeftClose, PanelLeft, Settings, Power } from "lucide-react";
 import { useProfiles } from "./hooks/useProfiles";
-import { api, ApiError, setOnUnauthorized, type ProfileCreateData, type SystemStatus, type UpdateInfo, type LaunchDenial, type RuntimeConfig } from "./lib/api";
+import { api, ApiError, setOnUnauthorized, type ProfileCreateData, type SystemStatus, type LaunchDenial, type RuntimeConfig } from "./lib/api";
 import { ProfileList } from "./components/ProfileList";
 import { ProfileForm } from "./components/ProfileForm";
 import { ProfileViewer } from "./components/ProfileViewer";
@@ -9,7 +9,6 @@ import { NativeWindowStatus } from "./components/NativeWindowStatus";
 import { LaunchButton } from "./components/LaunchButton";
 import { StatusIndicator } from "./components/StatusIndicator";
 import { SystemStatusBadge } from "./components/SystemStatusBadge";
-import { UpdateBanner } from "./components/UpdateBanner";
 import { LaunchErrorBanner } from "./components/LaunchErrorBanner";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { LoginPage } from "./components/LoginPage";
@@ -105,8 +104,6 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [view, setView] = useState<View>("empty");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
-  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
-  const [updateDismissed, setUpdateDismissed] = useState(false);
   const [launchError, setLaunchError] = useState<LaunchDenial | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -127,7 +124,6 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
 
   useEffect(() => {
     api.getStatus().then(setSystemStatus).catch(() => setSystemStatus(null));
-    api.checkUpdate().then(setUpdateInfo).catch(() => setUpdateInfo(null));
   }, []);
 
   useEffect(() => {
@@ -294,9 +290,6 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
           onSaved={setSystemStatus}
         />
       )}
-      {updateInfo?.update_available && !updateDismissed && (
-        <UpdateBanner info={updateInfo} onDismiss={() => setUpdateDismissed(true)} />
-      )}
       {nameConflict && (
         <NameConflictBanner
           conflict={nameConflict}
@@ -354,7 +347,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             <button
               onClick={() => setSettingsOpen(true)}
               className="text-gray-500 hover:text-gray-300 p-1"
-              title="Settings"
+              title="Configurações"
             >
               <Settings className="h-4 w-4" />
             </button>

@@ -3,9 +3,9 @@ import { api, type LaunchDenial } from "../lib/api";
 
 /**
  * Dismissible top bar shown when a launch is refused for a license reason
- * (out of seats, invalid/expired key). Mirrors UpdateBanner's styling; the
- * upgrade link opens in the host browser via openExternal (window.open is a
- * no-op in the native webview). Dismiss is in-memory only.
+ * (out of seats, invalid/expired key). The upgrade link opens in the host
+ * browser via openExternal (window.open is a no-op in the native webview).
+ * Dismiss is in-memory only.
  */
 export function LaunchErrorBanner({
   error,
