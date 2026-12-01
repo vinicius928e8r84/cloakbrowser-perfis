@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Settings › Sharing (Compartilhamento): server address, files account and "Testar conexão".** The check reads the local Tailscale state (is this Mac on the private network, does the server answer SSH), writes the Manager's own `known_hosts` from it and opens a test SFTP session. Behind it sits the first piece of the shared-profile work: a per-profile lock and restic versions, over SFTP in production and over a local folder in tests. restic is pinned to an exact version and shipped inside the Mac app. Nothing opens or changes profiles yet.
+
 ### Changed
 - **The browser no longer updates itself.** The Manager turns the CloakBrowser auto-update off, asks for the fixed password/cookie key (`--use-mock-keychain`) itself, and always uses the Stable channel. The "new Manager version" banner (which looked at the original CloakHQ Manager) and the Preview channel option are gone.
 - **Backend dependencies are pinned to the exact versions in use** instead of "this version or newer".

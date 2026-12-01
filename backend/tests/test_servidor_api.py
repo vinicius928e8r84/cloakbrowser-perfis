@@ -151,11 +151,14 @@ def test_perfil_que_nao_existe_nao_envia(app_client: TestClient, servidor_local:
     assert resposta.status_code == 404
 
 
-def test_id_com_caminho_dentro_e_recusado(app_client: TestClient, servidor_local: Path):
-    resposta = app_client.post("/api/servidor/perfis/..%2F..%2Fx/trava")
+@pytest.mark.parametrize("identificador", ["..x", "a.b", "x;y", "a b"])
+def test_identificador_com_cara_de_caminho_e_recusado(
+    app_client: TestClient, servidor_local: Path, identificador: str
+):
+    resposta = app_client.post(f"/api/servidor/perfis/{identificador}/trava")
 
-    assert resposta.status_code >= 400
-    assert not list(servidor_local.rglob("x"))
+    assert resposta.status_code in (400, 404)
+    assert list(servidor_local.rglob("*")) == []
 
 
 def test_sem_senha_do_restic_este_mac_ainda_nao_envia(
