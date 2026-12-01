@@ -35,7 +35,7 @@ from .env_file import load_env_file
 # (database.resolve_runtime, AUTH_TOKEN, the license config in browser_instance).
 load_env_file()
 
-from . import artifacts
+from . import artifacts, encerramento
 from . import database as db
 from . import profile_routes
 from .browser_instance import browser_mgr
@@ -543,7 +543,7 @@ async def lifespan(app: FastAPI):
     await asyncio.to_thread(browser_mgr.resolve_binary_status)
     diagnostics.install_asyncio_handler(asyncio.get_running_loop(), logger)
     logger.info(diagnostics.startup_line(browser_mgr))
-    browser_mgr._auto_launch_task = asyncio.create_task(browser_mgr.auto_launch_all())
+    browser_mgr._auto_launch_task = asyncio.create_task(browser_mgr.ao_iniciar())
     logger.info("CloakBrowser Manager started")
     yield
     logger.info("Shutting down — stopping all browsers...")
@@ -696,18 +696,15 @@ async def shutdown_manager(request: Request):
         raise HTTPException(status_code=403, detail="Cross-origin request rejected")
     logger.info("Shutdown requested via UI — stopping server")
     server = getattr(app.state, "uvicorn_server", None)
-    if server is not None:
-        # Frozen/native path (app_entry holds the Server): flip the flag, uvicorn
-        # exits its serve loop gracefully. Cross-platform, no signals.
-        server.should_exit = True
-    else:
-        # Dev path (run.py spawns `uvicorn backend.main:app`): signal ourselves.
-        async def _signal_self():
-            await asyncio.sleep(0.3)
-            os.kill(os.getpid(), signal.SIGINT)
 
-        asyncio.create_task(_signal_self())
-    return {"ok": True, "message": "CloakBrowser Manager is shutting down"}
+    def sair():
+        if server is not None:
+            server.should_exit = True
+        else:
+            asyncio.get_running_loop().call_later(0.3, os.kill, os.getpid(), signal.SIGINT)
+
+    enviando = encerramento.iniciar(browser_mgr, sair)
+    return {"ok": True, "message": "CloakBrowser Manager is shutting down", "enviando": enviando}
 
 
 @app.get("/api/settings", response_model=SettingsResponse)

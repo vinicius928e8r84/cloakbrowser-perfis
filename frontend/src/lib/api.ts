@@ -367,7 +367,7 @@ export const api = {
     }),
 
   shutdown: () =>
-    request<{ ok: boolean; message?: string }>("/api/shutdown", { method: "POST" }),
+    request<{ ok: boolean; message?: string; enviando?: number }>("/api/shutdown", { method: "POST" }),
 
   getSettings: () => request<ManagerSettings>("/api/settings"),
 

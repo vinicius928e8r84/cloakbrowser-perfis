@@ -6,6 +6,8 @@ import { ProfileList } from "./components/ProfileList";
 import { ProfileForm } from "./components/ProfileForm";
 import { ProfileViewer } from "./components/ProfileViewer";
 import { NativeWindowStatus } from "./components/NativeWindowStatus";
+import { EnviandoPerfis } from "./components/EnviandoPerfis";
+import { EnviosDoEmprestimo } from "./components/EnviosDoEmprestimo";
 import { LaunchButton } from "./components/LaunchButton";
 import { StatusIndicator } from "./components/StatusIndicator";
 import { SystemStatusBadge } from "./components/SystemStatusBadge";
@@ -109,6 +111,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [launchError, setLaunchError] = useState<LaunchDenial | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [stopped, setStopped] = useState(false);
+  const [enviando, setEnviando] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [runtimeConfig, setRuntimeConfig] = useState<RuntimeConfig>(DEFAULT_RUNTIME_CONFIG);
 
@@ -116,12 +119,16 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     if (!window.confirm("Quit CloakBrowser Manager? This stops the server and closes all running profiles.")) {
       return;
     }
-    setStopped(true);
     try {
-      await api.shutdown();
+      const resposta = await api.shutdown();
+      if (resposta.enviando) {
+        setEnviando(resposta.enviando);
+        return;
+      }
     } catch {
       // The server exits mid-request, so a network error here is expected.
     }
+    setStopped(true);
   }, []);
 
   useEffect(() => {
@@ -273,6 +280,10 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     );
   }
 
+  if (enviando && !stopped) {
+    return <EnviandoPerfis quantos={enviando} onTerminou={() => setStopped(true)} />;
+  }
+
   if (stopped) {
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-surface-0 text-center px-6">
@@ -294,6 +305,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
       )}
       <PastaBloqueada />
       <EntradaNoCompartilhamento />
+      <EnviosDoEmprestimo profiles={profiles} />
       {nameConflict && (
         <NameConflictBanner
           conflict={nameConflict}

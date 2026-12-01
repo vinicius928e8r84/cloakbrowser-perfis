@@ -21,7 +21,7 @@ from cloakbrowser.license import (
     read_denial_file,
 )
 
-from . import downloads, emprestimo, extensions
+from . import abrir_sozinho, downloads, emprestimo, extensions
 from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import fingerprint_platform, pode_abrir
@@ -791,25 +791,11 @@ class BrowserManager:
             await self.vnc.cleanup_stale()
 
     async def auto_launch_all(self):
-        """Launch all profiles with auto_launch=True. Called on startup."""
-        from . import database as db
+        await abrir_sozinho.abrir_perfis(self)
 
-        auto_profiles = [p for p in db.list_profiles() if p.get("auto_launch") and not p["archived_at"]]
-        if not auto_profiles:
-            logger.info("No profiles configured for auto-launch")
-            return
-
-        logger.info("Auto-launching %d profile(s)...", len(auto_profiles))
-        for profile in auto_profiles:
-            try:
-                await asyncio.wait_for(self.launch(profile), timeout=60)
-                logger.info("Auto-launched profile %s (%s)", profile["name"], profile["id"])
-            except Exception as exc:
-                logger.error(
-                    "Auto-launch failed for profile %s (%s): %s",
-                    profile["name"], profile["id"], exc,
-                )
-        logger.info("Auto-launch complete: %d running", len(self.running))
+    async def ao_iniciar(self):
+        await self.auto_launch_all()
+        await self.emprestimo.repetir_reenvio()
 
     def _reserve_cdp_port(self) -> int:
         """Reserve an OS-selected loopback port for one managed browser."""
