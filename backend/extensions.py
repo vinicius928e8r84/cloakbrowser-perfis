@@ -248,9 +248,12 @@ def copy_to(source: dict[str, Any], entry: str, target: dict[str, Any]) -> str:
         raise ExtensionError("Esta extensão não está dentro do perfil.")
     if entry in (target.get("extension_paths") or []):
         return "ja_tinha"
+    origin = resolve_entry(source["id"], entry)
+    if not origin.is_dir():
+        raise ExtensionError("A pasta desta extensão ainda não está neste Mac. Abra o perfil de origem uma vez.")
     destination = resolve_entry(target["id"], entry)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    _copy_without_links(resolve_entry(source["id"], entry), destination)
+    _copy_without_links(origin, destination)
     _save_entries(target, [*(target.get("extension_paths") or []), entry])
     return "copiada"
 
