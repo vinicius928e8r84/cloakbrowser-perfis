@@ -116,7 +116,11 @@ def startup_line(browser_mgr) -> str:
     try:
         from . import database as db
 
+        from .pasta_de_dados import current_restriction
+
         data_dir = str(db.DATA_DIR)
+        blocked = current_restriction(getattr(rt, "host_os", ""), fresh=True)
+        data_dir += f" blocked={blocked.code}" if blocked else ""
     except Exception:
         data_dir = "?"
     return (

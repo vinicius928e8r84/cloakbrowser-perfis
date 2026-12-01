@@ -28,6 +28,9 @@ def check_can_open(profile: dict[str, Any], host_os: str) -> None:
     profile_os = stored_os(profile, host_os)
     if profile_os != host_os:
         raise ProfileOsError(refusal_message(profile_os, host_os))
+    from .pasta_de_dados import check_data_folder
+
+    check_data_folder(host_os)
 
 
 def fingerprint_platform(profile: dict[str, Any], host_os: str) -> str:

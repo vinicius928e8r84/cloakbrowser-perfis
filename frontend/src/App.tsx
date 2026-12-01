@@ -10,6 +10,7 @@ import { LaunchButton } from "./components/LaunchButton";
 import { StatusIndicator } from "./components/StatusIndicator";
 import { SystemStatusBadge } from "./components/SystemStatusBadge";
 import { LaunchErrorBanner } from "./components/LaunchErrorBanner";
+import { PastaBloqueada } from "./components/PastaBloqueada";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { LoginPage } from "./components/LoginPage";
 import { ArchivedProfileDetail, UnarchiveButton } from "./components/ArchivedProfile";
@@ -290,6 +291,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
           onSaved={setSystemStatus}
         />
       )}
+      <PastaBloqueada />
       {nameConflict && (
         <NameConflictBanner
           conflict={nameConflict}

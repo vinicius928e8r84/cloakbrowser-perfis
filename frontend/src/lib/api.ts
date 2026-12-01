@@ -159,6 +159,25 @@ export interface ManagerSettings {
   data_dir: string;
 }
 
+export interface DataFolder {
+  path: string;
+  standard_path: string;
+  blocked: boolean;
+  reason: string | null;
+  message: string | null;
+  pinned_by_env: boolean;
+  next_path: string | null;
+  moving: boolean;
+}
+
+export interface DataFolderMove {
+  from_path: string;
+  to_path: string;
+  files: number;
+  needs_restart: boolean;
+  message: string;
+}
+
 export interface SettingsUpdate {
   license_key?: string | null; // omit = unchanged; "" = clear
   mac_name?: string | null;
@@ -351,6 +370,14 @@ export const api = {
     request<{ ok: boolean; message?: string }>("/api/shutdown", { method: "POST" }),
 
   getSettings: () => request<ManagerSettings>("/api/settings"),
+
+  getDataFolder: () => request<DataFolder>("/api/data-folder"),
+
+  moveDataFolder: (destination?: string) =>
+    request<DataFolderMove>("/api/data-folder/move", {
+      method: "POST",
+      body: JSON.stringify(destination ? { destination } : {}),
+    }),
 
   updateSettings: (data: SettingsUpdate) =>
     request<SystemStatus>("/api/settings", {
