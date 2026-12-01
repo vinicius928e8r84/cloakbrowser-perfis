@@ -156,7 +156,7 @@ def test_listar_devolve_so_os_nomes_ordenados_sem_o_eco_do_sftp(tmp_path: Path):
 
 
 def test_listar_pasta_que_nao_existe_devolve_lista_vazia(tmp_path: Path):
-    sftp = SftpDeMentira((1, "Can't ls: not found"), (1, "not found"))
+    sftp = SftpDeMentira((1, "Can't ls: not found"), (0, ""), (1, "not found"))
 
     assert transporte(sftp, tmp_path).listar("comum/aquecimento") == []
 
