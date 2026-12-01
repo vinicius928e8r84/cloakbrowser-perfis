@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from starlette.requests import ClientDisconnect
 
 from . import artifacts
+from . import extension_routes, extensions
 from . import database as db
 from cloakbrowser.license import CloakBrowserLicenseError
 
@@ -40,6 +41,7 @@ from .models import (
 logger = logging.getLogger("cloakbrowser.manager")
 
 router = APIRouter()
+router.include_router(extension_routes.router)
 
 
 def _profile_response(profile: dict) -> ProfileResponse:
@@ -64,11 +66,15 @@ async def test_proxy_endpoint(req: ProxyTestRequest):
 @router.post("/api/profiles", response_model=ProfileResponse, status_code=201)
 async def create_profile(req: ProfileCreate):
     data = req.model_dump()
+    copy_from = data.pop("extension_copy_from")
+    folders = data.pop("extension_folders")
     tags = data.pop("tags", None)
     if tags:
         data["tags"] = [t.model_dump() if hasattr(t, "model_dump") else t for t in tags]
     else:
         data["tags"] = []
+    if copy_from or folders:
+        return _profile_response(await extension_routes.create_with_extensions(data, copy_from, folders))
     return _profile_response(db.create_profile(**data))
 
 
@@ -221,6 +227,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
         clone = db.duplicate_profile(profile_id)
         if not clone:
             raise HTTPException(status_code=500, detail="Failed to duplicate profile")
+        extensions.copy_all(profile, clone)
         return _profile_response(clone)
 
     if browser_mgr.is_active(profile_id):
@@ -253,6 +260,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
     if not clone:
         shutil.rmtree(dst_dir, ignore_errors=True)
         raise HTTPException(status_code=500, detail="Failed to duplicate profile")
+    extensions.copy_all(profile, clone)
     return _profile_response(clone)
 
 
