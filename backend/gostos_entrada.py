@@ -26,11 +26,14 @@ BANCARIO = re.compile(
     re.IGNORECASE,
 )
 ANOS = r"(?:19|20)\d\d[-.\s](?:19|20)\d\d\b"
-TELEFONE = re.compile(
-    rf"\(\s*\d{{2,3}}\s*\)\s*\d{{4,5}}[-.\s]?\d{{4}}|\b(?!{ANOS})\d{{4,5}}[-.\s]\d{{4}}\b|\b9\d{{8}}\b|\b\d{{2}}\s?\d{{8}}\b|"
-    r"\b(?:tel|telefone|fone|celular|cel|whats\w*|zap|wpp)\b.*\d(?:[\s.-]?\d){3,}",
-    re.IGNORECASE,
-)
+FORMATOS_DE_TELEFONE = {
+    "ddd_entre_parenteses": r"\(\s*\d{2,3}\s*\)\s*\d{4,5}[-.\s]?\d{4}",
+    "numero_partido_que_nao_e_faixa_de_anos": rf"\b(?!{ANOS})\d{{4,5}}[-.\s]\d{{4}}\b",
+    "celular_sem_ddd": r"\b9\d{8}\b",
+    "ddd_com_fixo_ou_celular": r"\b\d{2}[-.\s]?9?\d{8}\b",
+    "numero_depois_de_tel_fone_ou_whatsapp": r"\b(?:tel|telefone|fone|celular|cel|whats\w*|zap|wpp)\b.*\d(?:[\s.-]?\d){3,}",
+}
+TELEFONES = [re.compile(formato, re.IGNORECASE) for formato in FORMATOS_DE_TELEFONE.values()]
 SIGLA_COM_NUMERO = re.compile(r"[A-Z]{2,}-\d{1,2}|(?i:covid-?19|sars-cov-2)")
 SO_O_SITE = re.compile(r"^[a-z0-9-]+(?:\.[a-z0-9-]+)+$", re.IGNORECASE)
 PARECE_SENHA = re.compile(r"(?=.*[A-Za-z])(?=.*(?:\d|[!@#$%&*+=?^~]))\S{6,}")
@@ -47,7 +50,7 @@ def _so_o_site(achado: re.Match) -> str:
 
 
 def _suspeita(linha: str) -> bool:
-    if any(p.search(linha) for p in (SENSIVEL, EMAIL, NUMERO_LONGO, BANCARIO, TELEFONE)):
+    if any(p.search(linha) for p in (SENSIVEL, EMAIL, NUMERO_LONGO, BANCARIO, *TELEFONES)):
         return True
     reduzida = " ".join(ENDERECO.sub(_so_o_site, linha).split())
     pedacos = [p.strip(".,;!?()[]\"'") for p in reduzida.split()]
