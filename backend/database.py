@@ -23,8 +23,10 @@ _PROFILE_COLUMNS = (
     "geoip", "clipboard_sync", "auto_launch", "color_scheme", "launch_args",
     "extension_paths", "allow_3p_cookies", "search_engine", "capture_preview",
     "restore_session", "transparent_proxy", "portable_cookies", "notes", "user_data_dir",
-    "created_at", "updated_at", "sort_order",
+    "created_at", "updated_at", "sort_order", "archived_at",
 )
+
+_NEVER_UPDATED = {"id", "user_data_dir", "created_at", "updated_at", "archived_at"}
 
 _PROFILE_SCHEMA = """
 CREATE TABLE profiles (
@@ -55,7 +57,8 @@ CREATE TABLE profiles (
     user_data_dir TEXT NOT NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    archived_at TEXT
 )
 """
 
@@ -174,6 +177,9 @@ def init_db():
             conn.commit()
             return
         old_columns = {row[1] for row in conn.execute("PRAGMA table_info(profiles)").fetchall()}
+        if "archived_at" not in old_columns:
+            conn.execute("ALTER TABLE profiles ADD COLUMN archived_at TEXT")
+            old_columns.add("archived_at")
         if old_columns != set(_PROFILE_COLUMNS):
             _rebuild_profiles(conn, old_columns)
         else:
@@ -230,6 +236,7 @@ def create_profile(
         "transparent_proxy": fields.get("transparent_proxy", False),
         "portable_cookies": fields.get("portable_cookies", False), "notes": fields.get("notes"),
         "user_data_dir": user_data_dir, "created_at": now, "updated_at": now,
+        "archived_at": None,
     }
     with get_db() as conn:
         # New profiles land on top of the manual order (smallest sort_order).
@@ -300,7 +307,7 @@ def update_profile(profile_id: str, **fields: Any) -> dict[str, Any] | None:
     update_cols = []
     update_vals = []
     for col in _PROFILE_COLUMNS:
-        if col not in {"id", "user_data_dir", "created_at", "updated_at"} and col in fields:
+        if col in fields and col not in _NEVER_UPDATED:
             update_cols.append(f"{col} = ?")
             update_vals.append(fields[col])
     with get_db() as conn:
@@ -320,11 +327,42 @@ def update_profile(profile_id: str, **fields: Any) -> dict[str, Any] | None:
     return get_profile(profile_id)
 
 
-def delete_profile(profile_id: str) -> bool:
+def archive_profile(profile_id: str) -> dict[str, Any] | None:
     with get_db() as conn:
-        cursor = conn.execute("DELETE FROM profiles WHERE id = ?", (profile_id,))
+        conn.execute(
+            "UPDATE profiles SET archived_at = COALESCE(archived_at, ?) WHERE id = ?",
+            (_now(), profile_id),
+        )
         conn.commit()
-        return cursor.rowcount > 0
+    return get_profile(profile_id)
+
+
+def unarchive_profile(profile_id: str) -> dict[str, Any] | None:
+    with get_db() as conn:
+        conn.execute("UPDATE profiles SET archived_at = NULL WHERE id = ?", (profile_id,))
+        conn.commit()
+    return get_profile(profile_id)
+
+
+def name_conflict(name: str, *, exclude_id: str | None = None) -> dict[str, Any] | None:
+    wanted = name.strip().casefold()
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT id, name, archived_at FROM profiles ORDER BY archived_at IS NOT NULL, sort_order"
+        ).fetchall()
+    for row in rows:
+        if row["id"] != exclude_id and row["name"].strip().casefold() == wanted:
+            return dict(row)
+    return None
+
+
+def _unique_copy_name(base: str) -> str:
+    candidate = f"{base} (copy)"
+    number = 2
+    while name_conflict(candidate):
+        candidate = f"{base} (copy {number})"
+        number += 1
+    return candidate
 
 
 def reset_profile(profile_id: str) -> dict[str, Any] | None:
@@ -361,10 +399,10 @@ def duplicate_profile(profile_id: str, *, new_id: str | None = None) -> dict[str
         key: value
         for key, value in src.items()
         if key not in {"id", "name", "fingerprint_seed", "tags",
-                       "user_data_dir", "created_at", "updated_at", "sort_order"}
+                       "user_data_dir", "created_at", "updated_at", "sort_order", "archived_at"}
     }
     return create_profile(
-        name=f"{src['name']} (copy)",
+        name=_unique_copy_name(src["name"]),
         fingerprint_seed=src["fingerprint_seed"],
         profile_id=new_id,
         tags=src.get("tags"),

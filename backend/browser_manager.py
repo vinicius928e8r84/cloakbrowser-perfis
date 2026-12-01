@@ -860,8 +860,7 @@ class BrowserManager:
         """Launch all profiles with auto_launch=True. Called on startup."""
         from . import database as db
 
-        profiles = db.list_profiles()
-        auto_profiles = [p for p in profiles if p.get("auto_launch")]
+        auto_profiles = [p for p in db.list_profiles() if p.get("auto_launch") and not p["archived_at"]]
         if not auto_profiles:
             logger.info("No profiles configured for auto-launch")
             return

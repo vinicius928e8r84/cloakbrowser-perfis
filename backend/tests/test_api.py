@@ -114,39 +114,6 @@ def test_update_profile_not_found(app_client: TestClient):
     assert resp.status_code == 404
 
 
-def test_delete_profile(app_client: TestClient):
-    create = app_client.post("/api/profiles", json={"name": "Delete Me"})
-    pid = create.json()["id"]
-    resp = app_client.delete(f"/api/profiles/{pid}")
-    assert resp.status_code == 200
-    assert resp.json() == {"ok": True}
-    # Confirm gone
-    assert app_client.get(f"/api/profiles/{pid}").status_code == 404
-
-
-def test_delete_profile_not_found(app_client: TestClient):
-    resp = app_client.delete("/api/profiles/nonexistent")
-    assert resp.status_code == 404
-
-
-def test_delete_profile_stops_running(app_client: TestClient):
-    """Deleting a running profile should stop it first."""
-    create = app_client.post("/api/profiles", json={"name": "Running"})
-    pid = create.json()["id"]
-
-    # Inject mock running profile
-    mock_running = MagicMock(spec=RunningProfile)
-    mock_running.display = 100
-    mock_running.ws_port = 6100
-    mock_running.cdp_port = 5100
-    main.browser_mgr.running[pid] = mock_running
-    main.browser_mgr.stop = AsyncMock(side_effect=lambda p: main.browser_mgr.running.pop(p, None))
-
-    resp = app_client.delete(f"/api/profiles/{pid}")
-    assert resp.status_code == 200
-    main.browser_mgr.stop.assert_called_once_with(pid)
-
-
 # ── Profile Status ───────────────────────────────────────────────────────────
 
 
@@ -1178,7 +1145,7 @@ async def test_duplicate_state_clone_is_unlisted_until_the_copy_completes(
 async def test_duplicate_state_holds_the_source_for_the_whole_copy(
     tmp_db: Path, real_lifecycle, monkeypatch: pytest.MonkeyPatch
 ):
-    """launch / reset / delete of the source are refused until the copy is done."""
+    """launch / reset / archive of the source are refused until the copy is done."""
     src = _seeded_source()
     copy = _PausableCopy()
     monkeypatch.setattr(pr, "_copy_browser_state", copy)
@@ -1186,7 +1153,7 @@ async def test_duplicate_state_holds_the_source_for_the_whole_copy(
     assert await asyncio.to_thread(copy.started.wait, 2)
     try:
         assert await _status_of(pr.reset_profile(src["id"])) == 409
-        assert await _status_of(pr.delete_profile(src["id"])) == 409
+        assert await _status_of(pr.archive_profile(src["id"])) == 409
         assert await _status_of(pr.launch_profile(src["id"])) == 409
         assert await _status_of(pr.duplicate_profile(src["id"], _WITH_STATE)) == 409
         # ...while a config-only duplicate never touches the directory and is fine
@@ -1256,13 +1223,13 @@ async def test_duplicate_state_cancellation_wins_over_a_late_worker_error(
     assert not main.browser_mgr._held
 
 
-async def test_reset_and_delete_refuse_a_profile_mid_launch(tmp_db: Path):
+async def test_reset_and_archive_refuse_a_profile_mid_launch(tmp_db: Path):
     """Same guard, same reason: wiping or removing a dir Chrome is initialising is unsafe."""
     src = _seeded_source()
     main.browser_mgr._launching.add(src["id"])
     try:
         assert await _status_of(pr.reset_profile(src["id"])) == 409
-        assert await _status_of(pr.delete_profile(src["id"])) == 409
+        assert await _status_of(pr.archive_profile(src["id"])) == 409
     finally:
         main.browser_mgr._launching.discard(src["id"])
     assert (Path(src["user_data_dir"]) / "Default" / "Cookies").read_text() == "session=abc"

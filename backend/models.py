@@ -147,6 +147,7 @@ class ProfileResponse(BaseModel):
     created_at: str
     updated_at: str
     sort_order: int = 0
+    archived_at: str | None = None
     tags: list[TagResponse] = Field(default_factory=list)
     status: str = "stopped"
     runtime_mode: RuntimeMode = "docker"
