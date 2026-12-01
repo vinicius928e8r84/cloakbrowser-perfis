@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from . import database as db
-from . import rede_privada, servidor_config
+from . import chaveiro, rede_privada, servidor_config
 from .mac_settings import mac_name
 from .pasta_servidor import (
     PastaServidor,
@@ -52,7 +52,10 @@ def nome_deste_mac() -> str:
 
 
 def obter_senha_restic() -> str | None:
-    return None
+    try:
+        return chaveiro.ler_senha()
+    except chaveiro.SemChaveiro:
+        return None
 
 
 def criar_pasta_servidor() -> PastaServidor:
