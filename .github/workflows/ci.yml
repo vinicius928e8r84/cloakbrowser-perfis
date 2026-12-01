@@ -10,8 +10,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        os: [ubuntu-latest, windows-latest, macos-15-intel, macos-latest]
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 15 || 360 }}
+    env:
+      MACOS_OBRIGATORIO: "macos-15-intel; macos-latest (arm64) só dá sinal, porque a fila arm64 da GitHub deixa o job sem runner. Voltar ao arm64 obrigatório quando a fila normalizar ou antes de ago/2027, quando a GitHub tira o macos-15-intel."
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
