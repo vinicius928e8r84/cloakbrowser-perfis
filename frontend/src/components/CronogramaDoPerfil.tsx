@@ -11,9 +11,12 @@ interface CronogramaDoPerfilProps {
 
 export function CronogramaDoPerfil({ profileId, valor, onMudou, onErro }: CronogramaDoPerfilProps) {
   const [salvando, setSalvando] = useState(false);
+  const [escolhido, setEscolhido] = useState<TipoDeCronograma | null>(null);
+  const mostrado = salvando ? escolhido : valor;
 
   const mudar = async (texto: string) => {
     const novo = texto === "" ? null : (texto as TipoDeCronograma);
+    setEscolhido(novo);
     setSalvando(true);
     onErro(null);
     try {
@@ -35,7 +38,7 @@ export function CronogramaDoPerfil({ profileId, valor, onMudou, onErro }: Cronog
       <select
         aria-label="Cronograma de aquecimento"
         className="input w-auto py-0.5 text-xs"
-        value={valor ?? ""}
+        value={mostrado ?? ""}
         disabled={salvando}
         onChange={(e) => mudar(e.target.value)}
       >
