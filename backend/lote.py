@@ -30,7 +30,7 @@ SEM_VAGA_FINAL = (
 )
 FINAIS = ("contou", "nao_contou", "pulado", "erro", "pausado")
 VALIDADE_DA_CONTAGEM = 60.0
-ENCERRAR_EM = 60.0
+ENCERRAR_EM = 12.0
 
 
 @dataclass
