@@ -14,7 +14,7 @@ from starlette.requests import ClientDisconnect
 from . import artifacts
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
-from . import emprestimo_routes, entrada_routes, listas_routes, servidor_routes, versao_routes
+from . import emprestimo_routes, entrada_routes, liberacao_routes, listas_routes, servidor_routes, versao_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
 from .browser_instance import browser_mgr
@@ -48,6 +48,7 @@ router.include_router(servidor_routes.router)
 router.include_router(versao_routes.router)
 router.include_router(entrada_routes.router)
 router.include_router(emprestimo_routes.router)
+router.include_router(liberacao_routes.router)
 router.include_router(listas_routes.router)
 
 

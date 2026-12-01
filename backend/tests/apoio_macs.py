@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,10 @@ PERFIL = "11111111-2222-3333-4444-555555555555"
 
 def arvore(raiz: Path) -> dict[str, bytes]:
     return {c.relative_to(raiz).as_posix(): c.read_bytes() for c in sorted(raiz.rglob("*")) if c.is_file()}
+
+
+def _instante(n: int) -> str:
+    return (datetime(2026, 11, 30, 21, 40, tzinfo=timezone.utc) + timedelta(minutes=n)).isoformat()
 
 
 class ReposFalsos:
@@ -40,11 +45,16 @@ class ReposFalsos:
                 if arquivo.is_file() and not set(relativo.split("/")) & set(NAO_VIAJA):
                     arquivos[relativo] = arquivo.read_bytes()
         lista = self.repositorios.setdefault(repositorio, [])
-        lista.append({"versao": f"v{len(lista) + 1}", "quando": str(len(lista)), "arquivos": arquivos})
+        lista.append(
+            {"versao": f"v{len(lista) + 1}", "quando": _instante(len(lista)), "tags": list(tags), "arquivos": arquivos}
+        )
         return lista[-1]["versao"]
 
     def versoes(self, repositorio):
-        return [{"versao": v["versao"], "quando": v["quando"]} for v in self.repositorios.get(repositorio, [])]
+        return [
+            {"versao": v["versao"], "quando": v["quando"], "tags": v["tags"]}
+            for v in self.repositorios.get(repositorio, [])
+        ]
 
     def _versao(self, repositorio, versao):
         return next(v for v in self.repositorios[repositorio] if v["versao"] == versao)
