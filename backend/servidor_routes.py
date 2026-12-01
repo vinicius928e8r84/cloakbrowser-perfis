@@ -15,8 +15,10 @@ from .pasta_servidor import (
     PerfilInvalido,
     SemRestic,
     SemVersao,
+    SeparadaNaoEncontrada,
     Trava,
     TravaDeOutroMac,
+    TravaMudou,
     TravaOcupada,
 )
 from .servidor_restic import ErroRestic, Restic, localizar_restic
@@ -86,6 +88,10 @@ def _traduzir(erro: Exception) -> HTTPException:
         return HTTPException(409, f"Este perfil está em uso por {erro.trava.mac}, desde {quando}.")
     if isinstance(erro, TravaDeOutroMac):
         return HTTPException(409, f"A trava deste perfil é de {erro.trava.mac}, não deste Mac.")
+    if isinstance(erro, TravaMudou):
+        return HTTPException(409, "A trava deste perfil mudou enquanto você decidia. Olhe de novo antes de forçar a liberação.")
+    if isinstance(erro, SeparadaNaoEncontrada):
+        return HTTPException(404, str(erro))
     if isinstance(erro, SemRestic):
         return HTTPException(409, SEM_SENHA)
     if isinstance(erro, SemVersao):

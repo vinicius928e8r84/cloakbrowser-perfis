@@ -4,14 +4,14 @@ import asyncio
 import json
 import logging
 import threading
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from fastapi import HTTPException
 
 from . import artifacts, servidor_config, servidor_routes, versao_combinada
 from . import database as db
-from .pasta_servidor import TravaOcupada
+from .pasta_servidor import TAG_SEPARADA, SeparadaNaoEncontrada, Trava, TravaOcupada
 from .servidor_restic import Cancelado
 from .servidor_transporte import ErroDeTransporte
 from .settings_store import load_settings
@@ -22,6 +22,11 @@ CANCELADO = "Abertura cancelada. A trava do perfil foi solta."
 ENVIANDO_AGORA = "O Manager está enviando este perfil agora. Tente abrir de novo em instantes."
 NAO_ENVIOU = "Não consegui enviar agora. O Manager tenta de novo sozinho em alguns minutos."
 INTERVALO_DO_REENVIO = 180
+ABERTO_AQUI = "Este perfil está aberto neste Mac. Feche-o antes de usar outra versão."
+NAO_ENVIADO = (
+    "Este Mac ainda tem mudanças não enviadas deste perfil. "
+    "Abra e feche o perfil para enviá-las antes de usar outra versão."
+)
 SEM_SERVIDOR = (
     "Não consegui falar com o servidor, então o perfil não foi aberto. "
     "Confira se a rede privada está ligada e tente de novo."
@@ -59,6 +64,19 @@ def _gravar_estado(perfil_id: str, **campos) -> None:
     arquivo.write_text(json.dumps({**_ler_estado(perfil_id), **campos}), encoding="utf-8")
 
 
+def _trava_gravada(estado: dict) -> Trava | None:
+    gravada = estado.get("trava")
+    return Trava(**gravada) if isinstance(gravada, dict) else None
+
+
+def _perdeu_a_trava(minha: Trava | None, atual: Trava | None, mac: str) -> bool:
+    if atual is None:
+        return True
+    if minha is None or not minha.desde:
+        return atual.mac != mac
+    return (atual.mac, atual.desde) != (minha.mac, minha.desde)
+
+
 def _caminho_do_resumo(perfil_id: str) -> str:
     return f"servidor/envio/{perfil_id}/perfil.json"
 
@@ -91,7 +109,7 @@ def _aplicar_resumo(perfil_id: str, resumo: dict) -> None:
 class Emprestimo:
     def __init__(self) -> None:
         self._andamentos: dict[str, Andamento] = {}
-        self._minhas: set[str] = set()
+        self._minhas: dict[str, Trava] = {}
         self._nao_enviados: set[str] = set()
         self._abrindo: set[str] = set()
         self._reenviando: set[str] = set()
@@ -108,6 +126,9 @@ class Emprestimo:
         if atual is None:
             return None
         return {"etapa": atual.etapa, "baixado": atual.baixado, "total": atual.total}
+
+    def minha_trava(self, perfil_id: str) -> Trava | None:
+        return self._minhas.get(perfil_id)
 
     def cancelar(self, perfil_id: str) -> bool:
         atual = self._andamentos.get(perfil_id)
@@ -140,7 +161,7 @@ class Emprestimo:
             await asyncio.to_thread(self._enviar_e_soltar, perfil_id)
         except Exception as erro:  # noqa: BLE001
             logger.warning("Perfil %s: não consegui enviar ao fechar, a trava fica: %s", perfil_id, erro)
-        self._minhas.discard(perfil_id)
+        self._minhas.pop(perfil_id, None)
         self._nao_enviados.discard(perfil_id)
 
     def pendentes(self) -> list[str]:
@@ -148,7 +169,7 @@ class Emprestimo:
         if not self.ligado() or not pasta.is_dir():
             return []
         with self._guarda:
-            ocupados = self._minhas | self._abrindo
+            ocupados = set(self._minhas) | self._abrindo
         ids = sorted(arquivo.stem for arquivo in pasta.glob("*.json") if arquivo.stem not in ocupados)
         return [perfil_id for perfil_id in ids if _ler_estado(perfil_id).get("pendente")]
 
@@ -162,7 +183,7 @@ class Emprestimo:
 
     async def reenviar(self, perfil_id: str) -> bool:
         with self._guarda:
-            if perfil_id in self._minhas | self._abrindo | self._reenviando:
+            if perfil_id in set(self._minhas) | self._abrindo | self._reenviando:
                 return False
             self._reenviando.add(perfil_id)
         try:
@@ -188,6 +209,11 @@ class Emprestimo:
                 except Exception as erro:  # noqa: BLE001
                     logger.warning("Não consegui conferir os envios pendentes: %s", erro)
 
+    async def usar_versao(self, perfil_id: str, versao: str) -> None:
+        if perfil_id in self._minhas or perfil_id in self._andamentos:
+            raise HTTPException(409, ABERTO_AQUI)
+        await asyncio.to_thread(self._usar_versao, perfil_id, versao)
+
     async def desistir(self, perfil_id: str) -> None:
         atual = self._andamentos.pop(perfil_id, None)
         if atual is not None:
@@ -201,23 +227,26 @@ class Emprestimo:
         pegou = False
         try:
             pasta = servidor_routes.criar_pasta_servidor()
-            pendente = bool(_ler_estado(perfil_id).get("pendente"))
+            estado = _ler_estado(perfil_id)
+            pendente = bool(estado.get("pendente"))
             try:
-                pasta.pegar_trava(perfil_id, mac)
+                trava = pasta.pegar_trava(perfil_id, mac)
             except TravaOcupada as ocupada:
                 if ocupada.trava.mac != mac:
                     raise
+                trava = ocupada.trava
             except ErroDeTransporte:
                 if not pendente:
                     raise
+                trava = _trava_gravada(estado) or Trava(mac=mac, desde="")
             pegou = True
-            self._minhas.add(perfil_id)
+            self._minhas[perfil_id] = trava
             self._conferir_cancelamento(atual)
             if pendente:
                 self._nao_enviados.add(perfil_id)
             else:
                 self._baixar_o_que_mudou(pasta, perfil, atual)
-            _gravar_estado(perfil_id, pendente=True, so_soltar=False)
+            _gravar_estado(perfil_id, pendente=True, so_soltar=False, trava=asdict(trava))
         except HTTPException:
             self._largar(perfil_id, pegou)
             raise
@@ -239,13 +268,13 @@ class Emprestimo:
             return
         if perfil_id in self._nao_enviados:
             self._nao_enviados.discard(perfil_id)
-            self._minhas.discard(perfil_id)
+            self._minhas.pop(perfil_id, None)
             return
         try:
             self._soltar_sem_enviar(perfil_id)
         except Exception as erro:  # noqa: BLE001
             logger.warning("Perfil %s: não consegui soltar a trava: %s", perfil_id, erro)
-        self._minhas.discard(perfil_id)
+        self._minhas.pop(perfil_id, None)
 
     @staticmethod
     def _conferir_cancelamento(atual: Andamento) -> None:
@@ -254,12 +283,16 @@ class Emprestimo:
 
     def _baixar_o_que_mudou(self, pasta, perfil: dict, atual: Andamento) -> None:
         perfil_id = perfil["id"]
-        versoes = pasta.versoes(perfil_id)
+        versoes = pasta.versoes_normais(perfil_id)
         if not versoes:
             return
         mais_nova = versoes[-1]["versao"]
         if _ler_estado(perfil_id).get("versao") == mais_nova:
             return
+        self._baixar_versao(pasta, perfil, mais_nova, atual)
+
+    def _baixar_versao(self, pasta, perfil: dict, versao: str, atual: Andamento) -> None:
+        perfil_id = perfil["id"]
         atual.etapa = "baixando"
         somado = [0, 0]
         ultimo = [0, 0]
@@ -276,30 +309,63 @@ class Emprestimo:
         for subpasta, destino, apagar in partes:
             ultimo[:] = [0, 0]
             pasta.baixar_parte(
-                perfil_id, mais_nova, subpasta, destino, apagar, progresso, atual.cancelar.is_set
+                perfil_id, versao, subpasta, destino, apagar, progresso, atual.cancelar.is_set
             )
             somado[0] += ultimo[0]
             somado[1] += ultimo[1]
-        dados = pasta.ler_arquivo(perfil_id, mais_nova, "/" + _caminho_do_resumo(perfil_id))
+        dados = pasta.ler_arquivo(perfil_id, versao, "/" + _caminho_do_resumo(perfil_id))
         _aplicar_resumo(perfil_id, json.loads(dados))
         perfil.update(db.get_profile(perfil_id) or {})
-        _gravar_estado(perfil_id, versao=mais_nova)
+        _gravar_estado(perfil_id, versao=versao)
 
     def _enviar_e_soltar(self, perfil_id: str) -> None:
         mac = servidor_routes.nome_deste_mac()
         pasta = servidor_routes.criar_pasta_servidor()
-        if not _ler_estado(perfil_id).get("so_soltar"):
-            raiz = Path(db.DATA_DIR)
-            arquivo = raiz / _caminho_do_resumo(perfil_id)
-            arquivo.parent.mkdir(parents=True, exist_ok=True)
-            arquivo.write_text(json.dumps(_resumo(perfil_id)), encoding="utf-8")
-            Path(db.user_data_dir_for(perfil_id)).mkdir(parents=True, exist_ok=True)
-            artifacts.artifact_dir(perfil_id).mkdir(parents=True, exist_ok=True)
-            caminhos = [f"profiles/{perfil_id}", f"artifacts/{perfil_id}", _caminho_do_resumo(perfil_id)]
-            versao = pasta.enviar_dados(perfil_id, raiz, caminhos, mac)
-            _gravar_estado(perfil_id, versao=versao, so_soltar=True)
-        pasta.soltar_trava(perfil_id, mac)
+        estado = _ler_estado(perfil_id)
+        minha = self._minhas.get(perfil_id) or _trava_gravada(estado)
+        perdeu = _perdeu_a_trava(minha, pasta.ler_trava(perfil_id), mac)
+        if not estado.get("so_soltar"):
+            versao = self._enviar(pasta, perfil_id, mac, (TAG_SEPARADA,) if perdeu else ())
+            _gravar_estado(perfil_id, versao=versao, so_soltar=not perdeu)
+        if not perdeu:
+            pasta.soltar_trava(perfil_id, mac)
         _gravar_estado(perfil_id, pendente=False, so_soltar=False)
+
+    @staticmethod
+    def _enviar(pasta, perfil_id: str, mac: str, tags: tuple[str, ...]) -> str:
+        raiz = Path(db.DATA_DIR)
+        arquivo = raiz / _caminho_do_resumo(perfil_id)
+        arquivo.parent.mkdir(parents=True, exist_ok=True)
+        arquivo.write_text(json.dumps(_resumo(perfil_id)), encoding="utf-8")
+        Path(db.user_data_dir_for(perfil_id)).mkdir(parents=True, exist_ok=True)
+        artifacts.artifact_dir(perfil_id).mkdir(parents=True, exist_ok=True)
+        caminhos = [f"profiles/{perfil_id}", f"artifacts/{perfil_id}", _caminho_do_resumo(perfil_id)]
+        return pasta.enviar_dados(perfil_id, raiz, caminhos, mac, tags)
+
+    def _usar_versao(self, perfil_id: str, versao: str) -> None:
+        perfil = db.get_profile(perfil_id)
+        if perfil is None:
+            raise HTTPException(404, "Perfil não encontrado.")
+        mac = servidor_routes.nome_deste_mac()
+        try:
+            pasta = servidor_routes.criar_pasta_servidor()
+            if not any(s["versao"] == versao for s in pasta.versoes_separadas(perfil_id)):
+                raise SeparadaNaoEncontrada("Essa versão separada não está mais à espera de uma escolha.")
+            if _ler_estado(perfil_id).get("pendente"):
+                raise HTTPException(409, NAO_ENVIADO)
+            pasta.pegar_trava(perfil_id, mac)
+            try:
+                _gravar_estado(perfil_id, versao=None)
+                self._baixar_versao(pasta, perfil, versao, Andamento())
+                nova = self._enviar(pasta, perfil_id, mac, (f"usou:{versao}",))
+                _gravar_estado(perfil_id, versao=nova, pendente=False)
+                pasta.escolher_separada(perfil_id, versao, "usada", mac)
+            finally:
+                pasta.soltar_trava(perfil_id, mac)
+        except HTTPException:
+            raise
+        except Exception as erro:
+            raise servidor_routes._traduzir(erro) from erro
 
     def _soltar_sem_enviar(self, perfil_id: str) -> None:
         mac = servidor_routes.nome_deste_mac()

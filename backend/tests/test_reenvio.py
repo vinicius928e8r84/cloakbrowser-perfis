@@ -18,7 +18,7 @@ from backend import emprestimo, emprestimo_routes, encerramento
 from backend.pasta_servidor import PastaServidor
 from backend.servidor_transporte import ErroDeTransporte, TransporteLocal
 from backend.tests.apoio_servidor import escrever
-from backend.tests.test_emprestimo import PERFIL, Macs, ReposFalsos, abrir, arvore
+from backend.tests.apoio_macs import PERFIL, Macs, ReposFalsos, abrir, arvore
 from backend.tests.test_emprestimo import _gerente as _gerente_simulado
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="o compartilhamento entre Macs não roda no Windows")
@@ -366,3 +366,43 @@ async def test_desligado_nada_aparece_como_pendente(macs: Macs):
     em = emprestimo.Emprestimo()
 
     assert em.estado() == {"pendentes": [], "enviando": [], "encerrando": None, "avisos": []}
+
+
+async def test_reenvio_depois_de_reiniciar_usa_a_trava_gravada_e_solta_a_propria(macs: Macs, repos: ReposFalsos):
+    macs.entrar("Mac A")
+    antes_da_queda = emprestimo.Emprestimo()
+    await abrir(antes_da_queda)
+    repos.falhar_ao_enviar = True
+    await antes_da_queda.enviar_e_soltar(PERFIL)
+    repos.falhar_ao_enviar = False
+    depois_da_queda = emprestimo.Emprestimo()
+
+    await depois_da_queda.varrer()
+
+    assert macs.trava() is None
+    ultima = next(iter(repos.repositorios.values()))[-1]
+    assert "separada" not in ultima["tags"]
+
+
+async def test_reenvio_com_a_trava_forcada_pelo_outro_vira_versao_separada_e_nao_mexe_na_trava_dele(
+    macs: Macs, repos: ReposFalsos
+):
+    macs.entrar("Mac A")
+    em_a = emprestimo.Emprestimo()
+    await abrir(em_a)
+    minha = macs.trava()
+    repos.falhar_ao_enviar = True
+    await em_a.enviar_e_soltar(PERFIL)
+    repos.falhar_ao_enviar = False
+    macs.entrar("Mac B")
+    PastaServidor(macs.transporte, None).forcar_liberacao(PERFIL, "Mac B", minha)
+    await abrir(emprestimo.Emprestimo())
+    trava_de_b = macs.trava()
+    macs.entrar("Mac A")
+
+    await emprestimo.Emprestimo().varrer()
+
+    assert macs.trava() == trava_de_b
+    [versao] = next(iter(repos.repositorios.values()))
+    assert "separada" in versao["tags"]
+    assert emprestimo.Emprestimo().estado()["pendentes"] == []
