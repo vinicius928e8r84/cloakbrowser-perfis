@@ -55,8 +55,8 @@ function preparar(situacao: SituacaoDaEntrada) {
   vi.spyOn(entradaApi, "gravarNome").mockImplementation(async (nome) => ({ nome_do_mac: nome }));
   vi.spyOn(entradaApi, "resumo").mockResolvedValue(resumo);
   vi.spyOn(api, "getDataFolder").mockResolvedValue({
-    path: "/Users/teste/Library/Application Support/CloakBrowser Manager",
-    standard_path: "/Users/teste/Library/Application Support/CloakBrowser Manager",
+    path: "/Users/<usuario>/Library/Application Support/CloakBrowser Manager",
+    standard_path: "/Users/<usuario>/Library/Application Support/CloakBrowser Manager",
     blocked: false,
     reason: null,
     message: null,
@@ -141,8 +141,8 @@ describe("Entrada no compartilhamento", () => {
   it("pasta em lugar proibido para o assistente até mover", async () => {
     preparar(primeiraVez);
     vi.spyOn(api, "getDataFolder").mockResolvedValue({
-      path: "/Users/teste/Library/Mobile Documents/dados",
-      standard_path: "/Users/teste/Library/Application Support/CloakBrowser Manager",
+      path: "/Users/<usuario>/Library/Mobile Documents/dados",
+      standard_path: "/Users/<usuario>/Library/Application Support/CloakBrowser Manager",
       blocked: true,
       reason: "icloud",
       message: "A pasta de dados está no iCloud Drive.",
