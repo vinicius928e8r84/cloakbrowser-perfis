@@ -13,11 +13,16 @@ from . import artifacts, servidor_config, servidor_routes, versao_combinada
 from . import database as db
 from .pasta_servidor import TravaOcupada
 from .servidor_restic import Cancelado
+from .servidor_transporte import ErroDeTransporte
 from .settings_store import load_settings
 
 logger = logging.getLogger("cloakbrowser.manager.emprestimo")
 
 CANCELADO = "Abertura cancelada. A trava do perfil foi solta."
+SEM_SERVIDOR = (
+    "Não consegui falar com o servidor, então o perfil não foi aberto. "
+    "Confira se a rede privada está ligada e tente de novo."
+)
 
 
 @dataclass
@@ -78,6 +83,7 @@ class Emprestimo:
     def __init__(self) -> None:
         self._andamentos: dict[str, Andamento] = {}
         self._minhas: set[str] = set()
+        self._nao_enviados: set[str] = set()
 
     @staticmethod
     def ligado() -> bool:
@@ -113,6 +119,7 @@ class Emprestimo:
         except Exception as erro:  # noqa: BLE001
             logger.warning("Perfil %s: não consegui enviar ao fechar, a trava fica: %s", perfil_id, erro)
         self._minhas.discard(perfil_id)
+        self._nao_enviados.discard(perfil_id)
 
     async def desistir(self, perfil_id: str) -> None:
         atual = self._andamentos.pop(perfil_id, None)
@@ -135,7 +142,9 @@ class Emprestimo:
             pegou = True
             self._minhas.add(perfil_id)
             self._conferir_cancelamento(atual)
-            if not _ler_estado(perfil_id).get("pendente"):
+            if _ler_estado(perfil_id).get("pendente"):
+                self._nao_enviados.add(perfil_id)
+            else:
                 self._baixar_o_que_mudou(pasta, perfil, atual)
             _gravar_estado(perfil_id, pendente=True)
         except HTTPException:
@@ -144,12 +153,19 @@ class Emprestimo:
         except Cancelado as erro:
             self._largar(perfil_id, pegou)
             raise HTTPException(409, CANCELADO) from erro
+        except ErroDeTransporte as erro:
+            self._largar(perfil_id, pegou)
+            raise HTTPException(502, SEM_SERVIDOR) from erro
         except Exception as erro:
             self._largar(perfil_id, pegou)
             raise servidor_routes._traduzir(erro) from erro
 
     def _largar(self, perfil_id: str, pegou: bool) -> None:
         if not pegou:
+            return
+        if perfil_id in self._nao_enviados:
+            self._nao_enviados.discard(perfil_id)
+            self._minhas.discard(perfil_id)
             return
         try:
             self._soltar_sem_enviar(perfil_id)

@@ -146,7 +146,10 @@ async def test_servidor_fora_do_alcance_recusa_abrir_sem_pegar_a_trava(macs: Mac
     with pytest.raises(HTTPException) as erro:
         await abrir(emprestimo.Emprestimo())
 
-    assert erro.value.detail == servidor_routes.FORA_DO_ALCANCE
+    assert erro.value.detail == (
+        "Não consegui falar com o servidor, então o perfil não foi aberto. "
+        "Confira se a rede privada está ligada e tente de novo."
+    )
     assert macs.trava() is None
     assert db.get_profile(PERFIL) is not None
 
@@ -274,6 +277,23 @@ async def test_se_nao_consegue_enviar_a_trava_fica_e_o_mesmo_mac_reabre_sem_baix
     await em.enviar_e_soltar(PERFIL)
     assert macs.trava() is None
     assert next(iter(repos.repositorios.values()))[-1]["arquivos"][f"profiles/{PERFIL}/Default/Cookies"] == b"so-aqui"
+
+
+async def test_reabrir_sem_lancar_um_perfil_nao_enviado_segura_a_trava(macs: Macs, repos: ReposFalsos):
+    macs.entrar("Mac A")
+    em = emprestimo.Emprestimo()
+    await abrir(em)
+    escrever(macs.raiz, {"Default/Cookies": b"so-aqui"})
+    repos.falhar_ao_enviar = True
+    await em.enviar_e_soltar(PERFIL)
+    repos.falhar_ao_enviar = False
+
+    await abrir(em)
+    await em.desistir(PERFIL)
+
+    assert macs.trava().mac == "Mac A"
+    await abrir(em)
+    assert arvore(macs.raiz) == {"Default/Cookies": b"so-aqui"}
 
 
 async def test_falha_no_download_solta_a_trava_e_nada_e_apagado(macs: Macs, repos: ReposFalsos):
