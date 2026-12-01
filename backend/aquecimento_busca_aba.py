@@ -52,17 +52,18 @@ def resultado_patrocinado(href: str, rel: str | None, em_anuncio: bool) -> bool:
 
 
 class AbaComBuscas(AbaPlaywright):
-    def __init__(self, pagina):
-        super().__init__(pagina)
+    def __init__(self, pagina, observador=None):
+        super().__init__(pagina, observador)
         self._resultados: dict[str, int] = {}
 
     async def _digitar_e_enviar(self, seletor: str, texto: str) -> bool:
         try:
             caixa = self.pagina.locator(seletor).first
-            await caixa.click(timeout=PRAZO_DO_CLIQUE_MS)
-            await caixa.press_sequentially(texto)
-            await caixa.press("Enter")
-            await self.pagina.wait_for_load_state("domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
+            with self._agindo():
+                await caixa.click(timeout=PRAZO_DO_CLIQUE_MS)
+                await caixa.press_sequentially(texto)
+                await caixa.press("Enter")
+                await self.pagina.wait_for_load_state("domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
         except Exception as erro:  # noqa: BLE001
             logger.info("Aquecimento: não consegui digitar a busca: %s", erro)
             return False
@@ -123,8 +124,9 @@ class AbaComBuscas(AbaPlaywright):
         if indice is None:
             return None
         try:
-            await self.pagina.locator(RESULTADOS_DO_GOOGLE).nth(indice).click(timeout=PRAZO_DO_CLIQUE_MS)
-            await self.pagina.wait_for_load_state("domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
+            with self._agindo():
+                await self.pagina.locator(RESULTADOS_DO_GOOGLE).nth(indice).click(timeout=PRAZO_DO_CLIQUE_MS)
+                await self.pagina.wait_for_load_state("domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
         except Exception as erro:  # noqa: BLE001
             logger.debug("Aquecimento: o resultado não abriu: %s", erro)
             return None
@@ -160,8 +162,9 @@ class AbaComBuscas(AbaPlaywright):
             return None
         origem = self.url
         try:
-            await self.pagina.locator("a[href]").nth(indice).click(timeout=PRAZO_DO_CLIQUE_MS)
-            await self.pagina.wait_for_load_state("domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
+            with self._agindo():
+                await self.pagina.locator("a[href]").nth(indice).click(timeout=PRAZO_DO_CLIQUE_MS)
+                await self.pagina.wait_for_load_state("domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
         except Exception as erro:  # noqa: BLE001
             logger.debug("Aquecimento: o link de fora não abriu: %s", erro)
             return None

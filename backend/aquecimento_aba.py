@@ -3,7 +3,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from contextlib import nullcontext
 from urllib.parse import urljoin, urlsplit
+
+from . import aquecimento_mao_aba
+from .aquecimento_mao import ASSUMIDA, Mao
 
 logger = logging.getLogger("cloakbrowser.manager.aquecimento")
 
@@ -40,9 +44,36 @@ def _mesmo_site(a: str, b: str) -> bool:
 
 
 class AbaPlaywright:
-    def __init__(self, pagina):
+    def __init__(self, pagina, observador: aquecimento_mao_aba.Observador | None = None):
         self.pagina = pagina
+        self.observador = observador
         self._ancoras: dict[str, int] = {}
+        self._ouvintes: list[tuple] = []
+        self.fechando = False
+
+    def _agindo(self):
+        return self.observador.agindo() if self.observador else nullcontext()
+
+    def ouvir(self, emissor, evento: str, funcao) -> None:
+        emissor.on(evento, funcao)
+        self._ouvintes.append((emissor, evento, funcao))
+
+    def soltar(self) -> None:
+        for emissor, evento, funcao in self._ouvintes:
+            try:
+                emissor.remove_listener(evento, funcao)
+            except Exception as erro:  # noqa: BLE001
+                logger.debug("Aquecimento: não soltei o ouvinte %s: %s", evento, erro)
+        self._ouvintes = []
+        if self.observador is not None:
+            self.observador.desligar()
+
+    async def trazer_para_frente(self) -> None:
+        with self._agindo():
+            try:
+                await self.pagina.bring_to_front()
+            except Exception as erro:  # noqa: BLE001
+                logger.debug("Aquecimento: a aba não veio para a frente: %s", erro)
 
     @property
     def url(self) -> str:
@@ -50,7 +81,8 @@ class AbaPlaywright:
 
     async def ir(self, url: str) -> str | None:
         try:
-            resposta = await self.pagina.goto(url, wait_until="domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
+            with self._agindo():
+                resposta = await self.pagina.goto(url, wait_until="domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
         except Exception as erro:  # noqa: BLE001
             logger.info("Aquecimento: %s não abriu: %s", url, erro)
             return None
@@ -63,7 +95,8 @@ class AbaPlaywright:
             botoes = self.pagina.get_by_role("button", name=padrao)
             if await botoes.count() == 0:
                 return False
-            await botoes.first.click(timeout=PRAZO_DO_CLIQUE_MS)
+            with self._agindo():
+                await botoes.first.click(timeout=PRAZO_DO_CLIQUE_MS)
             return True
         except Exception as erro:  # noqa: BLE001
             logger.debug("Aquecimento: o botão não foi clicado: %s", erro)
@@ -75,7 +108,8 @@ class AbaPlaywright:
 
     async def rolar(self, pixels: int) -> None:
         try:
-            await self.pagina.mouse.wheel(0, pixels)
+            with self._agindo():
+                await self.pagina.mouse.wheel(0, pixels)
         except Exception as erro:  # noqa: BLE001
             logger.debug("Aquecimento: a rolagem falhou: %s", erro)
 
@@ -105,14 +139,16 @@ class AbaPlaywright:
         if indice is None:
             return None
         try:
-            await self.pagina.locator("a[href]").nth(indice).click(timeout=PRAZO_DO_CLIQUE_MS)
-            await self.pagina.wait_for_load_state("domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
+            with self._agindo():
+                await self.pagina.locator("a[href]").nth(indice).click(timeout=PRAZO_DO_CLIQUE_MS)
+                await self.pagina.wait_for_load_state("domcontentloaded", timeout=PRAZO_DA_PAGINA_MS)
         except Exception as erro:  # noqa: BLE001
             logger.debug("Aquecimento: o clique não levou a lugar nenhum: %s", erro)
             return None
         return self.pagina.url if _mesmo_site(self.pagina.url, url) else None
 
     async def fechar(self) -> None:
+        self.fechando = True
         try:
             await self.pagina.close()
         except Exception as erro:  # noqa: BLE001
@@ -149,15 +185,55 @@ async def _recusar_permissoes(contexto, pagina) -> None:
         logger.debug("Aquecimento: não consegui recusar as permissões: %s", erro)
 
 
-async def abrir_aba(contexto) -> AbaPlaywright:
+async def _aba_nova(outra, observador: aquecimento_mao_aba.Observador | None) -> None:
+    if observador is None:
+        await _fechar_aba_de_fora(outra)
+        return
+    if observador.mao.situacao == ASSUMIDA:
+        return
+    if not observador.ocupado():
+        try:
+            aberta_por_site = await outra.opener() is not None
+        except Exception as erro:  # noqa: BLE001
+            logger.debug("Aquecimento: não vi quem abriu a aba: %s", erro)
+            aberta_por_site = False
+        if not aberta_por_site:
+            observador.mao.mexeu()
+            await aquecimento_mao_aba.observar(outra.context, outra, observador, principal=False)
+            return
+    await _fechar_aba_de_fora(outra)
+
+
+async def abrir_aba(contexto, mao: Mao | None = None) -> AbaPlaywright:
     pagina = await contexto.new_page()
-    pagina.on("dialog", lambda dialogo: asyncio.ensure_future(_dispensar(dialogo)))
-    pagina.on("download", lambda download: asyncio.ensure_future(_cancelar(download)))
-    contexto.on(
-        "page",
-        lambda outra: None if outra is pagina else asyncio.ensure_future(_fechar_aba_de_fora(outra)),
-    )
-    await _recusar_permissoes(contexto, pagina)
+    observador = aquecimento_mao_aba.Observador(mao) if mao is not None else None
     from .aquecimento_busca_aba import AbaComBuscas
 
-    return AbaComBuscas(pagina)
+    aba = AbaComBuscas(pagina, observador)
+
+    def dialogo(aviso) -> None:
+        asyncio.ensure_future(_dispensar(aviso))
+
+    def baixou(arquivo) -> None:
+        asyncio.ensure_future(_cancelar(arquivo))
+
+    def abriu(outra) -> None:
+        if outra is not pagina:
+            asyncio.ensure_future(_aba_nova(outra, observador))
+
+    def fechou(_emissor=None) -> None:
+        if mao is not None and not aba.fechando:
+            mao.fechou()
+
+    aba.ouvir(pagina, "dialog", dialogo)
+    aba.ouvir(pagina, "download", baixou)
+    aba.ouvir(contexto, "page", abriu)
+    aba.ouvir(pagina, "close", fechou)
+    aba.ouvir(contexto, "close", fechou)
+    await _recusar_permissoes(contexto, pagina)
+    if observador is not None:
+        await aquecimento_mao_aba.observar(contexto, pagina, observador)
+        for antiga in list(contexto.pages):
+            if antiga is not pagina:
+                await aquecimento_mao_aba.observar(contexto, antiga, observador, principal=False)
+    return aba

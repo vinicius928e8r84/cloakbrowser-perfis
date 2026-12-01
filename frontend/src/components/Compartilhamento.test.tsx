@@ -1,17 +1,18 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { compartilhamentoApi } from "../lib/compartilhamentoApi";
 import { servidorApi } from "../lib/servidorApi";
 import { versaoCombinadaApi } from "../lib/versaoCombinadaApi";
 import { Compartilhamento } from "./Compartilhamento";
 
-function abrir(config = { endereco: "", conta: "" }) {
+function abrir(config = { endereco: "", conta: "" }, ligado = false) {
   vi.spyOn(servidorApi, "ler").mockResolvedValue(config);
   const gravar = vi.spyOn(servidorApi, "gravar").mockImplementation(async (d) => ({
     ...config,
     ...d,
   }));
   const testar = vi.spyOn(servidorApi, "testarConexao");
-  vi.spyOn(versaoCombinadaApi, "lerOpcao").mockResolvedValue({ ligado: false });
+  vi.spyOn(versaoCombinadaApi, "lerOpcao").mockResolvedValue({ ligado });
   vi.spyOn(versaoCombinadaApi, "conferir").mockResolvedValue({
     ligado: false,
     estado: "desligado",
@@ -40,6 +41,27 @@ async function preencher(endereco: string, conta: string) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("Compartilhamento", () => {
+  it("com a opção ligada, mostra a conferência do compartilhamento; desligada, não", async () => {
+    const conferir = vi.spyOn(compartilhamentoApi, "conferir").mockResolvedValue({
+      ligado: true,
+      servidor: true,
+      filevault: "ligado",
+      macs: [],
+      disco: null,
+      senha_refeita: null,
+    });
+    abrir({ endereco: "servidor-de-teste", conta: "conta-de-teste" }, true);
+    expect(await screen.findByRole("heading", { name: "Macs que entraram" })).toBeTruthy();
+    expect(conferir).toHaveBeenCalledTimes(1);
+  });
+
+  it("com a opção desligada, não fala com o servidor para conferir nada", async () => {
+    const conferir = vi.spyOn(compartilhamentoApi, "conferir");
+    abrir();
+    await screen.findByRole("button", { name: "Testar conexão" });
+    expect(conferir).not.toHaveBeenCalled();
+  });
+
   it("mostra o que este Mac já guardou", async () => {
     abrir({ endereco: "servidor-de-teste", conta: "conta-de-teste" });
     expect(await screen.findByDisplayValue("servidor-de-teste")).toBeTruthy();

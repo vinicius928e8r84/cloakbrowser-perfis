@@ -28,3 +28,9 @@ async def aquecer(profile_id: str):
 async def parar_aquecimento(profile_id: str):
     _exigir_perfil(profile_id)
     return {"parado": aquecimento.parar(profile_id)}
+
+
+@router.post("/api/profiles/{profile_id}/aquecimento/assumir")
+async def assumir_aquecimento(profile_id: str):
+    _exigir_perfil(profile_id)
+    return {"assumido": aquecimento.assumir(profile_id)}

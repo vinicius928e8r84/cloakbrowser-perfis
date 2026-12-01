@@ -12,6 +12,7 @@ from starlette.testclient import TestClient
 from backend import (
     aquecimento,
     aquecimento_aba,
+    aquecimento_janela,
     aquecimento_marca,
     aquecimento_pais,
     aquecimento_sorteio,
@@ -46,6 +47,14 @@ class AbaFalsa:
         self.pedidas: list[str] = []
         self.acoes: list[str] = []
         self.fechada = False
+        self.mao = None
+        self.ao_voltar: list[int] = []
+
+    async def trazer_para_frente(self):
+        self.ao_voltar.append(len(self.acoes) + len(self.pedidas))
+
+    def soltar(self):
+        self.acoes.append("soltar")
 
     async def ir(self, url: str):
         self.pedidas.append(url)
@@ -85,8 +94,9 @@ class Ambiente:
         self.contexto.close = AsyncMock()
         self.abas: list[AbaFalsa] = []
 
-    async def _abrir_aba(self, _contexto):
+    async def _abrir_aba(self, _contexto, mao=None):
         self.aba = AbaFalsa(self.fora_do_ar)
+        self.aba.mao = mao
         self.abas.append(self.aba)
         return self.aba
 
@@ -135,6 +145,7 @@ def ambiente(app_client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(main.browser_mgr, "_wait_for_cdp", AsyncMock())
     monkeypatch.setattr(modulo, "launch_persistent_context_async", amb._lancar)
     monkeypatch.setattr(aquecimento_aba, "abrir_aba", amb._abrir_aba)
+    monkeypatch.setattr(aquecimento_janela, "_executar", AsyncMock(return_value=None))
     monkeypatch.setattr(aquecimento, "_esperar", amb._esperar)
     monkeypatch.setattr(aquecimento, "_relogio", lambda: amb.agora)
     monkeypatch.setattr(aquecimento_marca, "hoje", lambda: amb.dia)
@@ -265,7 +276,7 @@ def test_o_navegador_caindo_no_meio_nao_conta_e_ainda_solta_a_trava(ambiente: Am
     async def quebra(url: str):
         raise RuntimeError("a janela fechou")
 
-    async def abrir_quebrada(_contexto):
+    async def abrir_quebrada(_contexto, _mao=None):
         aba = AbaFalsa(set())
         aba.ir = quebra
         ambiente.aba = aba
@@ -426,6 +437,7 @@ def test_dois_managers_com_restic_de_verdade_a_marca_aparece_no_outro_mac(
     monkeypatch.setattr(main.browser_mgr, "_wait_for_cdp", AsyncMock())
     monkeypatch.setattr(modulo, "launch_persistent_context_async", amb._lancar)
     monkeypatch.setattr(aquecimento_aba, "abrir_aba", amb._abrir_aba)
+    monkeypatch.setattr(aquecimento_janela, "_executar", AsyncMock(return_value=None))
     monkeypatch.setattr(aquecimento, "_esperar", amb._esperar)
     monkeypatch.setattr(aquecimento, "_relogio", lambda: amb.agora)
     monkeypatch.setattr(aquecimento_marca, "hoje", lambda: amb.dia)
