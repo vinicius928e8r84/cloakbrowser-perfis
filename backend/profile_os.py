@@ -30,6 +30,13 @@ def check_can_open(profile: dict[str, Any], host_os: str) -> None:
         raise ProfileOsError(refusal_message(profile_os, host_os))
 
 
+async def pode_abrir(profile: dict[str, Any], host_os: str) -> None:
+    check_can_open(profile, host_os)
+    from .versao_combinada import exigir_versao_combinada
+
+    await exigir_versao_combinada()
+
+
 def fingerprint_platform(profile: dict[str, Any], host_os: str) -> str:
     return "macos" if stored_os(profile, host_os) == "macos" else "windows"
 

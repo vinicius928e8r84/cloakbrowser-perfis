@@ -72,6 +72,12 @@ class PastaServidor:
     def testar(self) -> None:
         self._transporte.testar()
 
+    def ler_registro(self, nome: str) -> bytes | None:
+        return self._transporte.ler(nome)
+
+    def gravar_registro(self, nome: str, dados: bytes) -> None:
+        self._transporte.gravar(nome, dados)
+
     def ler_trava(self, perfil_id: str) -> Trava | None:
         pasta = self._pasta_da_trava(perfil_id)
         dados = self._transporte.ler(f"{pasta}/dono.json")
