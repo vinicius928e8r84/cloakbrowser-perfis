@@ -23,6 +23,8 @@ jobs:
             packaging/requirements-build.txt
       - run: python -m pip install -r packaging/requirements-build.txt
       - run: python -m pip install -r backend/requirements.txt pytest pytest-asyncio
+      - if: runner.os != 'Windows'
+        run: python -m scripts.baixar_restic build_restic
       - run: python -m pytest backend/tests -q
 
   frontend:

@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Settings › Sharing (Compartilhamento): server address, files account and "Testar conexão".** The check reads the local Tailscale state (is this Mac on the private network, does the server answer SSH), writes the Manager's own `known_hosts` from it and opens a test SFTP session. Behind it sits the first piece of the shared-profile work: a per-profile lock and restic versions, over SFTP in production and over a local folder in tests. restic is pinned to an exact version and shipped inside the Mac app. Nothing opens or changes profiles yet.
+
 ### Changed
 - **Releases now build only the macOS `.dmg`.** The Windows installer and the Docker image are gone from the release recipe. Numbering is this repo's own, from 1.0.0 (test tags look like `v1.0.0-teste.1` and publish as pre-releases). The release notes are in Portuguese and explain "Open Anyway" (Privacy & Security). Settings → Este Mac shows the Manager version.
 - **"Excluir" is gone; "Arquivar" takes its place.** `DELETE /api/profiles/{id}` no longer exists. `POST /api/profiles/{id}/archive` hides a profile (it does not open, change, reset or duplicate, and automatic launch skips it) and `POST /api/profiles/{id}/unarchive` brings it back to the same place in the list. The folder, database row, tags and attached files are never touched. The list gets an "Arquivados (N)" filter, a warning when a search also matches an archived name, and a read-only view with "Desarquivar".

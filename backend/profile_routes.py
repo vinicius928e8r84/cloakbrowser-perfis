@@ -14,6 +14,7 @@ from starlette.requests import ClientDisconnect
 from . import artifacts
 from . import extension_routes, extensions
 from . import database as db
+from . import servidor_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
 from .browser_instance import browser_mgr
@@ -42,6 +43,7 @@ logger = logging.getLogger("cloakbrowser.manager")
 
 router = APIRouter()
 router.include_router(extension_routes.router)
+router.include_router(servidor_routes.router)
 
 
 def _profile_response(profile: dict) -> ProfileResponse:

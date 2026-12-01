@@ -42,6 +42,14 @@ version_file = ROOT / "backend" / "version.txt"
 if version_file.exists():
     datas.append((str(version_file), "backend"))
 
+if IS_MAC:
+    restic_bin = ROOT / "build_restic" / "restic"
+    if not restic_bin.exists():
+        raise SystemExit(
+            "build_restic/restic missing — run `python -m scripts.baixar_restic build_restic`"
+        )
+    binaries.append((str(restic_bin), "restic"))
+
 # Our own backend package (main.py lazy-imports several cloakbrowser modules).
 hiddenimports += collect_submodules("backend")
 
