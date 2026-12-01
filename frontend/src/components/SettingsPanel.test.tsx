@@ -35,6 +35,13 @@ describe("SettingsPanel", () => {
     ).toBe("page");
   });
 
+  it("mostra a versão do Manager em Este Mac", async () => {
+    open();
+    await screen.findByDisplayValue("Mac do escritório");
+    expect(screen.getByText("Versão do Manager")).toBeTruthy();
+    expect(screen.getByText("1.0.0")).toBeTruthy();
+  });
+
   it("o menu troca as seções", async () => {
     open();
     await screen.findByDisplayValue("Mac do escritório");

@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Releases now build only the macOS `.dmg`.** The Windows installer and the Docker image are gone from the release recipe. Numbering is this repo's own, from 1.0.0 (test tags look like `v1.0.0-teste.1` and publish as pre-releases). The release notes are in Portuguese and explain "Open Anyway" (Privacy & Security). Settings → Este Mac shows the Manager version.
 - **"Excluir" is gone; "Arquivar" takes its place.** `DELETE /api/profiles/{id}` no longer exists. `POST /api/profiles/{id}/archive` hides a profile (it does not open, change, reset or duplicate, and automatic launch skips it) and `POST /api/profiles/{id}/unarchive` brings it back to the same place in the list. The folder, database row, tags and attached files are never touched. The list gets an "Arquivados (N)" filter, a warning when a search also matches an archived name, and a read-only view with "Desarquivar".
 - **Profile names are unique, archived ones included.** Creating or renaming to a name already in use is refused with 409 and a message in Portuguese, plus a "Desarquivar" shortcut when an archived profile holds the name. Profiles that already share a name keep opening. Duplicating twice now gives "(copy)" and "(copy 2)".
 - **Database migration:** `profiles` gains a nullable `archived_at` column. The column is added in place; no row is moved, copied or removed.

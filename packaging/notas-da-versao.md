@@ -1,0 +1,20 @@
+## CloakBrowser Manager @VERSAO@
+
+Manager para Mac (chip Apple e Intel), em um único arquivo `.dmg`.
+
+### Como instalar
+
+1. Baixe o arquivo `.dmg` nesta página, em "Assets".
+2. Abra o `.dmg` e arraste "CloakBrowser Manager" para a pasta Applications.
+3. Abra o app uma vez. O macOS vai recusar, porque o app não tem assinatura da Apple. Clique em "Concluído" (ou "OK").
+4. Abra **Ajustes do Sistema → Privacidade e Segurança**, role até a parte de segurança e clique em **Abrir mesmo assim** ao lado de "CloakBrowser Manager". O Mac pede a senha dele. Isso só é preciso na primeira vez.
+
+Se preferir o Terminal, o mesmo se faz uma vez com `xattr -rc "/Applications/CloakBrowser Manager.app"`.
+
+### Conferir o download
+
+Baixe também o `SHA256SUMS` e rode, na pasta dos dois arquivos: `shasum -a 256 -c SHA256SUMS`.
+
+### Navegador e licença
+
+O navegador não vem dentro do `.dmg`. Ele é baixado na primeira vez que um perfil abre, e isso pede a chave de licença do CloakBrowser (em Configurações → Este Mac). O Manager não atualiza o navegador sozinho.
