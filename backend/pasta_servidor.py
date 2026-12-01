@@ -72,6 +72,15 @@ class PastaServidor:
     def testar(self) -> None:
         self._transporte.testar()
 
+    def existe(self, nome: str) -> bool:
+        return self._transporte.existe(nome)
+
+    def reservar(self, nome: str) -> bool:
+        return self._transporte.criar_pasta(nome)
+
+    def liberar_reserva(self, nome: str) -> None:
+        self._transporte.remover_pasta_vazia(nome)
+
     def ler_registro(self, nome: str) -> bytes | None:
         return self._transporte.ler(nome)
 
