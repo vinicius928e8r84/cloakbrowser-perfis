@@ -16,7 +16,7 @@ def servir():
 
     import uvicorn
 
-    from backend import chaveiro, entrada, main, servidor_routes
+    from backend import chaveiro, entrada, main, rede_privada, servidor_routes
     from backend.servidor_transporte import TransporteLocal
 
     arquivo = Path(os.environ["PROVA_CHAVEIRO"])
@@ -24,6 +24,7 @@ def servir():
     chaveiro.ler_senha = lambda: arquivo.read_text() if arquivo.exists() else None
     chaveiro.gravar_senha = lambda senha: arquivo.write_text(senha)
     entrada.filevault = lambda: "desligado"
+    servidor_routes._testar = lambda pasta, status, endereco: (pasta.testar(), rede_privada.TUDO_CERTO)[1]
     if sys.platform != "darwin":
         main.browser_mgr.vnc.validate_available = MagicMock()
         main.browser_mgr.vnc.cleanup_stale = AsyncMock()
