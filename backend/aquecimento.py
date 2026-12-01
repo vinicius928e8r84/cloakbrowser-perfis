@@ -11,6 +11,8 @@ from fastapi import HTTPException
 
 from . import (
     aquecimento_aba,
+    aquecimento_janela,
+    aquecimento_mao,
     aquecimento_marca,
     aquecimento_pais,
     aquecimento_sorteio,
@@ -45,6 +47,9 @@ class Aquecimento:
     visitados: int = 0
     fase: str = "abrindo"
     parar: asyncio.Event = field(default_factory=asyncio.Event)
+    mao: aquecimento_mao.Mao = field(default_factory=lambda: aquecimento_mao.Mao(lambda: _relogio()))
+    aba: object | None = None
+    frente: str | None = None
     visitas: list[str] = field(default_factory=list)
     tarefa: asyncio.Task | None = None
 
@@ -69,7 +74,8 @@ def estado(perfil_id: str) -> dict:
     ativo = _ativos.get(perfil_id)
     andamento = None
     if ativo is not None:
-        andamento = {"fase": ativo.fase, "site": ativo.site, "de": ativo.sorteados, "visitados": ativo.visitados}
+        fase = "pausado" if ativo.mao.pausada() else ativo.fase
+        andamento = {"fase": fase, "site": ativo.site, "de": ativo.sorteados, "visitados": ativo.visitados}
     return {
         "marca": aquecimento_marca.marca(perfil_id),
         "andamento": andamento,
@@ -82,6 +88,14 @@ def parar(perfil_id: str) -> bool:
     if ativo is None:
         return False
     ativo.parar.set()
+    return True
+
+
+def assumir(perfil_id: str) -> bool:
+    ativo = _ativos.get(perfil_id)
+    if ativo is None or ativo.fase != "aquecendo":
+        return False
+    ativo.mao.assumir()
     return True
 
 
@@ -140,7 +154,9 @@ async def iniciar(perfil_id: str) -> dict:
     _ativos[perfil_id] = ativo
     _ultimos.pop(perfil_id, None)
     try:
+        ativo.frente = await aquecimento_janela.guardar_frente()
         rodando = await _abrir(perfil)
+        await aquecimento_janela.devolver_frente(ativo.frente)
     except BaseException:
         _ativos.pop(perfil_id, None)
         raise
@@ -150,29 +166,48 @@ async def iniciar(perfil_id: str) -> dict:
 
 async def _rodar(ativo: Aquecimento, rodando, escolhidos: list[str], reservas: list[str]) -> None:
     aba = None
+    assumiu = False
     resultado = {"contou": False, "mensagem": "O aquecimento foi interrompido e não contou."}
     try:
         ativo.fase = "aquecendo"
-        aba = await aquecimento_aba.abrir_aba(rodando.context)
+        aba = ativo.aba = await aquecimento_aba.abrir_aba(rodando.context, ativo.mao)
+        await aquecimento_janela.devolver_frente(ativo.frente)
         await _roteiro(ativo, aba, escolhidos, reservas)
+        await _liberar(ativo)
         resultado = _resultado(ativo)
+    except aquecimento_mao.UsoNormal:
+        assumiu = True
+        resultado = {"contou": False, "mensagem": aquecimento_mao.USADO_A_MAO, "usado_a_mao": True}
     except Exception as erro:  # noqa: BLE001
-        logger.warning("Aquecimento do perfil %s interrompido: %s", ativo.perfil_id, erro)
+        if ativo.mao.fechada:
+            resultado = {"contou": False, "mensagem": aquecimento_mao.JANELA_FECHADA, "janela_fechada": True}
+        else:
+            logger.warning("Aquecimento do perfil %s interrompido: %s", ativo.perfil_id, erro)
     finally:
-        ativo.fase = "enviando"
+        await _encerrar(ativo, aba, resultado, assumiu)
+
+
+async def _encerrar(ativo: Aquecimento, aba, resultado: dict, assumiu: bool) -> None:
+    ativo.fase = "enviando"
+    if assumiu:
         if aba is not None:
-            await aba.fechar()
-        if resultado["contou"]:
-            try:
-                aquecimento_marca.registrar(ativo.perfil_id, ativo.visitas)
-            except OSError as erro:
-                logger.error("Aquecimento do perfil %s: não gravei a marca: %s", ativo.perfil_id, erro)
-                resultado = {"contou": False, "mensagem": "Não consegui gravar a marca do aquecimento."}
+            aba.soltar()
+        _ultimos[ativo.perfil_id] = resultado
+        _ativos.pop(ativo.perfil_id, None)
+        return
+    if aba is not None:
+        await aba.fechar()
+    if resultado["contou"]:
         try:
-            await browser_mgr.stop(ativo.perfil_id)
-        finally:
-            _ultimos[ativo.perfil_id] = resultado
-            _ativos.pop(ativo.perfil_id, None)
+            aquecimento_marca.registrar(ativo.perfil_id, ativo.visitas)
+        except OSError as erro:
+            logger.error("Aquecimento do perfil %s: não gravei a marca: %s", ativo.perfil_id, erro)
+            resultado = {"contou": False, "mensagem": "Não consegui gravar a marca do aquecimento."}
+    try:
+        await browser_mgr.stop(ativo.perfil_id)
+    finally:
+        _ultimos[ativo.perfil_id] = resultado
+        _ativos.pop(ativo.perfil_id, None)
 
 
 def _resultado(ativo: Aquecimento) -> dict:
@@ -190,23 +225,46 @@ def _resultado(ativo: Aquecimento) -> dict:
     }
 
 
+def _agora(ativo: Aquecimento) -> float:
+    return _relogio() - ativo.mao.tempo_pausado()
+
+
+async def _liberar(ativo: Aquecimento) -> None:
+    mao = ativo.mao
+    while not ativo.parar.is_set():
+        if mao.fechada:
+            raise aquecimento_mao.JanelaFechada()
+        situacao = mao.avaliar()
+        if situacao == aquecimento_mao.ASSUMIDA:
+            raise aquecimento_mao.UsoNormal()
+        if situacao == aquecimento_mao.LIVRE:
+            if mao.retomada() and ativo.aba is not None:
+                await ativo.aba.trazer_para_frente()
+            return
+        await _esperar(PASSO_MAXIMO)
+
+
 async def _pausa(ativo: Aquecimento, segundos: float) -> None:
     restante = segundos
     while restante > 0 and not ativo.parar.is_set():
+        await _liberar(ativo)
         passo = min(restante, PASSO_MAXIMO)
         await _esperar(passo)
         restante -= passo
 
 
 async def _ler_pagina(ativo: Aquecimento, aba, segundos: float, sorteio: random.Random) -> None:
-    fim = _relogio() + segundos
+    fim = _agora(ativo) + segundos
+    await _liberar(ativo)
     await aba.aceitar_avisos()
-    while _relogio() < fim and not ativo.parar.is_set():
+    while _agora(ativo) < fim and not ativo.parar.is_set():
+        await _liberar(ativo)
         await aba.rolar(sorteio.randint(150, 700))
-        await _pausa(ativo, min(sorteio.uniform(1.0, 4.0), max(fim - _relogio(), 0)))
+        await _pausa(ativo, min(sorteio.uniform(1.0, 4.0), max(fim - _agora(ativo), 0)))
 
 
 async def _visitar(ativo: Aquecimento, aba, url: str, orcamento: float, sorteio: random.Random) -> bool:
+    await _liberar(ativo)
     chegou = await aba.ir(url)
     if chegou is None:
         return False
@@ -220,6 +278,7 @@ async def _visitar(ativo: Aquecimento, aba, url: str, orcamento: float, sorteio:
         if not links:
             break
         alvo = sorteio.choice(links)
+        await _liberar(ativo)
         seguiu = await aba.clicar_em(alvo) if sorteio.random() < 0.5 else await aba.ir(alvo)
         if seguiu is None:
             break
@@ -230,11 +289,12 @@ async def _visitar(ativo: Aquecimento, aba, url: str, orcamento: float, sorteio:
 async def _roteiro(ativo: Aquecimento, aba, escolhidos: list[str], reservas: list[str]) -> None:
     sorteio = _sorteio()
     fila, reservas = list(escolhidos), list(reservas)
-    inicio = _relogio()
+    inicio = _agora(ativo)
     sites_feitos = 0
     while fila and not ativo.parar.is_set():
+        await _liberar(ativo)
         ativo.site = sites_feitos + 1
-        restante = max(DURACAO_EM_SEGUNDOS - (_relogio() - inicio), 0)
+        restante = max(DURACAO_EM_SEGUNDOS - (_agora(ativo) - inicio), 0)
         orcamento = restante / len(fila)
         site = fila.pop(0)
         if await _visitar(ativo, aba, aquecimento_sorteio.url_do_site(site), orcamento, sorteio):
