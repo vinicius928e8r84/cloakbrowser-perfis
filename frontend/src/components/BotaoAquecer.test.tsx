@@ -9,7 +9,7 @@ afterEach(() => vi.restoreAllMocks());
 const SEM_MARCA = { dias: 0, ultimo: null, aquecido: false, texto: null };
 
 function estado(parcial: Partial<EstadoDoAquecimento> = {}): EstadoDoAquecimento {
-  return { marca: SEM_MARCA, andamento: null, ultimo: null, ...parcial };
+  return { marca: SEM_MARCA, andamento: null, ultimo: null, cronograma: null, ...parcial };
 }
 
 describe("rotuloDoAquecimento", () => {
@@ -118,5 +118,45 @@ describe("BotaoAquecer", () => {
     render(<BotaoAquecer profileId="p1" rodando={false} onErro={() => {}} onResultado={outra} />);
     await waitFor(() => expect(aquecimentoApi.ler).toHaveBeenCalledTimes(3));
     expect(outra).not.toHaveBeenCalled();
+  });
+});
+
+describe("cronograma do perfil", () => {
+  it("mostra o cronograma do perfil e guarda a mudança", async () => {
+    vi.spyOn(aquecimentoApi, "ler").mockResolvedValue(estado({ cronograma: "novo" }));
+    const definir = vi.spyOn(aquecimentoApi, "definirCronograma").mockResolvedValue(estado({ cronograma: "manter" }));
+
+    render(<BotaoAquecer profileId="p1" rodando={false} onErro={() => {}} onResultado={() => {}} />);
+    const escolha = (await screen.findByLabelText("Cronograma de aquecimento")) as HTMLSelectElement;
+    expect(escolha.value).toBe("novo");
+    fireEvent.change(escolha, { target: { value: "manter" } });
+
+    await waitFor(() => expect(definir).toHaveBeenCalledWith("p1", "manter"));
+    await waitFor(() => expect(escolha.value).toBe("manter"));
+  });
+
+  it("Sem cronograma tira o cronograma", async () => {
+    vi.spyOn(aquecimentoApi, "ler").mockResolvedValue(estado({ cronograma: "manter" }));
+    const definir = vi.spyOn(aquecimentoApi, "definirCronograma").mockResolvedValue(estado());
+
+    render(<BotaoAquecer profileId="p1" rodando={false} onErro={() => {}} onResultado={() => {}} />);
+    fireEvent.change(await screen.findByLabelText("Cronograma de aquecimento"), { target: { value: "" } });
+
+    await waitFor(() => expect(definir).toHaveBeenCalledWith("p1", null));
+  });
+
+  it("mostra a recusa do servidor em português e mantém o cronograma de antes", async () => {
+    vi.spyOn(aquecimentoApi, "ler").mockResolvedValue(estado({ cronograma: "novo" }));
+    vi.spyOn(aquecimentoApi, "definirCronograma").mockRejectedValue(
+      new ApiError(409, "Este perfil está em uso por Mac B desde 14:32."),
+    );
+    const onErro = vi.fn();
+
+    render(<BotaoAquecer profileId="p1" rodando={false} onErro={onErro} onResultado={() => {}} />);
+    const escolha = (await screen.findByLabelText("Cronograma de aquecimento")) as HTMLSelectElement;
+    fireEvent.change(escolha, { target: { value: "manter" } });
+
+    await waitFor(() => expect(onErro).toHaveBeenLastCalledWith("Este perfil está em uso por Mac B desde 14:32."));
+    expect(escolha.value).toBe("novo");
   });
 });

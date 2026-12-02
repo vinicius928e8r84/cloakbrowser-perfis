@@ -57,6 +57,10 @@ def marca(perfil_id: str) -> dict:
     }
 
 
+def dias(perfil_id: str) -> list[str]:
+    return _ler(perfil_id)["dias"]
+
+
 def visitas(perfil_id: str) -> list[dict]:
     return _ler(perfil_id)["visitas"]
 

@@ -394,7 +394,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             {lote.visivel && <BotaoDoLote estado={lote.estado} onAbrir={() => setPainelDoLote(!painelDoLote)} />}
             {selected && !selected.archived_at && !selected.trava && (
               <BotaoAquecer
-                key={selected.id}
+                key={`aquecer-${selected.id}`}
                 profileId={selected.id}
                 rodando={selected.status === "running"}
                 onErro={erroDoAquecimento}
@@ -404,7 +404,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             {selected && !selected.archived_at && selected.trava && <EmUso />}
             {selected && !selected.archived_at && !selected.trava && (
               <LaunchButton
-                key={selected.id}
+                key={`abrir-${selected.id}`}
                 profileId={selected.id}
                 status={selected.status}
                 onLaunch={handleLaunch}

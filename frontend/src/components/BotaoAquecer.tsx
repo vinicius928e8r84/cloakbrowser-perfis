@@ -1,6 +1,7 @@
 import { Flame, Hand, Loader2, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aquecimentoApi, rotuloDoAquecimento, type EstadoDoAquecimento } from "../lib/aquecimentoApi";
+import { CronogramaDoPerfil } from "./CronogramaDoPerfil";
 
 interface BotaoAquecerProps {
   profileId: string;
@@ -91,6 +92,12 @@ export function BotaoAquecer({ profileId, rodando, onErro, onResultado }: BotaoA
   return (
     <>
       {marcaNaTela}
+      <CronogramaDoPerfil
+        profileId={profileId}
+        valor={estado?.cronograma ?? null}
+        onMudou={(cronograma) => setEstado((atual) => (atual ? { ...atual, cronograma } : atual))}
+        onErro={onErro}
+      />
       <button
         onClick={aquecer}
         disabled={pedindo}
