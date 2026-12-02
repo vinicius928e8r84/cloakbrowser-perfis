@@ -417,8 +417,10 @@ def test_fechar_o_manager_no_meio_para_como_parar_agora_e_solta_tudo(ambiente: A
 
     comecar(ambiente, ids)
     esperar_estado(ambiente, lambda e: e["atual"] is not None and portao.preso())
+    fechando = ambiente.client.portal.start_task_soon(lote.fechar)
+    esperar_estado(ambiente, lambda e: e["parar_agora"])
     portao.aberto.set()
-    ambiente.client.portal.call(lote.fechar)
+    fechando.result(timeout=15)
 
     fim = ler(ambiente)
     assert fim["terminou"] is True
