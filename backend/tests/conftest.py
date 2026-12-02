@@ -78,6 +78,7 @@ def app_client(tmp_db: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(main.browser_mgr, "cleanup_stale", AsyncMock())
     monkeypatch.setattr(main.browser_mgr, "cleanup_all", AsyncMock())
     monkeypatch.setattr(main.browser_mgr.vnc, "cleanup_stale", AsyncMock())
+    monkeypatch.setattr(main.browser_mgr, "ao_iniciar", AsyncMock())
 
     from starlette.testclient import TestClient
 
