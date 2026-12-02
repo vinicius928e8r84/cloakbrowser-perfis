@@ -230,9 +230,40 @@ def folder_key(source: Path) -> str | None:
         return keys[place]
 
 
+def _keys_by_name(profile: dict[str, Any]) -> dict[str, str | None]:
+    found: dict[str, str | None] = {}
+    for entry in profile.get("extension_paths") or []:
+        try:
+            folder = resolve_entry(profile["id"], entry)
+            manifest = read_manifest(folder)
+        except ExtensionError:
+            continue
+        key = manifest.get("key")
+        name = _display_name(folder, manifest)
+        if isinstance(key, str) and key:
+            found[name] = found.get(name) or key
+        else:
+            found.setdefault(name, None)
+    return found
+
+
+def _key_without_manifest_key(profile: dict[str, Any], source: Path) -> str | None:
+    manifest = read_manifest(source)
+    if isinstance(manifest.get("key"), str) and manifest["key"]:
+        return None
+    name = _display_name(source, manifest)
+    if name in _keys_by_name(profile):
+        raise ExtensionError(f"{name} já está neste perfil. Use Atualizar para trocar a pasta.")
+    for other in db.list_profiles():
+        key = _keys_by_name(other).get(name)
+        if key:
+            return key
+    return folder_key(source)
+
+
 def add(profile: dict[str, Any], folder: str) -> Extension:
     source = Path(folder).expanduser()
-    staging, info = _stage(profile["id"], source, folder_key(source))
+    staging, info = _stage(profile["id"], source, _key_without_manifest_key(profile, source))
     target = resolve_entry(profile["id"], info.entry)
     if target.exists():
         shutil.rmtree(staging, ignore_errors=True)
