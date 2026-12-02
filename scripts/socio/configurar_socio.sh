@@ -195,10 +195,21 @@ atualizar_ssh_config() {
     local config="$HOME/.ssh/config"
     touch "$config" && chmod 600 "$config"
     awk -v ini="$MARCA_INICIO" -v fim="$MARCA_FIM" '
-        $0 == ini { pular = 1; next }
-        $0 == fim { pular = 0; next }
-        !pular { print }
+        $0 == ini { if (pular) exit 3; pular = 1; next }
+        $0 == fim { if (!pular) exit 3; pular = 0; next }
+        pular { next }
+        /^[[:space:]]*$/ { brancas = brancas $0 "\n"; next }
+        { printf "%s%s\n", brancas, $0; brancas = "" }
+        END { if (pular) exit 3 }
     ' "$config" >"$TMP/ssh_config"
+    case $? in
+        0) ;;
+        3)
+            printf 'O ~/.ssh/config tem as linhas "%s" e "%s" fora de par; não mexi nele.\n' "$MARCA_INICIO" "$MARCA_FIM" >&2
+            printf 'Abra o arquivo, apague o bloco do cloakbrowser que ficou pela metade e rode de novo.\n' >&2
+            return 1 ;;
+        *) return 1 ;;
+    esac
     [ ! -s "$TMP/ssh_config" ] || printf '\n' >>"$TMP/ssh_config"
     bloco_do_ssh_config >>"$TMP/ssh_config"
     cat "$TMP/ssh_config" >"$config"
@@ -207,13 +218,13 @@ atualizar_ssh_config() {
 preparar_chave() {
     passo "Plano B: chave só da conta de arquivos"
     mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+    atualizar_ssh_config || return 1
     if [ -f "$ARQUIVO_DA_CHAVE" ]; then
         printf 'A chave já existe; vou reaproveitar.\n'
     else
         ssh-keygen -q -t ed25519 -N '' -C 'cloakbrowser-arquivos' -f "$ARQUIVO_DA_CHAVE" || return 1
         printf 'Chave criada, sem senha, só para a conta de arquivos.\n'
     fi
-    atualizar_ssh_config || return 1
     printf 'O ~/.ssh/config usa essa chave só para o servidor informado.\n'
     printf '\nMande ao dono esta chave PÚBLICA (a linha inteira):\n\n'
     cat "$ARQUIVO_DA_CHAVE.pub"

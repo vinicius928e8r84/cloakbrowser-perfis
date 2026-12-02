@@ -22,6 +22,7 @@ CONTA=${CB_CONTA:-}
 ADMIN=${CB_ADMIN:-}
 PLANO_B=0
 ESPERA=${CB_ESPERA:-15}
+OUTRAS_PORTAS=${CB_OUTRAS_PORTAS:-80 443 445 3389 5900 8080}
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -40,6 +41,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 validar_servidor_e_conta
+[[ "$OUTRAS_PORTAS" =~ ^[0-9]{1,5}(\ [0-9]{1,5})*$ ]] || parar_com_uso "CB_OUTRAS_PORTAS deve ser uma lista de portas separadas por espaço."
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/cb-socio.XXXXXX") || exit 70
 PIDS=""
@@ -242,6 +244,29 @@ testar_administrador() {
     julgar_recusa "não entra como administrador ($rotulo)" "$rc" "$TMP/adm.out"
 }
 
+testar_outras_portas() {
+    local titulo="outras portas do servidor não respondem" porta pids="" abertas="" total=0
+    for porta in $OUTRAS_PORTAS; do
+        : >"$TMP/porta.in"
+        ( com_limite 4 "$TMP/porta.in" "$TMP/porta.$porta.out" \
+            bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$SERVIDOR" "$porta"
+          printf '%s' "$?" >"$TMP/porta.$porta.rc" ) &
+        pids="$pids $!"
+        total=$((total + 1))
+    done
+    for porta in $pids; do
+        wait "$porta"
+    done
+    for porta in $OUTRAS_PORTAS; do
+        [ "$(cat "$TMP/porta.$porta.rc" 2>/dev/null)" = 0 ] && abertas="$abertas $porta"
+    done
+    if [ -n "$abertas" ]; then
+        registrar FALHOU "$titulo" "aberta(s):$abertas"
+    else
+        registrar OK "$titulo" "nenhuma de $total portas conectou"
+    fi
+}
+
 testar_aparelhos() {
     local titulo="tailscale status não mostra outros aparelhos do dono" saida outros rotulo
     local nome_curto
@@ -277,7 +302,7 @@ pular_sem_conexao() {
     local titulo
     for titulo in "terminal (ssh interativo) é recusado" "comando remoto (ssh conta comando) é recusado" \
         "repasse de portas -L é recusado" "repasse de portas -R é recusado" \
-        "não entra como administrador (root)"; do
+        "não entra como administrador (root)" "outras portas do servidor não respondem"; do
         sem_conexao "$titulo"
     done
 }
@@ -297,6 +322,7 @@ else
     testar_repasse_remoto
     testar_administrador root root
     [ -n "$ADMIN" ] && testar_administrador "$ADMIN" "conta informada"
+    testar_outras_portas
 fi
 testar_aparelhos
 FIM=$(agora_utc)

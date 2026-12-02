@@ -37,13 +37,14 @@ bash */scripts/socio/testar_acesso.sh --servidor SERVIDOR --conta CONTA --admini
 | Repasse `-L` | o túnel não leva a lugar nenhum |
 | Repasse `-R` | é recusado |
 | Administrador | `root` (e a conta informada) é recusado |
+| Outras portas do servidor | nenhuma das portas 80, 443, 445, 3389, 5900 e 8080 (a do Manager) conecta: o sócio só alcança a 22 |
 | `tailscale status` | só mostra o servidor, nenhum outro aparelho do dono |
 
 Cada teste imprime uma linha `OK` ou `FALHOU`. Se o Mac não alcança o servidor, os testes de recusa **falham** (não provam nada) em vez de passar.
 
 ### Plano B
 
-Só se o servidor usar o sshd comum com chave (e não o SSH da rede privada): acrescentar `--plano-b` ao comando. Aí o script cria uma chave só para a conta de arquivos (arquivo próprio em `~/.ssh`, sem senha), grava um bloco marcado no `~/.ssh/config` só para esse servidor e imprime a chave **pública** para o sócio mandar ao dono. Sem `--plano-b` não existe chave.
+Só se o servidor usar o sshd comum com chave (e não o SSH da rede privada): acrescentar `--plano-b` ao comando. Aí o script cria uma chave só para a conta de arquivos (arquivo próprio em `~/.ssh`, sem senha), grava um bloco marcado no `~/.ssh/config` só para esse servidor e imprime a chave **pública** para o sócio mandar ao dono. Rodar de novo deixa o `~/.ssh/config` igual; se ele tiver o marcador de início do bloco sem o de fim (ou o contrário), o script para sem mexer no arquivo e diz o que apagar. Sem `--plano-b` não existe chave.
 
 ## O que o dono faz no servidor
 

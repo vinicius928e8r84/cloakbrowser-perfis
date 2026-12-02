@@ -30,7 +30,7 @@ def test_caminho_normal_nao_cria_chave_e_roda_o_teste(tmp_path):
     assert feito.returncode == 0, feito.stdout + feito.stderr
     assert not (ambiente.casa / ".ssh").exists()
     assert "Sem chave para criar nem copiar" in feito.stdout
-    assert "Resultado: 8 de 8 testes OK" in feito.stdout
+    assert "Resultado: 9 de 9 testes OK" in feito.stdout
     assert json.loads(settings(ambiente).read_text()) == {"servidor_endereco": SERVIDOR, "servidor_conta": CONTA}
     assert "DESLIGADO" in feito.stdout
 
@@ -150,6 +150,43 @@ def test_plano_b_repetido_reaproveita_a_chave_e_nao_duplica_o_bloco(tmp_path):
     assert "vou reaproveitar" in feito.stdout
     assert chave.read_text() == antes
     assert (ambiente.casa / ".ssh" / "config").read_text().count(f"Host {SERVIDOR}") == 1
+
+
+def test_plano_b_repetido_deixa_o_ssh_config_igual_byte_a_byte(tmp_path):
+    ambiente = Ambiente(tmp_path)
+    config = ambiente.casa / ".ssh" / "config"
+    config.parent.mkdir()
+    config.write_text("Host outro\n    User fulano\n\n\n")
+    ambiente.rodar("configurar_socio.sh", *ARGS, "--plano-b", "--sem-teste")
+    primeira = config.read_bytes()
+
+    ambiente.rodar("configurar_socio.sh", *ARGS, "--plano-b", "--sem-teste")
+    ambiente.rodar("configurar_socio.sh", *ARGS, "--plano-b", "--sem-teste")
+
+    assert config.read_bytes() == primeira
+    assert primeira.startswith(b"Host outro\n    User fulano\n\n# >>> ")
+
+
+@pytest.mark.parametrize("quebrado", ["so_inicio", "so_fim", "inicio_duplo"])
+def test_marcadores_fora_de_par_param_sem_mexer_no_ssh_config(tmp_path, quebrado):
+    inicio = "# >>> cloakbrowser arquivos (gerado por configurar_socio.sh) >>>"
+    fim = "# <<< cloakbrowser arquivos <<<"
+    corpo = {
+        "so_inicio": f"Host a\n{inicio}\nHost importante\n",
+        "so_fim": f"Host a\n{fim}\nHost importante\n",
+        "inicio_duplo": f"{inicio}\nHost a\n{inicio}\n{fim}\nHost importante\n",
+    }[quebrado]
+    ambiente = Ambiente(tmp_path)
+    config = ambiente.casa / ".ssh" / "config"
+    config.parent.mkdir()
+    config.write_text(corpo)
+
+    feito = ambiente.rodar("configurar_socio.sh", *ARGS, "--plano-b", "--sem-teste")
+
+    assert feito.returncode == 1
+    assert config.read_text() == corpo
+    assert "fora de par" in feito.stderr and "não mexi nele" in feito.stderr
+    assert not (ambiente.casa / ".ssh" / "cloakbrowser_arquivos_ed25519").exists()
 
 
 def test_o_bloco_do_plano_b_muda_se_o_servidor_mudar(tmp_path):
