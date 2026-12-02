@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
 from . import database as db
-from . import extensions
+from . import catalogo_fluxo, extension_lote, extensions
 
 router = APIRouter()
 
@@ -43,9 +43,12 @@ class ExtensionAdded(BaseModel):
     key_created: bool
 
 
-class CopyResult(BaseModel):
-    profile_id: str
-    result: str
+class LoteRequest(FolderRequest):
+    profile_ids: list[str]
+
+
+class LoteUpdateRequest(LoteRequest):
+    entry: str
 
 
 def _added(info: extensions.Extension) -> ExtensionAdded:
@@ -103,30 +106,51 @@ async def list_extensions(profile_id: str):
     return await asyncio.to_thread(extensions.list_for, profile, db.list_profiles())
 
 
+async def _locked(profile_id: str, func, *args):
+    _writable(profile_id)
+    async with catalogo_fluxo.com_trava(profile_id):
+        return await _run(func, _writable(profile_id), *args)
+
+
 @router.post("/api/profiles/{profile_id}/extensions", response_model=ExtensionAdded, status_code=201)
 async def add_extension(profile_id: str, req: FolderRequest):
-    return _added(await _run(extensions.add, _writable(profile_id), req.folder))
+    return _added(await _locked(profile_id, extensions.add, req.folder))
 
 
 @router.post("/api/profiles/{profile_id}/extensions/update", response_model=ExtensionAdded)
 async def update_extension(profile_id: str, req: UpdateRequest):
-    return _added(await _run(extensions.update, _writable(profile_id), req.entry, req.folder))
+    return _added(await _locked(profile_id, extensions.update, req.entry, req.folder))
 
 
 @router.post("/api/profiles/{profile_id}/extensions/remove")
 async def remove_extension(profile_id: str, req: EntryRequest):
-    await _run(extensions.remove, _writable(profile_id), req.entry)
+    await _locked(profile_id, extensions.remove, req.entry)
     return {"ok": True}
 
 
-@router.post("/api/profiles/{profile_id}/extensions/copy", response_model=list[CopyResult])
+@router.post("/api/extensions/add", response_model=list[extension_lote.ResultadoNoPerfil])
+async def add_to_profiles(req: LoteRequest):
+    await _run(extensions.read_manifest, Path(req.folder).expanduser())
+    return await extension_lote.aplicar(
+        req.profile_ids, lambda profile: ("adicionada", _added(extensions.add(profile, req.folder)).model_dump())
+    )
+
+
+@router.post("/api/extensions/update", response_model=list[extension_lote.ResultadoNoPerfil])
+async def update_in_profiles(req: LoteUpdateRequest):
+    await _run(extensions.read_manifest, Path(req.folder).expanduser())
+    return await extension_lote.aplicar(
+        req.profile_ids,
+        lambda profile: ("atualizada", _added(extensions.update(profile, req.entry, req.folder)).model_dump()),
+    )
+
+
+@router.post("/api/profiles/{profile_id}/extensions/copy", response_model=list[extension_lote.ResultadoNoPerfil])
 async def copy_extension(profile_id: str, req: CopyRequest):
     source = _profile(profile_id)
-    results = []
-    for target_id in req.profile_ids:
-        target = _writable(target_id)
-        results.append(CopyResult(profile_id=target_id, result=await _run(extensions.copy_to, source, req.entry, target)))
-    return results
+    return await extension_lote.aplicar(
+        req.profile_ids, lambda target: (extensions.copy_to(source, req.entry, target), None)
+    )
 
 
 async def create_with_extensions(data: dict, copy_from: str | None, folders: list[str]) -> dict:
