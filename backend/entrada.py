@@ -193,7 +193,7 @@ def concluir() -> dict:
     return situacao()
 
 
-def resumo(servidor_responde: bool) -> dict:
+def resumo(servidor_responde: bool, perfis_subindo: int = 0) -> dict:
     guardado = load_settings()
     atual = servidor_config.ler(guardado)
     perfis = [p for p in db.list_profiles() if not p.get("archived_at")]
@@ -206,6 +206,6 @@ def resumo(servidor_responde: bool) -> dict:
         },
         "versao": versao_combinada.conferir(),
         "perfis_neste_mac": len(perfis),
-        "perfis_subindo": 0,
+        "perfis_subindo": perfis_subindo,
         "perfis_do_outro_mac": 0,
     }

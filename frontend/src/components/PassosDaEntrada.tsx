@@ -303,7 +303,7 @@ export function PassoPerfis({ onPronto, resumo }: PropsDoPasso & { resumo: Resum
         Este Mac tem <strong>{resumo.perfis_neste_mac}</strong> {resumo.perfis_neste_mac === 1 ? "perfil" : "perfis"}.
       </p>
       <p className="text-gray-500">
-        Eles continuam aqui e nada é apagado. A subida dos perfis para o servidor não acontece nesta versão do Manager.
+        Eles continuam aqui e nada é apagado. Ao terminar a entrada, eles sobem por trás para o servidor, um de cada vez, e você pode seguir usando o Mac.
       </p>
     </div>
   );
@@ -325,7 +325,11 @@ export function PassoPronto({ resumo }: { resumo: ResumoDaEntrada | null }) {
         <dt className="text-gray-500">Versão combinada</dt>
         <dd>{versao.mensagem}</dd>
         <dt className="text-gray-500">Perfis subindo</dt>
-        <dd>nenhum: a subida ainda não acontece nesta versão</dd>
+        <dd>
+          {resumo.perfis_subindo === 0
+            ? "nenhum"
+            : `${resumo.perfis_subindo} ${resumo.perfis_subindo === 1 ? "perfil sobe" : "perfis sobem"} por trás depois que você entrar`}
+        </dd>
         <dt className="text-gray-500">Perfis do outro Mac</dt>
         <dd>ainda não aparecem aqui</dd>
       </dl>

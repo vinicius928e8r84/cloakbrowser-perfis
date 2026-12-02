@@ -163,6 +163,7 @@ class ProfileResponse(BaseModel):
     novo: bool = False
     criado_em_mac: str | None = None
     nome_repetido: bool = False
+    aguardando_envio: bool = False
 
 
 class LaunchResponse(BaseModel):

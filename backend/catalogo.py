@@ -6,7 +6,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 
 from . import database as db
-from . import servidor_routes, versao_combinada
+from . import entrada as assistente, servidor_routes, versao_combinada
 from .pasta_servidor import ID_DE_PERFIL, PastaServidor
 from .settings_store import load_settings
 
@@ -15,13 +15,17 @@ logger = logging.getLogger("cloakbrowser.manager.catalogo")
 PASTA = "comum/catalogo"
 NAO_VIAJA = {"user_data_dir", "sort_order", "updated_at"}
 NAO_MUDA_NA_LINHA = NAO_VIAJA | {"id", "created_at", "origin_os", "archived_at", "name"}
-PADRAO = {"trava": None, "novo": False, "criado_em_mac": None, "nome_repetido": False}
+PADRAO = {"trava": None, "novo": False, "criado_em_mac": None, "nome_repetido": False, "aguardando_envio": False}
 
 _travas: dict[str, dict | None] = {}
 
 
 def ligado() -> bool:
     return versao_combinada.ligado(load_settings())
+
+
+def subida_ativa() -> bool:
+    return ligado() and assistente.estado_guardado(load_settings()) == assistente.CONCLUIDA
 
 
 def _tabela(conn) -> None:
@@ -57,6 +61,17 @@ def _gravar_local(perfil_id: str, **campos) -> None:
         conn.commit()
 
 
+def sem_envio() -> list[dict]:
+    locais = _locais()
+    return [perfil for perfil in db.list_profiles() if locais.get(perfil["id"], {}).get("revisao") is None]
+
+
+def aguardando_envio(perfil_id: str) -> bool:
+    if not subida_ativa() or db.get_profile(perfil_id) is None:
+        return False
+    return (_ler_local(perfil_id) or {}).get("revisao") is None
+
+
 def marcar_baixado(perfil_id: str) -> None:
     _gravar_local(perfil_id, baixado=1)
 
@@ -87,6 +102,23 @@ def publicar(pasta: PastaServidor, perfil_id: str, mac: str) -> None:
     }
     pasta.gravar_registro(f"{PASTA}/{perfil_id}.json", json.dumps(entrada).encode())
     _gravar_local(perfil_id, criado_em_mac=origem, revisao=revisao)
+
+
+def entrada_do_servidor(pasta: PastaServidor, perfil_id: str) -> dict | None:
+    dados = pasta.ler_registro(f"{PASTA}/{perfil_id}.json")
+    try:
+        entrada = json.loads(dados) if dados else None
+    except ValueError:
+        return None
+    return entrada if isinstance(entrada, dict) and entrada.get("id") == perfil_id else None
+
+
+def reconhecer(pasta: PastaServidor, perfil_id: str, mac: str) -> None:
+    entrada = entrada_do_servidor(pasta, perfil_id)
+    if entrada is None:
+        publicar(pasta, perfil_id, mac)
+        return
+    _gravar_local(perfil_id, criado_em_mac=entrada.get("criado_em_mac"), revisao=entrada.get("revisao"))
 
 
 def _entradas(pasta: PastaServidor) -> list[dict]:
@@ -127,6 +159,8 @@ def _aplicar(entrada: dict, pendente: Callable[[str], bool]) -> None:
         _criar_linha(entrada)
         return
     local = _ler_local(perfil_id) or {}
+    if local.get("revisao") is None:
+        return
     if local.get("revisao") != entrada.get("revisao") and not pendente(perfil_id):
         _atualizar_linha(entrada)
 
@@ -150,6 +184,7 @@ def extras_de(perfis: list[dict]) -> dict[str, dict]:
         return {perfil["id"]: dict(PADRAO) for perfil in perfis}
     meu_mac = servidor_routes.nome_deste_mac()
     locais = _locais()
+    subindo = subida_ativa()
     contagem: dict[str, int] = {}
     for _id, nome in db.profile_names():
         chave = nome.strip().casefold()
@@ -164,5 +199,6 @@ def extras_de(perfis: list[dict]) -> dict[str, dict]:
             "novo": local.get("baixado", 1) == 0 and origem != meu_mac,
             "criado_em_mac": origem,
             "nome_repetido": contagem.get(perfil["name"].strip().casefold(), 0) > 1,
+            "aguardando_envio": subindo and local.get("revisao") is None,
         }
     return extras
