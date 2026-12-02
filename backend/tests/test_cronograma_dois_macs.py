@@ -203,7 +203,7 @@ def test_parar_depois_deste_nao_muda_o_que_o_cronograma_faz_com_os_que_faltavam(
     assert aquecimento_cronograma.motivo_para_nao_aquecer(ids[1]) is None
 
 
-def esperar_o_registro(pasta: PastaServidor, perfil: str, limite: float = 10) -> bytes | None:
+def esperar_o_registro(pasta: PastaServidor, perfil: str, limite: float = 5) -> bytes | None:
     fim = time.monotonic() + limite
     nome = f"{aquecimento_tentativas.PASTA_NO_SERVIDOR}/{perfil}.json"
     while time.monotonic() < fim:
