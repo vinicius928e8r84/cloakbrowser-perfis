@@ -305,7 +305,7 @@ def chaves_sem_gravar(request, monkeypatch):
     gravar = Path.write_text
 
     def falhar(self, *args, **kwargs):
-        if self.name == "extension-keys.json":
+        if self.name.startswith("extension-keys.json"):
             raise request.param
         return gravar(self, *args, **kwargs)
 
@@ -335,3 +335,25 @@ def test_subida_sem_conseguir_gravar_a_chave_mantem_o_caminho_e_avisa(tmp_db: Pa
 
     assert db.get_profile(perfil["id"])["extension_paths"] == [str(pasta)]
     assert avisos == [f"Loja 1: não consegui copiar estas pastas de extensão para dentro do perfil: {pasta}."]
+
+
+def test_falha_no_meio_da_gravacao_nao_apaga_as_chaves_ja_guardadas(tmp_db: Path, tmp_path: Path, monkeypatch):
+    primeira = make_extension(tmp_path / "primeira", "Primeira")
+    chave = extensions.folder_key(primeira)
+    arquivo = Path(db.DATA_DIR) / "extension-keys.json"
+    antes = arquivo.read_text(encoding="utf-8")
+    gravar = Path.write_text
+
+    def cortar_no_meio(self, data, *args, **kwargs):
+        if self.name.startswith("extension-keys.json"):
+            gravar(self, data[: len(data) // 2], *args, **kwargs)
+            raise OSError(28, "No space left on device")
+        return gravar(self, data, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", cortar_no_meio)
+    with pytest.raises(extensions.ExtensionError):
+        extensions.folder_key(make_extension(tmp_path / "segunda", "Segunda"))
+
+    assert arquivo.read_text(encoding="utf-8") == antes
+    assert json.loads(antes) == {str(primeira.resolve()): chave}
+    assert [p.name for p in arquivo.parent.iterdir() if p.name.startswith("extension-keys")] == ["extension-keys.json"]
