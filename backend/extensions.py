@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import secrets
 import shutil
@@ -216,6 +217,18 @@ def _read_keys() -> dict[str, str]:
     return keys if isinstance(keys, dict) else {}
 
 
+def _write_keys(keys: dict[str, str]) -> None:
+    destino = _keys_path()
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    provisorio = destino.with_name(destino.name + ".novo")
+    try:
+        provisorio.write_text(json.dumps(keys, indent=2), encoding="utf-8")
+        os.replace(provisorio, destino)
+    except OSError:
+        provisorio.unlink(missing_ok=True)
+        raise
+
+
 def folder_key(source: Path) -> str | None:
     existing = read_manifest(source).get("key")
     if isinstance(existing, str) and existing:
@@ -226,8 +239,7 @@ def folder_key(source: Path) -> str | None:
         if not isinstance(keys.get(place), str):
             keys[place] = new_key()
             try:
-                _keys_path().parent.mkdir(parents=True, exist_ok=True)
-                _keys_path().write_text(json.dumps(keys, indent=2), encoding="utf-8")
+                _write_keys(keys)
             except OSError as exc:
                 raise ExtensionError(
                     "Não consegui guardar a chave da extensão na pasta de dados. "
