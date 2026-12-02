@@ -10,7 +10,7 @@ from backend.pasta_servidor import PastaServidor
 from backend.tests import test_aquecimento as base
 from backend.tests.test_aquecimento import SITES, Ambiente
 from backend.tests.test_cronograma import PRIMEIRO_DIA, conferir, dia
-from backend.tests.test_cronograma_dois_macs import conferir_com_o_primeiro_preso, esperar_o_registro, tres_perfis
+from backend.tests.test_cronograma_dois_macs import conferir_com_o_primeiro_preso, tres_perfis
 from backend.tests.test_lote import LOTE, esperar_fim
 
 ambiente = base.ambiente
@@ -24,8 +24,9 @@ def cronograma_limpo(monkeypatch: pytest.MonkeyPatch):
 
 
 class ServidorDeMentira:
-    def __init__(self, amb: Ambiente, modo: str):
+    def __init__(self, amb: Ambiente, modo: str, prender_a_partir_do: int = 0):
         self.modo = modo
+        self.prender_a_partir_do = prender_a_partir_do
         self.envios: list[list[str]] = []
         self.chegou = threading.Event()
         self.solto = threading.Event()
@@ -33,6 +34,8 @@ class ServidorDeMentira:
 
         def gravar(pasta, registros):
             self.envios.append(sorted(registros))
+            if self.prender_a_partir_do and len(self.envios) >= self.prender_a_partir_do:
+                self.modo = "preso"
             if self.modo == "fora":
                 raise OSError("servidor fora do ar")
             if self.modo == "preso":
@@ -90,17 +93,19 @@ def test_servidor_fora_do_ar_depois_de_parar_agora_so_tenta_uma_vez_pelos_que_fa
 
 def test_fechar_o_manager_com_o_envio_no_meio_deixa_o_que_faltou_para_a_proxima_abertura(ambiente: Ambiente):
     ambiente.mp.setattr(lote, "ENCERRAR_EM", 0.3)
-    servidor = ServidorDeMentira(ambiente, "ok")
+    servidor = ServidorDeMentira(ambiente, "ok", prender_a_partir_do=2)
     ids = parar_agora_com_tres(ambiente)
-    assert esperar_o_registro(PastaServidor(ambiente.macs.transporte, None), ids[0]) is not None
-    servidor.modo = "preso"
-    ambiente.client.portal.call(lote.fechar)
     assert servidor.chegou.wait(5)
+    try:
+        ambiente.client.portal.start_task_soon(lote.fechar).result(timeout=3)
+    finally:
+        servidor.solto.set()
 
-    assert set(aquecimento_tentativas.pendentes()) >= set(ids[1:])
+    assert len(servidor.envios) == 2
+    servidor.prender_a_partir_do = 0
+    assert set(aquecimento_tentativas.pendentes()) == set(ids)
     for perfil in ids:
         assert aquecimento_cronograma.motivo_para_nao_aquecer(perfil) == aquecimento_cronograma.JA_TENTOU
-    servidor.solto.set()
     servidor.modo = "ok"
     assert conferir(ambiente) == []
 

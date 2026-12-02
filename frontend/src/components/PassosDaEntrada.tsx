@@ -175,11 +175,27 @@ export function PassoServidor({ onPronto }: PropsDoPasso) {
 
 export function PassoVersoes({ onPronto }: PropsDoPasso) {
   const [conferencia, setConferencia] = useState<ConferenciaDeVersao | null>(null);
+  const [tentativa, setTentativa] = useState(0);
   const parada = !conferencia || conferencia.estado === "difere" || conferencia.estado === "sem_servidor";
   useEffect(() => onPronto(!parada), [parada, onPronto]);
+  const conferirDeNovo = () => {
+    setConferencia(null);
+    setTentativa((atual) => atual + 1);
+  };
   return (
     <div className="space-y-3">
-      <VersaoCombinada onConferencia={setConferencia} />
+      <VersaoCombinada key={tentativa} onConferencia={setConferencia} />
+      {conferencia?.estado === "sem_servidor" && (
+        <div role="alert" className="space-y-2 text-xs text-amber-300">
+          <p>
+            O servidor não respondeu. A versão combinada e a senha do restic ficam no servidor, então a entrada espera por ele. Quando ele
+            voltar, confira de novo. Se preferir, use "Agora não" e termine a entrada depois pela faixa: nada deste Mac é apagado.
+          </p>
+          <button onClick={conferirDeNovo} className="btn-secondary">
+            Conferir de novo
+          </button>
+        </div>
+      )}
       {conferencia?.estado === "difere" && (
         <p role="alert" className="text-xs text-red-300">
           Este Mac não está na versão combinada. Iguale a versão antes de continuar.
