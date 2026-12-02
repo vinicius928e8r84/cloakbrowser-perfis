@@ -265,7 +265,7 @@ def test_o_manager_liga_a_repeticao_do_cronograma_ao_iniciar(ambiente: Ambiente)
     ambiente.mp.setattr(browser_mgr.emprestimo, "repetir_reenvio", reenviar)
     ambiente.mp.setattr(browser_mgr, "auto_launch_all", AsyncMock())
 
-    ambiente.client.portal.call(browser_mgr.ao_iniciar)
+    ambiente.client.portal.call(type(browser_mgr).ao_iniciar, browser_mgr)
 
     assert sorted(ligadas) == ["cronograma", "reenvio"]
 
