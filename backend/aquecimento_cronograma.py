@@ -78,13 +78,6 @@ def _ler_no_servidor(pasta, perfil_id: str, versao: str, nome: str) -> str | Non
         return None
 
 
-def _tentativa_no_servidor(pasta, perfil_id: str) -> str | None:
-    try:
-        return aquecimento_tentativas.dia_no_servidor(pasta, perfil_id)
-    except Exception:  # noqa: BLE001
-        return None
-
-
 def _consultar_servidor(perfil_id: str) -> dict | None:
     try:
         pasta = servidor_routes.criar_pasta_servidor()
@@ -98,7 +91,7 @@ def _consultar_servidor(perfil_id: str) -> dict | None:
     return {
         "tipo": _tipo_de(_ler_no_servidor(pasta, perfil_id, versao, ARQUIVO)),
         "dias": _dias_de(_ler_no_servidor(pasta, perfil_id, versao, aquecimento_marca.ARQUIVO)),
-        "tentativa": _tentativa_no_servidor(pasta, perfil_id),
+        "tentativa": aquecimento_tentativas.dia_no_servidor(pasta, perfil_id),
     }
 
 

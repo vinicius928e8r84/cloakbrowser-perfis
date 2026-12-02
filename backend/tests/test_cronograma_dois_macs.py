@@ -200,3 +200,17 @@ def test_parar_depois_deste_nao_muda_o_que_o_cronograma_faz_com_os_que_faltavam(
     esperar_fim(ambiente)
 
     assert aquecimento_cronograma.motivo_para_nao_aquecer(ids[1]) is None
+
+
+def test_a_tentativa_ja_esta_no_servidor_enquanto_o_perfil_ainda_esta_preso_no_mac_a(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    definir(ambiente, "manter")
+    portao, escolhidos = conferir_com_o_primeiro_preso(ambiente)
+    pasta = PastaServidor(ambiente.macs.transporte, None)
+
+    assert escolhidos == [PERFIL] and pasta.ler_trava(PERFIL) is not None
+    assert json.loads(pasta.ler_registro(f"{aquecimento_tentativas.PASTA_NO_SERVIDOR}/{PERFIL}.json")) == {
+        "dia": PRIMEIRO_DIA.isoformat()
+    }
+    portao.aberto.set()
+    esperar_fim(ambiente)

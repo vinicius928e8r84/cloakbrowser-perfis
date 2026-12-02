@@ -44,7 +44,7 @@ def _nome_no_servidor(perfil_id: str) -> str:
 def dia_no_servidor(pasta, perfil_id: str) -> str | None:
     try:
         dia = json.loads(pasta.ler_registro(_nome_no_servidor(perfil_id)) or "").get("dia")
-    except (ValueError, AttributeError):
+    except Exception:  # noqa: BLE001
         return None
     return dia if isinstance(dia, str) else None
 

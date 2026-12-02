@@ -316,6 +316,8 @@ async def _aquecer(lote: Lote, item: Item) -> None:
     try:
         if not await _iniciar_o_aquecimento(lote, item):
             return
+        if item.agendado:
+            await _gravar_o_dia(item.perfil_id)
         if lote.parar_agora:
             aquecimento.parar(item.perfil_id)
         resultado = await aquecimento.esperar_fim(item.perfil_id)
