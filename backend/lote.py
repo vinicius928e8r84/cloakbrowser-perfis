@@ -50,6 +50,7 @@ class Lote:
     itens: dict[str, Item] = field(default_factory=dict)
     parar_depois: bool = False
     parar_agora: bool = False
+    fechando: bool = False
     terminou: bool = False
     atual: str | None = None
     acordar: asyncio.Event = field(default_factory=asyncio.Event)
@@ -58,6 +59,9 @@ class Lote:
 
     def parou(self) -> bool:
         return self.parar_depois or self.parar_agora
+
+    def tira_do_dia(self) -> bool:
+        return self.parar_agora and not self.fechando
 
 
 _lote: Lote | None = None
@@ -320,21 +324,29 @@ async def _aquecer(lote: Lote, item: Item) -> None:
         item.notas = aquecimento.notas_do_fim(item.perfil_id)
     finally:
         lote.atual = None
-        _anotar_tentativa(item)
+        await _anotar_tentativa(lote, item)
 
 
-def _anotar_tentativa(item: Item) -> None:
+async def _anotar_tentativa(lote: Lote, item: Item) -> None:
     fez_a_tentativa = item.estado in ("contou", "nao_contou", "erro") or (item.estado == "pulado" and item.motivo == "proxy")
-    if item.agendado and fez_a_tentativa:
-        aquecimento_tentativas.registrar(item.perfil_id)
+    if (item.agendado and fez_a_tentativa) or (lote.tira_do_dia() and item.estado in ("nao_contou", "pausado")):
+        await _gravar_o_dia(item.perfil_id)
 
 
-def _fechar_o_que_sobrou(lote: Lote) -> None:
+async def _gravar_o_dia(perfil_id: str) -> None:
+    aquecimento_tentativas.registrar(perfil_id)
+    await asyncio.to_thread(aquecimento_tentativas.avisar_o_outro_mac, perfil_id)
+
+
+async def _fechar_o_que_sobrou(lote: Lote) -> None:
     for item in lote.itens.values():
         if item.estado == "na_fila":
             _parar_este(item)
+            await _anotar_tentativa(lote, item)
         elif item.estado == "pulado" and item.motivo == "outro_usuario" and item.tentativas == 1:
             item.mensagem = "Com o outro usuário. O lote parou antes de tentar de novo."
+            if lote.tira_do_dia():
+                await _gravar_o_dia(item.perfil_id)
 
 
 async def _rodar(lote: Lote) -> None:
@@ -346,7 +358,7 @@ async def _rodar(lote: Lote) -> None:
                 logger.exception("Lote: falha inesperada no perfil %s", item.perfil_id)
                 item.estado, item.mensagem = "erro", FALHA
     finally:
-        _fechar_o_que_sobrou(lote)
+        await _fechar_o_que_sobrou(lote)
         lote.atual = None
         lote.terminou = True
         await asyncio.to_thread(_notificar, _frase_do_fim(lote))
@@ -356,6 +368,7 @@ async def fechar() -> None:
     lote = _lote
     if lote is None or lote.terminou or lote.tarefa is None:
         return
+    lote.fechando = not lote.parar_agora
     parar_agora()
     try:
         await asyncio.wait_for(asyncio.shield(lote.tarefa), ENCERRAR_EM)
