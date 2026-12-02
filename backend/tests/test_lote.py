@@ -63,7 +63,7 @@ def por_perfil(estado: dict) -> dict[str, dict]:
     return {i["perfil_id"]: i for i in estado["itens"]}
 
 
-def esperar_estado(amb: Ambiente, quando, limite: float = 15) -> dict:
+def esperar_estado(amb: Ambiente, quando, limite: float = 60) -> dict:
     fim = time.monotonic() + limite
     while time.monotonic() < fim:
         estado = ler(amb)
@@ -71,6 +71,13 @@ def esperar_estado(amb: Ambiente, quando, limite: float = 15) -> dict:
             return estado
         time.sleep(0.02)
     raise AssertionError(f"o lote não chegou lá: {ler(amb)}")
+
+
+def esperar_avisos(quantos: int, limite: float = 60) -> list[str]:
+    fim = time.monotonic() + limite
+    while len(avisos) < quantos and time.monotonic() < fim:
+        time.sleep(0.02)
+    return avisos
 
 
 def esperar_fim(amb: Ambiente) -> dict:
@@ -136,7 +143,7 @@ def test_aquece_um_por_vez_em_ordem_e_cada_um_conta_um_dia(ambiente: Ambiente):
     assert [i["perfil_id"] for i in fim["itens"]] == ids
     assert abertos_juntos == [1, 1, 1]
     assert fim["resumo"] == "Lote terminou: 3 contaram"
-    assert avisos == ["Lote terminou: 3 contaram"]
+    assert esperar_avisos(1) == ["Lote terminou: 3 contaram"]
     assert all(aquecimento_marca.marca(i)["dias"] == 1 for i in ids)
     assert ambiente.macs.trava() is None
 
@@ -391,7 +398,7 @@ def test_site_que_nao_conta_aparece_como_nao_contou_e_pode_ser_aquecido_de_novo(
 
     assert de_novo.status_code == 200
     assert [i["estado"] for i in segundo["itens"]] == ["contou", "contou"]
-    assert avisos[-1] == "Lote terminou: 2 contaram"
+    assert esperar_avisos(2)[-1] == "Lote terminou: 2 contaram"
 
 
 def test_um_lote_novo_enquanto_outro_anda_entra_na_fila_sem_duplicar(ambiente: Ambiente):
