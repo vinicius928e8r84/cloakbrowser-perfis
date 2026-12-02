@@ -25,9 +25,22 @@ def servir():
     chaveiro.ler_senha = lambda: arquivo.read_text() if arquivo.exists() else None
     chaveiro.gravar_senha = lambda senha: arquivo.write_text(senha)
     entrada.filevault = lambda: "desligado"
-    servidor_routes._testar = lambda pasta, status, endereco: (pasta.testar(), rede_privada.TUDO_CERTO)[1]
+
+    def testar(pasta, status, endereco):
+        try:
+            pasta.testar()
+        except ErroDeTransporte:
+            return rede_privada.SERVIDOR_SEM_RESPOSTA
+        return rede_privada.TUDO_CERTO
+
+    servidor_routes._testar = testar
 
     class ServidorQueCai(TransporteLocal):
+        def testar(self):
+            if (self.raiz.parent / "fora-do-ar").exists():
+                raise ErroDeTransporte("servidor fora do ar")
+            super().testar()
+
         def _caminho(self, relativo):
             if (self.raiz.parent / "fora-do-ar").exists():
                 raise ErroDeTransporte("servidor fora do ar")

@@ -252,6 +252,31 @@ describe("Entrada no compartilhamento", () => {
     expect((screen.getByRole("button", { name: "Continuar" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("servidor fora no passo das versões: diz o que fazer e confere de novo quando ele volta", async () => {
+    preparar(primeiraVez);
+    const conferir = vi.spyOn(versaoCombinadaApi, "conferir").mockResolvedValue({
+      ...versaoIgual,
+      estado: "sem_servidor",
+      combinada: null,
+      mensagem: "Não consegui falar com o servidor.",
+    });
+    await continuar();
+    await continuar();
+    fireEvent.click(await screen.findByRole("button", { name: "Testar conexão" }));
+    await screen.findByText("Tudo certo com o servidor.");
+    await continuar();
+
+    expect(await screen.findByText(/O servidor não respondeu/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Continuar" }) as HTMLButtonElement).disabled).toBe(true);
+
+    conferir.mockResolvedValue(versaoIgual);
+    fireEvent.click(screen.getByRole("button", { name: "Conferir de novo" }));
+    expect(await screen.findByText("Este Mac está na versão combinada.")).toBeTruthy();
+    expect(screen.queryByText(/O servidor não respondeu/)).toBeNull();
+    await continuar();
+    expect(await screen.findByRole("button", { name: "Conferir o servidor" })).toBeTruthy();
+  });
+
   it("marcar a opção em Configurações avisa o assistente; ela segue desligada até alguém marcar", async () => {
     vi.spyOn(servidorApi, "ler").mockResolvedValue({ endereco: "", conta: "" });
     vi.spyOn(versaoCombinadaApi, "lerOpcao").mockResolvedValue({ ligado: false });
