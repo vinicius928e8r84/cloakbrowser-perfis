@@ -91,6 +91,7 @@ def _consultar_servidor(perfil_id: str) -> dict | None:
     return {
         "tipo": _tipo_de(_ler_no_servidor(pasta, perfil_id, versao, ARQUIVO)),
         "dias": _dias_de(_ler_no_servidor(pasta, perfil_id, versao, aquecimento_marca.ARQUIVO)),
+        "tentativa": aquecimento_tentativas.dia_no_servidor(pasta, perfil_id),
     }
 
 
@@ -109,13 +110,18 @@ def _mudancas_so_aqui(perfil_id: str) -> bool:
 
 
 def situacao(perfil_id: str, *, fresco: bool = False) -> dict:
-    local = {"tipo": tipo(perfil_id), "dias": aquecimento_marca.dias(perfil_id)}
+    local = {"tipo": tipo(perfil_id), "dias": aquecimento_marca.dias(perfil_id), "tentativa": aquecimento_tentativas.dia_daqui(perfil_id)}
     if not browser_mgr.emprestimo.ligado() or _mudancas_so_aqui(perfil_id):
         return local
     servidor = _no_servidor(perfil_id, fresco)
     if servidor is None:
         return local
-    return {"tipo": servidor["tipo"], "dias": sorted({*local["dias"], *servidor["dias"]})}
+    tentativas = [dia for dia in (local["tentativa"], servidor.get("tentativa")) if dia]
+    return {
+        "tipo": servidor["tipo"],
+        "dias": sorted({*local["dias"], *servidor["dias"]}),
+        "tentativa": max(tentativas, default=None),
+    }
 
 
 def motivo_para_nao_aquecer(perfil_id: str, *, fresco: bool = False) -> str | None:
@@ -132,6 +138,8 @@ def motivo_para_nao_aquecer(perfil_id: str, *, fresco: bool = False) -> str | No
         return SEM_CRONOGRAMA
     if atual["dias"] and atual["dias"][-1] >= aquecimento_marca.hoje().isoformat():
         return JA_AQUECEU
+    if atual["tentativa"] == aquecimento_marca.hoje().isoformat():
+        return JA_TENTOU
     if atual["tipo"] == NOVO and len(atual["dias"]) >= aquecimento_marca.DIAS_PARA_AQUECER:
         return JA_AQUECIDO
     return None
