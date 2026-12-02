@@ -102,3 +102,18 @@ def test_no_mesmo_mac_outra_pasta_sem_key_de_mesmo_nome_usa_a_key_que_ja_esta_no
     adicionar(app_client, make_extension(tmp_path / "pasta-2", "Bloqueador"), [segundo])
 
     assert extensoes_de(segundo) == extensoes_de(primeiro)
+
+
+def test_perfil_com_bloqueador_por_caminho_antigo_aceita_a_pasta_sem_key_de_mesmo_nome(
+    app_client: TestClient, tmp_path: Path
+):
+    antiga = str(make_extension(tmp_path / "antiga", "Bloqueador"))
+    perfil = criar(app_client, "Loja")["id"]
+    assert app_client.put(f"/api/profiles/{perfil}", json={"extension_paths": [antiga]}).status_code == 200
+
+    resultado = adicionar(app_client, make_extension(tmp_path / "nova", "Bloqueador"), [perfil])
+
+    assert [r["result"] for r in resultado] == ["adicionada"]
+    entradas = extensoes_de(perfil)
+    assert entradas[0] == antiga
+    assert len(entradas) == 2 and entradas[1].startswith(extensions.ENTRY_PREFIX)

@@ -230,9 +230,11 @@ def folder_key(source: Path) -> str | None:
         return keys[place]
 
 
-def _keys_by_name(profile: dict[str, Any]) -> dict[str, str | None]:
+def _keys_by_name(profile: dict[str, Any], inside_only: bool = False) -> dict[str, str | None]:
     found: dict[str, str | None] = {}
     for entry in profile.get("extension_paths") or []:
+        if inside_only and not entry.startswith(ENTRY_PREFIX):
+            continue
         try:
             folder = resolve_entry(profile["id"], entry)
             manifest = read_manifest(folder)
@@ -252,7 +254,7 @@ def _key_without_manifest_key(profile: dict[str, Any], source: Path) -> str | No
     if isinstance(manifest.get("key"), str) and manifest["key"]:
         return None
     name = _display_name(source, manifest)
-    if name in _keys_by_name(profile):
+    if name in _keys_by_name(profile, inside_only=True):
         raise ExtensionError(f"{name} já está neste perfil. Use Atualizar para trocar a pasta.")
     for other in db.list_profiles():
         key = _keys_by_name(other).get(name)
