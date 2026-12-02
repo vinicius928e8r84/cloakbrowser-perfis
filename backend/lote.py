@@ -51,6 +51,7 @@ class Lote:
     parar_depois: bool = False
     parar_agora: bool = False
     fechando: bool = False
+    cortado: bool = False
     terminou: bool = False
     atual: str | None = None
     acordar: asyncio.Event = field(default_factory=asyncio.Event)
@@ -329,26 +330,29 @@ async def _aquecer(lote: Lote, item: Item) -> None:
         await _anotar_tentativa(lote, item)
 
 
-async def _anotar_tentativa(lote: Lote, item: Item) -> None:
+async def _anotar_tentativa(lote: Lote, item: Item, enviar: bool = True) -> None:
     fez_a_tentativa = item.estado in ("contou", "nao_contou", "erro") or (item.estado == "pulado" and item.motivo == "proxy")
     if (item.agendado and fez_a_tentativa) or (lote.tira_do_dia() and item.estado in ("nao_contou", "pausado")):
-        await _gravar_o_dia(item.perfil_id)
+        await _gravar_o_dia(item.perfil_id, enviar)
 
 
-async def _gravar_o_dia(perfil_id: str) -> None:
+async def _gravar_o_dia(perfil_id: str, enviar: bool = True) -> None:
     aquecimento_tentativas.registrar(perfil_id)
-    await asyncio.to_thread(aquecimento_tentativas.avisar_o_outro_mac, perfil_id)
+    if enviar:
+        await asyncio.to_thread(aquecimento_tentativas.enviar_pendentes)
 
 
 async def _fechar_o_que_sobrou(lote: Lote) -> None:
     for item in lote.itens.values():
         if item.estado == "na_fila":
             _parar_este(item)
-            await _anotar_tentativa(lote, item)
+            await _anotar_tentativa(lote, item, enviar=False)
         elif item.estado == "pulado" and item.motivo == "outro_usuario" and item.tentativas == 1:
             item.mensagem = "Com o outro usuário. O lote parou antes de tentar de novo."
             if lote.tira_do_dia():
-                await _gravar_o_dia(item.perfil_id)
+                await _gravar_o_dia(item.perfil_id, enviar=False)
+    if not lote.cortado:
+        await asyncio.to_thread(aquecimento_tentativas.enviar_pendentes)
 
 
 async def _rodar(lote: Lote) -> None:
@@ -375,5 +379,6 @@ async def fechar() -> None:
     try:
         await asyncio.wait_for(asyncio.shield(lote.tarefa), ENCERRAR_EM)
     except (TimeoutError, asyncio.CancelledError):
+        lote.cortado = True
         lote.tarefa.cancel()
         await asyncio.gather(lote.tarefa, return_exceptions=True)

@@ -111,10 +111,10 @@ def test_servidor_fora_do_ar_na_hora_de_gravar_nao_derruba_o_lote_e_o_mac_ainda_
     ambiente.preparar("Mac A", ["a.com", "b.com", "c.com", "d.com", "e.com", "f.com"])
     definir(ambiente, "manter")
 
-    def cair(self, nome, dados):
+    def cair(self, registros):
         raise OSError("servidor fora do ar")
 
-    ambiente.mp.setattr(PastaServidor, "gravar_registro", cair)
+    ambiente.mp.setattr(PastaServidor, "gravar_registros", cair)
     escolhidos, fim = conferir_e_esperar(ambiente)
 
     assert escolhidos == [PERFIL] and fim["itens"][0]["estado"] == "nao_contou"
