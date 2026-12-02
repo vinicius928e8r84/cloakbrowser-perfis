@@ -225,8 +225,14 @@ def folder_key(source: Path) -> str | None:
         keys = _read_keys()
         if not isinstance(keys.get(place), str):
             keys[place] = new_key()
-            _keys_path().parent.mkdir(parents=True, exist_ok=True)
-            _keys_path().write_text(json.dumps(keys, indent=2), encoding="utf-8")
+            try:
+                _keys_path().parent.mkdir(parents=True, exist_ok=True)
+                _keys_path().write_text(json.dumps(keys, indent=2), encoding="utf-8")
+            except OSError as exc:
+                raise ExtensionError(
+                    "Não consegui guardar a chave da extensão na pasta de dados. "
+                    "Veja se o disco tem espaço e se a pasta permite gravar."
+                ) from exc
         return keys[place]
 
 
