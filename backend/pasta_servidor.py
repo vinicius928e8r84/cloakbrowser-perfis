@@ -102,6 +102,9 @@ class PastaServidor:
     def gravar_registro(self, nome: str, dados: bytes) -> None:
         self._transporte.gravar(nome, dados)
 
+    def gravar_registros(self, registros: dict[str, bytes]) -> None:
+        self._transporte.gravar_varios(registros)
+
     def listar_registros(self, pasta: str) -> list[str]:
         return self._transporte.listar(pasta)
 

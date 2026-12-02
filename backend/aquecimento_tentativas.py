@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 from pathlib import Path
 
 from . import aquecimento_marca, servidor_routes
@@ -13,16 +14,20 @@ from .pasta_servidor import ID_DE_PERFIL
 logger = logging.getLogger("cloakbrowser.manager.aquecimento")
 
 ARQUIVO = "aquecimento-tentativas.json"
+ARQUIVO_PENDENTE = "aquecimento-tentativas-pendentes.json"
 PASTA_NO_SERVIDOR = "comum/aquecimento-tentativas"
 
 
-def _arquivo() -> Path:
-    return db.DATA_DIR / ARQUIVO
+_trava_do_envio = threading.Lock()
 
 
-def _ler() -> dict[str, str]:
+def _arquivo(nome: str = ARQUIVO) -> Path:
+    return db.DATA_DIR / nome
+
+
+def _ler(nome: str = ARQUIVO) -> dict[str, str]:
     try:
-        dados = json.loads(_arquivo().read_text(encoding="utf-8"))
+        dados = json.loads(_arquivo(nome).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     return dados if isinstance(dados, dict) else {}
@@ -49,22 +54,36 @@ def dia_no_servidor(pasta, perfil_id: str) -> str | None:
     return dia if isinstance(dia, str) else None
 
 
-def registrar(perfil_id: str) -> None:
-    hoje = aquecimento_marca.hoje().isoformat()
-    dados = {perfil: dia for perfil, dia in _ler().items() if dia == hoje}
-    dados[perfil_id] = hoje
-    arquivo = _arquivo()
+def _guardar(nome: str, dados: dict[str, str]) -> None:
+    arquivo = _arquivo(nome)
     provisorio = arquivo.with_name(arquivo.name + ".novo")
     provisorio.write_text(json.dumps(dados), encoding="utf-8")
     os.replace(provisorio, arquivo)
 
 
-def avisar_o_outro_mac(perfil_id: str) -> None:
-    if not browser_mgr.emprestimo.ligado() or not ID_DE_PERFIL.match(perfil_id):
+def registrar(perfil_id: str) -> None:
+    hoje = aquecimento_marca.hoje().isoformat()
+    _guardar(ARQUIVO, {**{perfil: dia for perfil, dia in _ler().items() if dia == hoje}, perfil_id: hoje})
+    if ID_DE_PERFIL.match(perfil_id) and browser_mgr.emprestimo.ligado():
+        with _trava_do_envio:
+            _guardar(ARQUIVO_PENDENTE, {**{perfil: dia for perfil, dia in _ler(ARQUIVO_PENDENTE).items() if dia == hoje}, perfil_id: hoje})
+
+
+def pendentes() -> dict[str, str]:
+    return _ler(ARQUIVO_PENDENTE)
+
+
+def enviar_pendentes() -> None:
+    hoje = aquecimento_marca.hoje().isoformat()
+    with _trava_do_envio:
+        faltam = {perfil: dia for perfil, dia in _ler(ARQUIVO_PENDENTE).items() if dia == hoje and ID_DE_PERFIL.match(perfil)}
+    if not faltam or not browser_mgr.emprestimo.ligado():
         return
     try:
         pasta = servidor_routes.criar_pasta_servidor()
-        dia = aquecimento_marca.hoje().isoformat()
-        pasta.gravar_registro(_nome_no_servidor(perfil_id), json.dumps({"dia": dia}).encode())
+        pasta.gravar_registros({_nome_no_servidor(perfil): json.dumps({"dia": dia}).encode() for perfil, dia in faltam.items()})
     except Exception as erro:  # noqa: BLE001
-        logger.warning("Cronograma: não consegui avisar o outro Mac da tentativa do perfil %s: %s", perfil_id, erro)
+        logger.warning("Cronograma: não consegui avisar o outro Mac de %d tentativa(s); envio de novo na próxima abertura: %s", len(faltam), erro)
+        return
+    with _trava_do_envio:
+        _guardar(ARQUIVO_PENDENTE, {perfil: dia for perfil, dia in _ler(ARQUIVO_PENDENTE).items() if faltam.get(perfil) != dia})

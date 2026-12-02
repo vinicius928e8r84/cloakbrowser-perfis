@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from . import aquecimento_cronograma, lote
+from . import aquecimento_cronograma, aquecimento_tentativas, lote
 from . import database as db
 from .browser_instance import browser_mgr
 
@@ -26,6 +26,7 @@ async def conferir() -> list[str]:
     ids = await asyncio.to_thread(_devidos)
     if ids:
         lote.iniciar(ids, agendado=True)
+    await asyncio.to_thread(aquecimento_tentativas.enviar_pendentes)
     return ids
 
 
