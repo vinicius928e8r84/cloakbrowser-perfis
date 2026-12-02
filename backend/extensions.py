@@ -244,7 +244,8 @@ def add(profile: dict[str, Any], folder: str) -> Extension:
 
 
 def bring_inside(profile: dict[str, Any], entry: str) -> Extension:
-    staging, info = _stage(profile["id"], Path(entry).expanduser(), None)
+    source = Path(entry).expanduser()
+    staging, info = _stage(profile["id"], source, folder_key(source))
     target = resolve_entry(profile["id"], info.entry)
     if target.exists():
         shutil.rmtree(staging, ignore_errors=True)

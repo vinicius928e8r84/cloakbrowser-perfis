@@ -280,3 +280,18 @@ async def test_launcher_gets_the_place_inside_the_profile_as_a_real_path(monkeyp
 
     expected = tmp_path / "dados" / "profile-home" / "profile-1" / "extensions" / FIXED_ID
     assert launch.await_args.kwargs["extension_paths"] == [str(expected.resolve()), "/tmp/antiga"]
+
+
+def test_pasta_sem_key_trazida_para_dentro_usa_a_mesma_key_da_pasta_em_todo_perfil(tmp_db: Path, tmp_path: Path):
+    pasta = make_extension(tmp_path / "origem", "Sem Key")
+    um, dois, tres = (db.create_profile(name=nome) for nome in ("Loja 1", "Loja 2", "Loja 3"))
+    for perfil in (um, dois):
+        db.update_profile(perfil["id"], extension_paths=[str(pasta)])
+        perfil["extension_paths"] = [str(pasta)]
+
+    trazidas = [extensions.bring_inside(perfil, str(pasta)) for perfil in (um, dois)]
+    somada = extensions.add(tres, str(pasta))
+
+    assert {info.ext_id for info in trazidas} == {somada.ext_id}
+    assert all(info.key_created for info in trazidas)
+    assert "key" not in extensions.read_manifest(pasta)
