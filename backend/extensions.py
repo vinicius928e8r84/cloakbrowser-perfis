@@ -6,6 +6,7 @@ import json
 import re
 import secrets
 import shutil
+import threading
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -174,8 +175,8 @@ def _stage(profile_id: str, source: Path, key: str | None) -> tuple[Path, Extens
     manifest = read_manifest(source)
     existing = manifest.get("key")
     has_key = isinstance(existing, str) and bool(existing)
-    final_key = key or (existing if has_key else new_key())
-    created = not has_key and key is None
+    final_key = existing if has_key else (key or new_key())
+    created = not has_key
     ext_id = extension_id(final_key)
     staging = profile_home(profile_id) / "extensions" / f".novo-{uuid.uuid4().hex}"
     staging.parent.mkdir(parents=True, exist_ok=True)
@@ -199,8 +200,39 @@ def _save_entries(profile: dict[str, Any], entries: list[str]) -> None:
     profile["extension_paths"] = entries
 
 
+_KEYS_FILE = "extension-keys.json"
+_keys_lock = threading.Lock()
+
+
+def _keys_path() -> Path:
+    return Path(db.DATA_DIR) / _KEYS_FILE
+
+
+def _read_keys() -> dict[str, str]:
+    try:
+        keys = json.loads(_keys_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return keys if isinstance(keys, dict) else {}
+
+
+def folder_key(source: Path) -> str | None:
+    existing = read_manifest(source).get("key")
+    if isinstance(existing, str) and existing:
+        return None
+    place = str(source.resolve())
+    with _keys_lock:
+        keys = _read_keys()
+        if not isinstance(keys.get(place), str):
+            keys[place] = new_key()
+            _keys_path().parent.mkdir(parents=True, exist_ok=True)
+            _keys_path().write_text(json.dumps(keys, indent=2), encoding="utf-8")
+        return keys[place]
+
+
 def add(profile: dict[str, Any], folder: str) -> Extension:
-    staging, info = _stage(profile["id"], Path(folder).expanduser(), None)
+    source = Path(folder).expanduser()
+    staging, info = _stage(profile["id"], source, folder_key(source))
     target = resolve_entry(profile["id"], info.entry)
     if target.exists():
         shutil.rmtree(staging, ignore_errors=True)
@@ -212,7 +244,8 @@ def add(profile: dict[str, Any], folder: str) -> Extension:
 
 
 def bring_inside(profile: dict[str, Any], entry: str) -> Extension:
-    staging, info = _stage(profile["id"], Path(entry).expanduser(), None)
+    source = Path(entry).expanduser()
+    staging, info = _stage(profile["id"], source, folder_key(source))
     target = resolve_entry(profile["id"], info.entry)
     if target.exists():
         shutil.rmtree(staging, ignore_errors=True)
@@ -264,9 +297,12 @@ def copy_to(source: dict[str, Any], entry: str, target: dict[str, Any]) -> str:
         raise ExtensionError("Esta extensão não está dentro do perfil.")
     if entry in (target.get("extension_paths") or []):
         return "ja_tinha"
+    origin = resolve_entry(source["id"], entry)
+    if not origin.is_dir():
+        raise ExtensionError("A pasta desta extensão ainda não está neste Mac. Abra o perfil de origem uma vez.")
     destination = resolve_entry(target["id"], entry)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    _copy_without_links(resolve_entry(source["id"], entry), destination)
+    _copy_without_links(origin, destination)
     _save_entries(target, [*(target.get("extension_paths") or []), entry])
     return "copiada"
 

@@ -226,5 +226,7 @@ def test_an_archived_profile_does_not_gain_or_lose_extensions(app_client: TestCl
         assert response.status_code == 409, path
         assert "arquivado" in response.json()["detail"]
     copy = app_client.post(f"/api/profiles/{source}/extensions/copy", json={"entry": entry, "profile_ids": [pid]})
-    assert copy.status_code == 409
+    assert copy.status_code == 200
+    assert [(r["profile_id"], r["result"]) for r in copy.json()] == [(pid, "falhou")]
+    assert "arquivado" in copy.json()[0]["mensagem"]
     assert app_client.get(f"/api/profiles/{pid}").json()["extension_paths"] == []
