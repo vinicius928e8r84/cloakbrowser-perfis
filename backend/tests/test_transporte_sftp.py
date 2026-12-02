@@ -209,3 +209,24 @@ def test_servidor_fora_do_alcance_ao_ler_e_listar_e_erro_e_nao_arquivo_que_falta
 def test_arquivo_que_falta_no_servidor_continua_sendo_none(tmp_path: Path):
     assert transporte(SftpDeMentira((1, "No such file or directory")), tmp_path).ler("perfis/abc/x.json") is None
     assert transporte(SftpDeMentira((1, "not found"), (1, "not found")), tmp_path).listar("perfis/abc") == []
+
+
+def test_gravar_varios_manda_todos_os_registros_numa_chamada_so_do_sftp(tmp_path: Path):
+    sftp = SftpDeMentira()
+
+    transporte(sftp, tmp_path).gravar_varios({"comum/a.json": b"1", "comum/b.json": b"2"})
+
+    assert len(sftp.chamadas) == 1
+    comandos = sftp.chamadas[0][1].splitlines()
+    assert [c.split()[0] for c in comandos] == ["put", "-rm", "rename"] * 2
+    assert "cloakbrowser/comum/a.json.novo" in comandos[0] and "cloakbrowser/comum/b.json.novo" in comandos[3]
+
+
+def test_gravar_varios_que_falha_avisa_e_sem_registros_nem_chama_o_sftp(tmp_path: Path):
+    sftp = SftpDeMentira((1, "caiu"))
+    destino = transporte(sftp, tmp_path)
+
+    destino.gravar_varios({})
+    assert sftp.chamadas == []
+    with pytest.raises(ErroDeTransporte):
+        destino.gravar_varios({"comum/a.json": b"1"})
