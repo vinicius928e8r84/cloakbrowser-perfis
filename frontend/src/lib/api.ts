@@ -119,6 +119,14 @@ export interface ExtensionAdded {
   key_created: boolean;
 }
 
+export interface ResultadoNoPerfil {
+  profile_id: string;
+  result: string;
+  mensagem: string;
+  mac: string | null;
+  extensao: ExtensionAdded | null;
+}
+
 export interface LaunchResult {
   profile_id: string;
   status: string;
@@ -318,8 +326,20 @@ export const api = {
       body: JSON.stringify({ entry }),
     }),
 
+  addExtensionToProfiles: (folder: string, profileIds: string[]) =>
+    request<ResultadoNoPerfil[]>("/api/extensions/add", {
+      method: "POST",
+      body: JSON.stringify({ folder, profile_ids: profileIds }),
+    }),
+
+  updateExtensionInProfiles: (entry: string, folder: string, profileIds: string[]) =>
+    request<ResultadoNoPerfil[]>("/api/extensions/update", {
+      method: "POST",
+      body: JSON.stringify({ entry, folder, profile_ids: profileIds }),
+    }),
+
   copyExtension: (id: string, entry: string, profileIds: string[]) =>
-    request<{ profile_id: string; result: string }[]>(`/api/profiles/${id}/extensions/copy`, {
+    request<ResultadoNoPerfil[]>(`/api/profiles/${id}/extensions/copy`, {
       method: "POST",
       body: JSON.stringify({ entry, profile_ids: profileIds }),
     }),

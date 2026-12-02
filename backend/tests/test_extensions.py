@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from backend import database as db
-from backend import extension_routes, extensions
+from backend import extension_routes, extensions, subida_extensoes
 from backend.browser_manager import BrowserManager
 from backend.tests.test_browser_manager import NATIVE_RUNTIME, _launch_profile
 
@@ -280,3 +280,58 @@ async def test_launcher_gets_the_place_inside_the_profile_as_a_real_path(monkeyp
 
     expected = tmp_path / "dados" / "profile-home" / "profile-1" / "extensions" / FIXED_ID
     assert launch.await_args.kwargs["extension_paths"] == [str(expected.resolve()), "/tmp/antiga"]
+
+
+def test_pasta_sem_key_trazida_para_dentro_usa_a_mesma_key_da_pasta_em_todo_perfil(tmp_db: Path, tmp_path: Path):
+    pasta = make_extension(tmp_path / "origem", "Sem Key")
+    um, dois, tres = (db.create_profile(name=nome) for nome in ("Loja 1", "Loja 2", "Loja 3"))
+    for perfil in (um, dois):
+        db.update_profile(perfil["id"], extension_paths=[str(pasta)])
+        perfil["extension_paths"] = [str(pasta)]
+
+    trazidas = [extensions.bring_inside(perfil, str(pasta)) for perfil in (um, dois)]
+    somada = extensions.add(tres, str(pasta))
+
+    assert {info.ext_id for info in trazidas} == {somada.ext_id}
+    assert all(info.key_created for info in trazidas)
+    assert "key" not in extensions.read_manifest(pasta)
+
+
+@pytest.fixture(
+    params=[OSError(28, "No space left on device"), PermissionError(13, "Permission denied")],
+    ids=["disco-cheio", "sem-permissao"],
+)
+def chaves_sem_gravar(request, monkeypatch):
+    gravar = Path.write_text
+
+    def falhar(self, *args, **kwargs):
+        if self.name == "extension-keys.json":
+            raise request.param
+        return gravar(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", falhar)
+
+
+def test_adicionar_sem_conseguir_gravar_a_chave_avisa_e_nao_muda_o_perfil(app_client, tmp_path, chaves_sem_gravar):
+    profile = new_profile(app_client)
+    pasta = make_extension(tmp_path / "origem", "Sem Key")
+
+    resp = add(app_client, profile["id"], pasta)
+
+    assert resp.status_code == 400
+    assert "Não consegui guardar a chave da extensão" in resp.json()["detail"]
+    assert db.get_profile(profile["id"])["extension_paths"] == []
+    copias = extensions.profile_home(profile["id"]) / "extensions"
+    assert not copias.exists() or not any(copias.iterdir())
+
+
+def test_subida_sem_conseguir_gravar_a_chave_mantem_o_caminho_e_avisa(tmp_db: Path, tmp_path: Path, chaves_sem_gravar):
+    pasta = make_extension(tmp_path / "origem", "Sem Key")
+    perfil = db.create_profile(name="Loja 1")
+    db.update_profile(perfil["id"], extension_paths=[str(pasta)])
+    perfil["extension_paths"] = [str(pasta)]
+
+    avisos = subida_extensoes.copiar_para_dentro(perfil)
+
+    assert db.get_profile(perfil["id"])["extension_paths"] == [str(pasta)]
+    assert avisos == [f"Loja 1: não consegui copiar estas pastas de extensão para dentro do perfil: {pasta}."]
