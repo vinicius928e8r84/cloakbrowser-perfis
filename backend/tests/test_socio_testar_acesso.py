@@ -50,7 +50,7 @@ def test_o_resumo_nao_tem_servidor_conta_endereco_nem_email(ambiente):
     feito = ambiente.rodar("testar_acesso.sh", *ARGS)
 
     resumo = feito.stdout[feito.stdout.index("===== RESUMO"):]
-    for proibido in (SERVIDOR, CONTA, ADMIN, "192.0.2.7", "100.64", "@"):
+    for proibido in (SERVIDOR, CONTA, ADMIN, "192.0.2.7", "198.51.100", "@"):
         assert proibido not in resumo
 
 
@@ -162,7 +162,7 @@ def test_status_com_o_servidor_pelo_nome_completo_ou_pelo_ip_passa(ambiente):
     completo = f"{SERVIDOR}.exemplo.ts.net"
 
     feito = ambiente.rodar("testar_acesso.sh", "--servidor", completo, "--conta", CONTA)
-    por_ip = ambiente.rodar("testar_acesso.sh", "--servidor", "100.64.0.20", "--conta", CONTA)
+    por_ip = ambiente.rodar("testar_acesso.sh", "--servidor", "198.51.100.20", "--conta", CONTA)
 
     assert linha_de(feito.stdout, "tailscale status").startswith("OK")
     assert linha_de(por_ip.stdout, "tailscale status").startswith("OK")

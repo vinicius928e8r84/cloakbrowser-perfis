@@ -3,6 +3,7 @@
 ENDERECO_VALIDO='^[A-Za-z0-9][A-Za-z0-9._:-]{0,252}$'
 CONTA_VALIDA='^[A-Za-z_][A-Za-z0-9_.-]{0,31}$'
 CLIENTE_DO_APP='Tailscale.app/Contents/MacOS/Tailscale'
+PASTA_DOS_APLICATIVOS=${CB_APLICATIVOS:-/Applications}
 ERRO_DE_REDE='timed out|Could not resolve|No route to host|Network is unreachable|Connection refused|Host is down|Name or service not known|nodename nor servname'
 
 parar_com_uso() {
@@ -28,7 +29,7 @@ agora_utc() {
 achar_tailscale() {
     local candidato
     for candidato in "$(command -v tailscale 2>/dev/null)" \
-        "/Applications/$CLIENTE_DO_APP" "$HOME/Applications/$CLIENTE_DO_APP"; do
+        "$PASTA_DOS_APLICATIVOS/$CLIENTE_DO_APP" "$HOME/Applications/$CLIENTE_DO_APP"; do
         if [ -n "$candidato" ] && [ -x "$candidato" ]; then
             printf '%s\n' "$candidato"
             return 0

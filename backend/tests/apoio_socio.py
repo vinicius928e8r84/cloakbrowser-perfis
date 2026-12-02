@@ -138,10 +138,27 @@ else:
 '''
 
 STATUS_SO_O_SERVIDOR = (
-    "100.64.0.10   mac-do-socio  socio@  macOS  -\n"
-    "100.64.0.20   servidor-teste  dono@  linux  active; direct\n"
+    "198.51.100.10   mac-do-socio  socio@  macOS  -\n"
+    "198.51.100.20   servidor-teste  dono@  linux  active; direct\n"
 )
-STATUS_COM_OUTRO_APARELHO = STATUS_SO_O_SERVIDOR + "100.64.0.30   notebook-do-dono  dono@  windows  offline\n"
+STATUS_COM_OUTRO_APARELHO = STATUS_SO_O_SERVIDOR + "198.51.100.30   notebook-do-dono  dono@  windows  offline\n"
+
+
+FERRAMENTAS_REAIS = (
+    "awk", "sed", "grep", "head", "cut", "tr", "date", "mktemp", "rm", "cp", "mv", "mkdir",
+    "chmod", "touch", "cat", "sleep", "dirname", "uname", "ssh-keygen", "env", "bash", "sw_vers",
+)
+
+
+def instalar_reais(pasta: Path) -> Path:
+    pasta.mkdir(parents=True, exist_ok=True)
+    for nome in FERRAMENTAS_REAIS:
+        for candidato in ("/usr/bin", "/bin"):
+            origem = Path(candidato) / nome
+            if origem.exists():
+                (pasta / nome).symlink_to(origem)
+                break
+    return pasta
 
 
 def instalar_falsos(pasta: Path, falsos: dict[str, str]) -> Path:
@@ -154,7 +171,14 @@ def instalar_falsos(pasta: Path, falsos: dict[str, str]) -> Path:
 
 
 class Ambiente:
-    def __init__(self, base: Path, cenario: dict | None = None, status: str = STATUS_SO_O_SERVIDOR):
+    def __init__(
+        self,
+        base: Path,
+        cenario: dict | None = None,
+        status: str = STATUS_SO_O_SERVIDOR,
+        com_tailscale: bool = True,
+        estado: str = "Running",
+    ):
         self.base = base
         self.casa = base / "casa"
         self.tmp = base / "tmp"
@@ -164,11 +188,24 @@ class Ambiente:
             pasta.mkdir(parents=True, exist_ok=True)
         self.registro.write_text("", encoding="utf-8")
         (base / "status.txt").write_text(status, encoding="utf-8")
-        instalar_falsos(
-            self.falsos, {"ssh": FAKE_SSH, "sftp": FAKE_SFTP, "tailscale": FAKE_TAILSCALE}
-        )
+        falsos = {
+            "ssh": FAKE_SSH,
+            "sftp": FAKE_SFTP,
+            "plutil": FAKE_PLUTIL,
+            "curl": FAKE_CURL,
+            "ditto": FAKE_DITTO,
+            "codesign": FAKE_CODESIGN,
+            "open": FAKE_OPEN,
+            "pgrep": FAKE_PGREP,
+        }
+        if com_tailscale:
+            falsos["tailscale"] = FAKE_TAILSCALE
+        instalar_falsos(self.falsos, falsos)
+        self.aplicativos = base / "aplicativos"
+        self.aplicativos.mkdir()
+        self.zip = zip_do_tailscale(base / "tailscale.zip")
         self.env = {
-            "PATH": f"{self.falsos}{os.pathsep}{os.environ['PATH']}",
+            "PATH": f"{self.falsos}{os.pathsep}{instalar_reais(base / 'reais')}",
             "HOME": str(self.casa),
             "TMPDIR": str(self.tmp),
             "CB_ESPERA": "1",
@@ -176,6 +213,9 @@ class Ambiente:
             "CB_FAKE_LOG": str(self.registro),
             "CB_FAKE_CONTA": CONTA,
             "CB_FAKE_STATUS": str(base / "status.txt"),
+            "CB_FAKE_ESTADO": estado,
+            "CB_FAKE_ZIP": str(self.zip),
+            "CB_APLICATIVOS": str(self.aplicativos),
         }
 
     def chamadas(self) -> list[list[str]]:
@@ -196,3 +236,83 @@ class Ambiente:
 
 def arvore(pasta: Path) -> list[str]:
     return sorted(str(item.relative_to(pasta)) for item in pasta.rglob("*"))
+
+
+FAKE_PLUTIL = '''
+import json, sys
+
+args = sys.argv[1:]
+if args[0] == "-lint":
+    try:
+        json.load(open(args[-1]))
+    except ValueError:
+        print(args[-1] + ": Unexpected character", file=sys.stderr)
+        sys.exit(1)
+    sys.exit(0)
+if args[0] == "-extract":
+    dados = json.load(open(args[-1]))
+    if args[1] not in dados:
+        sys.exit(1)
+    print(dados[args[1]])
+    sys.exit(0)
+if args[0] in ("-replace", "-insert"):
+    dados = json.load(open(args[-1]))
+    dados[args[1]] = args[3]
+    json.dump(dados, open(args[-1], "w"), indent=2)
+    sys.exit(0)
+sys.exit(2)
+'''
+
+FAKE_CURL = '''
+import os, shutil, sys
+
+args = sys.argv[1:]
+with open(os.environ["CB_FAKE_LOG"], "a") as log:
+    log.write('["curl", "%s"]\\n' % args[-1])
+if os.environ.get("CB_FAKE_SEM_INTERNET"):
+    sys.exit(6)
+shutil.copy(os.environ["CB_FAKE_ZIP"], args[args.index("-o") + 1])
+'''
+
+FAKE_DITTO = '''
+import os, shutil, stat, sys, zipfile
+
+args = sys.argv[1:]
+if args[:2] == ["-x", "-k"]:
+    zipfile.ZipFile(args[2]).extractall(args[3])
+else:
+    shutil.copytree(args[0], args[1])
+    cliente = os.path.join(args[1], "Contents", "MacOS", "Tailscale")
+    if os.path.exists(cliente):
+        os.chmod(cliente, os.stat(cliente).st_mode | stat.S_IXUSR)
+'''
+
+FAKE_CODESIGN = '''
+import os, sys
+
+if sys.argv[1] == "--verify":
+    sys.exit(1 if os.environ.get("CB_FAKE_ASSINATURA_RUIM") else 0)
+print("TeamIdentifier=" + os.environ.get("CB_FAKE_EQUIPE", "W5364U7YZB"), file=sys.stderr)
+'''
+
+FAKE_OPEN = '''
+import os, sys
+
+with open(os.environ["CB_FAKE_LOG"], "a") as log:
+    log.write('["open", "%s"]\\n' % sys.argv[-1])
+'''
+
+FAKE_PGREP = '''
+import os, sys
+
+sys.exit(0 if os.environ.get("CB_FAKE_MANAGER_ABERTO") else 1)
+'''
+
+
+def zip_do_tailscale(destino: Path) -> Path:
+    import zipfile
+
+    with zipfile.ZipFile(destino, "w") as pacote:
+        pacote.writestr("Tailscale.app/Contents/MacOS/Tailscale", f"#!{sys.executable}\n{FAKE_TAILSCALE}")
+        pacote.writestr("Tailscale.app/Contents/Info.plist", "x")
+    return destino
