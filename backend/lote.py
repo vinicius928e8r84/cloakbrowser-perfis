@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from fastapi import HTTPException
 
-from . import aquecimento, aquecimento_marca, lote_notas, servidor_routes
+from . import aquecimento, aquecimento_cronograma, aquecimento_marca, aquecimento_tentativas, lote_notas, servidor_routes
 from . import database as db
 from .browser_instance import browser_mgr
 
@@ -41,6 +41,7 @@ class Item:
     mensagem: str = ""
     motivo: str | None = None
     tentativas: int = 0
+    agendado: bool = False
     notas: dict = field(default_factory=dict)
 
 
@@ -49,6 +50,8 @@ class Lote:
     itens: dict[str, Item] = field(default_factory=dict)
     parar_depois: bool = False
     parar_agora: bool = False
+    fechando: bool = False
+    cortado: bool = False
     terminou: bool = False
     atual: str | None = None
     acordar: asyncio.Event = field(default_factory=asyncio.Event)
@@ -57,6 +60,9 @@ class Lote:
 
     def parou(self) -> bool:
         return self.parar_depois or self.parar_agora
+
+    def tira_do_dia(self) -> bool:
+        return self.parar_agora and not self.fechando
 
 
 _lote: Lote | None = None
@@ -145,30 +151,35 @@ def frios(dias: int = DIAS_SEM_AQUECER) -> list[str]:
     return escolhidos
 
 
-def _validar(ids: list[str]) -> list[dict]:
+def _validar(ids: list[str], tolerante: bool = False) -> list[dict]:
     if not ids:
         raise HTTPException(400, SEM_PERFIS)
     perfis = []
     for perfil_id in dict.fromkeys(ids):
         perfil = db.get_profile(perfil_id)
+        fora = perfil is None or perfil.get("archived_at")
+        if fora and tolerante:
+            continue
         if perfil is None:
             raise HTTPException(404, "Perfil não encontrado.")
-        if perfil.get("archived_at"):
+        if fora:
             raise HTTPException(409, ARQUIVADO)
         perfis.append(perfil)
     return perfis
 
 
-def iniciar(ids: list[str]) -> dict:
+def iniciar(ids: list[str], agendado: bool = False) -> dict:
     global _lote
-    perfis = _validar(ids)
+    perfis = _validar(ids, tolerante=agendado)
+    if not perfis:
+        return estado()
     lote = _lote
     if lote is None or lote.terminou:
         lote = _lote = Lote()
     for perfil in perfis:
         item = lote.itens.get(perfil["id"])
         if item is None or item.estado in FINAIS:
-            lote.itens[perfil["id"]] = Item(perfil["id"], perfil["name"])
+            lote.itens[perfil["id"]] = Item(perfil["id"], perfil["name"], agendado=agendado)
     if lote.tarefa is None:
         lote.tarefa = asyncio.ensure_future(_rodar(lote))
     return estado()
@@ -273,6 +284,11 @@ def _recusar(item: Item, erro: HTTPException) -> None:
 
 
 async def _iniciar_o_aquecimento(lote: Lote, item: Item) -> bool:
+    if item.agendado:
+        motivo = await asyncio.to_thread(aquecimento_cronograma.motivo_para_nao_aquecer, item.perfil_id, fresco=True)
+        if motivo:
+            item.estado, item.motivo, item.mensagem = "pulado", "cronograma", motivo
+            return False
     limite = time.monotonic() + ESPERA_DE_VAGA
     while True:
         try:
@@ -301,6 +317,8 @@ async def _aquecer(lote: Lote, item: Item) -> None:
     try:
         if not await _iniciar_o_aquecimento(lote, item):
             return
+        if item.agendado:
+            await _gravar_o_dia(item.perfil_id)
         if lote.parar_agora:
             aquecimento.parar(item.perfil_id)
         resultado = await aquecimento.esperar_fim(item.perfil_id)
@@ -309,14 +327,32 @@ async def _aquecer(lote: Lote, item: Item) -> None:
         item.notas = aquecimento.notas_do_fim(item.perfil_id)
     finally:
         lote.atual = None
+        await _anotar_tentativa(lote, item)
 
 
-def _fechar_o_que_sobrou(lote: Lote) -> None:
+async def _anotar_tentativa(lote: Lote, item: Item, enviar: bool = True) -> None:
+    fez_a_tentativa = item.estado in ("contou", "nao_contou", "erro") or (item.estado == "pulado" and item.motivo == "proxy")
+    if (item.agendado and fez_a_tentativa) or (lote.tira_do_dia() and item.estado in ("nao_contou", "pausado")):
+        await _gravar_o_dia(item.perfil_id, enviar)
+
+
+async def _gravar_o_dia(perfil_id: str, enviar: bool = True) -> None:
+    aquecimento_tentativas.registrar(perfil_id)
+    if enviar:
+        await asyncio.to_thread(aquecimento_tentativas.enviar_pendentes)
+
+
+async def _fechar_o_que_sobrou(lote: Lote) -> None:
     for item in lote.itens.values():
         if item.estado == "na_fila":
             _parar_este(item)
+            await _anotar_tentativa(lote, item, enviar=False)
         elif item.estado == "pulado" and item.motivo == "outro_usuario" and item.tentativas == 1:
             item.mensagem = "Com o outro usuário. O lote parou antes de tentar de novo."
+            if lote.tira_do_dia():
+                await _gravar_o_dia(item.perfil_id, enviar=False)
+    if not lote.cortado:
+        await asyncio.to_thread(aquecimento_tentativas.enviar_pendentes)
 
 
 async def _rodar(lote: Lote) -> None:
@@ -328,7 +364,7 @@ async def _rodar(lote: Lote) -> None:
                 logger.exception("Lote: falha inesperada no perfil %s", item.perfil_id)
                 item.estado, item.mensagem = "erro", FALHA
     finally:
-        _fechar_o_que_sobrou(lote)
+        await _fechar_o_que_sobrou(lote)
         lote.atual = None
         lote.terminou = True
         await asyncio.to_thread(_notificar, _frase_do_fim(lote))
@@ -338,9 +374,11 @@ async def fechar() -> None:
     lote = _lote
     if lote is None or lote.terminou or lote.tarefa is None:
         return
+    lote.fechando = not lote.parar_agora
     parar_agora()
     try:
         await asyncio.wait_for(asyncio.shield(lote.tarefa), ENCERRAR_EM)
     except (TimeoutError, asyncio.CancelledError):
+        lote.cortado = True
         lote.tarefa.cancel()
         await asyncio.gather(lote.tarefa, return_exceptions=True)

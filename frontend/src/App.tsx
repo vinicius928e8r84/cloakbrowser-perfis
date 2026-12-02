@@ -11,6 +11,7 @@ import { AvisoSoLeitura, EmUso } from "./components/EstadoDoCatalogo";
 import { PERGUNTA_DE_SAIR } from "./lib/emprestimoApi";
 import { EnviandoPerfis } from "./components/EnviandoPerfis";
 import { EnviosDoEmprestimo } from "./components/EnviosDoEmprestimo";
+import { SubidaDosPerfis } from "./components/SubidaDosPerfis";
 import { BotaoAquecer } from "./components/BotaoAquecer";
 import { LaunchButton } from "./components/LaunchButton";
 import { UsoDoPerfil } from "./components/UsoDoPerfil";
@@ -318,6 +319,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
       )}
       <PastaBloqueada />
       <EntradaNoCompartilhamento />
+      <SubidaDosPerfis />
       <EnviosDoEmprestimo profiles={profiles} />
       {nameConflict && (
         <NameConflictBanner
@@ -394,7 +396,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             {lote.visivel && <BotaoDoLote estado={lote.estado} onAbrir={() => setPainelDoLote(!painelDoLote)} />}
             {selected && !selected.archived_at && !selected.trava && (
               <BotaoAquecer
-                key={selected.id}
+                key={`aquecer-${selected.id}`}
                 profileId={selected.id}
                 rodando={selected.status === "running"}
                 onErro={erroDoAquecimento}
@@ -404,7 +406,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             {selected && !selected.archived_at && selected.trava && <EmUso />}
             {selected && !selected.archived_at && !selected.trava && (
               <LaunchButton
-                key={selected.id}
+                key={`abrir-${selected.id}`}
                 profileId={selected.id}
                 status={selected.status}
                 onLaunch={handleLaunch}

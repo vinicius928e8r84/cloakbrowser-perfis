@@ -35,7 +35,8 @@ def test_o_passo_5_do_roteiro_espera_os_textos_que_o_lote_mostra(ambiente: Ambie
     portao = Portao(ambiente)
 
     comecar(ambiente, ids)
-    meio = esperar_estado(ambiente, lambda e: e["atual"] is not None and portao.preso())
+    assert portao.segurou.wait(15)
+    meio = esperar_estado(ambiente, lambda e: e["atual"] is not None)
     ambiente.client.post(f"{LOTE}/parar-depois")
     portao.aberto.set()
     primeiro = esperar_fim(ambiente)

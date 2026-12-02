@@ -62,6 +62,7 @@ export interface Profile {
   novo?: boolean;
   criado_em_mac?: string | null;
   nome_repetido?: boolean;
+  aguardando_envio?: boolean;
 }
 
 export interface LaunchDenial {

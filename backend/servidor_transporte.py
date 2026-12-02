@@ -61,6 +61,10 @@ class TransporteLocal:
         provisorio.write_bytes(dados)
         os.replace(provisorio, destino)
 
+    def gravar_varios(self, registros: dict[str, bytes]) -> None:
+        for relativo, dados in registros.items():
+            self.gravar(relativo, dados)
+
     def existe(self, relativo: str) -> bool:
         return self._caminho(relativo).exists()
 
@@ -218,6 +222,20 @@ class TransporteSftp:
                     f"rename {remoto}.novo {remoto}",
                 ]
             )
+        if feito.returncode != 0:
+            raise ErroDeTransporte(feito.stderr.strip() or "Não consegui gravar no servidor.")
+
+    def gravar_varios(self, registros: dict[str, bytes]) -> None:
+        if not registros:
+            return
+        comandos = []
+        with tempfile.TemporaryDirectory() as pasta:
+            for numero, (relativo, dados) in enumerate(registros.items()):
+                remoto = self._remoto(relativo)
+                local = Path(pasta) / f"dado{numero}"
+                local.write_bytes(dados)
+                comandos += [f"put {local} {remoto}.novo", f"-rm {remoto}", f"rename {remoto}.novo {remoto}"]
+            feito = self._rodar(comandos)
         if feito.returncode != 0:
             raise ErroDeTransporte(feito.stderr.strip() or "Não consegui gravar no servidor.")
 

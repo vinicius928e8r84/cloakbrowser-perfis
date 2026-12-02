@@ -41,7 +41,7 @@ const resumo: ResumoDaEntrada = {
   servidor: { endereco: "servidor-de-teste", conta: "arquivos", conectado: true },
   versao: versaoIgual,
   perfis_neste_mac: 3,
-  perfis_subindo: 0,
+  perfis_subindo: 3,
   perfis_do_outro_mac: 0,
 };
 
@@ -188,7 +188,7 @@ describe("Entrada no compartilhamento", () => {
     expect(screen.getByText("Mac do escritório")).toBeTruthy();
     expect(screen.getByText("conectado")).toBeTruthy();
     expect(screen.getByText("Este Mac está na versão combinada.")).toBeTruthy();
-    expect(screen.getByText(/a subida ainda não acontece nesta versão/)).toBeTruthy();
+    expect(screen.getByText("3 perfis sobem por trás depois que você entrar")).toBeTruthy();
     expect(screen.getByText("ainda não aparecem aqui")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Ir para os perfis" }));

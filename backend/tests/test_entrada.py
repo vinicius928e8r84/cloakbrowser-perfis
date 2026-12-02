@@ -225,7 +225,7 @@ def test_concluir_pede_a_senha_neste_mac_e_a_tela_pronto_mostra_o_resumo(
     assert resumo["servidor"] == {"endereco": "servidor-de-teste", "conta": "arquivos", "conectado": True}
     assert resumo["versao"]["estado"] in {"sem_combinada", "sem_chave", "igual", "difere"}
     assert resumo["perfis_neste_mac"] == 2
-    assert resumo["perfis_subindo"] == 0
+    assert resumo["perfis_subindo"] == 2
     assert resumo["perfis_do_outro_mac"] == 0
 
 

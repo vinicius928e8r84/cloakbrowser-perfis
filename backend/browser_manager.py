@@ -21,7 +21,7 @@ from cloakbrowser.license import (
     read_denial_file,
 )
 
-from . import abrir_sozinho, downloads, emprestimo, extensions
+from . import abrir_sozinho, downloads, emprestimo, extensions, rotinas
 from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import fingerprint_platform, pode_abrir
@@ -183,7 +183,7 @@ class RunningProfile:
     ws_port: int | None = None
     user_data_dir: Path | None = None
     screenshot_task: Any = None  # asyncio.Task for the periodic screenshot loop
-    download_task: Any = None  # asyncio.Task capturing this browser's downloads
+    download_task: Any = None  # asyncio.Task for its downloads
     download_rearm: Any = None  # asyncio.Event: a CDP client left, reassert download capture
     capture_preview: bool = True
     # Path to the wrapper's per-launch denial file (set by launch_persistent_
@@ -795,7 +795,7 @@ class BrowserManager:
 
     async def ao_iniciar(self):
         await self.auto_launch_all()
-        await self.emprestimo.repetir_reenvio()
+        await rotinas.rodar(self.emprestimo)
 
     def _reserve_cdp_port(self) -> int:
         """Reserve an OS-selected loopback port for one managed browser."""

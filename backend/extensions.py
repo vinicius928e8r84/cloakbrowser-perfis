@@ -243,6 +243,22 @@ def add(profile: dict[str, Any], folder: str) -> Extension:
     return info
 
 
+def bring_inside(profile: dict[str, Any], entry: str) -> Extension:
+    staging, info = _stage(profile["id"], Path(entry).expanduser(), None)
+    target = resolve_entry(profile["id"], info.entry)
+    if target.exists():
+        shutil.rmtree(staging, ignore_errors=True)
+    else:
+        staging.rename(target)
+    entries: list[str] = []
+    for item in profile.get("extension_paths") or []:
+        item = info.entry if item == entry else item
+        if item not in entries:
+            entries.append(item)
+    _save_entries(profile, entries)
+    return info
+
+
 def update(profile: dict[str, Any], entry: str, folder: str) -> Extension:
     if entry not in (profile.get("extension_paths") or []) or not entry.startswith(ENTRY_PREFIX):
         raise ExtensionError("Esta extensão não está dentro do perfil.")
