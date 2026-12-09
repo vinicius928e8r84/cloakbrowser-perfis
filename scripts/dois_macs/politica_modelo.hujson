@@ -49,6 +49,7 @@
 		{
 			"src": "{{DONO}}",
 			"accept": ["tag:perfis:22", "tag:perfis:443"],
+			"deny": ["{{SOCIO}}:22", "{{SOCIO}}:443", "tag:socio-mac:22", "tag:socio-mac:443"],
 		},
 		{
 			"src": "{{IP_OUTRO_APARELHO}}",

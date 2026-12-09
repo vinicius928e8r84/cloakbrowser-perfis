@@ -99,7 +99,7 @@ def recusa_estragadas(texto):
     return texto.count('"grants": [\n{') + texto.count('"ssh": [\n{') > 0
 
 
-@pytest.mark.parametrize("fase, casos", [("teste", 5), ("depois", 6)])
+@pytest.mark.parametrize("fase, casos", [("teste", 6), ("depois", 7)])
 def test_provar_confere_a_boa_e_as_estragadas(fase, casos):
     api, linhas = ApiFalsa(recusa_estragadas), []
 

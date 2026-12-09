@@ -20,6 +20,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         -F|-i|-o) shift 2 ;;
         -W) printf '%s\n' "-W $2" >> "$CB_LOG"; exit "${CB_W:-1}" ;;
+        -R) printf '%s\n' "-R $2" >> "$CB_LOG"; exit "${CB_R:-255}" ;;
         *@*) shift; comando="$*"; break ;;
         *) shift ;;
     esac
@@ -73,7 +74,7 @@ def test_o_comando_do_socio_poe_a_chave_uma_vez_com_from(tmp_path):
 
     autorizadas = tmp_path / "casa" / ".ssh" / "authorized_keys"
     assert autorizadas.read_text().splitlines() == [
-        f'from="{IP}",restrict,port-forwarding,permitopen="127.0.0.1:8080" ssh-ed25519 {CORPO} cb-teste-dois-macs'
+        f'from="{IP}",restrict,port-forwarding,permitopen="127.0.0.1:8080",permitlisten="127.0.0.1:1" ssh-ed25519 {CORPO} cb-teste-dois-macs'
     ]
     assert stat.S_IMODE(autorizadas.stat().st_mode) == 0o600
     assert stat.S_IMODE(autorizadas.parent.stat().st_mode) == 0o700
@@ -117,6 +118,8 @@ def test_conferir_e_tirar(tmp_path):
     conferido = rodar(tmp_path, "conferir", "--alvo", "teste@192.0.2.30")
     assert conferido.returncode == 0, conferido.stderr
     assert "-W 127.0.0.1:22" in (tmp_path / "log").read_text()
+    assert "-R 127.0.0.1:47999:127.0.0.1:22" in (tmp_path / "log").read_text()
+    assert "recusa o repasse reverso" in conferido.stdout
 
     tirado = rodar(tmp_path, "tirar", "--alvo", "teste@192.0.2.30")
     assert tirado.returncode == 0, tirado.stderr
@@ -130,6 +133,14 @@ def test_conferir_falha_se_a_chave_repassa_outra_porta(tmp_path):
     feito = rodar(tmp_path, "conferir", "--alvo", "teste@192.0.2.30", CB_W="0")
 
     assert feito.returncode == 1 and "repassou a porta 22" in feito.stderr
+
+
+def test_conferir_falha_se_a_chave_aceita_repasse_reverso(tmp_path):
+    colar(tmp_path, rodar(tmp_path, "comando", "--ip-da-vps", IP).stdout)
+
+    feito = rodar(tmp_path, "conferir", "--alvo", "teste@192.0.2.30", CB_R="0")
+
+    assert feito.returncode == 1 and "repasse reverso" in feito.stderr
 
 
 @pytest.mark.parametrize("alvo", ["sem-arroba", "teste@", "a b@192.0.2.1", "teste@192.0.2.1;id"])

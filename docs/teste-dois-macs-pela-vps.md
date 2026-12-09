@@ -43,26 +43,29 @@ api() { curl -s -m 600 -w '\n%{http_code}\n' -H 'Content-Type: application/json'
 ## Passo 0. Acesso e pré-requisitos
 
 1. `bash $REPO/scripts/dois_macs/chave_do_socio.sh conferir --alvo "$MAC2"` e `ssh $MAC1 true`.
-   - Passou se aparece "OK: a chave do teste entra como <usuário de teste>" e "OK: a chave não repassa outra porta além da 8080".
+   - Passou se aparece "OK: a chave do teste entra como <usuário de teste>", "OK: a chave não repassa outra porta além da 8080" e "OK: a chave recusa o repasse reverso (-R)".
 2. Política na fase de teste, no PC do dono, onde estão a chave da API e a configuração (`ssh windows-pc` da VPS), numa cópia do repositório: `python -m scripts.dois_macs.politica provar --fase teste --config ~/.local/share/cb-dois-macs/config.env --chave-api ~/.config/tailscale-api.env`. Passou se todas as linhas são OK. A chave da API não sai do PC.
 3. Em cada Mac (`ssh $MAC1 ...` e `ssh2 ...`): `sw_vers -productVersion; uname -m; lsof -nP -iTCP:8080 -sTCP:LISTEN`.
    - Passou se o macOS é 13 ou mais novo (o `open --env` do passo 2 precisa) e nada escuta na 8080. Se o Manager de uso do dono estiver aberto no Mac 1, pare e peça ao dono para fechá-lo; não feche por ele.
 4. Servidor vazio: `ssh root@<vps> 'ls -A /srv/perfis'`. Anote o que há. Passou se está vazio; se não estiver, pare e pergunte ao chief (pode ser dado de verdade).
-5. Playwright só o cliente, sem navegador: `python3 -m venv $R/venv && $R/venv/bin/pip install playwright==<a versão de backend/requirements.txt>`.
+5. Senha do restic no chaveiro de cada Mac: `security find-generic-password -s "CloakBrowser Manager: senha do restic" >/dev/null 2>&1 && echo TEM || echo sem` (no Mac 1 e no Mac 2).
+   - Passou se "sem" nos dois. O item é um só por usuário do macOS, não por pasta de dados: se ele existir, o Manager do teste reusaria a senha de verdade e a limpeza a apagaria. Se aparecer "TEM", pare e pergunte ao chief; não siga nem apague.
+6. App do teste fora das pastas do dono: ele vai para `$T/app` em cada Mac (passo 1). Confira só que `ls "$T"` falha nos dois (a pasta do teste ainda não existe). Se existir, pare e pergunte.
+7. Playwright só o cliente, sem navegador: `python3 -m venv $R/venv && $R/venv/bin/pip install playwright==<a versão de backend/requirements.txt>`.
 
 ## Passo 1. A mesma versão do Manager nos dois Macs
 
 1. O `.dmg`: o do release do commit combinado com o dono, ou o do workflow `Release` rodado à mão (`gh workflow run release.yml --ref main`, depois `gh run download <id> -n macos-universal-dmg -D $R/dmg`).
 2. `sha256sum $R/dmg/*.dmg`, copie para cada Mac (`scp $R/dmg/*.dmg $MAC1:/tmp/cb-teste.dmg` e o mesmo com `scp -F /dev/null -i $CHAVE` para o Mac 2) e confira `shasum -a 256 /tmp/cb-teste.dmg` em cada um.
-3. Em cada Mac: `hdiutil attach -nobrowse -readonly -mountpoint /tmp/cb-dmg /tmp/cb-teste.dmg && mkdir -p ~/Applications && ditto "/tmp/cb-dmg/CloakBrowser Manager.app" ~/Applications/"CloakBrowser Manager.app" && hdiutil detach /tmp/cb-dmg && rm /tmp/cb-teste.dmg`.
-   - Passou se `defaults read ~/Applications/"CloakBrowser Manager.app"/Contents/Info.plist CFBundleShortVersionString` é igual nos dois.
+3. Em cada Mac, numa pasta só do teste (nada vai para `/Applications` nem para `~/Applications`, então o app do dono não é trocado): `hdiutil attach -nobrowse -readonly -mountpoint /tmp/cb-dmg /tmp/cb-teste.dmg && mkdir -p "$T/app" && ditto "/tmp/cb-dmg/CloakBrowser Manager.app" "$T/app/CloakBrowser Manager.app" && hdiutil detach /tmp/cb-dmg && rm /tmp/cb-teste.dmg`.
+   - Passou se `defaults read "$T/app/CloakBrowser Manager.app/Contents/Info.plist" CFBundleShortVersionString` é igual nos dois.
 
 ## Passo 2. Abrir o Manager do teste e pôr a licença
 
 1. Em cada Mac, com a pasta de dados do teste:
 
 ```bash
-mkdir -p "$T/dados" && open -n --env CLOAKBROWSER_MANAGER_DATA_DIR="$T/dados" ~/Applications/"CloakBrowser Manager.app"
+mkdir -p "$T/dados" && open -n --env CLOAKBROWSER_MANAGER_DATA_DIR="$T/dados" "$T/app/CloakBrowser Manager.app"
 ```
 
 2. Túneis da VPS até o Manager: `ssh -f -N -L $P1:127.0.0.1:8080 $MAC1` e `ssh -F /dev/null -i $CHAVE -o IdentitiesOnly=yes -f -N -L $P2:127.0.0.1:8080 $MAC2`. Espere `curl -s http://127.0.0.1:$P1/api/status` e o mesmo na `$P2` responderem.
@@ -145,7 +148,7 @@ Na ordem. Cada item diz como conferir.
 
 1. Fechar tudo e apagar os perfis de teste: em cada Mac, `POST /api/profiles/<id>/stop` no que estiver aberto, esperar o envio, e `POST /api/profiles/<id>/archive` nos dois perfis de teste. Depois `api -X POST http://127.0.0.1:$P/api/shutdown` nos dois e feche os túneis (`pkill -f "L $P1:127.0.0.1:8080"`, o mesmo com `$P2`).
 2. Servidor: os dados do teste saem todos, porque o servidor estava vazio no passo 0: `ssh root@<vps> 'find /srv/perfis -mindepth 1 -delete && ls -A /srv/perfis'`. Passou se não lista nada.
-3. Mac 1: `rm -rf "$T"` e `security delete-generic-password -s "CloakBrowser Manager: senha do restic"`. Passou se `ls -d ~/cb-teste-dois-macs` falha, `security find-generic-password -s "CloakBrowser Manager: senha do restic"` não acha nada e `~/Library/Application Support/CloakBrowser Manager` não mudou. Se o `security` reclamar de chaveiro trancado, peça ao dono para apagar o item "CloakBrowser Manager: senha do restic" no app Acesso às Chaves.
+3. Mac 1: `rm -rf "$T"` (leva o app e os dados do teste) e, como o passo 0 deu "sem" (o item foi criado pelo teste), `security delete-generic-password -s "CloakBrowser Manager: senha do restic"`. Se o passo 0 tivesse dado "TEM", o teste não teria seguido; nunca apague um item que já existia. Passou se `ls -d ~/cb-teste-dois-macs` falha, `security find-generic-password -s "CloakBrowser Manager: senha do restic"` não acha nada e `~/Library/Application Support/CloakBrowser Manager` não mudou. Se o `security` reclamar de chaveiro trancado, peça ao dono para apagar o item "CloakBrowser Manager: senha do restic" no app Acesso às Chaves.
 4. Mac 2: `ssh2 'rm -rf "$HOME/cb-teste-dois-macs"'` (o usuário de teste inteiro sai no item 7).
 5. Tirar a chave da VPS do Mac do sócio: `bash $REPO/scripts/dois_macs/chave_do_socio.sh tirar --alvo "$MAC2"`. Passou se "OK: a chave do teste saiu e não entra mais". Depois `shred -u $CHAVE ${CHAVE}.pub`.
 6. Tirar da política a regra que deixa a VPS alcançar o Mac do sócio, gravando a fase `depois`, no PC do dono como no passo 0:

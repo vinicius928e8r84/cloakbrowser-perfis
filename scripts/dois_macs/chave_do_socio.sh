@@ -3,6 +3,8 @@ set -euo pipefail
 
 MARCA=cb-teste-dois-macs
 PORTA_DO_MANAGER=8080
+PORTA_QUE_NAO_ESCUTA=1
+PORTA_DO_REVERSO=47999
 CHAVE=${CB_CHAVE_DO_TESTE:-$HOME/.ssh/id_ed25519_teste_socio}
 SSH=${CB_SSH:-ssh}
 
@@ -15,8 +17,9 @@ A chave do teste é a da VPS (padrão: ${CHAVE}); o comando usa a parte pública
 
   comando   imprime o comando único que o sócio cola no Terminal, logado no usuário de teste.
             Ele põe a chave pública em ~/.ssh/authorized_keys com from= o IP da VPS, sem terminal
-            e sem repasse de portas, a não ser para o Manager (127.0.0.1:${PORTA_DO_MANAGER}).
-  conferir  entra com a chave do teste e confere que ela funciona e não repassa outra porta.
+            e sem repasse de portas, a não ser para o Manager (127.0.0.1:${PORTA_DO_MANAGER}); o repasse
+            reverso (-R) só aceitaria a porta ${PORTA_QUE_NAO_ESCUTA}, que ninguém usa.
+  conferir  entra com a chave do teste e confere que ela funciona, não repassa outra porta e recusa o -R.
   tirar     apaga a linha da chave do teste (marca ${MARCA}) e confere que ela não entra mais."
 
 parar_com_uso() {
@@ -58,7 +61,7 @@ comando() {
     read -r tipo corpo resto < "$CHAVE.pub"
     [ "$tipo" = ssh-ed25519 ] && [[ "$corpo" =~ ^[A-Za-z0-9+/]+=*$ ]] \
         || parar_com_uso "A chave pública não é uma ssh-ed25519 válida."
-    linha="from=\"${IP_DA_VPS}\",restrict,port-forwarding,permitopen=\"127.0.0.1:${PORTA_DO_MANAGER}\" ${tipo} ${corpo} ${MARCA}"
+    linha="from=\"${IP_DA_VPS}\",restrict,port-forwarding,permitopen=\"127.0.0.1:${PORTA_DO_MANAGER}\",permitlisten=\"127.0.0.1:${PORTA_QUE_NAO_ESCUTA}\" ${tipo} ${corpo} ${MARCA}"
     printf '%s\n' "mkdir -p ~/.ssh && chmod 700 ~/.ssh && touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && { grep -qF '${corpo}' ~/.ssh/authorized_keys || printf '%s\\n' '${linha}' >> ~/.ssh/authorized_keys; } && echo \"Pronto: a chave do teste está no usuário \$(whoami).\""
 }
 
@@ -72,6 +75,11 @@ conferir() {
         return 1
     fi
     echo "OK: a chave não repassa outra porta além da ${PORTA_DO_MANAGER}"
+    if entrar -o ExitOnForwardFailure=yes -R "127.0.0.1:${PORTA_DO_REVERSO}:127.0.0.1:22" "$ALVO" true </dev/null >/dev/null 2>&1; then
+        echo "FALHOU: a chave abriu um repasse reverso (-R) na porta ${PORTA_DO_REVERSO}" >&2
+        return 1
+    fi
+    echo "OK: a chave recusa o repasse reverso (-R)"
 }
 
 tirar() {

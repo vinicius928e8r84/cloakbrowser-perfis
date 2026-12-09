@@ -96,6 +96,7 @@ MUTACOES = {
     "outro aparelho do dono alcança o Mac do sócio": ("grants", '{"src": ["{{IP_OUTRO_APARELHO}}"], "dst": ["tag:socio-mac"], "ip": ["tcp:22"]},'),
     "o sócio entra como administrador": ("ssh", '{"action": "accept", "src": ["{{SOCIO}}"], "dst": ["tag:perfis"], "users": ["root"]},'),
     "o servidor dos perfis alcança o dono": ("grants", '{"src": ["tag:perfis"], "dst": ["{{DONO}}"], "ip": ["*"]},'),
+    "o dono alcança o Mac do sócio": ("grants", '{"src": ["{{DONO}}"], "dst": ["{{SOCIO}}", "tag:socio-mac"], "ip": ["*"]},'),
     "o sócio alcança a VPS": ("grants", '{"src": ["{{SOCIO}}"], "dst": ["{{IP_VPS}}"], "ip": ["tcp:22"]},'),
 }
 MUTACAO_SO_DEPOIS = {
