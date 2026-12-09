@@ -5,6 +5,7 @@ import json
 import plistlib
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import httpx
@@ -172,6 +173,7 @@ class Ferramentas:
         return [" ".join(a[:2]) if a[0] == "hdiutil" else a[0] for a in self.chamadas]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="o caminho do app é do Mac")
 def test_app_instalado_so_no_mac_dentro_de_um_app_empacotado():
     exe = "/Applications/CloakBrowser Manager.app/Contents/MacOS/CloakBrowser Manager"
     assert mac.app_instalado(exe, True, "darwin") == Path("/Applications/CloakBrowser Manager.app")
