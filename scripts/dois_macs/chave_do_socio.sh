@@ -15,7 +15,7 @@ USO="Uso:
 
 A chave do teste é a da VPS (padrão: ${CHAVE}); o comando usa a parte pública (.pub).
 
-  comando   imprime o comando único que o sócio cola no Terminal, logado no usuário de teste.
+  comando   imprime o comando único que o sócio cola no Terminal, logado no usuário dele.
             Ele põe a chave pública em ~/.ssh/authorized_keys com from= o IP da VPS, sem terminal
             e sem repasse de portas, a não ser para o Manager (127.0.0.1:${PORTA_DO_MANAGER}); o repasse
             reverso (-R) só aceitaria a porta ${PORTA_QUE_NAO_ESCUTA}, que ninguém usa.
@@ -49,7 +49,7 @@ entrar() {
 
 validar_alvo() {
     [[ "$ALVO" =~ ^[A-Za-z_][A-Za-z0-9_.-]{0,31}@[A-Za-z0-9][A-Za-z0-9.:-]{0,252}$ ]] \
-        || parar_com_uso "O alvo é usuario@endereco (o usuário de teste e o IP do Mac na rede privada)."
+        || parar_com_uso "O alvo é usuario@endereco (o usuário do Mac e o IP dele na rede privada)."
     [ -r "$CHAVE" ] || parar_com_uso "Não achei a chave do teste em ${CHAVE}."
 }
 
