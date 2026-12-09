@@ -21,10 +21,10 @@ from cloakbrowser.license import (
     read_denial_file,
 )
 
-from . import abrir_sozinho, downloads, emprestimo, extensions, rotinas
+from . import abrir_sozinho, argumentos_do_navegador, downloads, emprestimo, extensions, rotinas
 from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
-from .profile_os import fingerprint_platform, pode_abrir
+from .profile_os import pode_abrir
 from .runtime import RuntimeConfig, resolve_runtime
 from .vnc_manager import VNCManager
 
@@ -863,42 +863,4 @@ class BrowserManager:
         raise TimeoutError(f"CDP endpoint on 127.0.0.1:{port} was not ready") from last_error
 
     def _build_fingerprint_args(self, profile: dict[str, Any]) -> list[str]:
-        """Build extra Chromium args from profile fingerprint settings."""
-        args: list[str] = []
-        if self.runtime.viewer_mode == "vnc":
-            args.append("--use-angle=swiftshader")
-
-        seed = profile.get("fingerprint_seed")
-        if seed is not None:
-            args.append(f"--fingerprint={seed}")
-
-        args.append(f"--fingerprint-platform={fingerprint_platform(profile, self.runtime.host_os)}")
-
-        # Apple GPU models are selected automatically by the seeded macOS
-        # persona. Windows vendor-family overrides are incoherent on macOS.
-        gpu_family = profile.get("gpu_family", "auto")
-        if self.runtime.host_os != "macos":
-            if gpu_family == "nvidia":
-                args.append("--fingerprint-gpu-vendor=NVIDIA")
-            elif gpu_family == "intel":
-                args.append("--fingerprint-gpu-vendor=Intel")
-
-        if profile.get("allow_3p_cookies", False):
-            args.append("--fingerprint-allow-3p-cookies")
-        if profile.get("transparent_proxy", False):
-            args.append("--fingerprint-transparent-proxy")
-        if profile.get("portable_cookies", False):
-            args.append("--fingerprint-portable-cookies")
-        # Google is the binary's built-in default, so only other engines need the flag.
-        engine = profile.get("search_engine") or "google"
-        if engine != "google":
-            args.append(f"--fingerprint-search-engine={engine}")
-
-        sw = profile.get("screen_width")
-        sh = profile.get("screen_height")
-        if sw:
-            args.append(f"--fingerprint-screen-width={sw}")
-        if sh:
-            args.append(f"--fingerprint-screen-height={sh}")
-
-        return args
+        return argumentos_do_navegador.fingerprint_args(profile, self.runtime)
