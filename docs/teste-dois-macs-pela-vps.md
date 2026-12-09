@@ -2,7 +2,7 @@
 
 Roteiro que o agente roda sozinho, da VPS, no Mac do dono (Mac 1, alias `fm-mac` no `~/.ssh/config` da VPS) e no Mac do sócio (Mac 2, no usuário de sempre dele, decisão do dono de 09/12). É a versão automática do [teste de aceitação à mão](teste-de-aceitacao-dois-macs.md): os mesmos itens, pelo Manager instalado e pela API dele, sem ninguém clicar.
 
-Três fases, nesta ordem: o teste com app e dados só do teste (passos 0 a 8), a instalação de uso no Mac do sócio, para o dono e o sócio usarem ao mesmo tempo (passo 9), e a saída da IA (passo 10).
+Três fases, nesta ordem: o teste com app e dados só do teste (passos 0 a 8), a instalação de uso nos dois Macs, para o dono e o sócio usarem ao mesmo tempo (passo 9), e a saída da IA (passo 10).
 
 Os scripts ficam em `scripts/dois_macs/`:
 
