@@ -1,0 +1,97 @@
+// Política da rede privada do teste com os dois Macs.
+// Os marcadores de início e fim escolhem a fase: "teste" (a VPS alcança a porta 22 do Mac do sócio) e "depois" (só o compartilhamento dos perfis).
+// Nada daqui é um dado real: {{DONO}}, {{SOCIO}}, {{IP_VPS}} e {{IP_OUTRO_APARELHO}} vêm de um arquivo de configuração fora do repositório.
+{
+	"tagOwners": {
+		"tag:perfis": ["{{DONO}}"],
+		"tag:socio-mac": ["{{DONO}}"],
+	},
+	"hosts": {
+		"vps-do-chief": "{{IP_VPS}}",
+	},
+	"grants": [
+		// O dono alcança os próprios aparelhos e o servidor dos perfis. Não alcança nenhum aparelho do sócio.
+		{"src": ["{{DONO}}"], "dst": ["{{DONO}}", "tag:perfis"], "ip": ["*"]},
+		// O sócio (login e Mac etiquetado) alcança só a porta 22 do servidor dos perfis.
+		{"src": ["{{SOCIO}}", "tag:socio-mac"], "dst": ["tag:perfis"], "ip": ["tcp:22"]},
+		// @@TESTE-INICIO@@
+		// Só durante o teste: só a VPS alcança o Mac do sócio, e só na porta 22.
+		{"src": ["vps-do-chief"], "dst": ["{{SOCIO}}", "tag:socio-mac"], "ip": ["tcp:22"]},
+		// @@TESTE-FIM@@
+	],
+	"ssh": [
+		// Servidor dos perfis: só a conta de arquivos, sem chave (identidade da rede privada).
+		{"action": "accept", "src": ["{{DONO}}", "{{SOCIO}}", "tag:socio-mac"], "dst": ["tag:perfis"], "users": ["perfis"]},
+		// Os outros aparelhos do dono, como antes.
+		{"action": "accept", "src": ["{{DONO}}"], "dst": ["autogroup:self"], "users": ["autogroup:nonroot", "root"]},
+	],
+	"nodeAttrs": [
+		// Funnel só nos aparelhos do dono.
+		{"target": ["{{DONO}}"], "attr": ["funnel"]},
+	],
+	"tests": [
+		{
+			"src": "{{SOCIO}}",
+			"accept": ["tag:perfis:22"],
+			"deny": [
+				"tag:perfis:80", "tag:perfis:443", "tag:perfis:445", "tag:perfis:3389", "tag:perfis:5900", "tag:perfis:8080",
+				"{{DONO}}:22", "{{DONO}}:443", "{{IP_VPS}}:22", "{{IP_OUTRO_APARELHO}}:22",
+			],
+		},
+		{
+			"src": "tag:socio-mac",
+			"accept": ["tag:perfis:22"],
+			"deny": [
+				"tag:perfis:80", "tag:perfis:443", "tag:perfis:445", "tag:perfis:3389", "tag:perfis:5900", "tag:perfis:8080",
+				"{{DONO}}:22", "{{DONO}}:443", "{{IP_VPS}}:22", "{{IP_OUTRO_APARELHO}}:22",
+			],
+		},
+		{
+			"src": "{{DONO}}",
+			"accept": ["tag:perfis:22", "tag:perfis:443"],
+		},
+		{
+			"src": "{{IP_OUTRO_APARELHO}}",
+			"accept": ["tag:perfis:22", "{{IP_VPS}}:22"],
+			"deny": ["{{SOCIO}}:22", "tag:socio-mac:22"],
+		},
+		{
+			"src": "tag:perfis",
+			"deny": ["{{DONO}}:22", "{{SOCIO}}:22", "tag:socio-mac:22", "{{IP_VPS}}:22", "{{IP_OUTRO_APARELHO}}:22"],
+		},
+		// @@TESTE-INICIO@@
+		{
+			"src": "{{IP_VPS}}",
+			"accept": ["{{SOCIO}}:22", "tag:socio-mac:22", "tag:perfis:22"],
+			"deny": ["{{SOCIO}}:80", "{{SOCIO}}:443", "{{SOCIO}}:445", "{{SOCIO}}:5900", "tag:socio-mac:80", "tag:socio-mac:443", "tag:socio-mac:445", "tag:socio-mac:5900"],
+		},
+		// @@TESTE-FIM@@
+		// @@DEPOIS-INICIO@@
+		{
+			"src": "{{IP_VPS}}",
+			"accept": ["tag:perfis:22"],
+			"deny": ["{{SOCIO}}:22", "tag:socio-mac:22"],
+		},
+		// @@DEPOIS-FIM@@
+	],
+	"sshTests": [
+		{
+			"src": "{{SOCIO}}",
+			"dst": ["tag:perfis"],
+			"accept": ["perfis"],
+			"deny": ["root", "factory", "cloudroom-agent"],
+		},
+		{
+			"src": "tag:socio-mac",
+			"dst": ["tag:perfis"],
+			"accept": ["perfis"],
+			"deny": ["root", "factory", "cloudroom-agent"],
+		},
+		{
+			"src": "{{DONO}}",
+			"dst": ["tag:perfis"],
+			"accept": ["perfis"],
+			"deny": ["root", "factory", "cloudroom-agent"],
+		},
+	],
+}
