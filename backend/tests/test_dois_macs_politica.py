@@ -169,3 +169,20 @@ def test_aplicar_sem_backup_para(tmp_path, capsys):
     )
 
     assert codigo == 1 and "Falta --backup" in capsys.readouterr().err
+
+
+def test_extensao_de_teste_tem_contador_e_trabalhador(tmp_path):
+    from scripts.dois_macs import conteudo_do_perfil
+
+    assert conteudo_do_perfil.principal(["extensao", str(tmp_path / "ext")]) == 0
+
+    manifesto = json.loads((tmp_path / "ext" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifesto["background"] == {"service_worker": "sw.js"}
+    assert {p.name for p in (tmp_path / "ext").iterdir()} == {"manifest.json", "popup.html", "popup.js", "sw.js"}
+
+
+def test_conteudo_do_perfil_pede_o_cdp():
+    from scripts.dois_macs import conteudo_do_perfil
+
+    with pytest.raises(SystemExit):
+        conteudo_do_perfil.principal(["semear"])
