@@ -26,6 +26,7 @@ from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import pode_abrir
 from .runtime import RuntimeConfig, resolve_runtime
+from .tela_fixa import fixar_tela
 from .vnc_manager import VNCManager
 
 logger = logging.getLogger("cloakbrowser.manager.browser")
@@ -488,6 +489,7 @@ class BrowserManager:
                 "close",
                 lambda *_: asyncio.ensure_future(self._on_browser_closed(running)),
             )
+            await fixar_tela(context, profile, self.runtime)
 
             async with self._lock:
                 self.running[profile_id] = running

@@ -71,6 +71,16 @@ function preferencias() {
   };
 }
 
+async function parteDoCanvas(desenhar) {
+  const c = document.createElement("canvas");
+  c.width = 280;
+  c.height = 80;
+  const x = c.getContext("2d");
+  x.textBaseline = "alphabetic";
+  desenhar(x);
+  return sha256(x.getImageData(0, 0, c.width, c.height).data.join(","));
+}
+
 async function canvas() {
   const c = document.createElement("canvas");
   c.width = 280;
@@ -91,7 +101,15 @@ async function canvas() {
   x.arc(50, 50, 50, 0, Math.PI * 2, true);
   x.fill();
   const dados = x.getImageData(0, 0, c.width, c.height).data;
-  return { valor: { imagem: await sha256(c.toDataURL()), pixels: await sha256(dados.join(",")) } };
+  const partes = {
+    retangulo: await parteDoCanvas((g) => { g.fillStyle = "#f60"; g.fillRect(110, 5, 80, 40); }),
+    circulo: await parteDoCanvas((g) => { g.fillStyle = "rgb(255,0,255)"; g.beginPath(); g.arc(50, 50, 50, 0, Math.PI * 2, true); g.fill(); }),
+    texto_arial: await parteDoCanvas((g) => { g.fillStyle = "#069"; g.font = "16px Arial"; g.fillText("Cwm fjordbank glyphs vext quiz", 4, 30); }),
+    texto_times: await parteDoCanvas((g) => { g.fillStyle = "#069"; g.font = "18px Times New Roman"; g.fillText("Cwm fjordbank glyphs vext quiz", 6, 60); }),
+    emoji: await parteDoCanvas((g) => { g.font = "16px Arial"; g.fillText("\u{1F603}", 4, 30); }),
+    transparencia: await parteDoCanvas((g) => { g.fillStyle = "rgba(102, 204, 0, 0.7)"; g.fillRect(10, 10, 60, 40); })
+  };
+  return { valor: { imagem: await sha256(c.toDataURL()), pixels: await sha256(dados.join(",")), partes } };
 }
 
 async function webgl() {

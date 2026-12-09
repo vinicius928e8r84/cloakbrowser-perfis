@@ -282,7 +282,9 @@ async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_path: Path):
     assert running.ws_port is None
     manager.vnc.allocate.assert_not_awaited()
     manager.vnc.start_vnc.assert_not_awaited()
-    context.add_init_script.assert_not_awaited()
+    context.add_init_script.assert_awaited_once()
+    assert "colorDepth" in context.add_init_script.await_args.args[0]
+    assert "__clipboardText" not in context.add_init_script.await_args.args[0]
     options = launch.await_args.kwargs
     assert "env" not in options
     assert "viewport" not in options
