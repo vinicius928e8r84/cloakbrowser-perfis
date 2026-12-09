@@ -1,0 +1,351 @@
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import shutil
+import signal
+import time
+
+import httpx
+from fastapi import HTTPException
+
+from . import atualizacao_mac as mac
+from . import atualizacao_release as release
+from . import database as db
+from . import lote, servidor_routes, versao_combinada
+from .atualizacao_release import AtualizacaoRecusada
+from .servidor_transporte import ErroDeTransporte
+from .settings_store import load_settings, save_settings
+
+logger = logging.getLogger("cloakbrowser.manager.atualizacao")
+
+CHAVE = "atualizacao_automatica"
+INTERVALO = 600.0
+PASSO = 30.0
+PRIMEIRA = 20.0
+AVISO_ANTES_DE_REINICIAR = 8.0
+ESPERA_DE_ERRO = 1800.0
+ESPERA_DEFINITIVA = 6 * 3600.0
+
+SO_NO_APP = (
+    "Há um Manager novo ({versao}), mas esta cópia não é o app instalado no Mac. "
+    "Atualize à mão pela página da versão."
+)
+RECUSA_DO_NOVO = "O perfil não foi aberto. O Manager está se atualizando e reabre sozinho em instantes."
+
+_estado: dict = {}
+_tranca = asyncio.Lock()
+_tentar_depois: dict[str, float] = {}
+_pronta: str | None = None
+_aplicando = False
+_tarefa: asyncio.Task | None = None
+
+
+def _parte(fase: str = "em_dia", versao: str | None = None, mensagem: str = "", progresso: float | None = None) -> dict:
+    return {"fase": fase, "versao": versao, "mensagem": mensagem, "progresso": progresso}
+
+
+def _zerar() -> None:
+    global _pronta
+    _pronta = None
+    _estado["manager"] = _parte()
+    _estado["navegador"] = _parte()
+
+
+_zerar()
+
+
+def automatica(guardado: dict | None = None) -> bool:
+    guardado = load_settings() if guardado is None else guardado
+    return guardado.get(CHAVE) is not False
+
+
+def definir_automatica(valor: bool) -> bool:
+    guardado = load_settings()
+    guardado[CHAVE] = bool(valor)
+    save_settings(guardado)
+    if not valor:
+        _zerar()
+    return automatica(guardado)
+
+
+def estado() -> dict:
+    return {
+        "ligado": versao_combinada.ligado(),
+        "automatica": automatica(),
+        "aplicando": _aplicando,
+        "manager": dict(_estado["manager"]),
+        "navegador": dict(_estado["navegador"]),
+    }
+
+
+def reiniciando() -> bool:
+    return _aplicando
+
+
+def frase_da_recusa(peca: str) -> str | None:
+    atual = _estado[peca]
+    if atual["fase"] in ("baixando", "pronta", "aplicando"):
+        return atual["mensagem"]
+    return None
+
+
+def _marcar(peca: str, fase: str, versao: str | None = None, mensagem: str = "", progresso: float | None = None) -> None:
+    _estado[peca] = _parte(fase, versao, mensagem, progresso)
+
+
+def motivo_de_espera() -> str | None:
+    from .browser_instance import browser_mgr
+
+    perfis = [perfil["id"] for perfil in db.list_profiles()]
+    emprestimo = browser_mgr.emprestimo
+    if any(browser_mgr.is_active(perfil) or emprestimo.ocupado(perfil) for perfil in perfis):
+        return "há perfil aberto"
+    tarefa = getattr(browser_mgr, "_auto_launch_task", None)
+    if tarefa is not None and not tarefa.done():
+        return "os perfis do início ainda estão abrindo"
+    if lote.estado().get("ativo"):
+        return "há um lote de aquecimento andando"
+    if emprestimo.encerrando or emprestimo.subida.ativa() or emprestimo.pendentes():
+        return "há perfil sendo enviado ao servidor"
+    return None
+
+
+def _esperando(versao: str, motivo: str) -> str:
+    return (
+        f"O Manager {versao} já está baixado e conferido. Ele entra quando os perfis fecharem "
+        f"({motivo}); nenhum perfil aberto é fechado por isso."
+    )
+
+
+def _liberado(chave: str, forcar: bool) -> bool:
+    return forcar or time.monotonic() >= _tentar_depois.get(chave, 0.0)
+
+
+def _adiar(chave: str, erro: AtualizacaoRecusada) -> None:
+    _tentar_depois[chave] = time.monotonic() + (ESPERA_DEFINITIVA if erro.definitiva else ESPERA_DE_ERRO)
+
+
+def _preparar(alvo: str, app, progresso) -> None:
+    mac.limpar_restos(app, manter=alvo)
+    novo = mac.app_novo(app, alvo)
+    if novo.is_dir():
+        try:
+            mac.conferir_app(novo, alvo)
+            return
+        except AtualizacaoRecusada:
+            shutil.rmtree(novo.parent, ignore_errors=True)
+    dmg = mac.pasta_de_trabalho(app) / "baixado" / f"{alvo}.dmg"
+    try:
+        with httpx.Client() as cliente:
+            lancamento = release.lancamento_da_versao(alvo, cliente)
+            release.baixar_conferido(lancamento, dmg, cliente, progresso)
+        mac.extrair_do_dmg(dmg, novo)
+        mac.conferir_app(novo, alvo)
+    except BaseException:
+        shutil.rmtree(novo.parent, ignore_errors=True)
+        raise
+    finally:
+        dmg.unlink(missing_ok=True)
+
+
+def _andamento(alvo: str):
+    def ao_andar(lidos: int, total: int) -> None:
+        fracao = lidos / total if total else None
+        _marcar("manager", "baixando", alvo, f"Baixando o Manager {alvo} sozinho.", fracao)
+
+    return ao_andar
+
+
+async def _preparar_manager(alvo: str, forcar: bool) -> bool:
+    global _pronta
+    app = mac.app_instalado()
+    if app is None:
+        _marcar("manager", "indisponivel", alvo, SO_NO_APP.format(versao=alvo))
+        return False
+    if not _liberado(f"manager:{alvo}", forcar):
+        return _pronta == alvo
+    _marcar("manager", "baixando", alvo, f"Baixando o Manager {alvo} sozinho.", 0.0)
+    try:
+        mac.conferir_instalacao(app)
+        await asyncio.to_thread(_preparar, alvo, app, _andamento(alvo))
+    except AtualizacaoRecusada as erro:
+        _adiar(f"manager:{alvo}", erro)
+        _marcar("manager", "erro", alvo, erro.mensagem)
+        return False
+    except Exception as erro:
+        logger.warning("A atualização do Manager %s falhou: %s", alvo, erro, exc_info=True)
+        _tentar_depois[f"manager:{alvo}"] = time.monotonic() + ESPERA_DE_ERRO
+        _marcar("manager", "erro", alvo, f"Não consegui preparar o Manager {alvo} ({erro}). O Manager tenta de novo.")
+        return False
+    _pronta = alvo
+    return True
+
+
+def _sair() -> None:
+    from .main import app
+
+    servidor = getattr(app.state, "uvicorn_server", None)
+    if servidor is not None:
+        servidor.should_exit = True
+    else:
+        os.kill(os.getpid(), signal.SIGTERM)
+
+
+async def tentar_aplicar() -> bool:
+    global _aplicando, _pronta
+    alvo = _pronta
+    app = mac.app_instalado()
+    if alvo is None or app is None or _aplicando:
+        return False
+    motivo = await asyncio.to_thread(motivo_de_espera)
+    if motivo:
+        _marcar("manager", "pronta", alvo, _esperando(alvo, motivo))
+        return False
+    _aplicando = True
+    try:
+        _marcar("manager", "aplicando", alvo, f"O Manager vai reiniciar agora para entrar na versão {alvo}.")
+        await asyncio.sleep(AVISO_ANTES_DE_REINICIAR)
+        motivo = await asyncio.to_thread(motivo_de_espera)
+        if motivo:
+            _aplicando = False
+            _marcar("manager", "pronta", alvo, _esperando(alvo, motivo))
+            return False
+        await asyncio.to_thread(mac.aplicar, app, mac.app_novo(app, alvo), os.getpid())
+        _sair()
+        return True
+    except Exception as erro:
+        logger.warning("Não consegui trocar o Manager por %s: %s", alvo, erro, exc_info=True)
+        _aplicando = False
+        _pronta = None
+        _tentar_depois[f"manager:{alvo}"] = time.monotonic() + ESPERA_DE_ERRO
+        _marcar("manager", "erro", alvo, f"Não consegui trocar o Manager pela versão {alvo} ({erro}).")
+        return False
+
+
+def _alvo_do_manager(local: str, combinada, ultimo: str | None) -> str | None:
+    candidatos = [v for v in (combinada.manager if combinada else None, ultimo) if release.mais_nova(v, local)]
+    return max(candidatos, key=release.ordem, default=None)
+
+
+def _ultimo_lancamento() -> str | None:
+    try:
+        with httpx.Client() as cliente:
+            achado = release.ultimo_lancamento(cliente)
+    except AtualizacaoRecusada as erro:
+        logger.info("Não consegui ver o último lançamento: %s", erro.mensagem)
+        return None
+    return achado.versao if achado else None
+
+
+def _ler_combinada():
+    combinada, _ = versao_combinada.ler_do_servidor()
+    return combinada
+
+
+def _recombinar(combinada) -> bool:
+    local_manager = versao_combinada.versao_do_manager()
+    local_navegador = versao_combinada.navegador_local()
+    if combinada is None or not local_navegador or versao_combinada.tier_da_licenca() == "none":
+        return False
+    if not release.mais_nova(local_manager, combinada.manager):
+        return False
+    if versao_combinada._mais_nova(combinada.navegador, local_navegador):
+        return False
+    try:
+        versao_combinada.combinar(servidor_routes.criar_pasta_servidor(), servidor_routes.nome_deste_mac(), False)
+    except (HTTPException, ErroDeTransporte, OSError) as erro:
+        logger.info("Não consegui gravar a versão combinada nova: %s", erro)
+        return False
+    return True
+
+
+async def _cuidar_do_navegador(combinada, forcar: bool) -> None:
+    local = versao_combinada.navegador_local()
+    if combinada is None or local == combinada.navegador:
+        _marcar("navegador", "em_dia")
+        return
+    tier = versao_combinada.tier_da_licenca()
+    if tier != "pro":
+        _marcar("navegador", "sem_chave", combinada.navegador, versao_combinada.SEM_CHAVE_PRO)
+        return
+    if local and not versao_combinada._mais_nova(combinada.navegador, local):
+        _marcar("navegador", "em_dia")
+        return
+    chave = f"navegador:{combinada.navegador}"
+    if not _liberado(chave, forcar):
+        return
+    mensagem = f"Baixando o navegador {combinada.navegador} sozinho, pelo caminho oficial. Perfis abertos seguem como estão."
+    _marcar("navegador", "baixando", combinada.navegador, mensagem)
+    try:
+        await asyncio.to_thread(lambda: versao_combinada.baixar_combinado(servidor_routes.criar_pasta_servidor()))
+    except Exception as erro:
+        detalhe = erro.detail if isinstance(erro, HTTPException) else str(erro)
+        _tentar_depois[chave] = time.monotonic() + ESPERA_DE_ERRO
+        _marcar("navegador", "erro", combinada.navegador, f"Não consegui baixar o navegador {combinada.navegador}: {detalhe}")
+        return
+    _marcar("navegador", "em_dia")
+
+
+def _vigiar_atraso(combinada) -> None:
+    if versao_combinada.tier_da_licenca() == "none":
+        return
+    ultimo = versao_combinada._procurar(versao_combinada.ultimo_navegador, lambda novo: True)
+    versao_combinada.atraso_do_navegador(combinada, ultimo, versao_combinada.navegador_local())
+
+
+async def ciclo(forcar: bool = False) -> None:
+    if _tranca.locked():
+        return
+    async with _tranca:
+        if not versao_combinada.ligado() or not automatica():
+            _zerar()
+            return
+        if forcar:
+            _tentar_depois.clear()
+        combinada = await asyncio.to_thread(_ler_combinada)
+        if await asyncio.to_thread(_recombinar, combinada):
+            combinada = await asyncio.to_thread(_ler_combinada)
+        await _cuidar_do_navegador(combinada, forcar)
+        await asyncio.to_thread(_vigiar_atraso, combinada)
+        local = versao_combinada.versao_do_manager()
+        ultimo = await asyncio.to_thread(_ultimo_lancamento)
+        alvo = _alvo_do_manager(local, combinada, ultimo)
+        if alvo is None:
+            app = mac.app_instalado()
+            if app is not None:
+                await asyncio.to_thread(mac.limpar_restos, app)
+            _zerar_manager()
+            return
+        if await _preparar_manager(alvo, forcar):
+            await tentar_aplicar()
+
+
+def _zerar_manager() -> None:
+    global _pronta
+    _pronta = None
+    _estado["manager"] = _parte()
+
+
+def pedir_conferencia() -> dict:
+    global _tarefa
+    if _tarefa is None or _tarefa.done():
+        _tarefa = asyncio.get_running_loop().create_task(ciclo(forcar=True))
+    return estado()
+
+
+async def repetir(intervalo: float = INTERVALO, primeira: float = PRIMEIRA, passo: float = PASSO) -> None:
+    await asyncio.sleep(primeira)
+    proximo = 0.0
+    while True:
+        agora = time.monotonic()
+        try:
+            if agora >= proximo:
+                proximo = agora + intervalo
+                await ciclo()
+            elif _pronta and automatica() and versao_combinada.ligado():
+                await tentar_aplicar()
+        except Exception:
+            logger.exception("Atualização automática: o passo falhou")
+        await asyncio.sleep(passo)
