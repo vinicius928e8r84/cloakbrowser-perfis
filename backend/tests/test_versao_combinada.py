@@ -271,6 +271,38 @@ def test_voltar_atras_pede_confirmacao_e_avisa_do_risco(app_client: TestClient, 
     assert com.json()["combinada"]["navegador"] == NAVEGADOR
 
 
+def test_subir_do_teste_para_o_lancamento_do_manager_nao_e_volta(app_client: TestClient, macs: Macs):
+    macs.entrar("Mac A", NAVEGADOR, manager="1.1.0-teste.1")
+    macs.ligar(app_client)
+    app_client.post("/api/versao-combinada/combinar", json={})
+    macs.entrar("Mac B", NAVEGADOR, manager="1.1.0")
+    macs.ligar(app_client)
+
+    assert _conferir(app_client)["volta"] is False
+    resposta = app_client.post("/api/versao-combinada/combinar", json={})
+    assert resposta.status_code == 200
+    assert resposta.json()["combinada"]["manager"] == "1.1.0"
+
+
+def test_gravar_um_teste_do_manager_por_cima_do_lancamento_pede_confirmacao(
+    app_client: TestClient, macs: Macs
+):
+    macs.entrar("Mac A", NAVEGADOR, manager="1.1.0")
+    macs.ligar(app_client)
+    app_client.post("/api/versao-combinada/combinar", json={})
+    macs.entrar("Mac B", NAVEGADOR, manager="1.1.0-teste.1")
+    macs.ligar(app_client)
+
+    assert _conferir(app_client)["volta"] is True
+    sem = app_client.post("/api/versao-combinada/combinar", json={})
+    assert sem.status_code == 409
+    assert _conferir(app_client)["combinada"]["manager"] == "1.1.0"
+
+    com = app_client.post("/api/versao-combinada/combinar", json={"confirmar": True})
+    assert com.status_code == 200
+    assert com.json()["combinada"]["manager"] == "1.1.0-teste.1"
+
+
 def test_combinar_com_o_compartilhamento_desligado_e_recusado(app_client: TestClient, macs: Macs):
     macs.entrar("Mac A", NAVEGADOR)
 
@@ -314,6 +346,16 @@ def test_novidades_so_avisam_e_nao_baixam(
     assert novidades["manager_novo"] == "1.2.0"
     assert novidades["url_do_manager"].endswith("/releases/tag/v1.2.0")
     assert macs.baixou == []
+
+
+def test_mac_num_teste_do_manager_ve_o_lancamento_como_novo(
+    app_client: TestClient, macs: Macs, monkeypatch: pytest.MonkeyPatch
+):
+    macs.entrar("Mac A", NAVEGADOR, manager="1.1.0-teste.1")
+    monkeypatch.setattr(versao_combinada, "ultimo_navegador", lambda: NAVEGADOR)
+    monkeypatch.setattr(versao_combinada, "ultimo_manager", lambda: "1.1.0")
+
+    assert app_client.get("/api/versao-combinada/novidades").json()["manager_novo"] == "1.1.0"
 
 
 def test_sem_novidade_quando_ja_esta_na_ultima_ou_a_consulta_falha(
