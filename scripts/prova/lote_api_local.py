@@ -123,7 +123,7 @@ def trecho_159_api(porta, base):
     for caminho in ("/api/settings", "/api/entrada/folha", "/api/profiles", "/"):
         resposta = pedir(porta, "GET", caminho, host=f"{REBIND}:{porta}")
         conferir(pr, f"Host {REBIND}:{porta} em GET {caminho}: 403 do Manager", recusado(resposta), str(resposta[0]))
-    for host in ("127.0.0.1.nip.io", f"localhost:{porta}@{REBIND}", f"192.168.0.10:{porta}", "[::1"):
+    for host in ("127.0.0.1.nip.io", f"localhost:{porta}@{REBIND}", f"192.0.2.10:{porta}", "[::1"):
         resposta = pedir(porta, "GET", "/api/settings", host=host)
         conferir(pr, f"Host parecido com o local ({host}): 403", recusado(resposta), str(resposta[0]))
     for host in (f"localhost:{porta}", f"[::1]:{porta}", "127.0.0.1:18081", "localhost:5173"):
