@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timezone
 from fastapi import HTTPException
 
 from . import diagnostics, navegador_atrasado, servidor_routes
-from .atualizacao_release import REPOSITORIO
+from .atualizacao_release import REPOSITORIO, mais_nova
 from .navegador_parado import CANAL, CHAVE_FIXADA, VARIAVEL_VERSAO
 from .servidor_transporte import ErroDeTransporte
 from .settings_store import load_settings, save_settings
@@ -119,14 +119,14 @@ def ultimo_manager() -> str | None:
     return str(resposta.json().get("tag_name") or "").removeprefix("v") or None
 
 
-def _numeros(versao: str) -> tuple[int, ...]:
-    return tuple(int(parte) for parte in re.findall(r"\d+", versao))
-
-
-def _mais_nova(a: str | None, b: str | None) -> bool:
+def navegador_mais_novo(a: str | None, b: str | None) -> bool:
     if not a or not b:
         return False
     return _numeros(a) > _numeros(b)
+
+
+def _numeros(versao: str) -> tuple[int, ...]:
+    return tuple(int(parte) for parte in re.findall(r"\d+", versao))
 
 
 def ler_combinada(pasta) -> Combinada | None:
@@ -179,7 +179,7 @@ def _pecas_que_diferem(local: dict, combinada: Combinada, tier: str) -> list[dic
 def _voltaria(local: dict, combinada: Combinada | None) -> bool:
     if combinada is None:
         return False
-    return _mais_nova(combinada.manager, local["manager"]) or _mais_nova(
+    return mais_nova(combinada.manager, local["manager"]) or navegador_mais_novo(
         combinada.navegador, local["navegador"]
     )
 
@@ -308,10 +308,10 @@ def novidades() -> dict:
     navegador = None
     atrasado = None
     if tier_da_licenca() != "none":
-        ultimo = _procurar(ultimo_navegador, lambda novo: True)
-        navegador = ultimo if _mais_nova(ultimo, local) else None
+        ultimo = procurar(ultimo_navegador, lambda novo: True)
+        navegador = ultimo if navegador_mais_novo(ultimo, local) else None
         atrasado = atraso_do_navegador(ler_do_servidor()[0], ultimo, local) if ligado() else None
-    manager = _procurar(ultimo_manager, lambda novo: _mais_nova(novo, versao_do_manager()))
+    manager = procurar(ultimo_manager, lambda novo: mais_nova(novo, versao_do_manager()))
     return {
         "navegador_novo": navegador,
         "manager_novo": manager,
@@ -326,7 +326,7 @@ def atraso_do_navegador(combinada: Combinada | None, ultimo: str | None, local: 
     return navegador_atrasado.atraso(combinada.navegador, ultimo, local)
 
 
-def _procurar(consulta, vale) -> str | None:
+def procurar(consulta, vale) -> str | None:
     try:
         achada = consulta()
     except Exception as erro:  # noqa: BLE001

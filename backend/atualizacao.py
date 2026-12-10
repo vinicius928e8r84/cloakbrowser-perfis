@@ -295,7 +295,7 @@ async def _cuidar_do_navegador(combinada, forcar: bool) -> None:
     if tier != "pro":
         _marcar("navegador", "sem_chave", combinada.navegador, versao_combinada.SEM_CHAVE_PRO)
         return
-    if local and not versao_combinada._mais_nova(combinada.navegador, local):
+    if local and not versao_combinada.navegador_mais_novo(combinada.navegador, local):
         _marcar("navegador", "em_dia")
         return
     chave = f"navegador:{combinada.navegador}"
@@ -318,7 +318,7 @@ async def _cuidar_do_navegador(combinada, forcar: bool) -> None:
 def _vigiar_atraso(combinada) -> None:
     if versao_combinada.tier_da_licenca() == "none":
         return
-    ultimo = versao_combinada._procurar(versao_combinada.ultimo_navegador, lambda novo: True)
+    ultimo = versao_combinada.procurar(versao_combinada.ultimo_navegador, lambda novo: True)
     versao_combinada.atraso_do_navegador(combinada, ultimo, versao_combinada.navegador_local())
 
 
