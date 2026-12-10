@@ -31,6 +31,10 @@ SENHA_DIFERENTE = (
 )
 SEM_SENHA_NESTE_MAC = "Este Mac ainda não tem a senha do restic. Conclua o passo da senha antes."
 DESLIGADO = "O compartilhamento está desligado neste Mac."
+FOLHA_SO_EM_CONFIGURACOES = (
+    "A entrada já terminou. Imprima a folha em Configurações › Compartilhamento, com a senha do Mac."
+)
+JA_CONCLUIDA = "A entrada deste Mac já terminou; não dá para adiá-la."
 
 
 class ErroDeEntrada(RuntimeError):
@@ -46,6 +50,13 @@ def gravar_estado(valor: str) -> None:
     guardado = load_settings()
     guardado[CHAVE_ESTADO] = valor
     save_settings(guardado)
+
+
+def adiar() -> dict:
+    if estado_guardado(load_settings()) == CONCLUIDA:
+        raise ErroDeEntrada(JA_CONCLUIDA)
+    gravar_estado(ADIADA)
+    return situacao()
 
 
 def filevault() -> str:
@@ -182,6 +193,12 @@ def folha() -> dict:
         "endereco": atual["endereco"],
         "conta": atual["conta"],
     }
+
+
+def folha_do_assistente() -> dict:
+    if estado_guardado(load_settings()) == CONCLUIDA:
+        raise ErroDeEntrada(FOLHA_SO_EM_CONFIGURACOES)
+    return folha()
 
 
 def concluir() -> dict:
