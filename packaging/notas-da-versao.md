@@ -21,4 +21,4 @@ O navegador não vem dentro do `.dmg`. Ele é baixado na primeira vez que um per
 
 ### Atualização automática do Manager
 
-Com o compartilhamento ligado, o Manager procura sozinho uma versão nova (ao abrir e de dez em dez minutos), baixa o `.dmg` desta página, confere o SHA-256 publicado e a assinatura do app, e só troca o app quando nenhum perfil está aberto. Se o app novo não abrir, o antigo volta. Funciona com o app instalado em Applications; pode ser desligada em Configurações → Compartilhamento.
+Com o compartilhamento ligado, o Manager procura sozinho uma versão nova (ao abrir e de dez em dez minutos), baixa o `.dmg` desta página, confere o SHA-256 publicado e que o app não foi alterado depois de assinado (a assinatura é do próprio build, não da Apple), e só troca o app quando nenhum perfil está aberto. Se o app novo não abrir, o antigo volta. Se este Mac ficar com um Manager mais novo que o combinado e não conseguir regravar a versão combinada, ele recusa abrir perfis até alguém combinar a versão. Funciona com o app instalado em Applications; pode ser desligada em Configurações → Compartilhamento.

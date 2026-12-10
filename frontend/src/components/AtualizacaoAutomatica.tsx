@@ -63,7 +63,7 @@ export function AtualizacaoAutomatica() {
         <span>Atualizar este Mac sozinho</span>
       </label>
       <p className="text-xs text-gray-500">
-        O Manager confere de tempos em tempos se há versão nova, baixa, confere o SHA-256 e a assinatura, e
+        O Manager confere de tempos em tempos se há versão nova, baixa, confere o SHA-256 e a integridade do app, e
         só troca quando nenhum perfil está aberto. O navegador segue a versão combinada.
       </p>
       {estado.automatica && (

@@ -251,7 +251,7 @@ def _recombinar(combinada) -> bool:
         return False
     if not release.mais_nova(local_manager, combinada.manager):
         return False
-    if versao_combinada._mais_nova(combinada.navegador, local_navegador):
+    if local_navegador != combinada.navegador:
         return False
     try:
         versao_combinada.combinar(servidor_routes.criar_pasta_servidor(), servidor_routes.nome_deste_mac(), False)

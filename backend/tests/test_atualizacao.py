@@ -181,6 +181,30 @@ async def test_nao_regrava_a_combinada_se_o_navegador_deste_mac_esta_atras(
     app_client: TestClient, macs: Macs, este: Mac
 ):
     combinar_no_servidor(app_client, macs, APP_ANTIGO, NAVEGADOR_NOVO)
+    ser_este_mac(app_client, macs, manager=APP_NOVO, navegador=NAVEGADOR, tier="pro")
+    este.mp.setattr(versao_combinada, "baixar_navegador_oficial", lambda versao: (_ for _ in ()).throw(OSError("sem rede")))
+
+    await atualizacao.ciclo()
+
+    combinada = app_client.get("/api/versao-combinada").json()["combinada"]
+    assert combinada["manager"] == APP_ANTIGO and combinada["navegador"] == NAVEGADOR_NOVO
+
+
+async def test_nao_regrava_a_combinada_se_o_navegador_deste_mac_esta_a_frente(
+    app_client: TestClient, macs: Macs, este: Mac
+):
+    combinar_no_servidor(app_client, macs, APP_ANTIGO, NAVEGADOR)
+    ser_este_mac(app_client, macs, manager=APP_NOVO, navegador=NAVEGADOR_NOVO, tier="pro")
+
+    await atualizacao.ciclo()
+
+    combinada = app_client.get("/api/versao-combinada").json()["combinada"]
+    assert combinada["manager"] == APP_ANTIGO and combinada["navegador"] == NAVEGADOR
+    assert macs.baixou == []
+
+
+async def test_sem_chave_pro_nao_regrava_a_combinada(app_client: TestClient, macs: Macs, este: Mac):
+    combinar_no_servidor(app_client, macs, APP_ANTIGO, NAVEGADOR)
     ser_este_mac(app_client, macs, manager=APP_NOVO, navegador=NAVEGADOR, tier="none")
 
     await atualizacao.ciclo()
