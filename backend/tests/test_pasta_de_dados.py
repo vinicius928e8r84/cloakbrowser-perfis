@@ -345,6 +345,43 @@ def test_depois_de_mover_perfil_so_abre_com_o_manager_reiniciado(
     navegador.assert_not_awaited()
 
 
+@pytest.mark.parametrize("quando", ["sem mover", "movendo", "depois de mover"])
+async def test_envio_ao_servidor_nao_comeca_sozinho_durante_nem_depois_de_mover(
+    tmp_db: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, quando: str
+):
+    from backend import catalogo
+
+    _mac(monkeypatch, tmp_path / "dados")
+    emprestimo = main.browser_mgr.emprestimo
+    reenviar, rodar = AsyncMock(return_value=True), AsyncMock()
+    monkeypatch.setattr(emprestimo, "pendentes", lambda: ["abc"])
+    monkeypatch.setattr(emprestimo, "reenviar", reenviar)
+    monkeypatch.setattr(emprestimo.subida, "_rodar", rodar)
+    monkeypatch.setattr(emprestimo.subida, "_tarefa", None)
+    monkeypatch.setattr(catalogo, "subida_ativa", lambda: True)
+    monkeypatch.setattr(catalogo, "sem_envio", lambda: [{"id": "abc"}])
+    if quando == "depois de mover":
+        mover_pasta.move(Path(db.DATA_DIR), tmp_path / "nova", "macos")
+
+    async def tentar_enviar() -> bool:
+        comecou = emprestimo.subida.iniciar()
+        await emprestimo.varrer()
+        return comecou
+
+    if quando == "movendo":
+        with pasta_de_dados.moving:
+            comecou = await tentar_enviar()
+    else:
+        comecou = await tentar_enviar()
+    if emprestimo.subida._tarefa is not None:
+        await emprestimo.subida._tarefa
+
+    enviou = quando == "sem mover"
+    assert comecou is enviou
+    assert reenviar.await_count == (1 if enviou else 0)
+    assert rodar.await_count == (1 if enviou else 0)
+
+
 def test_mover_recusa_destino_com_arquivos_e_nao_mexe_neles(
     app_client: TestClient, na_nuvem: Path, tmp_path: Path
 ):

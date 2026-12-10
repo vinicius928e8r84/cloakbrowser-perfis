@@ -182,6 +182,10 @@ def refusal_message(found: Forbidden) -> str:
     )
 
 
+def moving_or_moved() -> bool:
+    return moving.locked() or moved_to is not None
+
+
 def check_data_folder(host_os: str) -> None:
     if moving.locked():
         raise PastaDeDadosError(
