@@ -55,6 +55,15 @@ def decidir(numero, testes, saida):
     return PASSOU, "o trecho dela na prova do lote passou"
 
 
+def exigir_a_parte_de_fora(item, saida, anterior):
+    fora = [rotulo for marca, rotulo in saida.da_pr(item["pr"]) if marca == "FORA"]
+    if item["resultado"] != PASSOU or not fora:
+        return
+    if anterior is None or marca_de_prova_parcial(anterior):
+        motivo = f"o trecho do lote passou, mas falta neste head a prova da parte de fora: {'; '.join(fora)}"
+        item.update(resultado=FALHOU, motivo=motivo)
+
+
 def prova_anterior(corpo, head):
     linhas = linhas_do_corpo(corpo)
     inicio = indice_da_secao(linhas, SECAO_DA_PROVA)

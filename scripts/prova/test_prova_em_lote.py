@@ -42,10 +42,11 @@ def git(pasta, *args):
 
 
 class GitHubFalso:
-    def __init__(self, origem, corpos=None, heads_novos=None):
+    def __init__(self, origem, corpos=None, heads_novos=None, corpos_novos=None):
         self.origem = origem
         self.corpos = corpos or {}
         self.heads_novos = heads_novos or {}
+        self.corpos_novos = corpos_novos or {}
         self.lidas = {}
         self.publicadas = []
 
@@ -55,6 +56,8 @@ class GitHubFalso:
         arquivos = git(self.origem, "diff", "--name-only", f"main...{head}").splitlines()
         if self.lidas[numero] > 1 and numero in self.heads_novos:
             head = self.heads_novos[numero]
+        if self.lidas[numero] > 1 and numero in self.corpos_novos:
+            self.corpos[numero] = self.corpos_novos[numero]
         return {"head": head, "arquivos": arquivos, "corpo": self.corpos.get(numero, "")}
 
     def publicar(self, numero, head, cobertura, nota):
@@ -119,10 +122,13 @@ class TestProvaEmLote(unittest.TestCase):
         args = prova_em_lote.ler_argumentos([*argv, *extra])
         return prova_em_lote.executar(args, github, self.repos.trabalho)
 
+    def prova_do_mac(self, head=None):
+        head = head or self.repos.heads[1]
+        return f"Atenção: ALTA\n\n## Prova real\n\nPROVADO 100% REAL\nHead: {head}\n\nEnsaio do Mac: troca do app passou.\n"
+
     def test_lote_mescla_cada_head_roda_uma_prova_e_publica_por_pr(self):
         head1 = self.repos.heads[1]
-        antiga = f"## Prova real\n\nPROVADO 100% REAL\nHead: {head1}\n\nEnsaio do Mac: troca do app passou.\n"
-        github = GitHubFalso(self.repos.origem, corpos={1: "Atenção: ALTA\n\n" + antiga})
+        github = GitHubFalso(self.repos.origem, corpos={1: "Atenção: ALTA\n"}, corpos_novos={1: self.prova_do_mac()})
 
         resultado = self.rodar(github, "--publicar")
 
@@ -170,7 +176,7 @@ class TestProvaEmLote(unittest.TestCase):
         self.assertIn(f"| #3 | `{self.repos.heads[3]}` | próximo lote |", tabela)
 
     def test_ensaio_nao_publica_nem_envia_o_ramo(self):
-        github = GitHubFalso(self.repos.origem)
+        github = GitHubFalso(self.repos.origem, corpos={1: self.prova_do_mac()})
 
         resultado = self.rodar(github)
 
@@ -178,6 +184,22 @@ class TestProvaEmLote(unittest.TestCase):
         ramos = git(self.repos.origem, "branch", "--list", "prova/*")
         self.assertEqual(ramos, "")
         self.assertEqual({item["pr"]: item["resultado"] for item in resultado["prs"]}[1], "passou")
+
+    def test_parte_fora_do_lote_sem_prova_no_mesmo_head_nao_vira_provado(self):
+        casos = [("", ()), (self.prova_do_mac("e" * 40), ()), (self.prova_do_mac(), ("--sem-prova-anterior", "1"))]
+        for numero, (corpo, extra) in enumerate(casos):
+            with self.subTest(corpo=corpo[:20], extra=extra):
+                github = GitHubFalso(self.repos.origem, corpos={1: corpo})
+
+                resultado = self.rodar(github, "--publicar", "--ramo", f"prova/fora-{numero}", *extra)
+
+                um = {item["pr"]: item for item in resultado["prs"]}[1]
+                self.assertEqual(um["resultado"], "falhou")
+                self.assertIn("Mac: cb-teste (a troca do app)", um["motivo"])
+                publicada = {item["pr"]: item for item in github.publicadas}[1]
+                self.assertEqual(publicada["cobertura"], "parcial")
+                self.assertIn("a.txt tem a linha da PR 1", publicada["nota"])
+                self.assertNotIn("Ensaio do Mac", publicada["nota"])
 
     def test_head_que_muda_durante_o_lote_nao_e_publicado(self):
         github = GitHubFalso(self.repos.origem, heads_novos={1: "f" * 40})

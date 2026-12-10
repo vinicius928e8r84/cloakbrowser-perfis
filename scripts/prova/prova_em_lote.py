@@ -10,7 +10,16 @@ from pathlib import Path
 from scripts.freios import saida_utf8
 from scripts.freios.github_api import Cliente, ErroDoGitHub, ler_pr
 from scripts.freios.registrar_na_pr import repositorio_do_origin
-from scripts.prova.lote_nota import PASSOU, PROXIMO, decidir, ler_saida, montar_nota, prova_anterior, tabela
+from scripts.prova.lote_nota import (
+    PASSOU,
+    PROXIMO,
+    decidir,
+    exigir_a_parte_de_fora,
+    ler_saida,
+    montar_nota,
+    prova_anterior,
+    tabela,
+)
 
 RAIZ = Path(__file__).resolve().parents[2]
 TESTE_DO_BACKEND = re.compile(r"^backend/tests/test_[^/]*\.py$")
@@ -32,9 +41,17 @@ def ler_argumentos(argv):
     analisador.add_argument("--limite", type=int, default=3600, help="segundos que a prova pode levar")
     analisador.add_argument("--repo", help="<dono/repo>; padrão: o do origin")
     analisador.add_argument("--publicar", action="store_true", help="envia o ramo do lote e publica em cada PR")
+    analisador.add_argument(
+        "--sem-prova-anterior", default="", help="PRs cuja prova já escrita no corpo não vale (ex.: copiada de outro head)"
+    )
     args = analisador.parse_args(argv)
-    args.numeros = [int(n) for n in re.split(r"[,\s]+", args.prs.strip()) if n]
+    args.numeros = numeros(args.prs)
+    args.sem_anterior = set(numeros(args.sem_prova_anterior))
     return args
+
+
+def numeros(texto):
+    return [int(n) for n in re.split(r"[,\s]+", texto.strip()) if n]
 
 
 def git(pasta, *args, check=True):
@@ -136,20 +153,24 @@ def comando_da_nota(args, raiz):
     return f"python -m scripts.prova.prova_em_lote --prs {','.join(map(str, args.numeros))} --prova {nome}"
 
 
-def conferir_heads(github, itens):
+def conferir_heads(github, itens, dados):
     for item in itens:
         if item["resultado"] == PROXIMO:
             continue
-        agora = github.pr(item["pr"])["head"]
+        dados[item["pr"]] = github.pr(item["pr"])
+        agora = dados[item["pr"]]["head"]
         if agora != item["head"]:
             item.update(resultado=PROXIMO, motivo=f"o head mudou para {agora} durante o lote; nada foi publicado")
 
 
-def publicar(github, lote, saida, dados, pasta, enviar):
+def publicar(github, lote, saida, dados, pasta, args):
+    enviar = args.publicar
     for item in lote["prs"]:
         if item["resultado"] == PROXIMO:
             continue
-        anterior = prova_anterior(dados[item["pr"]].get("corpo", ""), item["head"])
+        corpo = "" if item["pr"] in args.sem_anterior else dados[item["pr"]].get("corpo", "")
+        anterior = prova_anterior(corpo, item["head"])
+        exigir_a_parte_de_fora(item, saida, anterior)
         nota = montar_nota(item, lote, saida, anterior)
         (pasta / f"nota-{item['pr']}.md").write_text(nota)
         if enviar:
@@ -173,9 +194,9 @@ def executar(args, github, raiz=RAIZ):
         for item in no_lote:
             item["resultado"], item["motivo"] = decidir(item["pr"], item["testes"], saida)
         if args.publicar:
-            git(raiz, "push", "-q", "-f", "origin", f"{lote['lote']}:refs/heads/{lote['ramo']}")
-            conferir_heads(github, lote["prs"])
-        publicar(github, lote, saida, dados, pasta, args.publicar)
+            git(raiz, "push", "-q", "origin", f"{lote['lote']}:refs/heads/{lote['ramo']}")
+            conferir_heads(github, lote["prs"], dados)
+        publicar(github, lote, saida, dados, pasta, args)
     finally:
         git(raiz, "worktree", "remove", "--force", str(lote["arvore"]), check=False)
     resultado = {k: v for k, v in lote.items() if k != "arvore"}
