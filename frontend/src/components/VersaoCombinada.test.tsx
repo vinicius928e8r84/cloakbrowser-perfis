@@ -149,6 +149,38 @@ describe("VersaoCombinada", () => {
     expect(abrirExterno).toHaveBeenCalledWith("https://exemplo.test/versao/v1.2.0");
   });
 
+  it("avisa quando o navegador combinado ficou mais de 30 dias atrás do mais novo", async () => {
+    abrir(igual, {
+      ...semNovidades,
+      navegador_novo: "146.0.7800.1",
+      navegador_atrasado: {
+        combinada: "145.0.7718.0",
+        ultimo: "146.0.7800.1",
+        dias: 34,
+        aviso: true,
+        este_mac_tem_o_novo: true,
+      },
+    });
+    const aviso = await screen.findByText(/há 34 dias atrás do mais novo/);
+    expect(aviso.textContent).toContain("Combinar esta versão");
+    expect(screen.getByRole("button", { name: "Combinar esta versão" })).toBeTruthy();
+  });
+
+  it("antes dos 30 dias não avisa de navegador velho", async () => {
+    abrir(igual, {
+      ...semNovidades,
+      navegador_atrasado: {
+        combinada: "145.0.7718.0",
+        ultimo: "146.0.7800.1",
+        dias: 5,
+        aviso: false,
+        este_mac_tem_o_novo: false,
+      },
+    });
+    await screen.findByText("Este Mac está na versão combinada.");
+    expect(screen.queryByText(/atrás do mais novo/)).toBeNull();
+  });
+
   it("mostra o erro em português quando o servidor recusa", async () => {
     const { combinar } = abrir(igual);
     combinar.mockRejectedValue(new Error("Não consegui falar com o servidor."));
