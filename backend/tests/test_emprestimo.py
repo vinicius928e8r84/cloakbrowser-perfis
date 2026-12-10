@@ -379,3 +379,24 @@ def test_restic_que_falha_diz_o_motivo(tmp_path: Path):
 
     with pytest.raises(ErroRestic, match="sem espaço"):
         _restic_com(ProcessoFalso(["sem espaço\n"], codigo=1)).baixar_parte("repo", "abc", "p", tmp_path / "d", False)
+
+
+def test_falha_no_meio_da_gravacao_do_estado_nao_apaga_o_estado_antigo(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(db, "DATA_DIR", tmp_path)
+    emprestimo._gravar_estado(PERFIL, pendente=True, versao="abc", trava={"mac": "Mac A", "desde": "x"})
+    antes = emprestimo._ler_estado(PERFIL)
+    gravar = Path.write_text
+
+    def cortar_no_meio(self, data, *args, **kwargs):
+        if self.name.startswith(f"{PERFIL}.json"):
+            gravar(self, data[:5], *args, **kwargs)
+            raise OSError(28, "No space left on device")
+        return gravar(self, data, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", cortar_no_meio)
+    with pytest.raises(OSError):
+        emprestimo._gravar_estado(PERFIL, pendente=False)
+
+    assert emprestimo._ler_estado(PERFIL) == antes
+    assert antes == {"pendente": True, "versao": "abc", "trava": {"mac": "Mac A", "desde": "x"}}
+    assert [p.name for p in emprestimo._arquivo_de_estado(PERFIL).parent.iterdir()] == [f"{PERFIL}.json"]

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -68,7 +69,13 @@ def _ler_estado(perfil_id: str) -> dict:
 def _gravar_estado(perfil_id: str, **campos) -> None:
     arquivo = _arquivo_de_estado(perfil_id)
     arquivo.parent.mkdir(parents=True, exist_ok=True)
-    arquivo.write_text(json.dumps({**_ler_estado(perfil_id), **campos}), encoding="utf-8")
+    provisorio = arquivo.with_name(arquivo.name + ".novo")
+    try:
+        provisorio.write_text(json.dumps({**_ler_estado(perfil_id), **campos}), encoding="utf-8")
+        os.replace(provisorio, arquivo)
+    except OSError:
+        provisorio.unlink(missing_ok=True)
+        raise
 
 
 def _trava_gravada(estado: dict) -> Trava | None:
