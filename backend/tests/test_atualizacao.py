@@ -416,3 +416,39 @@ def test_espera_olha_perfil_aberto_lote_e_envio(tmp_db: Path, monkeypatch: pytes
     with monkeypatch.context() as m:
         m.setattr(browser_mgr.emprestimo, "pendentes", lambda: ["abc"])
         assert "enviado" in atualizacao.motivo_de_espera()
+
+
+async def test_espera_dos_perfis_do_inicio_acaba_mesmo_com_a_tarefa_do_inicio_rodando_para_sempre(
+    tmp_db: Path, monkeypatch: pytest.MonkeyPatch
+):
+    import asyncio
+
+    from backend import aquecimento_agenda
+    from backend.browser_instance import browser_mgr
+
+    abrir = asyncio.Event()
+
+    async def abrindo_os_perfis():
+        await abrir.wait()
+
+    async def para_sempre(*_):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(atualizacao, "_repetindo", False)
+    monkeypatch.setattr(atualizacao, "PRIMEIRA", 3600.0)
+    monkeypatch.setattr(browser_mgr, "auto_launch_all", abrindo_os_perfis)
+    monkeypatch.setattr(browser_mgr.emprestimo, "repetir_reenvio", para_sempre)
+    monkeypatch.setattr(aquecimento_agenda, "repetir", para_sempre)
+    monkeypatch.setattr(browser_mgr, "_auto_launch_task", None)
+    tarefa = asyncio.create_task(browser_mgr.ao_iniciar())
+    browser_mgr._auto_launch_task = tarefa
+    try:
+        await asyncio.sleep(0.05)
+        assert "início" in atualizacao.motivo_de_espera()
+        abrir.set()
+        await asyncio.sleep(0.2)
+        assert not tarefa.done()
+        assert atualizacao.motivo_de_espera() is None
+    finally:
+        tarefa.cancel()
+        await asyncio.gather(tarefa, return_exceptions=True)

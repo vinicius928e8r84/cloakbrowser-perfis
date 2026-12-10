@@ -39,6 +39,7 @@ _tranca = asyncio.Lock()
 _tentar_depois: dict[str, float] = {}
 _pronta: str | None = None
 _aplicando = False
+_repetindo = False
 _tarefa: asyncio.Task | None = None
 
 
@@ -103,7 +104,7 @@ def motivo_de_espera() -> str | None:
     if any(browser_mgr.is_active(perfil) or emprestimo.ocupado(perfil) for perfil in perfis):
         return "há perfil aberto"
     tarefa = getattr(browser_mgr, "_auto_launch_task", None)
-    if tarefa is not None and not tarefa.done():
+    if tarefa is not None and not tarefa.done() and not _repetindo:
         return "os perfis do início ainda estão abrindo"
     if lote.estado().get("ativo"):
         return "há um lote de aquecimento andando"
@@ -336,6 +337,8 @@ def pedir_conferencia() -> dict:
 
 
 async def repetir(intervalo: float = INTERVALO, primeira: float = PRIMEIRA, passo: float = PASSO) -> None:
+    global _repetindo
+    _repetindo = True
     await asyncio.sleep(primeira)
     proximo = 0.0
     while True:
