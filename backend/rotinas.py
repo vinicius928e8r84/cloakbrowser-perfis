@@ -4,6 +4,6 @@ import asyncio
 
 
 async def rodar(emprestimo) -> None:
-    from . import aquecimento_agenda
+    from . import aquecimento_agenda, atualizacao
 
-    await asyncio.gather(emprestimo.repetir_reenvio(), aquecimento_agenda.repetir())
+    await asyncio.gather(emprestimo.repetir_reenvio(), aquecimento_agenda.repetir(), atualizacao.repetir())
