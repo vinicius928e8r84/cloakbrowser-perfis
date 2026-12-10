@@ -50,6 +50,7 @@ from .models import (
 )
 from .runtime import bundle_dir
 from .mac_settings import set_mac_name, settings_response
+from .origem_local import OrigemLocalMiddleware, _same_origin_request
 from .settings_store import load_settings, save_settings
 
 logger = logging.getLogger("cloakbrowser.manager")
@@ -185,35 +186,6 @@ async def _check_websocket_origin(websocket: WebSocket) -> bool:
     logger.warning("WebSocket origin mismatch: origin=%s host=%s", origin, host)
     await websocket.close(code=4403, reason="Origin not allowed")
     return False
-
-
-def _same_origin_request(request: Request) -> bool:
-    """CSRF guard for state-changing simple POSTs (HTTP mirror of
-    _check_websocket_origin). A POST with no body/custom headers is a CORS
-    "simple request" (no preflight), so any website the user visits could hit a
-    localhost endpoint. If a browser Origin header is present it must match Host;
-    non-browser clients (curl, no Origin) are allowed.
-    """
-    origin = request.headers.get("origin")
-    if not origin:
-        return True
-    host = request.headers.get("host")
-    if not host:
-        return True
-    try:
-        parsed = urlparse(origin)
-        origin_host = parsed.hostname or ""
-        origin_port = parsed.port
-    except ValueError:
-        return False
-    if origin_port and origin_port not in (80, 443):
-        origin_netloc = f"{origin_host}:{origin_port}"
-    else:
-        origin_netloc = origin_host
-    host_normalized = host
-    if host.endswith(":80") or host.endswith(":443"):
-        host_normalized = host.rsplit(":", 1)[0]
-    return origin_netloc == host_normalized
 
 
 class AuthMiddleware:
@@ -556,6 +528,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="CloakBrowser Manager", lifespan=lifespan)
 app.add_middleware(AuthMiddleware)
+app.add_middleware(OrigemLocalMiddleware)
 
 
 # ── Authentication ────────────────────────────────────────────────────────────
