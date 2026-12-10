@@ -40,11 +40,11 @@ A chave deixa rodar comandos como você; o limite acima é o que o roteiro do ag
 
 Terminado o teste e apagada a pasta `cb-teste-dois-macs`, o agente troca o seu Manager:
 
-- o seu app antigo, os seus perfis e dados (`~/Library/Application Support/CloakBrowser Manager`) e a pasta `~/.cloakbrowser` vão, sem apagar nada, para a pasta `cb-antigo-<data>` na sua pasta pessoal. O dono só decide apagar depois que você confirmar que não perdeu nada;
+- anota a versão do seu Manager e quantos perfis ele tem, e então **apaga o Manager antigo e os perfis de teste dele** (o app e a pasta `~/Library/Application Support/CloakBrowser Manager`). O dono decidiu assim porque esses perfis são de teste. A pasta `~/.cloakbrowser` (o navegador) fica;
 - instala em `/Applications` o mesmo CloakBrowser Manager do teste, com a licença do dono, ligado ao servidor dos perfis;
 - confere que vocês dois usam o Manager ao mesmo tempo: um perfil criado num Mac aparece no outro, e o mesmo perfil não abre nos dois de uma vez.
 
-Os perfis do Manager antigo não passam sozinhos para o novo; ficam guardados em `cb-antigo-<data>`. Se precisar de algum, fale com o dono.
+O compartilhamento começa do zero: os perfis que vocês criarem no Manager novo ficam compartilhados entre os dois Macs.
 
 ## Quando o dono avisar que acabou
 
@@ -52,6 +52,6 @@ O agente já tirou a chave da VPS do seu `authorized_keys` e a regra que deixava
 
 1. Se você não usa o Login Remoto para mais nada: Ajustes do Sistema › Geral › Compartilhamento › desligue Login Remoto. Se ele já estava ligado antes, volte como você anotou.
 2. Se quiser conferir: no Terminal, `grep -c cb-teste-dois-macs ~/.ssh/authorized_keys` deve dar `0`, e `ls ~/cb-teste-dois-macs` deve dizer que não existe.
-3. Abra o CloakBrowser Manager (o novo, em Aplicativos) e veja se está tudo certo. Diga ao dono se falta algo do antigo.
+3. Abra o CloakBrowser Manager (o novo, em Aplicativos) e veja se está tudo certo.
 
 O que fica: o Tailscale ligado e o Manager novo, que fala com o servidor dos perfis e mostra os perfis compartilhados com o dono. Do lado do dono, seu Mac alcança só esse servidor, e só para os arquivos dos perfis. A VPS não alcança mais o seu Mac.
