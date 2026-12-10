@@ -41,8 +41,7 @@ async def gravar_nome(pedido: NomeDoMac):
 
 @router.post("/api/entrada/adiar")
 async def adiar():
-    entrada.gravar_estado(entrada.ADIADA)
-    return await asyncio.to_thread(entrada.situacao)
+    return await asyncio.to_thread(_conferir, entrada.adiar)
 
 
 @router.post("/api/entrada/senha")

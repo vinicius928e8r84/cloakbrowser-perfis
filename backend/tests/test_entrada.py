@@ -273,11 +273,18 @@ def test_depois_da_entrada_concluida_a_folha_so_sai_por_configuracoes_com_a_senh
     assert app_client.post("/api/entrada/concluir").status_code == 200
 
     recusa = app_client.get("/api/entrada/folha")
+    adiar = app_client.post("/api/entrada/adiar")
+    depois_de_adiar = app_client.get("/api/entrada/folha")
     certa = app_client.post("/api/compartilhamento/folha", json={"senha_do_mac": "senha-do-mac"})
 
     assert recusa.status_code == 409
     assert recusa.json() == {"detail": entrada.FOLHA_SO_EM_CONFIGURACOES}
     assert mac_a.chaveiros["Mac A"] not in recusa.text
+    assert adiar.status_code == 409
+    assert adiar.json() == {"detail": entrada.JA_CONCLUIDA}
+    assert app_client.get("/api/entrada").json()["estado"] == entrada.CONCLUIDA
+    assert depois_de_adiar.status_code == 409
+    assert mac_a.chaveiros["Mac A"] not in depois_de_adiar.text
     assert certa.status_code == 200
     assert certa.json()["senha_do_restic"] == mac_a.chaveiros["Mac A"]
 
