@@ -80,6 +80,10 @@ def app_novo(app: Path, versao: str) -> Path:
     return pasta_do_app_novo(app, versao) / NOME_DO_APP
 
 
+def ja_falhou(app: Path, versao: str) -> bool:
+    return Path(f"{app_novo(app, versao)}.falhou").exists()
+
+
 def limpar_restos(app: Path, manter: str | None = None) -> None:
     pasta = pasta_de_trabalho(app)
     if not pasta.is_dir():

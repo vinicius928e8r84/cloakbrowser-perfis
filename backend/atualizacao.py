@@ -131,6 +131,12 @@ def _adiar(chave: str, erro: AtualizacaoRecusada) -> None:
 def _preparar(alvo: str, app, progresso) -> None:
     mac.limpar_restos(app, manter=alvo)
     novo = mac.app_novo(app, alvo)
+    if mac.ja_falhou(app, alvo):
+        raise AtualizacaoRecusada(
+            f"O Manager {alvo} já foi tentado neste Mac e não abriu; o Manager antigo voltou. "
+            "Não tento de novo essa versão: quando sair uma mais nova, ela entra.",
+            definitiva=True,
+        )
     if novo.is_dir():
         try:
             mac.conferir_app(novo, alvo)
