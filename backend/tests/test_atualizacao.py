@@ -329,6 +329,74 @@ async def test_desligado_ou_automatica_desligada_nao_fala_com_ninguem(
     assert este.preparou == [] and macs.baixou == []
 
 
+async def test_desligar_com_o_ciclo_rodando_para_antes_de_procurar_no_github(
+    app_client: TestClient, macs: Macs, este: Mac
+):
+    combinar_no_servidor(app_client, macs, APP_NOVO, NAVEGADOR)
+    ser_este_mac(app_client, macs)
+    ler = atualizacao._ler_combinada
+
+    def ler_e_desligar():
+        combinada = ler()
+        atualizacao.definir_automatica(False)
+        return combinada
+
+    este.mp.setattr(atualizacao, "_ler_combinada", ler_e_desligar)
+    este.mp.setattr(atualizacao, "_ultimo_lancamento", lambda: pytest.fail("foi ao GitHub com a opção desligada"))
+
+    await atualizacao.ciclo()
+
+    assert este.preparou == [] and este.aplicou == []
+    assert atualizacao.estado()["manager"]["fase"] == "em_dia"
+
+
+async def test_desligar_durante_o_download_nao_deixa_a_versao_marcada_nem_troca(
+    app_client: TestClient, macs: Macs, este: Mac
+):
+    combinar_no_servidor(app_client, macs, APP_NOVO, NAVEGADOR)
+    ser_este_mac(app_client, macs)
+    baixar = este._preparar
+
+    def baixar_e_desligar(alvo, app, progresso):
+        baixar(alvo, app, progresso)
+        atualizacao.definir_automatica(False)
+
+    este.mp.setattr(atualizacao, "_preparar", baixar_e_desligar)
+
+    await atualizacao.ciclo()
+
+    assert este.aplicou == [] and este.saiu == 0
+    assert atualizacao._pronta is None
+    assert atualizacao.estado()["manager"]["fase"] == "em_dia"
+
+
+async def test_desligar_durante_o_aviso_cancela_a_troca_do_app(app_client: TestClient, macs: Macs, este: Mac):
+    combinar_no_servidor(app_client, macs, APP_NOVO, NAVEGADOR)
+    ser_este_mac(app_client, macs)
+    este.espera = "há perfil aberto"
+    await atualizacao.ciclo()
+    este.mp.setattr(atualizacao, "motivo_de_espera", lambda: atualizacao.definir_automatica(False) and None)
+
+    assert await atualizacao.tentar_aplicar() is False
+
+    assert este.aplicou == [] and este.saiu == 0
+    assert not atualizacao.reiniciando()
+    assert atualizacao.estado()["manager"]["fase"] == "em_dia"
+
+
+async def test_tentar_aplicar_com_a_opcao_desligada_nao_troca_nada(app_client: TestClient, macs: Macs, este: Mac):
+    combinar_no_servidor(app_client, macs, APP_NOVO, NAVEGADOR)
+    ser_este_mac(app_client, macs)
+    este.espera = "há perfil aberto"
+    await atualizacao.ciclo()
+    este.espera = None
+    assert app_client.put("/api/atualizacao", json={"automatica": False}).status_code == 200
+    atualizacao._pronta = APP_NOVO
+
+    assert await atualizacao.tentar_aplicar() is False
+    assert este.aplicou == [] and este.saiu == 0
+
+
 def test_a_automatica_vem_ligada_e_so_vale_com_o_compartilhamento(app_client: TestClient, macs: Macs, este: Mac):
     macs.entrar("Mac do sócio", NAVEGADOR, manager=APP_ANTIGO)
     estado = app_client.get("/api/atualizacao").json()

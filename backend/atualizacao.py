@@ -62,6 +62,17 @@ def automatica(guardado: dict | None = None) -> bool:
     return guardado.get(CHAVE) is not False
 
 
+def _ativa() -> bool:
+    return versao_combinada.ligado() and automatica()
+
+
+def _parar_se_desligada() -> bool:
+    if _ativa():
+        return False
+    _zerar()
+    return True
+
+
 def definir_automatica(valor: bool) -> bool:
     guardado = load_settings()
     guardado[CHAVE] = bool(valor)
@@ -186,6 +197,8 @@ async def _preparar_manager(alvo: str, forcar: bool) -> bool:
         _tentar_depois[f"manager:{alvo}"] = time.monotonic() + ESPERA_DE_ERRO
         _marcar("manager", "erro", alvo, f"Não consegui preparar o Manager {alvo} ({erro}). O Manager tenta de novo.")
         return False
+    if _parar_se_desligada():
+        return False
     _pronta = alvo
     return True
 
@@ -206,6 +219,8 @@ async def tentar_aplicar() -> bool:
     app = mac.app_instalado()
     if alvo is None or app is None or _aplicando:
         return False
+    if _parar_se_desligada():
+        return False
     motivo = await asyncio.to_thread(motivo_de_espera)
     if motivo:
         _marcar("manager", "pronta", alvo, _esperando(alvo, motivo))
@@ -214,6 +229,9 @@ async def tentar_aplicar() -> bool:
     try:
         _marcar("manager", "aplicando", alvo, f"O Manager vai reiniciar agora para entrar na versão {alvo}.")
         await asyncio.sleep(AVISO_ANTES_DE_REINICIAR)
+        if _parar_se_desligada():
+            _aplicando = False
+            return False
         motivo = await asyncio.to_thread(motivo_de_espera)
         if motivo:
             _aplicando = False
@@ -284,6 +302,8 @@ async def _cuidar_do_navegador(combinada, forcar: bool) -> None:
     if not _liberado(chave, forcar):
         return
     mensagem = f"Baixando o navegador {combinada.navegador} sozinho, pelo caminho oficial. Perfis abertos seguem como estão."
+    if _parar_se_desligada():
+        return
     _marcar("navegador", "baixando", combinada.navegador, mensagem)
     try:
         await asyncio.to_thread(lambda: versao_combinada.baixar_combinado(servidor_routes.criar_pasta_servidor()))
@@ -312,12 +332,18 @@ async def ciclo(forcar: bool = False) -> None:
         if forcar:
             _tentar_depois.clear()
         combinada = await asyncio.to_thread(_ler_combinada)
+        if _parar_se_desligada():
+            return
         if await asyncio.to_thread(_recombinar, combinada):
             combinada = await asyncio.to_thread(_ler_combinada)
         await _cuidar_do_navegador(combinada, forcar)
+        if _parar_se_desligada():
+            return
         await asyncio.to_thread(_vigiar_atraso, combinada)
         local = versao_combinada.versao_do_manager()
         ultimo = await asyncio.to_thread(_ultimo_lancamento)
+        if _parar_se_desligada():
+            return
         alvo = _alvo_do_manager(local, combinada, ultimo)
         if alvo is None:
             app = mac.app_instalado()
@@ -325,7 +351,7 @@ async def ciclo(forcar: bool = False) -> None:
                 await asyncio.to_thread(mac.limpar_restos, app)
             _zerar_manager()
             return
-        if await _preparar_manager(alvo, forcar):
+        if await _preparar_manager(alvo, forcar) and not _parar_se_desligada():
             await tentar_aplicar()
 
 
