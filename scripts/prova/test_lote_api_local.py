@@ -19,6 +19,12 @@ RAIZ = Path(__file__).resolve().parents[2]
 TEM_O_NECESSARIO = all(importlib.util.find_spec(nome) for nome in ("fastapi", "playwright"))
 
 
+def restic_para_a_prova():
+    por_variavel = os.environ.get("PROVA_RESTIC")
+    achado = Path(por_variavel) if por_variavel else RAIZ / "build_restic" / "restic"
+    return achado if achado.is_file() else None
+
+
 def saida_de(funcao, *args, **kwargs):
     texto = io.StringIO()
     with contextlib.redirect_stdout(texto):
@@ -195,7 +201,7 @@ class ProvaTest(Base):
         super().setUp()
         self.pasta = tempfile.TemporaryDirectory()
         self.addCleanup(self.pasta.cleanup)
-        self.base = Path(self.pasta.name) / "base"
+        self.rodadas = 0
         self.processo = ProcessoFalso()
         self.chamadas = []
         self.status = {"runtime_mode": "native"}
@@ -211,6 +217,9 @@ class ProvaTest(Base):
         return feito
 
     def rodar(self, prs):
+        self.rodadas += 1
+        self.base = Path(self.pasta.name) / f"base{self.rodadas}"
+
         def navegador(porta, no_lote, senha):
             self.chamadas.append("navegador")
             self.senha_do_navegador = senha
@@ -320,6 +329,7 @@ class ProvaTest(Base):
 
 
 @unittest.skipUnless(TEM_O_NECESSARIO, "faltam fastapi e playwright (pip install -r backend/requirements.txt)")
+@unittest.skipUnless(restic_para_a_prova(), "falta o restic (python -m scripts.baixar_restic build_restic ou PROVA_RESTIC)")
 class PontaAPontaTest(unittest.TestCase):
     def test_o_roteiro_passa_na_arvore_atual_que_ja_tem_a_157_e_a_159(self):
         with tempfile.TemporaryDirectory() as pasta:
@@ -329,7 +339,7 @@ class PontaAPontaTest(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 timeout=600,
-                env={**os.environ, "LOTE_PRS": "157,159"},
+                env={**os.environ, "LOTE_PRS": "157,159", "PROVA_RESTIC": str(restic_para_a_prova())},
             )
         saida = ler_saida(feito.stdout)
         self.assertEqual(feito.returncode, 0, feito.stdout + feito.stderr)
