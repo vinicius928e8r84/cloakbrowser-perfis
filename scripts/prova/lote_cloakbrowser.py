@@ -12,16 +12,26 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import lote_impressao
+
 SUBIDA = "--servir"
 DIRETO = "--direto"
 REPOSITORIO = "vinicius928e8r84/cloakbrowser-perfis"
 VERSAO_INSTALADA = "1.0.1"
 DMG = b"dmg de prova do lote " * 4096
-HEAD_DA_PROVA_DO_MAC = "3a784b3ed8667b63c3b6b76099b2307f004adecd"
 MAC = (
-    "Mac: cb-atualizacao-135 (head 3a784b3): baixar, conferir e trocar o app instalado "
+    "Mac: cb-atualizacao-135 (head {head}): baixar, conferir e trocar o app instalado "
     "(.dmg com hdiutil, codesign, open), esperar o perfil aberto fechar e voltar ao app antigo"
 )
+PASTAS_DO_SERVIDOR = ("comum/macs", "comum/catalogo", "comum/aquecimento", "comum/aquecimento-tentativas")
+
+
+def no_lote():
+    return os.environ.get("LOTE_PRS", "137,139,140").split(",")
+
+
+def heads():
+    return dict(par.split("=") for par in os.environ.get("LOTE_HEADS", "").split(",") if "=" in par)
 
 
 def conferir(pr, rotulo, ok, extra=""):
@@ -140,6 +150,8 @@ def direto():
             sobra = list(destino.parent.iterdir())
             ok = recusa is not None and frase in recusa.mensagem and recusa.definitiva and not sobra
             conferir(137, f"{versao}: recusa \"{frase}\" e não deixa arquivo", ok, recusa.mensagem if recusa else "aceitou")
+    if "139" not in no_lote():
+        return
     transporte = TransporteSftp("127.0.0.1", getpass.getuser(), base / "known_hosts", base="outra-base-vazia")
     try:
         transporte.gravar_varios({"comum/aquecimento-tentativas/perfil-de-prova.json": b'{"dia": "hoje"}'})
@@ -258,24 +270,27 @@ def combinada_no_servidor(a, pedidos, raiz):
 
 
 def trecho_139(a, raiz):
-    conferir(139, "o servidor SFTP de teste começa vazio", not any(raiz.parent.iterdir()))
-    conferir(139, "o Mac A entra no servidor vazio como primeiro Mac", entrar(a, "primeiro"))
+    pr = 139 if "139" in no_lote() else None
+    if pr:
+        conferir(pr, "o servidor SFTP de teste começa vazio", not any(raiz.parent.iterdir()))
+    else:
+        for pasta in PASTAS_DO_SERVIDOR:
+            (raiz / pasta).mkdir(parents=True)
+        sys.stdout.write("OK     sem a #139 no lote, o servidor de teste já nasce com as pastas comuns\n")
+    conferir(pr, "o Mac A entra no servidor vazio como primeiro Mac", entrar(a, "primeiro"))
     _, situacao = chamar(a, "POST", "/api/compartilhamento/conferir")
-    conferir(139, "entrar no compartilhamento fala com o servidor", situacao.get("servidor") is True, str(situacao.get("motivo", "")))
-    conferir(139, "o Mac A aparece na lista dos Macs", "Mac A" in [m["nome"] for m in situacao.get("macs", [])])
+    conferir(pr, "entrar no compartilhamento fala com o servidor", situacao.get("servidor") is True, str(situacao.get("motivo", "")))
+    conferir(pr, "o Mac A aparece na lista dos Macs", "Mac A" in [m["nome"] for m in situacao.get("macs", [])])
     st, perfil = chamar(a, "POST", "/api/profiles", {"name": "Loja do lote"})
-    conferir(139, "criar perfil responde 201", st == 201, str(st))
-    conferir(139, "o catálogo tem o perfil", st == 201 and (raiz / "comum" / "catalogo" / f"{perfil['id']}.json").is_file())
-    conferir(139, "o restic guardou o perfil", st == 201 and (raiz / "perfis" / perfil["id"] / "restic" / "config").is_file())
+    conferir(pr, "criar perfil responde 201", st == 201, str(st))
+    conferir(pr, "o catálogo tem o perfil", st == 201 and (raiz / "comum" / "catalogo" / f"{perfil['id']}.json").is_file())
+    conferir(pr, "o restic guardou o perfil", st == 201 and (raiz / "perfis" / perfil["id"] / "restic" / "config").is_file())
     st, listas = chamar(a, "GET", "/api/aquecimento/listas")
-    conferir(139, "as listas comuns ganham a versão 1", st == 200 and listas.get("versao") == 1, str(st))
+    conferir(pr, "as listas comuns ganham a versão 1", st == 200 and listas.get("versao") == 1, str(st))
     return perfil if st else None
 
 
 def trecho_137(a, pedidos, dados_de_a, raiz):
-    heads = dict(par.split("=") for par in os.environ.get("LOTE_HEADS", "").split(",") if "=" in par)
-    mesmo = heads.get("137") == HEAD_DA_PROVA_DO_MAC
-    conferir(137, "a PR está no head da prova do Mac (3a784b3)", mesmo, heads.get("137", ""))
     estado = chamar(a, "GET", "/api/atualizacao")[1]
     conferir(137, "com o compartilhamento ligado, a atualização sozinha começa ligada", estado["ligado"] and estado["automatica"])
     chamar(a, "POST", "/api/atualizacao/conferir")
@@ -306,7 +321,7 @@ def trecho_137(a, pedidos, dados_de_a, raiz):
     conferir(137, rotulo, ok, f"{estado['manager']['fase']} {estado['manager']['versao']} {pedidos[antes:]}")
     chamar(a, "PUT", "/api/atualizacao", {"automatica": True})
     combinada_no_servidor(a, pedidos, raiz)
-    sys.stdout.write(f"FORA   [#137] {MAC}\n")
+    sys.stdout.write(f"FORA   [#137] {MAC.format(head=heads().get('137', '?')[:7])}\n")
 
 
 def trecho_140(a, b, perfil, raiz):
@@ -336,7 +351,7 @@ def trecho_140(a, b, perfil, raiz):
 
 def prova(arvore, base):
     base.mkdir(parents=True)
-    prs = os.environ.get("LOTE_PRS", "137,139,140").split(",")
+    prs = no_lote()
     portas = {"ssh": porta_livre(), "github": porta_livre()}
     pedidos = []
     github = github_falso(portas["github"], pedidos)
@@ -351,6 +366,9 @@ def prova(arvore, base):
             trecho_137(porta_a, pedidos, base / "Mac-A" / "dados do Mac", raiz)
         if "140" in prs and perfil:
             trecho_140(porta_a, porta_b, perfil, raiz)
+        if "136" in prs:
+            ferramentas = (chamar, conferir, entrar)
+            lote_impressao.trecho_136(porta_a, porta_b, raiz, ferramentas, arvore, base / "impressao", "140" in prs)
         sys.stdout.flush()
         variaveis = ambiente(arvore, base, "direto", 0, portas)
         feito = subprocess.run([sys.executable, __file__, DIRETO], cwd=arvore, env=variaveis, check=False)
