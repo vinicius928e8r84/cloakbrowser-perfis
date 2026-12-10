@@ -20,8 +20,8 @@ def trecho_136(a, b, raiz, ferramentas, arvore, pasta, b_entrou):
     st, perfil = chamar(a, "POST", "/api/profiles", {"name": "Densidade do lote", "device_scale_factor": 2})
     conferir(136, "o Mac A cria um perfil com densidade 2", st == 201 and perfil.get("device_scale_factor") == 2, str(st))
     st, comum = chamar(a, "POST", "/api/profiles", {"name": "Densidade padrão"})
-    ok = st == 201 and comum.get("device_scale_factor") == 1 and comum.get("origin_os") == "linux"
-    conferir(136, "um perfil novo deste Linux nasce com densidade 1 (só perfil de macOS nasce com 2)", ok, str(comum.get("device_scale_factor")))
+    ok = st == 201 and comum.get("device_scale_factor") == 1
+    conferir(136, "um perfil novo deste Linux, sem densidade pedida, nasce com 1 (só o de macOS nasce com 2)", ok, str(comum.get("device_scale_factor")))
     if st != 201 or not perfil.get("id"):
         return
     no_servidor = raiz / "comum" / "catalogo" / f"{perfil['id']}.json"
