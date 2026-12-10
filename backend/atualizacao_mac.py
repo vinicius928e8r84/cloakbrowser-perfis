@@ -27,8 +27,9 @@ rm -rf "$ANTIGA"
 if ! mv "$APP" "$ANTIGA"; then open "$APP"; exit 1; fi
 if ! mv "$NOVA" "$APP"; then mv "$ANTIGA" "$APP"; open "$APP"; exit 1; fi
 open "$APP"
-for _ in $(seq 1 "$SAUDE"); do
+for I in $(seq 1 "$SAUDE"); do
   if curl -fsS "http://127.0.0.1:$PORTA/api/health" >/dev/null 2>&1; then rm -rf "$ANTIGA"; exit 0; fi
+  if [ $((I % 5)) -eq 0 ] && ! pgrep -f "$APP/Contents/MacOS" >/dev/null 2>&1; then open "$APP"; fi
   sleep 1
 done
 pkill -f "$APP/Contents/MacOS" 2>/dev/null

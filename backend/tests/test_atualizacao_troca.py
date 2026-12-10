@@ -32,6 +32,13 @@ nohup "$1/Contents/MacOS/servir" >/dev/null 2>&1 &
 """
 
 
+ABRIR_QUE_IGNORA_A_PRIMEIRA = """#!/bin/bash
+echo "$1" >> "$ABERTURAS"
+[ "$(wc -l < "$ABERTURAS")" -le 1 ] && exit 0
+nohup "$1/Contents/MacOS/servir" >/dev/null 2>&1 &
+"""
+
+
 def _porta_livre() -> int:
     with socket.socket() as soquete:
         soquete.bind(("127.0.0.1", 0))
@@ -50,7 +57,7 @@ def _app(raiz: Path, nome: str, marca: str, porta: int, serve: bool) -> Path:
 
 
 class Cenario:
-    def __init__(self, raiz: Path, monkeypatch: pytest.MonkeyPatch, nova_serve: bool):
+    def __init__(self, raiz: Path, monkeypatch: pytest.MonkeyPatch, nova_serve: bool, abrir: str = ABRIR):
         self.raiz = raiz
         self.porta = _porta_livre()
         self.app = _app(raiz, "CloakBrowser Manager.app", "antiga", self.porta, True)
@@ -59,7 +66,7 @@ class Cenario:
         self.aberturas = raiz / "aberturas.txt"
         falsos = raiz / "falsos"
         falsos.mkdir()
-        (falsos / "open").write_text(ABRIR)
+        (falsos / "open").write_text(abrir)
         (falsos / "open").chmod(0o755)
         monkeypatch.setenv("PATH", f"{falsos}{os.pathsep}{os.environ['PATH']}")
         monkeypatch.setenv("ABERTURAS", str(self.aberturas))
@@ -74,7 +81,7 @@ class Cenario:
             self.manager.pid,
             abrir=lambda args, **kw: self._esperar(args, kw),
             porta=self.porta,
-            extras=("6", "2"),
+            extras=("12", "2"),
         )
 
     def _esperar(self, args, kw):
@@ -126,8 +133,22 @@ def test_app_novo_que_nao_sobe_volta_para_o_antigo_e_o_abre(cenario_ruim: Cenari
     assert cenario_ruim.saida.returncode == 2
     assert (cenario_ruim.app / "marca").read_text() == "antiga"
     assert (cenario_ruim.pasta / "app-antigo").exists() is False
-    assert cenario_ruim.aberturas.read_text().splitlines() == [str(cenario_ruim.app), str(cenario_ruim.app)]
+    aberturas = cenario_ruim.aberturas.read_text().splitlines()
+    assert set(aberturas) == {str(cenario_ruim.app)} and len(aberturas) >= 2
     assert (cenario_ruim.raiz / "nova-1.2.0" / "CloakBrowser Manager.app.falhou" / "marca").read_text() == "nova"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="o roteiro de troca é do Mac")
+def test_open_que_nao_abre_nada_logo_depois_da_saida_do_antigo_e_repetido(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    cenario = Cenario(tmp_path, monkeypatch, nova_serve=True, abrir=ABRIR_QUE_IGNORA_A_PRIMEIRA)
+    try:
+        cenario.rodar()
+    finally:
+        cenario.encerrar()
+
+    assert cenario.saida.returncode == 0, cenario.saida.stderr
+    assert (cenario.app / "marca").read_text() == "nova"
+    assert len(cenario.aberturas.read_text().splitlines()) == 2
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="o roteiro de troca é do Mac")
