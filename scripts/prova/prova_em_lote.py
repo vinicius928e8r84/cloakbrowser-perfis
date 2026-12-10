@@ -173,12 +173,14 @@ def conferir_heads(github, itens, dados):
 
 def publicar(github, lote, saida, dados, pasta, args):
     enviar = args.publicar
-    for item in lote["prs"]:
-        if item["resultado"] == PROXIMO:
-            continue
+    validos = [item for item in lote["prs"] if item["resultado"] != PROXIMO]
+    anteriores = {}
+    for item in validos:
         corpo = "" if item["pr"] in args.sem_anterior else dados[item["pr"]].get("corpo", "")
-        anterior = prova_anterior(corpo, item["head"])
-        exigir_a_parte_de_fora(item, saida, anterior)
+        anteriores[item["pr"]] = prova_anterior(corpo, item["head"])
+        exigir_a_parte_de_fora(item, saida, anteriores[item["pr"]])
+    for item in validos:
+        anterior = anteriores[item["pr"]]
         nota = montar_nota(item, lote, saida, anterior)
         (pasta / f"nota-{item['pr']}.md").write_text(nota)
         if enviar:
