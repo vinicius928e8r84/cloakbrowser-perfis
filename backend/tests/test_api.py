@@ -512,7 +512,7 @@ def test_cdp_json_version_rewrites_ws_url(app_client: TestClient):
 
     assert resp.status_code == 200
     data = resp.json()
-    assert data["webSocketDebuggerUrl"] == f"ws://testserver/api/profiles/{pid}/cdp"
+    assert data["webSocketDebuggerUrl"] == f"ws://localhost/api/profiles/{pid}/cdp"
     assert data["Browser"] == "Chrome/145.0.0.0"
     main.browser_mgr.running.pop(pid, None)
 
@@ -571,7 +571,7 @@ def test_cdp_json_list_rewrites_page_urls(app_client: TestClient):
     assert resp.status_code == 200
     data = resp.json()
     assert data[0]["webSocketDebuggerUrl"] == (
-        f"ws://testserver/api/profiles/{pid}/cdp/devtools/page/DEADBEEF"
+        f"ws://localhost/api/profiles/{pid}/cdp/devtools/page/DEADBEEF"
     )
     assert "webSocketDebuggerUrl" not in data[1]
     main.browser_mgr.running.pop(pid, None)
@@ -683,7 +683,7 @@ def test_shutdown_rejects_cross_origin(app_client: TestClient):
 def test_shutdown_rejects_cross_port(app_client: TestClient):
     """Same host, different port is still cross-origin (403)."""
     resp = app_client.post(
-        "/api/shutdown", headers={"origin": "http://testserver:9999"}
+        "/api/shutdown", headers={"origin": "http://localhost:9999"}
     )
     assert resp.status_code == 403
 
