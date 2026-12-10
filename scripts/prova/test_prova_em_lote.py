@@ -201,6 +201,36 @@ class TestProvaEmLote(unittest.TestCase):
                 self.assertIn("a.txt tem a linha da PR 1", publicada["nota"])
                 self.assertNotIn("Ensaio do Mac", publicada["nota"])
 
+    def test_ramo_padrao_e_novo_a_cada_corrida(self):
+        resultado = self.rodar(GitHubFalso(self.repos.origem), "--publicar")
+
+        self.assertRegex(resultado["ramo"], r"^prova/lote-1-2-3-4-\d{8}-\d{6}$")
+
+    def test_ramo_fora_de_prova_e_recusado(self):
+        for ramo in ("pi/outra", "main", "prova"):
+            with self.subTest(ramo=ramo), self.assertRaises(SystemExit):
+                prova_em_lote.ler_argumentos(["--prs", "1", "--prova", "p.py", "--ramo", ramo])
+
+    def test_ramo_que_ja_existe_no_origin_nao_e_sobrescrito(self):
+        git(self.repos.trabalho, "push", "-q", "origin", f"{self.repos.heads[4]}:refs/heads/prova/existe")
+        github = GitHubFalso(self.repos.origem)
+
+        with self.assertRaisesRegex(RuntimeError, "prova/existe"):
+            self.rodar(github, "--publicar", "--ramo", "prova/existe")
+
+        self.assertEqual(git(self.repos.origem, "rev-parse", "refs/heads/prova/existe"), self.repos.heads[4])
+        self.assertEqual(github.publicadas, [])
+        self.assertNotIn(str(self.pasta / "arvore"), git(self.repos.trabalho, "worktree", "list"))
+
+    def test_worktree_e_limpo_se_a_leitura_da_pr_falha(self):
+        github = GitHubFalso(self.repos.origem)
+        github.pr = lambda numero: (_ for _ in ()).throw(RuntimeError("GitHub fora do ar"))
+
+        with self.assertRaisesRegex(RuntimeError, "GitHub fora do ar"):
+            self.rodar(github, "--publicar")
+
+        self.assertNotIn(str(self.pasta / "arvore"), git(self.repos.trabalho, "worktree", "list"))
+
     def test_head_que_muda_durante_o_lote_nao_e_publicado(self):
         github = GitHubFalso(self.repos.origem, heads_novos={1: "f" * 40})
 

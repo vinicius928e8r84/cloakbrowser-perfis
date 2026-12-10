@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from scripts.freios import saida_utf8
@@ -22,6 +23,7 @@ from scripts.prova.lote_nota import (
 )
 
 RAIZ = Path(__file__).resolve().parents[2]
+RAMO_DE_PROVA = re.compile(r"prova/[\w.-]+(/[\w.-]+)*")
 TESTE_DO_BACKEND = re.compile(r"^backend/tests/test_[^/]*\.py$")
 DESCRICAO = (
     "Prova em lote: cria um ramo a partir da origin/main, mescla o head exato de cada PR (a que conflita fica para o "
@@ -35,7 +37,7 @@ def ler_argumentos(argv):
     analisador.add_argument("--prs", required=True, help="números das PRs, separados por vírgula: 137,139,140")
     analisador.add_argument("--prova", required=True, help="roteiro da prova: python <roteiro> <árvore do lote> <pasta>")
     analisador.add_argument("--pasta", help="pasta nova para a árvore, o ambiente e os registros")
-    analisador.add_argument("--ramo", help="nome do ramo do lote; padrão prova/lote-<prs>")
+    analisador.add_argument("--ramo", help="ramo novo do lote, sempre em prova/; padrão prova/lote-<prs>-<data-hora>")
     analisador.add_argument("--python", help="Python com as dependências do backend; sem ele, cria um venv na pasta")
     analisador.add_argument("--nice", type=int, default=10, help="prioridade dos testes e da prova (nice -n)")
     analisador.add_argument("--limite", type=int, default=3600, help="segundos que a prova pode levar")
@@ -45,6 +47,8 @@ def ler_argumentos(argv):
         "--sem-prova-anterior", default="", help="PRs cuja prova já escrita no corpo não vale (ex.: copiada de outro head)"
     )
     args = analisador.parse_args(argv)
+    if args.ramo is not None and not RAMO_DE_PROVA.fullmatch(args.ramo):
+        analisador.error("--ramo tem de ser um ramo novo dentro de prova/ (ex.: prova/lote-136-137)")
     args.numeros = numeros(args.prs)
     args.sem_anterior = set(numeros(args.sem_prova_anterior))
     return args
@@ -76,11 +80,15 @@ def mesclar(arvore, numero, head):
     return f"conflita com o lote em {', '.join(conflitos) or feito.stderr.strip()[:200]}"
 
 
-def montar_lote(raiz, args, github, pasta):
+def nome_do_ramo(args):
+    return args.ramo or f"prova/lote-{'-'.join(map(str, args.numeros))}-{time.strftime('%Y%m%d-%H%M%S')}"
+
+
+def montar_lote(raiz, args, github, arvore, ramo):
     base = buscar(raiz, args.numeros)
-    ramo = args.ramo or "prova/lote-" + "-".join(map(str, args.numeros))
-    arvore = pasta / "arvore"
-    git(raiz, "worktree", "add", "-q", "-B", ramo, str(arvore), base)
+    if git(raiz, "ls-remote", "origin", f"refs/heads/{ramo}").stdout.strip():
+        raise RuntimeError(f"o ramo {ramo} já existe no origin; a prova em lote só envia ramo novo (use outro --ramo)")
+    git(raiz, "worktree", "add", "-q", "-b", ramo, str(arvore), base)
     itens, dados = [], {}
     for numero in args.numeros:
         dados[numero] = github.pr(numero)
@@ -183,9 +191,10 @@ def publicar(github, lote, saida, dados, pasta, args):
 def executar(args, github, raiz=RAIZ):
     pasta = Path(args.pasta or tempfile.mkdtemp(prefix="prova-em-lote-")).resolve()
     pasta.mkdir(parents=True, exist_ok=True)
-    lote, dados = montar_lote(raiz, args, github, pasta)
-    lote["comando"] = comando_da_nota(args, raiz)
+    arvore = pasta / "arvore"
     try:
+        lote, dados = montar_lote(raiz, args, github, arvore, nome_do_ramo(args))
+        lote["comando"] = comando_da_nota(args, raiz)
         python = preparar_python(args, pasta, lote["arvore"])
         no_lote = [item for item in lote["prs"] if item["resultado"] is None]
         for item in no_lote:
@@ -198,7 +207,7 @@ def executar(args, github, raiz=RAIZ):
             conferir_heads(github, lote["prs"], dados)
         publicar(github, lote, saida, dados, pasta, args)
     finally:
-        git(raiz, "worktree", "remove", "--force", str(lote["arvore"]), check=False)
+        git(raiz, "worktree", "remove", "--force", str(arvore), check=False)
     resultado = {k: v for k, v in lote.items() if k != "arvore"}
     (pasta / "resultado.json").write_text(json.dumps(resultado, ensure_ascii=False, indent=2))
     (pasta / "resultado.md").write_text(f"Lote {lote['lote']} (ramo {lote['ramo']})\n\n{tabela(lote['prs'])}\n")
