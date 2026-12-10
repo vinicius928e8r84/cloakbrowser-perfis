@@ -31,6 +31,9 @@ SENHA_DIFERENTE = (
 )
 SEM_SENHA_NESTE_MAC = "Este Mac ainda não tem a senha do restic. Conclua o passo da senha antes."
 DESLIGADO = "O compartilhamento está desligado neste Mac."
+FOLHA_SO_EM_CONFIGURACOES = (
+    "A entrada já terminou. Imprima a folha em Configurações › Compartilhamento, com a senha do Mac."
+)
 
 
 class ErroDeEntrada(RuntimeError):
@@ -182,6 +185,12 @@ def folha() -> dict:
         "endereco": atual["endereco"],
         "conta": atual["conta"],
     }
+
+
+def folha_do_assistente() -> dict:
+    if estado_guardado(load_settings()) == CONCLUIDA:
+        raise ErroDeEntrada(FOLHA_SO_EM_CONFIGURACOES)
+    return folha()
 
 
 def concluir() -> dict:

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from backend import chaveiro, entrada, servidor_routes
+from backend import chaveiro, entrada, senha_do_mac, servidor_routes
 from backend import database as db
 
 from .apoio_servidor import DoisMacs, escrever, ler_arvore
@@ -262,6 +262,24 @@ def test_a_folha_leva_senha_endereco_e_conta_e_nada_mais(app_client: TestClient,
         "endereco": "servidor-de-teste",
         "conta": "arquivos",
     }
+
+
+def test_depois_da_entrada_concluida_a_folha_so_sai_por_configuracoes_com_a_senha_do_mac(
+    app_client: TestClient, mac_a: DoisMacs, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(senha_do_mac, "confere", lambda digitada: digitada == "senha-do-mac")
+    app_client.post("/api/entrada/senha")
+    assert app_client.get("/api/entrada/folha").status_code == 200
+    assert app_client.post("/api/entrada/concluir").status_code == 200
+
+    recusa = app_client.get("/api/entrada/folha")
+    certa = app_client.post("/api/compartilhamento/folha", json={"senha_do_mac": "senha-do-mac"})
+
+    assert recusa.status_code == 409
+    assert recusa.json() == {"detail": entrada.FOLHA_SO_EM_CONFIGURACOES}
+    assert mac_a.chaveiros["Mac A"] not in recusa.text
+    assert certa.status_code == 200
+    assert certa.json()["senha_do_restic"] == mac_a.chaveiros["Mac A"]
 
 
 def test_o_nome_do_mac_pode_ser_mudado_no_assistente(app_client: TestClient, mac_a: DoisMacs):

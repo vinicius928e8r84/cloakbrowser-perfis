@@ -52,7 +52,7 @@ async def juntar_senha():
 
 @router.get("/api/entrada/folha")
 async def folha():
-    return await asyncio.to_thread(_conferir, entrada.folha)
+    return await asyncio.to_thread(_conferir, entrada.folha_do_assistente)
 
 
 @router.get("/api/entrada/resumo")
