@@ -39,6 +39,7 @@ _tranca = asyncio.Lock()
 _tentar_depois: dict[str, float] = {}
 _pronta: str | None = None
 _aplicando = False
+_tentando = False
 _repetindo = False
 _tarefa: asyncio.Task | None = None
 
@@ -214,6 +215,17 @@ def _sair() -> None:
 
 
 async def tentar_aplicar() -> bool:
+    global _tentando
+    if _tentando:
+        return False
+    _tentando = True
+    try:
+        return await _tentar_aplicar()
+    finally:
+        _tentando = False
+
+
+async def _tentar_aplicar() -> bool:
     global _aplicando, _pronta
     alvo = _pronta
     app = mac.app_instalado()
