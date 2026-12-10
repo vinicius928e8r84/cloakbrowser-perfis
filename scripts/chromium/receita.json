@@ -1,0 +1,18 @@
+{
+  "chromium": "146.0.7680.177",
+  "depot_tools": "",
+  "conferencia": {
+    "windows-x64": {
+      "Chrome-bin/chrome.exe": "",
+      "Chrome-bin/{chromium}/chrome.dll": ""
+    },
+    "macos-arm64": {
+      "Chromium.app/Contents/MacOS/Chromium": "",
+      "Chromium.app/Contents/Frameworks/Chromium Framework.framework/Versions/{chromium}/Chromium Framework": ""
+    },
+    "macos-x64": {
+      "Chromium.app/Contents/MacOS/Chromium": "",
+      "Chromium.app/Contents/Frameworks/Chromium Framework.framework/Versions/{chromium}/Chromium Framework": ""
+    }
+  }
+}
