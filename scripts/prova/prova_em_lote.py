@@ -108,9 +108,14 @@ def rodar_testes(args, python, arvore, pasta, numero, arquivos):
     return {"ok": feito.returncode == 0, "resumo": resumo, "comando": "pytest -q " + " ".join(testes)}
 
 
-def rodar_prova(args, python, lote, pasta, numeros):
+def rodar_prova(args, python, lote, pasta, no_lote):
     restic = lote["arvore"] / "build_restic" / "restic"
-    ambiente = {**os.environ, "LOTE_PRS": ",".join(map(str, numeros)), "LOTE_PASTA": str(pasta)}
+    ambiente = {
+        **os.environ,
+        "LOTE_PRS": ",".join(str(item["pr"]) for item in no_lote),
+        "LOTE_HEADS": ",".join(f"{item['pr']}={item['head']}" for item in no_lote),
+        "LOTE_PASTA": str(pasta),
+    }
     if restic.exists():
         ambiente["PROVA_RESTIC"] = str(restic)
     comando = gentil(args, [python, str(Path(args.prova).resolve()), str(lote["arvore"]), str(pasta / "prova")])
@@ -164,7 +169,7 @@ def executar(args, github, raiz=RAIZ):
         no_lote = [item for item in lote["prs"] if item["resultado"] is None]
         for item in no_lote:
             item["testes"] = rodar_testes(args, python, lote["arvore"], pasta, item["pr"], dados[item["pr"]]["arquivos"])
-        saida = rodar_prova(args, python, lote, pasta, [item["pr"] for item in no_lote])
+        saida = rodar_prova(args, python, lote, pasta, no_lote)
         for item in no_lote:
             item["resultado"], item["motivo"] = decidir(item["pr"], item["testes"], saida)
         if args.publicar:

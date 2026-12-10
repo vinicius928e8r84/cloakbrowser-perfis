@@ -18,6 +18,8 @@ PROVA = textwrap.dedent(
     from pathlib import Path
     arvore = Path(sys.argv[1])
     prs = os.environ["LOTE_PRS"].split(",")
+    heads = dict(par.split("=") for par in os.environ["LOTE_HEADS"].split(","))
+    sys.stdout.write("OK     [#2] head no lote " + heads["2"] + "\\n")
     sys.stdout.write("OK     o servidor de teste subiu\\n")
     if "1" in prs:
         ok = "pr1" in (arvore / "a.txt").read_text()
@@ -138,6 +140,7 @@ class TestProvaEmLote(unittest.TestCase):
         self.assertEqual(por_pr[1]["resultado"], "passou")
         self.assertEqual(por_pr[2]["resultado"], "falhou")
         self.assertIn("b.txt devia dizer outra coisa", por_pr[2]["motivo"])
+        self.assertIn(f"head no lote {self.repos.heads[2]}", (self.pasta / "prova.txt").read_text())
         self.assertEqual(por_pr[3]["resultado"], "próximo lote")
         self.assertIn("a.txt", por_pr[3]["motivo"])
         self.assertEqual(por_pr[4]["resultado"], "falhou")
