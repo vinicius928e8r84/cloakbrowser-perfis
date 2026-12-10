@@ -18,10 +18,16 @@ Os itens 1 a 4 valem para os dois Macs: no Mac 1 com `ssh $MAC1`, no Mac 2 com `
 2. Apagar o Manager antigo:
 
 ```bash
-rm -rf "/Applications/CloakBrowser Manager.app" "$HOME/Applications/CloakBrowser Manager.app"   "$HOME/Library/Application Support/CloakBrowser Manager"   "$HOME/Library/Caches/dev.cloakbrowser.manager" "$HOME/Library/WebKit/dev.cloakbrowser.manager"   "$HOME/Library/HTTPStorages/dev.cloakbrowser.manager"
+rm -rf \
+  "/Applications/CloakBrowser Manager.app" \
+  "$HOME/Applications/CloakBrowser Manager.app" \
+  "$HOME/Library/Application Support/CloakBrowser Manager" \
+  "$HOME/Library/Caches/dev.cloakbrowser.manager" \
+  "$HOME/Library/WebKit/dev.cloakbrowser.manager" \
+  "$HOME/Library/HTTPStorages/dev.cloakbrowser.manager"
 ```
 
-   - Passou se o retrato de novo dá "não existe" para os apps, os dados de uso e as pastas do app por id, e o `~/.cloakbrowser` com o mesmo resumo do inventário.
+   - Passou se o retrato de novo dá "não existe" para os apps, os dados de uso e as pastas `Caches`, `WebKit` e `HTTPStorages` do app por id; `Preferences` e `Saved Application State` ficam como no inventário (não são apagados), e o `~/.cloakbrowser` com o mesmo resumo do inventário.
    - Se o `rm` do app em `/Applications` der "Permission denied" (usuário sem administrador), pare e peça, pelo dono, para arrastar o app antigo para o Lixo.
    - O item do chaveiro "chave da IA" do Manager antigo, se o retrato der "TEM", fica; anote para o dono.
 3. Instalar o `.dmg`, em cada Mac: `scp` para `/tmp/cb-uso.dmg` (no Mac 2, anotado no registro), `shasum -a 256` igual ao do passo 1, e `'hdiutil attach -nobrowse -readonly -mountpoint /tmp/cb-dmg /tmp/cb-uso.dmg && ditto "/tmp/cb-dmg/CloakBrowser Manager.app" "/Applications/CloakBrowser Manager.app" && hdiutil detach /tmp/cb-dmg && rm /tmp/cb-uso.dmg && open "/Applications/CloakBrowser Manager.app"'`. Sem `--env`: ele usa a pasta de dados normal, vazia. Abra um túnel para a 8080 de cada Mac (`$P1` para o Mac 1, `$P2` para o Mac 2), como no passo 2.
