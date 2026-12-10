@@ -84,6 +84,7 @@ export function VersaoCombinada({ onConferencia }: VersaoCombinadaProps = {}) {
   }
   if (conferencia.estado === "desligado") return null;
 
+  const atrasado = novidades?.navegador_atrasado;
   const navegador = conferencia.pecas.find((p) => p.peca === "navegador");
   const manager = conferencia.pecas.find((p) => p.peca === "manager");
   const podeCombinar =
@@ -148,12 +149,23 @@ export function VersaoCombinada({ onConferencia }: VersaoCombinadaProps = {}) {
 
       {novidades?.navegador_novo && (
         <p role="status" className="text-xs text-gray-300">
-          Há um navegador novo do CloakBrowser ({novidades.navegador_novo}). O Manager não baixa nada sozinho.
+          Há um navegador novo do CloakBrowser ({novidades.navegador_novo}). O navegador deste Mac só muda
+          para a versão combinada.
+        </p>
+      )}
+      {atrasado?.aviso && (
+        <p role="alert" data-aviso="navegador-velho" className="text-xs text-amber-400">
+          O navegador combinado ({atrasado.combinada}) está há {atrasado.dias} dias atrás do mais novo da
+          chave Pro ({atrasado.ultimo}).{" "}
+          {atrasado.este_mac_tem_o_novo
+            ? 'Este Mac já tem o novo: teste e use "Combinar esta versão".'
+            : 'Quando um Mac tiver o novo e for testado, use "Combinar esta versão" nele.'}
         </p>
       )}
       {novidades?.manager_novo && (
         <p role="status" className="text-xs text-gray-300">
-          Há um Manager novo ({novidades.manager_novo}). O Manager não baixa nada sozinho.
+          Há um Manager novo ({novidades.manager_novo}). Com a atualização automática ligada, ele entra
+          sozinho quando os perfis fecharem.
           {novidades.url_do_manager && (
             <button
               onClick={() => api.openExternal(novidades.url_do_manager!).catch(() => {})}
