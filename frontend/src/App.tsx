@@ -1,9 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { Lock, PanelLeftClose, PanelLeft, Settings, Power } from "lucide-react";
+import { Sparkles, ArrowLeft, Lock, PanelLeftClose, PanelLeft, SlidersHorizontal, Power, Pencil, Zap } from "lucide-react";
 import { useProfiles } from "./hooks/useProfiles";
 import { useSalvarSoOQueMudou } from "./hooks/useSalvarSoOQueMudou";
 import { api, ApiError, setOnUnauthorized, type ProfileCreateData, type SystemStatus, type LaunchDenial, type RuntimeConfig } from "./lib/api";
 import { ProfileList } from "./components/ProfileList";
+import { NovoPerfilAutomatico } from "./components/NovoPerfilAutomatico";
 import { ProfileForm } from "./components/ProfileForm";
 import { ProfileViewer } from "./components/ProfileViewer";
 import { NativeWindowStatus } from "./components/NativeWindowStatus";
@@ -20,17 +21,19 @@ import { SystemStatusBadge } from "./components/SystemStatusBadge";
 import { LaunchErrorBanner } from "./components/LaunchErrorBanner";
 import { EntradaNoCompartilhamento } from "./components/EntradaNoCompartilhamento";
 import { PastaBloqueada } from "./components/PastaBloqueada";
+import { AssistenteDoManager } from "./components/AssistenteDoManager";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { LoginPage } from "./components/LoginPage";
 import { ArchivedProfileDetail, UnarchiveButton } from "./components/ArchivedProfile";
 import { NameConflictBanner } from "./components/NameConflictBanner";
-import { VistaVazia } from "./components/VistaVazia";
+import { HomePerfis } from "./components/HomePerfis";
+import { ModalDoPainel } from "./components/ModalDoPainel";
 import { BotaoDoLote } from "./components/BotaoDoLote";
 import { PainelDoLote } from "./components/PainelDoLote";
 import { useLote } from "./hooks/useLote";
 
 type AuthState = "checking" | "required" | "ok" | "error";
-type View = "empty" | "create" | "edit" | "view";
+type View = "empty" | "create-choice" | "create" | "create-auto" | "edit" | "view";
 
 const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
   sidebar_width: "16rem",
@@ -119,7 +122,14 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [launchError, setLaunchError] = useState<LaunchDenial | null>(null);
+  const [lojaAoAbrir, setLojaAoAbrir] = useState(false);
+  const [profileActions, setProfileActions] = useState<HTMLDivElement | null>(null);
+  const [assistenteAberto, setAssistenteAberto] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [warmupId, setWarmupId] = useState<string | null>(null);
+  const createdInGroup = useRef<((id: string) => void) | null>(null);
+  const draftProfileId = useRef<string | null>(null);
+  const creating = useRef(false);
   const [stopped, setStopped] = useState(false);
   const [enviando, setEnviando] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
@@ -176,7 +186,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     const switched = prevSelectedId.current !== selectedId;
     prevSelectedId.current = selectedId;
     if (switched) {
-      setLaunchError(null);
+      setLaunchError(selected?.last_error ?? null);
       return;
     }
     if (selected?.last_error) setLaunchError(selected.last_error);
@@ -184,33 +194,68 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
   }, [selectedId, selectedLastErrorMsg]);
 
   const handleSelect = useCallback((id: string) => {
+    setLojaAoAbrir(false);
     setSelectedId(id);
     const profile = profiles.find((p) => p.id === id);
     setView(profile?.status === "running" ? "view" : "edit");
   }, [profiles]);
 
-  const handleNew = useCallback(() => {
+  const handleNew = useCallback((afterCreate?: (id: string) => void) => {
+    draftProfileId.current = null;
+    createdInGroup.current = afterCreate ?? null;
     setSelectedId(null);
-    setView("create");
+    setView("create-choice");
   }, []);
 
-  const handleCreate = useCallback(async (data: ProfileCreateData) => {
-    const profile = await create(data);
-    if (profile) {
-      setSelectedId(profile.id);
+  const handleCreate = useCallback(async (data: ProfileCreateData, finish?: (id: string) => Promise<boolean>, abrirLoja = false) => {
+    if (creating.current) return false;
+    creating.current = true;
+    try {
+      let id = draftProfileId.current;
+      if (!id) {
+        const profile = await create(data);
+        if (!profile) return false;
+        id = profile.id;
+        draftProfileId.current = id;
+        createdInGroup.current?.(id);
+        createdInGroup.current = null;
+      }
+      if (finish && !(await finish(id))) return false;
+      setLojaAoAbrir(abrirLoja);
+      setSelectedId(id);
       setView("edit");
+      return true;
+    } finally {
+      creating.current = false;
     }
-    return Boolean(profile);
+  }, [create]);
+
+  const importarLote = useCallback(async (
+    executar: (criar: typeof create) => Promise<{ concluidos: string[]; completo: boolean }>,
+  ) => {
+    if (creating.current) return;
+    creating.current = true;
+    try {
+      const { concluidos, completo } = await executar(async (dados) => {
+        const perfil = await create(dados);
+        if (perfil) createdInGroup.current?.(perfil.id);
+        return perfil;
+      });
+      if (!completo) return;
+      createdInGroup.current = null;
+      if (concluidos.length === 1) {
+        setSelectedId(concluidos[0] ?? null);
+        setView("edit");
+      } else {
+        setView("empty");
+        setNotice(`${concluidos.length} perfis importados`);
+      }
+    } finally {
+      creating.current = false;
+    }
   }, [create]);
 
   const handleUpdate = useSalvarSoOQueMudou(selectedId, selected, update);
-
-  const handleArchive = useCallback(async () => {
-    if (!selectedId) return;
-    await archive(selectedId);
-    setSelectedId(null);
-    setView("empty");
-  }, [selectedId, archive]);
 
   const handleUnarchive = useCallback(async (id: string) => {
     const profile = await unarchive(id);
@@ -226,12 +271,15 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const handleLaunch = useCallback(async () => {
-    if (!selectedId) return;
+  const handleLaunch = useCallback(async (id = selectedId) => {
+    if (!id) return;
     setLaunchError(null);
     try {
-      const result = await launch(selectedId);
-      if (result) setView("view");
+      const result = await launch(id);
+      if (result) {
+        setSelectedId(id);
+        setView("view");
+      }
     } catch (err) {
       // A license denial (out of seats, bad/expired key) → 402/403 with a
       // structured detail; surface it in the top banner.
@@ -260,21 +308,6 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     await stop(selectedId);
     setView("edit");
   }, [selectedId, stop]);
-
-  const handleReset = useCallback(async () => {
-    if (!selectedId) return;
-    await reset(selectedId);
-    // Stays in the edit view — the profile is wiped but not launched.
-  }, [selectedId, reset]);
-
-  const handleDuplicate = useCallback(async (includeBrowserState: boolean) => {
-    if (!selectedId) return;
-    const profile = await duplicate(selectedId, includeBrowserState);
-    if (profile) {
-      setSelectedId(profile.id);
-      setView("edit");
-    }
-  }, [selectedId, duplicate]);
 
   const handleClipboardSyncChange = useCallback(async (enabled: boolean) => {
     if (!selectedId) throw new Error("No profile selected");
@@ -311,6 +344,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
 
   return (
     <div className="h-screen flex flex-col">
+      {assistenteAberto && <AssistenteDoManager onClose={() => setAssistenteAberto(false)} />}
       {settingsOpen && (
         <SettingsPanel
           onClose={() => setSettingsOpen(false)}
@@ -336,14 +370,142 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
       {launchError && (
         <LaunchErrorBanner error={launchError} onDismiss={() => setLaunchError(null)} />
       )}
-      <div className="flex-1 flex min-h-0">
+        {/* Error banner */}
+        {error && (
+          <div className="px-4 py-2 bg-red-600/15 border-b border-red-600/30 text-red-400 text-sm">
+            {error}
+          </div>
+        )}
+
+        {painelDoLote && lote.visivel && (
+          <PainelDoLote
+            estado={lote.estado}
+            onFechar={() => setPainelDoLote(false)}
+            onPararDepois={lote.pararDepois}
+            onPararAgora={lote.pararAgora}
+            onAquecerDeNovo={lote.iniciar}
+            onEditarProxy={(id) => {
+              setPainelDoLote(false);
+              handleSelect(id);
+            }}
+            onDispensar={lote.dispensar}
+          />
+        )}
+
+      <div className={view === "view" ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
+        <HomePerfis
+          profiles={profiles}
+          lote={lote.paraALista}
+          notification={notice || error || launchError?.message || null}
+          onNew={handleNew}
+          onSettings={() => setSettingsOpen(true)}
+          onEdit={(id) => { setLojaAoAbrir(false); setSelectedId(id); setView("edit"); }}
+          onView={handleSelect}
+          onToggleRun={async (profile) => {
+            if (profile.status === "running") await stop(profile.id);
+            else await handleLaunch(profile.id);
+          }}
+          onWarmup={async (id) => setWarmupId(id)}
+          onArchive={archive}
+          onRestore={async (id) => { if (await unarchive(id)) setNotice("Perfil restaurado."); }}
+          onDuplicate={duplicate}
+          onReset={reset}
+          update={update}
+          tools={<>
+            <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => setAssistenteAberto(true)}>
+              <Sparkles size={16} /> Assistente
+            </button>
+            <SystemStatusBadge status={systemStatus} />
+            {lote.visivel && <BotaoDoLote estado={lote.estado} onAbrir={() => setPainelDoLote(!painelDoLote)} />}
+            {authRequired && <button type="button" className="btn-secondary" title="Sair da conta" onClick={onLogout}><Lock size={16} /></button>}
+            <button type="button" className="btn-secondary" title="Sair do Manager (para o servidor)" onClick={handleQuit}><Power size={16} /></button>
+          </>}
+        />
+      </div>
+      {warmupId && <ModalDoPainel title="Aquecimento" onClose={() => setWarmupId(null)}>
+        <div className="flex flex-wrap items-center gap-3 p-5">
+          <BotaoAquecer key={warmupId} profileId={warmupId} rodando={profiles.some((profile) => profile.id === warmupId && profile.status === "running")} onErro={erroDoAquecimento} onResultado={setNotice} />
+          {launchError && <p className="w-full text-sm text-red-300" role="alert">{launchError.message}</p>}
+        </div>
+      </ModalDoPainel>}
+      {view === "create-choice" && (
+        <ModalDoPainel title="Novo perfil" onClose={() => setView("empty")}>
+          <div className="grid grid-cols-2 gap-3 p-5">
+            <button type="button" onClick={() => setView("create")}
+              className="flex min-h-24 flex-col items-start justify-center gap-3 rounded-xl border border-border bg-surface-2 p-4 text-left text-sm font-semibold hover:border-teal-500 focus-visible:outline-teal-300">
+              <Pencil size={20} aria-hidden="true" className="text-teal-300" />
+              Manual
+            </button>
+            <button type="button" onClick={() => setView("create-auto")}
+              className="flex min-h-24 flex-col items-start justify-center gap-3 rounded-xl border border-border bg-surface-2 p-4 text-left text-sm font-semibold hover:border-teal-500 focus-visible:outline-teal-300">
+              <Zap size={20} aria-hidden="true" className="text-teal-300" />
+              Automático
+            </button>
+          </div>
+        </ModalDoPainel>
+      )}
+
+      {view === "create-auto" && (
+        <ModalDoPainel title="Novo perfil · Automático" onClose={() => { if (!creating.current) setView("empty"); }} wide>
+          {error && <p role="alert" className="px-5 pt-3 text-sm text-red-300">{error}</p>}
+          <NovoPerfilAutomatico onCreate={handleCreate} onImport={importarLote} onBack={() => setView("create-choice")}
+            nativePicker={systemStatus?.host_os === "macos" && ["127.0.0.1", "localhost", "[::1]"].includes(window.location.hostname)} />
+        </ModalDoPainel>
+      )}
+
+      {view === "create" && (
+        <ModalDoPainel title="Novo perfil" onClose={() => { if (!creating.current) setView("empty"); }}
+          actionRef={setProfileActions} wide>
+          {error && <p role="alert" className="px-5 pt-3 text-sm text-red-300">{error}</p>}
+          <ProfileForm
+            profile={null}
+            headerActions={profileActions}
+            hostOs={systemStatus?.host_os ?? null}
+            viewerMode={systemStatus?.viewer_mode ?? null}
+            onSave={handleCreate}
+            onCancel={() => setView("empty")}
+          />
+        </ModalDoPainel>
+      )}
+
+          {view === "edit" && selected && selected.archived_at && (
+            <ModalDoPainel title={selected.name} onClose={() => setView("empty")} wide>
+              <div className="p-4"><UnarchiveButton onUnarchive={() => handleUnarchive(selected.id)} /></div>
+              <ArchivedProfileDetail profile={selected} />
+            </ModalDoPainel>
+          )}
+
+          {view === "edit" && selected && !selected.archived_at && (
+            <ModalDoPainel title={`Editar perfil · ${selected.name}`} onClose={() => setView("empty")} actionRef={setProfileActions} wide>
+              {error && <p role="alert" className="px-5 pt-3 text-sm text-red-300">{error}</p>}
+              <AvisoSoLeitura profile={selected} />
+              <fieldset disabled={Boolean(selected.trava)} className="min-w-0">
+                <ProfileForm
+                  key={selected.id}
+                  profile={selected}
+                  abrirLoja={lojaAoAbrir}
+                  headerActions={profileActions}
+                  hostOs={systemStatus?.host_os ?? null}
+                  viewerMode={systemStatus?.viewer_mode ?? null}
+                  onSave={handleUpdate}
+                  onCancel={() => {
+                    setSelectedId(null);
+                    setView("empty");
+                  }}
+                />
+              </fieldset>
+            </ModalDoPainel>
+          )}
+
+      {view === "view" && <div className="flex min-h-0 flex-1">
       {/* Sidebar */}
       {sidebarOpen && (
         <div
           aria-label="Profile sidebar"
-          className="border-r border-border bg-surface-1 flex-shrink-0"
+          className="flex min-h-0 flex-col border-r border-border bg-surface-1 flex-shrink-0"
           style={{ width: runtimeConfig.sidebar_width }}
         >
+          <div className="min-h-0 flex-1">
           <ProfileList
             profiles={profiles}
             selectedId={selectedId}
@@ -352,6 +514,12 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             onReorder={reorder}
             lote={lote.paraALista}
           />
+          </div>
+          <div className="border-t border-border p-2">
+            <button type="button" onClick={() => setSettingsOpen(true)} className="btn-secondary flex w-full items-center gap-2">
+              <SlidersHorizontal size={17} /> Configurações
+            </button>
+          </div>
         </div>
       )}
 
@@ -360,6 +528,9 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
         {/* Top bar */}
         <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-surface-1">
           <div className="flex items-center gap-3">
+            <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => { setSelectedId(null); setView("empty"); }}>
+              <ArrowLeft size={16} /> Perfis
+            </button>
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="text-gray-500 hover:text-gray-300 p-1"
@@ -376,13 +547,6 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
           </div>
           <div className="flex items-center gap-3">
             <SystemStatusBadge status={systemStatus} />
-            <button
-              onClick={() => setSettingsOpen(true)}
-              className="text-gray-500 hover:text-gray-300 p-1"
-              title="Configurações"
-            >
-              <Settings className="h-4 w-4" />
-            </button>
             <button
               onClick={handleQuit}
               className="text-gray-500 hover:text-red-400 p-1"
@@ -425,73 +589,12 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
           </div>
         </div>
 
-        {painelDoLote && lote.visivel && (
-          <PainelDoLote
-            estado={lote.estado}
-            onFechar={() => setPainelDoLote(false)}
-            onPararDepois={lote.pararDepois}
-            onPararAgora={lote.pararAgora}
-            onAquecerDeNovo={lote.iniciar}
-            onEditarProxy={(id) => {
-              setPainelDoLote(false);
-              handleSelect(id);
-            }}
-            onDispensar={lote.dispensar}
-          />
-        )}
-
-        {/* Error banner */}
-        {error && (
-          <div className="px-4 py-2 bg-red-600/15 border-b border-red-600/30 text-red-400 text-sm">
-            {error}
-          </div>
-        )}
-
         {selected && !selected.archived_at && (
           <UsoDoPerfil key={selected.id} profileId={selected.id} status={selected.status} />
         )}
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
-          {view === "empty" && (
-            <VistaVazia semChave={(systemStatus?.license_tier ?? "none") === "none"} onAbrirConfiguracoes={() => setSettingsOpen(true)} />
-          )}
-
-          {view === "create" && (
-            <ProfileForm
-              profile={null}
-              hostOs={systemStatus?.host_os ?? null}
-              viewerMode={systemStatus?.viewer_mode ?? null}
-              onSave={handleCreate}
-              onCancel={() => setView("empty")}
-            />
-          )}
-
-          {view === "edit" && selected && selected.archived_at && (
-            <ArchivedProfileDetail profile={selected} />
-          )}
-
-          {view === "edit" && selected && !selected.archived_at && (
-            <>
-              <AvisoSoLeitura profile={selected} />
-              <fieldset disabled={Boolean(selected.trava)} className="min-w-0">
-                <ProfileForm
-                  profile={selected}
-                  hostOs={systemStatus?.host_os ?? null}
-                  viewerMode={systemStatus?.viewer_mode ?? null}
-                  onSave={handleUpdate}
-                  onArchive={handleArchive}
-                  onReset={handleReset}
-                  onDuplicate={handleDuplicate}
-                  onCancel={() => {
-                    setSelectedId(null);
-                    setView("empty");
-                  }}
-                />
-              </fieldset>
-            </>
-          )}
-
           {view === "view" && selected && selected.status === "running" && (
             selected.viewer_mode === "vnc" ? (
               <ProfileViewer
@@ -515,7 +618,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
           )}
         </div>
       </div>
-      </div>
+      </div>}
     </div>
   );
 }

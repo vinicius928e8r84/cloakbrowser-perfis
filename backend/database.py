@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from . import contingencia
 from .profile_os import add_origin_os_column
 from .runtime import resolve_runtime
 
@@ -24,7 +25,7 @@ _PROFILE_COLUMNS = (
     "geoip", "clipboard_sync", "auto_launch", "color_scheme", "launch_args",
     "extension_paths", "allow_3p_cookies", "search_engine", "capture_preview",
     "restore_session", "transparent_proxy", "portable_cookies", "notes", "user_data_dir",
-    "created_at", "updated_at", "sort_order", "origin_os", "archived_at",
+    "created_at", "updated_at", "sort_order", "origin_os", "archived_at", "creator_ip",
 )
 
 _NEVER_UPDATED = {"id", "user_data_dir", "created_at", "updated_at", "origin_os", "archived_at"}
@@ -60,7 +61,8 @@ CREATE TABLE profiles (
     updated_at TEXT NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0,
     origin_os TEXT NOT NULL,
-    archived_at TEXT
+    archived_at TEXT,
+    creator_ip TEXT
 )
 """
 
@@ -171,6 +173,14 @@ def _rebuild_profiles(conn: sqlite3.Connection, old_columns: set[str]) -> None:
 def init_db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with get_db() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS contingencia_sequencias (
+                categoria TEXT NOT NULL,
+                dia TEXT NOT NULL,
+                ultimo_numero INTEGER NOT NULL,
+                PRIMARY KEY (categoria, dia)
+            )
+        """)
         exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='profiles'").fetchone()
         if not exists:
             conn.execute(_PROFILE_SCHEMA)
@@ -183,6 +193,9 @@ def init_db():
         if "archived_at" not in old_columns:
             conn.execute("ALTER TABLE profiles ADD COLUMN archived_at TEXT")
             old_columns.add("archived_at")
+        if "creator_ip" not in old_columns:
+            conn.execute("ALTER TABLE profiles ADD COLUMN creator_ip TEXT")
+            old_columns.add("creator_ip")
         if old_columns != set(_PROFILE_COLUMNS):
             _rebuild_profiles(conn, old_columns)
         else:
@@ -212,8 +225,33 @@ def user_data_dir_for(profile_id: str) -> str:
     return str(DATA_DIR / "profiles" / profile_id)
 
 
+def _nome_contingencia(
+    conn: sqlite3.Connection, categoria: contingencia.Categoria, agora: str, *, reservar: bool = False,
+) -> str:
+    instante = datetime.datetime.fromisoformat(agora)
+    dia = instante.astimezone(contingencia.FUSO).date().isoformat()
+    anterior = conn.execute(
+        "SELECT ultimo_numero FROM contingencia_sequencias WHERE categoria = ? AND dia = ?",
+        (categoria, dia),
+    ).fetchone()
+    nomes = conn.execute("SELECT name, created_at FROM profiles")
+    nome = contingencia.proximo_nome(categoria, nomes, instante, anterior[0] if anterior else 0)
+    if reservar:
+        conn.execute("""
+            INSERT INTO contingencia_sequencias (categoria, dia, ultimo_numero) VALUES (?, ?, ?)
+            ON CONFLICT(categoria, dia) DO UPDATE SET ultimo_numero = excluded.ultimo_numero
+        """, (categoria, dia, int(nome.rsplit("#", 1)[-1])))
+    return nome
+
+
+def sugerir_nome_contingencia(categoria: contingencia.Categoria) -> str:
+    with get_db() as conn:
+        return _nome_contingencia(conn, categoria, _now())
+
+
 def create_profile(
-    name: str, fingerprint_seed: int | None = None, *, profile_id: str | None = None, **fields: Any
+    name: str, fingerprint_seed: int | None = None, *, profile_id: str | None = None,
+    contingencia_categoria: contingencia.Categoria | None = None, **fields: Any,
 ) -> dict[str, Any]:
     """Insert a new profile. ``profile_id`` lets a caller mint the id (and so the
     user_data_dir) ahead of the row — used to fill a clone's directory BEFORE it
@@ -241,8 +279,14 @@ def create_profile(
         "user_data_dir": user_data_dir, "created_at": now, "updated_at": now,
         "origin_os": fields.get("origin_os") or RUNTIME.host_os,
         "archived_at": None,
+        "creator_ip": fields.get("creator_ip"),
     }
     with get_db() as conn:
+        if contingencia_categoria:
+            conn.execute("BEGIN IMMEDIATE")
+            criado_em = _now()
+            values["name"] = _nome_contingencia(conn, contingencia_categoria, criado_em, reservar=True)
+            values["created_at"] = values["updated_at"] = criado_em
         # New profiles land on top of the manual order (smallest sort_order).
         min_order = conn.execute("SELECT MIN(sort_order) FROM profiles").fetchone()[0]
         values["sort_order"] = (min_order - 1) if min_order is not None else 0
@@ -387,7 +431,7 @@ def reset_profile(profile_id: str) -> dict[str, Any] | None:
     return get_profile(profile_id)
 
 
-def duplicate_profile(profile_id: str, *, new_id: str | None = None) -> dict[str, Any] | None:
+def duplicate_profile(profile_id: str, *, new_id: str | None = None, creator_ip: str | None = None) -> dict[str, Any] | None:
     """Clone a profile's config into a brand-new profile. Returns it or None.
 
     Config-only clone: every setting, the tags, notes, and the SAME
@@ -403,13 +447,14 @@ def duplicate_profile(profile_id: str, *, new_id: str | None = None) -> dict[str
         key: value
         for key, value in src.items()
         if key not in {"id", "name", "fingerprint_seed", "tags",
-                       "user_data_dir", "created_at", "updated_at", "sort_order", "archived_at"}
+                       "user_data_dir", "created_at", "updated_at", "sort_order", "archived_at", "creator_ip"}
     }
     return create_profile(
         name=_unique_copy_name(src["name"]),
         fingerprint_seed=src["fingerprint_seed"],
         profile_id=new_id,
         tags=src.get("tags"),
+        creator_ip=creator_ip,
         **fields,
     )
 

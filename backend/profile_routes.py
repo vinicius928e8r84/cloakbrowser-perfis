@@ -4,18 +4,27 @@ import asyncio
 import logging
 import mimetypes
 import shutil
+import subprocess
+import sys
+from collections.abc import AsyncIterable
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote_to_bytes
+from zipfile import BadZipFile
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import BaseModel
+from starlette.background import BackgroundTask
 from starlette.requests import ClientDisconnect
 
-from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes
+from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes, contingencia
 from . import lote_routes
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
 from . import compartilhamento_routes, emprestimo_routes, entrada_routes, liberacao_routes, subida_routes
+from . import informacoes_usuario_routes, ip_de_origem
+from . import pasta_anexos, relatorios_perfil, seletor_anexos
 from . import ia_routes, listas_routes, servidor_routes, versao_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
@@ -58,6 +67,7 @@ router.include_router(subida_routes.router)
 router.include_router(aquecimento_routes.router)
 router.include_router(lote_routes.router)
 router.include_router(ia_routes.router)
+router.include_router(informacoes_usuario_routes.router)
 
 
 def _profile_response(profile: dict, extras: dict | None = None) -> ProfileResponse:
@@ -74,6 +84,11 @@ async def list_profiles():
     return [_profile_response(profile, extras[profile["id"]]) for profile in perfis]
 
 
+@router.get("/api/profiles/ip-direto")
+async def ip_direto():
+    return {"ip": await ip_de_origem.ip_publico()}
+
+
 @router.post("/api/profiles/test-proxy", response_model=ProxyTestResponse)
 async def test_proxy_endpoint(req: ProxyTestRequest):
     try:
@@ -82,9 +97,17 @@ async def test_proxy_endpoint(req: ProxyTestRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+@router.get("/api/profiles/contingencia/{categoria}/nome")
+async def sugerir_nome_contingencia(categoria: contingencia.Categoria):
+    await catalogo_fluxo.antes_de_criar()
+    return {"nome": db.sugerir_nome_contingencia(categoria)}
+
+
 @router.post("/api/profiles", response_model=ProfileResponse, status_code=201)
 async def create_profile(req: ProfileCreate):
     data = req.model_dump()
+    if not req.contingencia_categoria:
+        data.pop("contingencia_categoria", None)
     copy_from = data.pop("extension_copy_from")
     folders = data.pop("extension_folders")
     tags = data.pop("tags", None)
@@ -93,8 +116,10 @@ async def create_profile(req: ProfileCreate):
     else:
         data["tags"] = []
     await catalogo_fluxo.antes_de_criar()
-    if refusal := _name_taken(req.name):
+    if not req.contingencia_categoria and (refusal := _name_taken(req.name)):
         raise refusal
+    if not req.proxy:
+        data["creator_ip"] = await ip_de_origem.ip_publico()
     async with catalogo_fluxo.criando(data):
         if copy_from or folders:
             created = await extension_routes.create_with_extensions(data, copy_from, folders)
@@ -277,11 +302,12 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
     _not_archived(profile)
     include_state = bool(req and req.include_browser_state)
     clone_id = db.new_profile_id()
+    creator_ip = None if profile.get("proxy") else await ip_de_origem.ip_publico()
 
     if not include_state:
         async with catalogo_fluxo.duplicando(profile_id, clone_id):
             profile = db.get_profile(profile_id)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip)
             if not clone:
                 raise HTTPException(status_code=500, detail="Failed to duplicate profile")
             extensions.copy_all(profile, clone)
@@ -298,7 +324,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
         async with catalogo_fluxo.duplicando(profile_id, clone_id), browser_mgr.hold_stopped(profile_id):
             if src_dir.is_dir():
                 await _copy_browser_state_to_completion(src_dir, dst_dir)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip)
     except HTTPException:
         raise
     except ProfileBusyError as exc:
@@ -325,6 +351,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
 def _artifact_response(row: dict) -> ArtifactResponse:
     return ArtifactResponse(
         **row,
+        default_folder=row["id"] in artifacts.pastas_padrao(row["profile_id"]),
         container_path=str(artifacts.artifact_path(row["profile_id"], row["id"], row["name"])),
     )
 
@@ -337,9 +364,10 @@ def _require_profile(profile_id: str, *, writable: bool = False) -> dict:
 
 
 @router.get("/api/profiles/{profile_id}/files", response_model=list[ArtifactResponse])
-async def list_profile_files(profile_id: str):
+def list_profile_files(profile_id: str, include_default_folders: bool = False):
     _require_profile(profile_id)
-    return [_artifact_response(row) for row in db.list_artifacts(profile_id)]
+    rows = pasta_anexos.listar_com_pastas_padrao(profile_id) if include_default_folders else db.list_artifacts(profile_id)
+    return [_artifact_response(row) for row in rows]
 
 
 def _content_length(request: Request) -> int | None:
@@ -360,8 +388,9 @@ def _upload_content_type(request: Request, name: str) -> str | None:
 
 
 @router.post("/api/profiles/{profile_id}/files", response_model=ArtifactResponse, status_code=201)
-async def upload_profile_file(profile_id: str, request: Request):
+async def upload_profile_file(profile_id: str, request: Request, folder_id: str | None = None, path: str = ""):
     _require_profile(profile_id, writable=True)
+    destination = _nested_destination(profile_id, folder_id, path)
     encoded_name = request.headers.get("x-file-name")
     if encoded_name is None:
         raise HTTPException(
@@ -370,8 +399,17 @@ async def upload_profile_file(profile_id: str, request: Request):
     name = artifacts.safe_filename(
         unquote_to_bytes(encoded_name.encode("latin-1")).decode("utf-8", "replace")
     )
+    kind = "folder" if request.headers.get("x-attachment-kind") == "folder" and name.lower().endswith(".zip") else "upload"
+    return await _store_profile_file(
+        profile_id, name, request.stream(), _content_length(request), kind, _upload_content_type(request, name), destination,
+    )
+
+
+async def _store_profile_file(
+    profile_id: str, name: str, chunks: AsyncIterable[bytes], declared: int | None,
+    kind: str, content_type: str | None, destination: NestedDestination | None = None,
+):
     stop_sending = {"Connection": "close"}
-    declared = _content_length(request)
     if declared is not None and declared > artifacts.MAX_ARTIFACT_BYTES:
         raise HTTPException(
             status_code=413,
@@ -380,11 +418,12 @@ async def upload_profile_file(profile_id: str, request: Request):
         )
     artifact_id = db.new_artifact_id()
     try:
-        artifacts.check_quota(profile_id, declared or 0)
+        if destination is None:
+            artifacts.check_quota(profile_id, declared or 0)
     except artifacts.ArtifactQuotaExceeded as exc:
         raise HTTPException(status_code=507, detail=str(exc), headers=stop_sending) from exc
     try:
-        size = await artifacts.save_stream(profile_id, artifact_id, name, request.stream())
+        size = await artifacts.save_stream(profile_id, artifact_id, name, chunks)
     except artifacts.ArtifactTooLarge as exc:
         raise HTTPException(status_code=413, detail=str(exc), headers=stop_sending) from exc
     except ClientDisconnect as exc:
@@ -392,6 +431,27 @@ async def upload_profile_file(profile_id: str, request: Request):
     except OSError as exc:
         logger.exception("Failed to store upload for profile %s", profile_id)
         raise HTTPException(status_code=500, detail=f"Failed to store upload: {exc}") from exc
+
+    if kind == "folder":
+        transport = artifacts.artifact_path(profile_id, artifact_id, name)
+        try:
+            directory = await asyncio.to_thread(pasta_anexos.pasta_item, transport)
+            name = artifacts.safe_filename(name[:-4], fallback="Pasta")
+            staged_folder = artifacts.artifact_path(profile_id, artifact_id, name)
+            if directory != staged_folder:
+                directory.rename(staged_folder)
+            size = sum(item.stat().st_size for item in staged_folder.rglob("*") if item.is_file())
+            transport.unlink()
+            content_type = None
+        except (BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
+            artifacts.delete_file(profile_id, artifact_id)
+            raise HTTPException(status_code=422, detail="Não foi possível salvar a estrutura da pasta.") from exc
+
+    if destination is not None:
+        try:
+            return _publish_nested(profile_id, destination, artifacts.artifact_path(profile_id, artifact_id, name), size)
+        finally:
+            artifacts.delete_file(profile_id, artifact_id)
 
     try:
         artifacts.check_quota(profile_id, size)
@@ -401,8 +461,7 @@ async def upload_profile_file(profile_id: str, request: Request):
 
     try:
         row = db.create_artifact(
-            artifact_id, profile_id, name, size, kind="upload",
-            content_type=_upload_content_type(request, name),
+            artifact_id, profile_id, name, size, kind=kind, content_type=content_type,
             picker_name=artifacts.reserve_picker_name(profile_id, name),
         )
     except Exception as exc:
@@ -413,8 +472,267 @@ async def upload_profile_file(profile_id: str, request: Request):
     return _artifact_response(row)
 
 
+def _require_local_picker(request: Request) -> None:
+    local = {"127.0.0.1", "localhost", "::1"}
+    origin = f"{request.url.scheme}://{request.url.netloc}"
+    if sys.platform != "darwin" or not request.client or request.client.host not in local \
+            or request.url.hostname not in local or request.headers.get("origin") != origin:
+        raise HTTPException(status_code=403, detail="Abra o seletor pelo painel local do Mac.")
+
+
+async def _open_attachment_picker() -> list[Path]:
+    if seletor_anexos.selecionando.locked():
+        raise HTTPException(status_code=409, detail="O seletor já está aberto.")
+    async with seletor_anexos.selecionando:
+        try:
+            return await asyncio.to_thread(seletor_anexos.abrir)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise HTTPException(status_code=503, detail="Não foi possível abrir o seletor do Mac.") from exc
+
+
+@router.post("/api/profiles/attachments/pick-draft")
+async def pick_draft_files(request: Request):
+    _require_local_picker(request)
+    chosen = await _open_attachment_picker()
+    boundary = seletor_anexos.limite_multipart()
+    return StreamingResponse(
+        seletor_anexos.resposta_rascunho(chosen, boundary),
+        media_type=f"multipart/form-data; boundary={boundary}",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.post("/api/profiles/{profile_id}/files/pick")
+async def pick_profile_files(profile_id: str, request: Request, folder_id: str | None = None, path: str = ""):
+    _require_local_picker(request)
+    _require_profile(profile_id, writable=True)
+    destination = _nested_destination(profile_id, folder_id, path)
+    chosen = await _open_attachment_picker()
+    added = []
+    errors = []
+    for path in chosen:
+        try:
+            _require_profile(profile_id, writable=True)
+            name = artifacts.safe_filename(path.name or "Pasta")
+            if path.is_dir():
+                added.append(await _store_picked_folder(profile_id, path, name, destination))
+            elif path.is_file():
+                added.append(await _store_profile_file(
+                    profile_id, name, seletor_anexos.blocos(path), path.stat().st_size,
+                    "upload", mimetypes.guess_type(name)[0], destination,
+                ))
+            else:
+                raise OSError("Unsupported attachment")
+        except (OSError, artifacts.ArtifactQuotaExceeded, artifacts.ArtifactTooLarge, HTTPException) as exc:
+            detail = exc.detail if isinstance(exc, HTTPException) else (
+                str(exc) if isinstance(exc, (artifacts.ArtifactTooLarge, artifacts.ArtifactQuotaExceeded))
+                else "Não foi possível ler o item."
+            )
+            errors.append(f"{path.name}: {detail}")
+    return {"files": added, "errors": errors}
+
+
+async def _store_picked_folder(profile_id: str, path: Path, name: str, destination: NestedDestination | None = None):
+    if destination is None:
+        artifacts.check_quota(profile_id)
+    artifact_id = db.new_artifact_id()
+    dest = artifacts.artifact_path(profile_id, artifact_id, name)
+    try:
+        size = await asyncio.to_thread(seletor_anexos.copiar_pasta, path, dest)
+        if destination is not None:
+            result = _publish_nested(profile_id, destination, dest, size)
+            artifacts.delete_file(profile_id, artifact_id)
+            return result
+        _require_profile(profile_id, writable=True)
+        artifacts.check_quota(profile_id, size)
+        row = db.create_artifact(
+            artifact_id, profile_id, name, size, kind="folder",
+            picker_name=artifacts.reserve_picker_name(profile_id, name),
+        )
+    except BaseException:
+        artifacts.delete_file(profile_id, artifact_id)
+        raise
+    artifacts.sync_picker_view(profile_id)
+    return _artifact_response(row)
+
+
+class ArtifactRename(BaseModel):
+    name: str
+
+
+def _attachment_folder(profile_id: str, artifact_id: str):
+    _require_profile(profile_id)
+    row = db.get_artifact(profile_id, artifact_id)
+    if not row or row["kind"] != "folder" or row["state"] != "ready":
+        raise HTTPException(status_code=404, detail="Pasta não encontrada.")
+    source = artifacts.artifact_path(profile_id, artifact_id, row["name"])
+    try:
+        return pasta_anexos.pasta_item(source).resolve()
+    except (BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
+        raise HTTPException(status_code=409, detail="Não foi possível abrir a pasta anexada.") from exc
+
+
+@dataclass(frozen=True)
+class NestedDestination:
+    folder_id: str
+    path: str
+    device: int
+    inode: int
+
+
+def _nested_destination(profile_id: str, folder_id: str | None, path: str) -> NestedDestination | None:
+    if folder_id is None:
+        if path:
+            raise HTTPException(status_code=422, detail="Informe a pasta de destino.")
+        return None
+    root = _attachment_folder(profile_id, folder_id)
+    try:
+        folder = pasta_anexos.dentro_da_pasta(root, path)
+        if folder.is_dir():
+            info = folder.stat()
+            return NestedDestination(folder_id, path, info.st_dev, info.st_ino)
+    except FileNotFoundError:
+        pass
+    raise HTTPException(status_code=404, detail="Pasta de destino não encontrada.")
+
+
+def _publish_nested(profile_id: str, destination: NestedDestination, staged: Path, size: int):
+    _require_profile(profile_id, writable=True)
+    if _nested_destination(profile_id, destination.folder_id, destination.path) != destination:
+        raise HTTPException(status_code=409, detail="A pasta de destino mudou durante o envio.")
+    root = _attachment_folder(profile_id, destination.folder_id)
+    parent = pasta_anexos.dentro_da_pasta(root, destination.path)
+    current_size = sum(item.stat().st_size for item in root.rglob("*") if not item.is_symlink() and item.is_file())
+    total_size = current_size + size
+    try:
+        artifacts.check_quota(profile_id, total_size, replacing=destination.folder_id)
+    except artifacts.ArtifactQuotaExceeded as exc:
+        raise HTTPException(status_code=507, detail=str(exc)) from exc
+
+    target = parent / staged.name
+    extension = "" if staged.is_dir() else staged.suffix
+    stem = staged.name[:-len(extension)] if extension else staged.name
+    counter = 2
+    while target.exists() or target.is_symlink():
+        candidate = artifacts.safe_filename(f"{stem} ({counter}){extension}")
+        target = parent / (candidate if f" ({counter})" in candidate else artifacts.safe_filename(f"({counter}) {staged.name}"))
+        counter += 1
+    try:
+        staged.rename(target)
+        try:
+            row = db.update_artifact(profile_id, destination.folder_id, size=total_size)
+            if row is None:
+                raise HTTPException(status_code=404, detail="Pasta de destino não encontrada.")
+        except Exception:
+            target.rename(staged)
+            raise
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail="Não foi possível salvar o item na pasta.") from exc
+    return _artifact_response(row)
+
+
+@router.get("/api/profiles/{profile_id}/files/{artifact_id}/contents")
+def list_attachment_folder(profile_id: str, artifact_id: str, request: Request, path: str = ""):
+    root = _attachment_folder(profile_id, artifact_id)
+    try:
+        folder = pasta_anexos.dentro_da_pasta(root, path)
+        entries = [
+            {"name": entry.name, "path": entry.relative_to(root).as_posix(), "directory": entry.is_dir()}
+            for entry in sorted(folder.iterdir(), key=lambda item: (not item.is_dir(), item.name.casefold()))
+            if not entry.is_symlink() and (entry.is_dir() or entry.is_file())
+        ]
+        if not path and relatorios_perfil.acesso_local(request):
+            category = pasta_anexos.categoria_da_pasta(profile_id, artifact_id)
+            if category:
+                filename = relatorios_perfil.nome_arquivo(category)
+                entries.insert(0, {"name": filename, "path": filename, "directory": False, "report": True})
+        return entries
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        raise HTTPException(status_code=404, detail="Pasta não encontrada.") from exc
+
+
+@router.get("/api/profiles/{profile_id}/files/{artifact_id}/report")
+def download_profile_report(profile_id: str, artifact_id: str, request: Request):
+    if not relatorios_perfil.acesso_local(request):
+        raise HTTPException(status_code=403, detail="Abra o painel local para baixar este arquivo.")
+    profile = _require_profile(profile_id)
+    category = pasta_anexos.categoria_da_pasta(profile_id, artifact_id)
+    if category is None:
+        raise HTTPException(status_code=404, detail="Relatório não encontrado.")
+    return relatorios_perfil.baixar(category, profile, request)
+
+
+@router.get("/api/profiles/{profile_id}/files/{artifact_id}/entry")
+def download_attachment_entry(profile_id: str, artifact_id: str, path: str):
+    root = _attachment_folder(profile_id, artifact_id)
+    try:
+        file = pasta_anexos.dentro_da_pasta(root, path)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.") from exc
+    if file.is_dir() and file != root:
+        temp, output = pasta_anexos.zip_da_pasta(file, file.name)
+        return FileResponse(
+            output, filename=f"{file.name}.zip", media_type="application/zip",
+            headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+            background=BackgroundTask(temp.cleanup),
+        )
+    if not file.is_file():
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    return FileResponse(
+        file, filename=file.name, media_type="application/octet-stream",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+    )
+
+
+def _attachment_entry_for_edit(profile_id: str, artifact_id: str, path: str) -> tuple[Path, Path]:
+    _require_profile(profile_id, writable=True)
+    root = _attachment_folder(profile_id, artifact_id)
+    try:
+        entry = pasta_anexos.dentro_da_pasta(root, path)
+        if entry != root and (entry.is_file() or entry.is_dir()):
+            return root, entry
+    except FileNotFoundError:
+        pass
+    raise HTTPException(status_code=404, detail="Item não encontrado.")
+
+
+@router.patch("/api/profiles/{profile_id}/files/{artifact_id}/entry")
+async def rename_attachment_entry(profile_id: str, artifact_id: str, path: str, body: ArtifactRename):
+    root, entry = _attachment_entry_for_edit(profile_id, artifact_id, path)
+    raw_name = body.name.strip()
+    if raw_name in ("", ".", "..") or any(char in raw_name for char in ("/", "\\", "\x00")):
+        raise HTTPException(status_code=422, detail="Digite um nome válido.")
+    target = entry.with_name(artifacts.safe_filename(raw_name))
+    if target.is_symlink() or (target.exists() and (
+        target.name.casefold() != entry.name.casefold() or not target.samefile(entry)
+    )):
+        raise HTTPException(status_code=409, detail="Já existe um item com esse nome nesta pasta.")
+    try:
+        if entry != target:
+            entry.rename(target)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail="Não foi possível renomear o item.") from exc
+    return {"name": target.name, "path": target.relative_to(root).as_posix(), "directory": target.is_dir()}
+
+
+@router.delete("/api/profiles/{profile_id}/files/{artifact_id}/entry")
+async def trash_attachment_entry(profile_id: str, artifact_id: str, path: str):
+    _, entry = _attachment_entry_for_edit(profile_id, artifact_id, path)
+    trash = Path.home() / ".Trash" if sys.platform == "darwin" else Path(db.DATA_DIR) / "trash"
+    destination = trash / f"Clocap-{db.new_artifact_id()}"
+    try:
+        trash.mkdir(mode=0o700, exist_ok=True)
+        destination.mkdir(mode=0o700)
+        shutil.move(entry, destination / entry.name)
+    except OSError as exc:
+        if destination.is_dir() and not any(destination.iterdir()):
+            destination.rmdir()
+        raise HTTPException(status_code=500, detail="Não foi possível mover o item para a Lixeira.") from exc
+    return {"ok": True}
+
+
 @router.get("/api/profiles/{profile_id}/files/{artifact_id}")
-async def download_profile_file(profile_id: str, artifact_id: str):
+def download_profile_file(profile_id: str, artifact_id: str):
     _require_profile(profile_id)
     row = db.get_artifact(profile_id, artifact_id)
     if not row:
@@ -422,6 +740,15 @@ async def download_profile_file(profile_id: str, artifact_id: str):
     if row["state"] == "pending":
         raise HTTPException(status_code=409, detail="Download is still in progress")
     path = artifacts.artifact_path(profile_id, artifact_id, row["name"])
+    materializada = pasta_anexos.pasta_materializada(path) if row["kind"] == "folder" else None
+    if materializada is not None:
+        name = row["name"] if path.is_dir() else (row["name"][:-4] if row["name"].lower().endswith(".zip") else row["name"])
+        temp, output = pasta_anexos.zip_da_pasta(materializada, name or "Pasta")
+        return FileResponse(
+            output, filename=f'{name or "Pasta"}.zip', media_type="application/zip",
+            headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+            background=BackgroundTask(temp.cleanup),
+        )
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Artifact bytes are missing")
     return FileResponse(
@@ -432,9 +759,81 @@ async def download_profile_file(profile_id: str, artifact_id: str):
     )
 
 
-@router.delete("/api/profiles/{profile_id}/files/{artifact_id}")
-async def delete_profile_file(profile_id: str, artifact_id: str):
+@router.get("/api/profiles/{profile_id}/file-folder")
+def get_profile_file_folder(profile_id: str):
+    profile = _require_profile(profile_id)
+    return {"name": pasta_anexos.nome(profile_id, profile["name"])}
+
+
+@router.patch("/api/profiles/{profile_id}/file-folder")
+def rename_profile_file_folder(profile_id: str, body: ArtifactRename):
     _require_profile(profile_id, writable=True)
+    name = body.name.strip()
+    if name in ("", ".", "..") or "/" in name or "\\" in name:
+        raise HTTPException(status_code=422, detail="Digite um nome de pasta válido.")
+    return {"name": pasta_anexos.renomear(profile_id, name)}
+
+
+@router.get("/api/profiles/{profile_id}/file-folder/download")
+def download_profile_file_folder(profile_id: str):
+    profile = _require_profile(profile_id)
+    name = pasta_anexos.nome(profile_id, profile["name"])
+    try:
+        temp, path = pasta_anexos.exportar(profile_id, name, pasta_anexos.listar_com_pastas_padrao(profile_id))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=409, detail="Um anexo mudou enquanto o ZIP era gerado. Tente novamente.") from exc
+    return FileResponse(
+        path,
+        filename=f"{name}.zip",
+        media_type="application/zip",
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+        background=BackgroundTask(temp.cleanup),
+    )
+
+
+@router.patch("/api/profiles/{profile_id}/files/{artifact_id}", response_model=ArtifactResponse)
+async def rename_profile_file(profile_id: str, artifact_id: str, body: ArtifactRename):
+    _require_profile(profile_id, writable=True)
+    if artifact_id in artifacts.pastas_padrao(profile_id):
+        raise HTTPException(status_code=409, detail="A pasta padrão faz parte da estrutura do perfil.")
+    row = db.get_artifact(profile_id, artifact_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    if row["state"] != "ready":
+        raise HTTPException(status_code=409, detail="O arquivo ainda não está disponível.")
+    raw_name = body.name.strip()
+    if raw_name in ("", ".", "..") or "/" in raw_name or "\\" in raw_name:
+        raise HTTPException(status_code=422, detail="Digite um nome de arquivo válido.")
+    previous = artifacts.artifact_path(profile_id, artifact_id, row["name"])
+    if row["kind"] == "folder" and previous.is_file() and not raw_name.lower().endswith(".zip"):
+        raw_name += ".zip"
+    name = artifacts.safe_filename(raw_name)
+    if name == row["name"]:
+        return _artifact_response(row)
+    target = artifacts.artifact_path(profile_id, artifact_id, name)
+    if not previous.exists():
+        raise HTTPException(status_code=404, detail="O arquivo não está no disco.")
+    picker_name = artifacts.reserve_picker_name(profile_id, name)
+    try:
+        previous.rename(target)
+        try:
+            updated = db.update_artifact(profile_id, artifact_id, name=name, picker_name=picker_name)
+            if updated is None:
+                raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+        except Exception:
+            target.rename(previous)
+            raise
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail="Não foi possível renomear o arquivo.") from exc
+    artifacts.sync_picker_view(profile_id)
+    return _artifact_response(updated)
+
+
+@router.delete("/api/profiles/{profile_id}/files/{artifact_id}")
+async def delete_profile_file(profile_id: str, artifact_id: str, recoverable: bool = False):
+    _require_profile(profile_id, writable=True)
+    if artifact_id in artifacts.pastas_padrao(profile_id):
+        raise HTTPException(status_code=409, detail="A pasta padrão faz parte da estrutura do perfil.")
     row = db.get_artifact(profile_id, artifact_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Artifact not found")
@@ -442,9 +841,28 @@ async def delete_profile_file(profile_id: str, artifact_id: str):
         raise HTTPException(
             status_code=409, detail="Download is still in progress; it cannot be removed yet"
         )
-    if not db.delete_artifact(profile_id, artifact_id):
+    source = artifacts.artifact_item_dir(profile_id, artifact_id)
+    moved = None
+    if recoverable and source.is_dir():
+        trash = Path.home() / ".Trash" if sys.platform == "darwin" else Path(db.DATA_DIR) / "trash"
+        try:
+            trash.mkdir(mode=0o700, exist_ok=True)
+            moved = trash / f"Clocap-{artifact_id}"
+            shutil.move(source, moved)
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail="Não foi possível mover o item para a Lixeira.") from exc
+    try:
+        deleted = db.delete_artifact(profile_id, artifact_id)
+    except Exception:
+        if moved is not None:
+            shutil.move(moved, source)
+        raise
+    if not deleted:
+        if moved is not None:
+            shutil.move(moved, source)
         raise HTTPException(status_code=404, detail="Artifact not found")
-    artifacts.delete_file(profile_id, artifact_id)
+    if not recoverable:
+        artifacts.delete_file(profile_id, artifact_id)
     artifacts.sync_picker_view(profile_id)
     return {"ok": True}
 

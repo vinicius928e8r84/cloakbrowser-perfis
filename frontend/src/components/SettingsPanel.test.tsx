@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, type ManagerSettings } from "../lib/api";
+import { iaApi } from "../lib/iaApi";
 import { listasApi } from "../lib/listasApi";
 import { servidorApi } from "../lib/servidorApi";
 import { SettingsPanel } from "./SettingsPanel";
@@ -35,7 +37,10 @@ function open(overrides: Partial<ManagerSettings> = {}) {
   return { update, onClose, onSaved };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 describe("SettingsPanel", () => {
   it("abre em Este Mac, com nome, licença e pasta de dados", async () => {
@@ -70,6 +75,86 @@ describe("SettingsPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Este Mac" }));
     expect(screen.getByDisplayValue("Mac do escritório")).toBeTruthy();
+  });
+
+  it("mostra Usuário, Grupos e APIs antes de Este Mac", async () => {
+    vi.spyOn(iaApi, "ler").mockResolvedValue({ chave_guardada: false });
+    open();
+    await screen.findByDisplayValue("Mac do escritório");
+    const menu = within(screen.getByRole("navigation", { name: "Seções das configurações" }));
+    expect(menu.getAllByRole("button").slice(0, 5).map((button) => button.textContent))
+      .toEqual(["Usuário", "Grupos", "APIs", "Modelos", "Este Mac"]);
+
+    fireEvent.click(menu.getByRole("button", { name: "Usuário" }));
+    expect(screen.getByRole("heading", { name: "Usuário" })).toBeTruthy();
+
+    fireEvent.click(menu.getByRole("button", { name: "Grupos" }));
+    expect(screen.getByText("Geral")).toBeTruthy();
+
+    fireEvent.click(menu.getByRole("button", { name: "APIs" }));
+    expect(await screen.findByText("Nenhuma chave guardada.")).toBeTruthy();
+    for (const name of ["da OpenAI", "da Evomi", "da DeepSeek", "do Claude"]) {
+      expect(screen.getByLabelText(`Chave de API ${name}`)).toHaveAttribute("type", "password");
+    }
+    fireEvent.click(menu.getByRole("button", { name: "Modelos" }));
+    expect(screen.getByRole("heading", { name: "Modelos" })).toBeTruthy();
+  });
+
+  it("consulta e puxa proxies da Evomi sem exibir as senhas", async () => {
+    vi.spyOn(iaApi, "ler").mockResolvedValue({ chave_guardada: false });
+    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+      if (url === "/api/credenciais/evomi/proxies") {
+        return Response.json(options?.method === "POST"
+          ? { proxies: ["http://pessoa:senha-ficticia@example.com:1000"] }
+          : [{ produto: "rpc", saldo_mb: 125 }]);
+      }
+      return Response.json({ chave_guardada: url === "/api/credenciais/evomi" });
+    });
+    open();
+    await screen.findByDisplayValue("Mac do escritório");
+    fireEvent.click(screen.getByRole("button", { name: "APIs" }));
+    const consultar = screen.getByRole("button", { name: "Consultar proxies" });
+    await waitFor(() => expect(consultar).toBeEnabled());
+    fireEvent.click(consultar);
+    expect(await screen.findByText("Saldo de tráfego 125 MB")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Puxar proxies" }));
+    expect(await screen.findByRole("button", { name: "Copiar proxies" })).toBeEnabled();
+    expect(screen.queryByText(/senha-ficticia/)).toBeNull();
+    expect(fetcher).toHaveBeenCalledWith("/api/credenciais/evomi/proxies", expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ produto: "rpc", protocolo: "http", quantidade: 1 }),
+    }));
+  });
+
+  it("cadastra usuários e mantém a associação ao trocar o e-mail", async () => {
+    open();
+    await screen.findByDisplayValue("Mac do escritório");
+    fireEvent.click(screen.getByRole("button", { name: "Usuário" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar usuário" }));
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Pessoa de teste" } });
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "pessoa@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar usuário" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Grupos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Novo grupo" }));
+    fireEvent.change(screen.getByLabelText("Nome do grupo"), { target: { value: "Equipe de teste" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /pessoa@example.com/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar grupo" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Usuário" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar Pessoa de teste" }));
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "novo@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar usuário" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Grupos" }));
+    const editGroup = screen.getByRole("button", { name: "Editar membros de Equipe de teste" });
+    fireEvent.click(editGroup);
+    const member = screen.getByRole("checkbox", { name: /novo@example.com/ });
+    expect(member).toBeChecked();
+    fireEvent.click(member);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar membros" }));
+    fireEvent.click(editGroup);
+    expect(screen.getByRole("checkbox", { name: /novo@example.com/ })).not.toBeChecked();
   });
 
   it("guarda o que foi digitado ao trocar de seção", async () => {

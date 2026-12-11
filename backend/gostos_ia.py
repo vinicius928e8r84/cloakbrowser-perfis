@@ -8,6 +8,10 @@ import httpx
 ENDERECO = "https://api.anthropic.com/v1/messages"
 VERSAO_DA_API = "2023-06-01"
 MODELO = "claude-haiku-5-5"
+ENDERECOS_CHAT = {
+    "openai": "https://api.openai.com/v1/chat/completions",
+    "deepseek": "https://api.deepseek.com/chat/completions",
+}
 TEMPO_LIMITE = 30.0
 MAXIMO_DE_GOSTOS = 4
 MAXIMO_DA_CIDADE = 60
@@ -36,29 +40,49 @@ def criar_cliente() -> httpx.Client:
     return httpx.Client(timeout=TEMPO_LIMITE)
 
 
-def _pedido(entrada: dict, tipos: tuple[str, ...]) -> dict:
-    usuario = json.dumps({"tipos_permitidos": list(tipos), "dados": entrada}, ensure_ascii=False)
-    return {
-        "model": MODELO,
-        "max_tokens": 300,
-        "system": SISTEMA,
-        "messages": [{"role": "user", "content": usuario}],
-    }
+def responder(
+    chave: str, modelo: str, provedor: str, sistema: str, mensagens: list[dict],
+    *, max_tokens: int = 1200, json_output: bool = False, timeout: float | None = None,
+) -> str:
+    corpo = {"model": modelo, "messages": mensagens}
+    if provedor == "claude":
+        corpo.update(system=sistema, max_tokens=max_tokens)
+    else:
+        corpo["messages"] = [{"role": "system", "content": sistema}, *mensagens]
+        if provedor == "openai":
+            corpo.update(max_completion_tokens=max_tokens, reasoning_effort="none", store=False)
+        else:
+            corpo.update(max_tokens=max_tokens, thinking={"type": "disabled"})
+        if json_output:
+            corpo["response_format"] = {"type": "json_object"}
+    return _enviar(chave, corpo, provedor, timeout)
 
 
-def _texto_da_resposta(resposta: httpx.Response) -> str:
+def _texto_da_resposta(resposta: httpx.Response, provedor: str) -> str:
     try:
-        blocos = resposta.json()["content"]
+        dados = resposta.json()
+        if provedor != "claude":
+            texto = dados["choices"][0]["message"]["content"]
+            if not isinstance(texto, str):
+                raise TypeError
+            return texto
+        blocos = dados["content"]
         return "".join(b["text"] for b in blocos if b.get("type") == "text")
-    except (ValueError, KeyError, TypeError, AttributeError, httpx.HTTPError, httpx.StreamError):
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError, httpx.HTTPError, httpx.StreamError):
         raise ErroDaIA(RESPOSTA_ILEGIVEL) from None
 
 
-def _enviar(chave: str, corpo: dict) -> str:
-    cabecalhos = {"x-api-key": chave, "anthropic-version": VERSAO_DA_API, "content-type": "application/json"}
+def _enviar(chave: str, corpo: dict, provedor: str, timeout: float | None = None) -> str:
+    if provedor == "claude":
+        endereco = ENDERECO
+        cabecalhos = {"x-api-key": chave, "anthropic-version": VERSAO_DA_API}
+    else:
+        endereco = ENDERECOS_CHAT[provedor]
+        cabecalhos = {"Authorization": f"Bearer {chave}"}
     try:
         with criar_cliente() as cliente:
-            resposta = cliente.post(ENDERECO, headers=cabecalhos, json=corpo)
+            opcoes = {"timeout": timeout} if timeout is not None else {}
+            resposta = cliente.post(endereco, headers=cabecalhos, json=corpo, **opcoes)
     except httpx.TimeoutException:
         raise ErroDaIA("a IA não respondeu a tempo") from None
     except httpx.TransportError:
@@ -69,10 +93,10 @@ def _enviar(chave: str, corpo: dict) -> str:
         raise ErroDaIA("a IA recusou a chave")
     if resposta.status_code != 200:
         raise ErroDaIA(f"a IA respondeu com erro ({resposta.status_code})")
-    return _texto_da_resposta(resposta)
+    return _texto_da_resposta(resposta, provedor)
 
 
-def _objeto(texto: str) -> dict:
+def objeto_json(texto: str) -> dict:
     achado = re.search(r"\{.*\}", texto, re.DOTALL)
     try:
         objeto = json.loads(achado.group(0)) if achado else None
@@ -104,8 +128,13 @@ def _cidade(bruta: object) -> str | None:
     return cidade
 
 
-def descobrir(chave: str, entrada: dict, tipos: tuple[str, ...]) -> dict:
-    objeto = _objeto(_enviar(chave, _pedido(entrada, tipos)))
+def descobrir(
+    chave: str, entrada: dict, tipos: tuple[str, ...], *, modelo: str = MODELO, provedor: str = "claude"
+) -> dict:
+    usuario = json.dumps({"tipos_permitidos": list(tipos), "dados": entrada}, ensure_ascii=False)
+    texto = responder(chave, modelo, provedor, SISTEMA, [{"role": "user", "content": usuario}],
+                      max_tokens=300, json_output=True)
+    objeto = objeto_json(texto)
     gostos = _gostos(objeto.get("gostos"), tipos)
     if not gostos:
         raise ErroDaIA("a IA não achou gostos nos dados do perfil")
