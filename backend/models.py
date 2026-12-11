@@ -19,6 +19,7 @@ class ProfileCreate(BaseModel):
     locale: str | None = None
     screen_width: int = 1920
     screen_height: int = 1080
+    device_scale_factor: float | None = Field(default=None, ge=1, le=4)
     gpu_family: Literal["auto", "nvidia", "intel"] = "auto"
     humanize: bool = False
     human_preset: Literal["default", "careful"] = "default"
@@ -50,6 +51,7 @@ class ProfileUpdate(BaseModel):
     locale: str | None = Field(default=None)
     screen_width: int | None = None
     screen_height: int | None = None
+    device_scale_factor: float | None = Field(default=None, ge=1, le=4)
     gpu_family: Literal["auto", "nvidia", "intel"] | None = None
     humanize: bool | None = None
     human_preset: Literal["default", "careful"] | None = None
@@ -68,7 +70,7 @@ class ProfileUpdate(BaseModel):
     notes: str | None = Field(default=None)
     tags: list[TagCreate] | None = None
 
-    @field_validator("gpu_family", "search_engine", mode="before")
+    @field_validator("gpu_family", "search_engine", "device_scale_factor", mode="before")
     @classmethod
     def reject_null_choice(cls, value: object) -> object:
         if value is None:
@@ -123,6 +125,7 @@ class ProfileResponse(BaseModel):
     locale: str | None = None
     screen_width: int = 1920
     screen_height: int = 1080
+    device_scale_factor: float = 2.0
     gpu_family: Literal["auto", "nvidia", "intel"] = "auto"
     humanize: bool = False
     human_preset: str = "default"
