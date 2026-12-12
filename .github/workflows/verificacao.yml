@@ -1,0 +1,83 @@
+name: Verificação
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".agents/skills/verify-cloakbrowser-manager/**"
+      - ".github/workflows/verificacao.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificacao-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  verificacao:
+    name: Verificação (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24.22.2"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Backend e Chromium do Playwright
+        shell: bash
+        run: |
+          echo "CB_VERIFICAR_RAIZ=$RUNNER_TEMP/cbv" >> "$GITHUB_ENV"
+          python -m pip install -r backend/requirements.txt
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q xvfb
+            python -m playwright install --with-deps chromium
+          else
+            python -m playwright install chromium
+          fi
+      - name: Painel
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Doctor
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -n 571 -s "-screen 0 1440x900x24" python .agents/skills/verify-cloakbrowser-manager/scripts/verificar.py doctor
+          else
+            python .agents/skills/verify-cloakbrowser-manager/scripts/verificar.py doctor
+          fi
+      - name: Provar
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -n 571 -s "-screen 0 1440x900x24" python .agents/skills/verify-cloakbrowser-manager/scripts/verificar.py provar "ci-$RUNNER_OS"
+          else
+            python .agents/skills/verify-cloakbrowser-manager/scripts/verificar.py provar "ci-$RUNNER_OS"
+          fi
+      - name: Evidências
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verificacao-${{ runner.os }}
+          path: ${{ runner.temp }}/cbv/ci-${{ runner.os }}/evidencias
+          if-no-files-found: warn
+          retention-days: 14
