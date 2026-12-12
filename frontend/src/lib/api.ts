@@ -1,6 +1,9 @@
+import { type CampoGeravelBranding, type StoreBranding, type GeracaoLoja, type VersoesImagemBranding, type ImagemBranding, type IdentidadeVisual, urlImagemBranding, urlGeracaoLoja, type UserInfo } from "./lojaApiTipos";
+export * from "./lojaApiTipos";
 /**
  * API client for CloakBrowser Manager backend.
  */
+import type { DraftAttachment } from "./anexosDoPerfil";
 
 export type HostOS = "windows" | "macos" | "linux";
 export type RuntimeMode = "native" | "docker";
@@ -15,8 +18,16 @@ export interface ProfileFile {
   state: string;
   content_type: string | null;
   created_at: string;
+  default_folder?: boolean;
   /** Where the browser process sees the file, for CDP calls that take a path. */
   container_path: string;
+}
+
+export interface ProfileFolderEntry {
+  name: string;
+  path: string;
+  directory: boolean;
+  report?: boolean;
 }
 
 export interface Profile {
@@ -46,6 +57,7 @@ export interface Profile {
   notes: string | null;
   user_data_dir: string;
   created_at: string;
+  creator_ip?: string | null;
   updated_at: string;
   sort_order: number;
   archived_at: string | null;
@@ -71,7 +83,14 @@ export interface LaunchDenial {
   upgrade_url?: string;
 }
 
+export const categoriasContingencia = [
+  ["shopify", "Shopify"], ["stripe", "Stripe"], ["facebook", "Facebook"], ["tiktok", "TikTok"], ["google", "Google"],
+] as const;
+
+export type CategoriaContingencia = typeof categoriasContingencia[number][0];
+
 export interface ProfileCreateData {
+  contingencia_categoria?: CategoriaContingencia;
   name: string;
   fingerprint_seed?: number | null;
   proxy?: string | null;
@@ -141,8 +160,10 @@ export interface ProxyTestResult {
   ok: boolean;
   ip?: string | null;
   country?: string | null;
+  region?: string | null;
   city?: string | null;
   timezone?: string | null;
+  locale?: string | null;
   latency_ms?: number | null;
   error?: string | null;
 }
@@ -216,10 +237,10 @@ export function setOnUnauthorized(cb: (() => void) | null) {
   _onUnauthorized = cb;
 }
 
-export async function request<T>(
+async function checkedResponse(
   path: string,
   options?: RequestInit,
-): Promise<T> {
+): Promise<Response> {
   const res = await fetch(path, {
     headers: { "Content-Type": "application/json" },
     ...options,
@@ -244,10 +265,49 @@ export async function request<T>(
     }
     throw new ApiError(res.status, detail || res.statusText);
   }
-  return res.json();
+  return res;
+}
+
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  return (await checkedResponse(path, options)).json();
 }
 
 export const api = {
+  statusGeracaoLoja: (id: string, signal?: AbortSignal) => request<GeracaoLoja>(urlGeracaoLoja(id), { signal, cache: "no-store" }),
+  gerarLoja: (id: string) => request<GeracaoLoja>(urlGeracaoLoja(id), { method: "POST" }),
+  listarImagensBranding: (id: string, signal?: AbortSignal) =>
+    request<VersoesImagemBranding>(`/api/profiles/${encodeURIComponent(id)}/branding-images`, { signal, cache: "no-store" }),
+  gerarImagemBranding: (id: string, imagem: ImagemBranding, dados: IdentidadeVisual) =>
+    request<{ versao: string }>(urlImagemBranding(id, imagem, "auto"), {
+      method: "POST", body: JSON.stringify(dados),
+    }),
+  enviarImagemBranding: (id: string, imagem: ImagemBranding, arquivo: File) =>
+    request<{ versao: string }>(urlImagemBranding(id, imagem, "manual"), {
+      method: "PUT", headers: { "Content-Type": arquivo.type || "application/octet-stream" }, body: arquivo,
+    }),
+
+  gerarBranding: (
+    id: string,
+    contexto: {
+      brand: string; niche: string; language: string; market: string; currency: string;
+      manual_fields?: Partial<Record<CampoGeravelBranding, string | string[]>>;
+    },
+    signal?: AbortSignal,
+  ) => request<{ branding: StoreBranding }>(`/api/assistente/branding/${encodeURIComponent(id)}`, {
+    method: "POST",
+    signal,
+    body: JSON.stringify(contexto),
+  }),
+
+  getUserInfo: (id: string) =>
+    request<UserInfo>(`/api/profiles/${id}/user-info`, { cache: "no-store" }),
+
+  saveUserInfo: (id: string, data: UserInfo) =>
+    request<{ ok: boolean }>(`/api/profiles/${id}/user-info`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
   authStatus: () =>
     request<{ auth_required: boolean; authenticated: boolean }>("/api/auth/status"),
 
@@ -260,6 +320,8 @@ export const api = {
   logout: () =>
     request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
 
+  directIp: () => request<{ ip: string | null }>("/api/profiles/ip-direto"),
+
   listProfiles: () => request<Profile[]>("/api/profiles"),
 
   reorderProfiles: (ids: string[]) =>
@@ -270,16 +332,24 @@ export const api = {
 
   getProfile: (id: string) => request<Profile>(`/api/profiles/${id}`),
 
+  sugerirNomeContingencia: (categoria: CategoriaContingencia, signal: AbortSignal) =>
+    request<{ nome: string }>(`/api/profiles/contingencia/${encodeURIComponent(categoria)}/nome`, { signal, cache: "no-store" }),
+
   createProfile: (data: ProfileCreateData) =>
     request<Profile>("/api/profiles", {
       method: "POST",
       body: JSON.stringify(data),
     }),
 
-  testProxy: (proxy: string) =>
+  pushProxyEvomi: (localizacao: { country: string; city: string; region: string }) =>
+    request<{ proxy: string }>("/api/credenciais/evomi/proxies/push", {
+      method: "POST", body: JSON.stringify(localizacao),
+    }),
+  testProxy: (proxy: string, signal?: AbortSignal) =>
     request<ProxyTestResult>("/api/profiles/test-proxy", {
       method: "POST",
       body: JSON.stringify({ proxy }),
+      signal,
     }),
 
   updateProfile: (id: string, data: Partial<ProfileCreateData>) =>
@@ -344,18 +414,56 @@ export const api = {
       body: JSON.stringify({ entry, profile_ids: profileIds }),
     }),
 
-  listProfileFiles: (id: string) =>
-    request<ProfileFile[]>(`/api/profiles/${id}/files`),
+  listProfileFiles: (id: string, includeDefaultFolders = false) =>
+    request<ProfileFile[]>(`/api/profiles/${id}/files${includeDefaultFolders ? "?include_default_folders=true" : ""}`),
 
-  uploadProfileFile: async (id: string, file: File): Promise<ProfileFile> => {
+  pickProfileFiles: (id: string, destination?: { folderId: string; path: string }) =>
+    request<{ files: ProfileFile[]; errors: string[] }>(
+      `/api/profiles/${id}/files/pick${destination ? `?folder_id=${encodeURIComponent(destination.folderId)}&path=${encodeURIComponent(destination.path)}` : ""}`,
+      { method: "POST" },
+    ),
+
+  pickDraftFiles: async (): Promise<{ files: DraftAttachment[]; errors: string[] }> => {
+    const response = await checkedResponse("/api/profiles/attachments/pick-draft", { method: "POST" });
+    const parts = await response.formData();
+    const manifest = parts.get("manifest");
+    if (typeof manifest !== "string") throw new Error("Não foi possível ler os anexos selecionados.");
+    const { items, errors }: {
+      items: { field: string; name: string; folder: boolean }[];
+      errors: string[];
+    } = JSON.parse(manifest);
+    const files = items.map(({ field, name, folder }): DraftAttachment => {
+      const part = parts.get(field);
+      if (!(part instanceof Blob)) throw new Error(`Não foi possível ler “${name}”.`);
+      return { file: new File([part], name, { type: part.type }), kind: folder ? "folder" : undefined };
+    });
+    return { files, errors };
+  },
+
+  getProfileFileFolder: (id: string) =>
+    request<{ name: string }>(`/api/profiles/${id}/file-folder`),
+
+  renameProfileFileFolder: (id: string, name: string) =>
+    request<{ name: string }>(`/api/profiles/${id}/file-folder`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    }),
+
+  profileFileFolderUrl: (id: string) => `/api/profiles/${id}/file-folder/download`,
+
+  uploadProfileFile: async (
+    id: string, file: File, kind?: "folder", destination?: { folderId: string; path: string },
+  ): Promise<ProfileFile> => {
     // The file is the body itself, streamed as-is. Its name travels in a header, URL-encoded,
     // because header values cannot carry arbitrary Unicode.
-    const res = await fetch(`/api/profiles/${id}/files`, {
+    const query = destination ? `?folder_id=${encodeURIComponent(destination.folderId)}&path=${encodeURIComponent(destination.path)}` : "";
+    const res = await fetch(`/api/profiles/${id}/files${query}`, {
       method: "POST",
       body: file,
       headers: {
         "X-File-Name": encodeURIComponent(file.name),
         "Content-Type": file.type || "application/octet-stream",
+        ...(kind && { "X-Attachment-Kind": kind }),
       },
     });
     if (!res.ok) {
@@ -370,10 +478,35 @@ export const api = {
     return res.json();
   },
 
-  deleteProfileFile: (id: string, fileId: string) =>
-    request<{ ok: boolean }>(`/api/profiles/${id}/files/${fileId}`, { method: "DELETE" }),
+  renameProfileFile: (id: string, fileId: string, name: string) =>
+    request<ProfileFile>(`/api/profiles/${id}/files/${fileId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    }),
+
+  deleteProfileFile: (id: string, fileId: string, recoverable = false) =>
+    request<{ ok: boolean }>(`/api/profiles/${id}/files/${fileId}${recoverable ? "?recoverable=true" : ""}`, { method: "DELETE" }),
 
   profileFileUrl: (id: string, fileId: string) => `/api/profiles/${id}/files/${fileId}`,
+
+  listAttachmentFolder: (id: string, fileId: string, path: string) =>
+    request<ProfileFolderEntry[]>(`/api/profiles/${id}/files/${fileId}/contents?path=${encodeURIComponent(path)}`),
+
+  profileReportUrl: (id: string, fileId: string) =>
+    `/api/profiles/${id}/files/${fileId}/report`,
+
+  attachmentEntryUrl: (id: string, fileId: string, path: string) =>
+    `/api/profiles/${id}/files/${fileId}/entry?path=${encodeURIComponent(path)}`,
+
+  renameAttachmentEntry: (id: string, fileId: string, path: string, name: string) =>
+    request<ProfileFolderEntry>(`/api/profiles/${id}/files/${fileId}/entry?path=${encodeURIComponent(path)}`, {
+      method: "PATCH", body: JSON.stringify({ name }),
+    }),
+
+  trashAttachmentEntry: (id: string, fileId: string, path: string) =>
+    request<{ ok: boolean }>(`/api/profiles/${id}/files/${fileId}/entry?path=${encodeURIComponent(path)}`, {
+      method: "DELETE",
+    }),
 
   launchProfile: (id: string) =>
     request<LaunchResult>(`/api/profiles/${id}/launch`, { method: "POST" }),

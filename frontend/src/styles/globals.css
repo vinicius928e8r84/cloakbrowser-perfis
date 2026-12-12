@@ -71,4 +71,43 @@
   .label {
     @apply block text-xs font-medium text-gray-400 mb-1;
   }
+  .profile-edit-sections > section,
+  .profile-edit-sections > details,
+  .profile-edit-sections > div > details {
+    @apply min-w-0 rounded-xl border border-slate-700/70 bg-[#141c29] p-4;
+  }
+  .profile-edit-sections h3,
+  .profile-edit-sections summary {
+    @apply text-sm font-semibold normal-case tracking-normal text-slate-200;
+  }
+  .profile-edit-form .label {
+    @apply mb-1.5 text-slate-300;
+  }
+  .profile-edit-form .input {
+    @apply min-w-0 rounded-lg border-slate-700 bg-slate-950/45 text-slate-100 placeholder-slate-500 focus:border-teal-400 focus:ring-teal-400/35;
+  }
+  .profile-edit-form :is(input, select).input {
+    @apply h-10;
+  }
+  .profile-edit-form input[type="checkbox"] {
+    @apply accent-teal-400;
+  }
+  .profile-edit-form :is(.btn-primary, .btn-secondary) {
+    @apply min-h-10;
+  }
+  .profile-edit-form .btn-secondary {
+    @apply shrink-0 border border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700;
+  }
+  .profile-edit-form .btn-primary {
+    @apply bg-teal-300 font-semibold text-slate-950 hover:bg-teal-200;
+  }
+
+  @media (max-width: 639px) {
+    .profile-edit-sections .grid-cols-2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .profile-edit-sections .col-span-2 {
+      grid-column: 1 / -1;
+    }
+  }
 }

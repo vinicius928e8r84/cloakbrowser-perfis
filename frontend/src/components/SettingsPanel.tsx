@@ -4,7 +4,10 @@ import { api, type ManagerSettings, type SystemStatus } from "../lib/api";
 import { VERSAO_DO_MANAGER } from "../lib/versao";
 import { PastaDeDados } from "./PastaDeDados";
 import { Compartilhamento } from "./Compartilhamento";
-import { ChaveDaIa } from "./ChaveDaIa";
+import { CredenciaisDasApis } from "./CredenciaisDasApis";
+import { GestaoDeUsuarios } from "./GestaoDeUsuarios";
+import { ModelosDaIa } from "./ModelosDaIa";
+import { GestaoDeGrupos } from "./GestaoDeGrupos";
 import { ListasDeAquecimento } from "./ListasDeAquecimento";
 
 interface SettingsPanelProps {
@@ -12,9 +15,13 @@ interface SettingsPanelProps {
   onSaved: (status: SystemStatus) => void;
 }
 
-type Section = "este-mac" | "compartilhamento" | "aquecimento";
+type Section = "usuario" | "grupos" | "apis" | "modelos" | "este-mac" | "compartilhamento" | "aquecimento";
 
 const SECTIONS: { id: Section; label: string }[] = [
+  { id: "usuario", label: "Usuário" },
+  { id: "grupos", label: "Grupos" },
+  { id: "apis", label: "APIs" },
+  { id: "modelos", label: "Modelos" },
   { id: "este-mac", label: "Este Mac" },
   { id: "compartilhamento", label: "Compartilhamento" },
   { id: "aquecimento", label: "Aquecimento" },
@@ -129,6 +136,10 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
           </nav>
 
           <div className="min-w-0 flex-1 overflow-y-auto p-4">
+            {section === "usuario" && <GestaoDeUsuarios />}
+            {section === "grupos" && <GestaoDeGrupos />}
+            {section === "apis" && <CredenciaisDasApis />}
+            {section === "modelos" && <ModelosDaIa />}
             {section === "este-mac" && (
               <EsteMac
                 current={current}
@@ -139,17 +150,12 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
               />
             )}
             {section === "compartilhamento" && <Compartilhamento />}
-            {section === "aquecimento" && (
-              <>
-                <ChaveDaIa />
-                <ListasDeAquecimento />
-              </>
-            )}
+            {section === "aquecimento" && <ListasDeAquecimento />}
             {error && <p className="mt-4 text-xs text-red-400">{error}</p>}
           </div>
         </div>
 
-        {section !== "aquecimento" && (
+        {(section === "este-mac" || section === "compartilhamento") && (
           <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
             {current?.license_key_set ? (
               <button

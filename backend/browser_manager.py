@@ -8,7 +8,6 @@ import json
 import logging
 import os
 import socket
-import time
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +24,7 @@ from . import abrir_sozinho, downloads, emprestimo, extensions, rotinas
 from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import fingerprint_platform, pode_abrir
+from .proxy_geoip import test_proxy_sync as _test_proxy_sync
 from .runtime import RuntimeConfig, resolve_runtime
 from .vnc_manager import VNCManager
 
@@ -71,6 +71,12 @@ def _normalize_proxy(raw: str) -> str:
       - host:port:user:pass
       - host:port
     """
+    if raw.startswith("socks5://") and "@" not in raw:
+        partes = raw.removeprefix("socks5://").split(":", 3)
+        if len(partes) == 4:
+            host, port, user, senha = partes
+            if port.isascii() and port.isdecimal() and host and user and senha:
+                return f"socks5://{user}:{senha}@{host}:{port}"
     if raw.startswith(("http://", "https://", "socks5://")):
         return raw
     parts = raw.split(":")
@@ -124,38 +130,6 @@ async def test_proxy(raw_proxy: str) -> dict[str, Any]:
     proxy = _normalize_proxy(raw_proxy)
     _validate_proxy(proxy)  # raises ValueError on bad format -> 400 in the route
     return await asyncio.to_thread(_test_proxy_sync, proxy)
-
-
-def _test_proxy_sync(proxy: str) -> dict[str, Any]:
-    from cloakbrowser.geoip import _ensure_geoip_db, resolve_proxy_exit_ip
-
-    t0 = time.monotonic()
-    try:
-        ip = resolve_proxy_exit_ip(proxy)
-    except Exception as exc:  # SOCKS w/o socksio, connection refused, etc.
-        logger.warning("Proxy test failed: %s", exc)
-        return {"ok": False, "error": "Could not connect through proxy"}
-    latency_ms = round((time.monotonic() - t0) * 1000)
-    if not ip:
-        return {"ok": False, "error": "Proxy did not return an exit IP (timeout or blocked)"}
-    country = city = timezone = None
-    try:  # geo is best-effort; never fails the test
-        import geoip2.database
-
-        with geoip2.database.Reader(_ensure_geoip_db()) as reader:
-            resp = reader.city(ip)
-            country, city = resp.country.iso_code, resp.city.name
-            timezone = resp.location.time_zone
-    except Exception as exc:
-        logger.debug("Proxy test geo lookup failed for %s: %s", ip, exc)
-    return {
-        "ok": True,
-        "ip": ip,
-        "country": country,
-        "city": city,
-        "timezone": timezone,
-        "latency_ms": latency_ms,
-    }
 
 
 CDP_START_ATTEMPTS = 3
@@ -368,13 +342,17 @@ class BrowserManager:
             if profile.get("transparent_proxy"):
                 _validate_transparent_proxy(proxy)
 
+            locale = profile.get("locale") or None
+            if locale:
+                extra_args.append(f"--accept-lang={locale}")
+
             launch_options: dict[str, Any] = {
                 "user_data_dir": profile["user_data_dir"],
                 "headless": False,
                 "proxy": proxy,
                 "args": extra_args,
                 "timezone": profile.get("timezone") or None,
-                "locale": profile.get("locale") or None,
+                "locale": locale,
                 "humanize": bool(profile.get("humanize", False)),
                 "human_preset": profile.get("human_preset", "default"),
                 "geoip": bool(profile.get("geoip", False)),
@@ -383,6 +361,8 @@ class BrowserManager:
                 "license_key": self.license_key,
                 "release_channel": CANAL,
             }
+            if locale:
+                launch_options["extra_http_headers"] = {"Accept-Language": locale}
             if display is not None:
                 launch_options["viewport"] = {
                     "width": profile.get("screen_width", 1920),
