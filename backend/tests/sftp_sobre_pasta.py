@@ -15,6 +15,8 @@ class SftpSobrePasta:
         self.rmdir_falha = False
 
     def _caminho(self, remoto: str) -> Path:
+        if remoto == self.base:
+            return self.raiz
         return self.raiz / remoto.removeprefix(f"{self.base}/")
 
     def __call__(self, comando, input="", **_):
@@ -56,7 +58,10 @@ class SftpSobrePasta:
         elif nome == "put":
             if self.put_falha:
                 return "Connection reset"
-            self._caminho(args[1]).write_bytes(Path(args[0]).read_bytes())
+            destino = self._caminho(args[1])
+            if not destino.parent.is_dir():
+                return f'dest open "{args[1]}": No such file or directory'
+            destino.write_bytes(Path(args[0]).read_bytes())
         elif nome == "rename":
             self._caminho(args[0]).rename(alvo)
         return ""

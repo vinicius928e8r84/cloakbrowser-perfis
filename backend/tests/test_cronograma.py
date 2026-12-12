@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 from starlette.testclient import TestClient
 
-from backend import aquecimento, aquecimento_agenda, aquecimento_cronograma, aquecimento_marca, aquecimento_tentativas, lote
+from backend import aquecimento, atualizacao, aquecimento_agenda, aquecimento_cronograma, aquecimento_marca, aquecimento_tentativas, lote
 from backend import browser_manager as modulo
 from backend import database as db
 from backend.browser_instance import browser_mgr
@@ -261,13 +261,17 @@ def test_o_manager_liga_a_repeticao_do_cronograma_ao_iniciar(ambiente: Ambiente)
     async def reenviar():
         ligadas.append("reenvio")
 
+    async def atualizar():
+        ligadas.append("atualizacao")
+
     ambiente.mp.setattr(aquecimento_agenda, "repetir", repetir)
+    ambiente.mp.setattr(atualizacao, "repetir", atualizar)
     ambiente.mp.setattr(browser_mgr.emprestimo, "repetir_reenvio", reenviar)
     ambiente.mp.setattr(browser_mgr, "auto_launch_all", AsyncMock())
 
     ambiente.client.portal.call(type(browser_mgr).ao_iniciar, browser_mgr)
 
-    assert sorted(ligadas) == ["cronograma", "reenvio"]
+    assert sorted(ligadas) == ["atualizacao", "cronograma", "reenvio"]
 
 
 def test_aquecimento_que_nao_contou_nao_repete_na_conferencia_seguinte_do_mesmo_dia(ambiente: Ambiente):

@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from . import pasta_de_dados
 from .pasta_de_dados import MoveError, classify, moving
 from .runtime import POINTER_FILE, write_chosen_data_dir
 
@@ -156,6 +157,7 @@ def move(origin: Path, destination: Path, host_os: str) -> dict[str, Any]:
             )
         _repoint_profiles(destination / "profiles.db", origins, destination)
         write_chosen_data_dir(host_os, destination)
+        pasta_de_dados.moved_to = destination
         return {
             "from_path": str(origin),
             "to_path": str(destination),

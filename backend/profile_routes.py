@@ -167,8 +167,11 @@ def _name_taken(name: str, exclude_id: str | None = None) -> HTTPException | Non
 
 @router.post("/api/profiles/{profile_id}/archive", response_model=ProfileResponse)
 async def archive_profile(profile_id: str):
-    if not db.get_profile(profile_id):
+    profile = db.get_profile(profile_id)
+    if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
+    if profile["archived_at"]:
+        return _profile_response(profile)
     if profile_id in browser_mgr.running:
         await browser_mgr.stop(profile_id)
     try:

@@ -10,7 +10,8 @@ import { ProfileViewer } from "./components/ProfileViewer";
 import { NativeWindowStatus } from "./components/NativeWindowStatus";
 import { AvisoSoLeitura, EmUso } from "./components/EstadoDoCatalogo";
 import { PERGUNTA_DE_SAIR } from "./lib/emprestimoApi";
-import { EnviandoPerfis } from "./components/EnviandoPerfis";
+import { AvisoDeAtualizacao } from "./components/AvisoDeAtualizacao";
+import { EnviandoPerfis, ManagerParado } from "./components/EnviandoPerfis";
 import { EnviosDoEmprestimo } from "./components/EnviosDoEmprestimo";
 import { SubidaDosPerfis } from "./components/SubidaDosPerfis";
 import { BotaoAquecer } from "./components/BotaoAquecer";
@@ -249,16 +250,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
     return <EnviandoPerfis quantos={enviando} onTerminou={() => setStopped(true)} />;
   }
 
-  if (stopped) {
-    return (
-      <div className="h-screen flex flex-col items-center justify-center bg-surface-0 text-center px-6">
-        <Power className="h-10 w-10 text-gray-600 mb-4" />
-        <h1 className="text-lg font-medium mb-1">O CloakBrowser Manager parou</h1>
-        <p className="text-sm text-gray-500">O servidor não está mais rodando. Você pode fechar esta aba.</p>
-        <p className="text-xs text-gray-600 mt-4">Abra o aplicativo de novo para ligá-lo.</p>
-      </div>
-    );
-  }
+  if (stopped) return <ManagerParado />;
 
   return (
     <div className="h-screen flex flex-col">
@@ -271,6 +263,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
       )}
       <PastaBloqueada />
       <EntradaNoCompartilhamento />
+      <AvisoDeAtualizacao />
       <SubidaDosPerfis />
       <EnviosDoEmprestimo profiles={profiles} />
       {nameConflict && (

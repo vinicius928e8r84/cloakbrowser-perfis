@@ -17,4 +17,8 @@ Baixe também o `SHA256SUMS` e rode, na pasta dos dois arquivos: `shasum -a 256 
 
 ### Navegador e licença
 
-O navegador não vem dentro do `.dmg`. Ele é baixado na primeira vez que um perfil abre, e isso pede a chave de licença do CloakBrowser (em Configurações → Este Mac). O Manager não atualiza o navegador sozinho.
+O navegador não vem dentro do `.dmg`. Ele é baixado na primeira vez que um perfil abre, e isso pede a chave de licença do CloakBrowser (em Configurações → Este Mac). O navegador só muda para a versão combinada do compartilhamento: com o compartilhamento ligado e a chave Pro, um Mac atrasado baixa a versão combinada sozinho, pelo caminho oficial, sem fechar perfil aberto.
+
+### Atualização automática do Manager
+
+Com o compartilhamento ligado, o Manager procura sozinho uma versão nova (ao abrir e de dez em dez minutos), baixa o `.dmg` desta página, confere o SHA-256 publicado e que o app não foi alterado depois de assinado (a assinatura é do próprio build, não da Apple), e só troca o app quando nenhum perfil está aberto. Se o app novo não abrir, o antigo volta. Se este Mac ficar com um Manager mais novo que o combinado e não conseguir regravar a versão combinada, ele recusa abrir perfis até alguém combinar a versão. Funciona com o app instalado em Applications; pode ser desligada em Configurações → Compartilhamento.

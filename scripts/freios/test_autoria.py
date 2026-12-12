@@ -116,7 +116,10 @@ class TesteDeAutoria(unittest.TestCase):
 
     def test_o_robo_falha_sem_ramo_nenhum(self):
         self.commitar("sem ramo", email=ROBO)
-        self.assertEqual(len(self.verificar()[0]), 1)
+        with mock.patch.dict(os.environ):
+            os.environ.pop("FREIOS_RAMO", None)
+            os.environ.pop("FREIOS_AUTOR_DA_PR", None)
+            self.assertEqual(len(self.verificar()[0]), 1)
 
     def test_o_robo_nao_escapa_do_coautor(self):
         self.commitar("um" + chr(10) * 2 + "Co-authored-by: A <a@b.com>", email=ROBO)

@@ -190,10 +190,15 @@ class TransporteSftp:
                 return _idade_da_linha(campos[-4:-1])
         return None
 
+    def _criar_os_pais(self, *relativos: str) -> list[str]:
+        pais: dict[str, None] = {}
+        for relativo in relativos:
+            partes = self._remoto(relativo).split("/")
+            pais.update(dict.fromkeys("/".join(partes[:n]) for n in range(1, len(partes))))
+        return [f"-mkdir {pai}" for pai in pais]
+
     def criar_pasta(self, relativo: str) -> bool:
-        partes = self._remoto(relativo).split("/")
-        pais = ["/".join(partes[:n]) for n in range(1, len(partes))]
-        feito = self._rodar([*(f"-mkdir {pai}" for pai in pais), f"mkdir {'/'.join(partes)}"])
+        feito = self._rodar([*self._criar_os_pais(relativo), f"mkdir {self._remoto(relativo)}"])
         if feito.returncode == 0:
             return True
         if self.existe(relativo):
@@ -217,6 +222,7 @@ class TransporteSftp:
             local.write_bytes(dados)
             feito = self._rodar(
                 [
+                    *self._criar_os_pais(relativo),
                     f"put {local} {remoto}.novo",
                     f"-rm {remoto}",
                     f"rename {remoto}.novo {remoto}",
@@ -228,7 +234,7 @@ class TransporteSftp:
     def gravar_varios(self, registros: dict[str, bytes]) -> None:
         if not registros:
             return
-        comandos = []
+        comandos = self._criar_os_pais(*registros)
         with tempfile.TemporaryDirectory() as pasta:
             for numero, (relativo, dados) in enumerate(registros.items()):
                 remoto = self._remoto(relativo)
