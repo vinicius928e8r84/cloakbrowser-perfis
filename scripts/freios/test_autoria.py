@@ -177,6 +177,11 @@ class TesteDeAutoria(unittest.TestCase):
         with self.com_ramo("qualquer/ramo", "Kyph3rzer0"):
             self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
 
+    def test_limites_reais_listam_um_colaborador_com_um_so_email(self):
+        config = montar_contexto(self.repo.raiz, "tudo", "base").limites["autoria"]
+        self.assertEqual(config["colaboradores"], [{"login": "Kyph3rzer0", "emails": [COLEGA_REAL]}])
+        self.assertEqual(config["emails_de_commit_aceitos"], ["noreply@github.com"])
+
 
 if __name__ == "__main__":
     unittest.main()
