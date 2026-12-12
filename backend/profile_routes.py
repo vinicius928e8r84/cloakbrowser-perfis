@@ -7,7 +7,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
-from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes, contingencia
+from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes, contingencia, crm_routes
 from . import lote_routes
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
@@ -58,6 +58,7 @@ router.include_router(lote_routes.router)
 router.include_router(ia_routes.router)
 router.include_router(informacoes_usuario_routes.router)
 router.include_router(profile_file_routes.router)
+router.include_router(crm_routes.router)
 
 
 def _profile_response(profile: dict, extras: dict | None = None) -> ProfileResponse:
