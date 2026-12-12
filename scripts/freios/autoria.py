@@ -25,6 +25,9 @@ def _emails_do_robo(config):
     for regra in config.get("por_ramo", []):
         if ramo.startswith(regra["prefixo"]) and autor_da_pr == regra["autor_da_pr"]:
             emails |= {e.lower() for e in regra["emails"]}
+    for colaborador in config.get("colaboradores", []):
+        if autor_da_pr == colaborador["login"]:
+            emails |= {e.lower() for e in colaborador["emails"]}
     return emails
 
 
