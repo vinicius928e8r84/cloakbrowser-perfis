@@ -1,6 +1,4 @@
-// Idiomas: tabelas ISO 639-3 publicadas por https://iso639-3.sil.org/code_tables/download_tables.
-// Mercados: agrupamentos regionais do Unicode CLDR 47, com a Antártida em grupo próprio.
-import idiomasIso from "./idiomas-loja.json";
+import idiomasIso from "./idiomas-loja";
 import mercados from "./mercados-loja.json";
 
 const idiomasPt = new Intl.DisplayNames("pt-BR", { type: "language", fallback: "none" });

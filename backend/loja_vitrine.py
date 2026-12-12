@@ -314,7 +314,6 @@ def politicas(pasta: Path, regional: dict, empresa: dict) -> None:
                 ], capture_output=True, check=True, timeout=40)
             except (OSError, subprocess.SubprocessError):
                 raise ErroLoja(f"O gerador da skill não conseguiu preparar as políticas de {codigo}.") from None
-    # A skill só oferece modelos digitais validados para US e UK.
     revisao = [c.strip() for c in codigos if c.strip() not in suportados]
     nota = "Revise os dados comerciais, a privacidade e as regras do mercado antes de publicar as políticas.\n"
     if revisao:

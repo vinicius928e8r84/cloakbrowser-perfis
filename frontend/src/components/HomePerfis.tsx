@@ -1,9 +1,11 @@
-import { Bell, Check, Timer, Flame, Minus, Play, Plus, Search, Tag, Trash2, X } from "lucide-react";
+import { Bell, Plus, Search, Tag, Trash2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api, type Profile, type ProfileCreateData } from "../lib/api";
 import { estiloDaEtiqueta, Etiqueta, LinhaDaHome } from "./LinhaDaHome";
 import type { ItemDoLote } from "../lib/loteApi";
-import { UrlsDoAquecimento } from "./UrlsDoAquecimento";
+import { ProfileWarmupDialog } from "./ProfileWarmupDialog";
+import { ProfileTagDialog } from "./ProfileTagDialog";
+import { DuplicateProfileDialog } from "./DuplicateProfileDialog";
 import { DescricaoDoPerfil } from "./DescricaoDoPerfil";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { SeletorDeGrupos } from "./SeletorDeGrupos";
@@ -13,25 +15,6 @@ import { MembrosDoGrupo } from "./MembrosDoGrupo";
 import { general, groupsChanged, readGroups, saveGroups, type LocalGroups } from "../lib/localGroups";
 
 type Label = Profile["tags"][number];
-
-const tagColors = [
-  ["Azul", "#38a9e2"],
-  ["Roxo", "#9b79f0"],
-  ["Laranja", "#d96a30"],
-  ["Verde", "#79b875"],
-  ["Amarelo", "#efbd28"],
-  ["Turquesa", "#36b9a7"],
-  ["Lima", "#c0dd54"],
-  ["Rosa", "#ce388c"],
-  ["Cinza", "#94a3b8"],
-] as const;
-const durationNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
-
-function formatDuration(seconds: number) {
-  if (seconds >= 3600) return `${durationNumber.format(seconds / 3600)} h`;
-  if (seconds >= 60) return `${durationNumber.format(seconds / 60)} min`;
-  return `${seconds} s`;
-}
 
 interface Props {
   profiles: Profile[];
@@ -68,21 +51,9 @@ export function HomePerfis(props: Props) {
   const [trash, setTrash] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [batch, setBatch] = useState(false);
-  const [startingBatch, setStartingBatch] = useState(false);
-  const [batchError, setBatchError] = useState("");
-  const [urlTotal, setUrlTotal] = useState(7);
-  const [depth, setDepth] = useState(1);
-  const [secondsPerUrl, setSecondsPerUrl] = useState(3);
-  const [defaultUrls, setDefaultUrls] = useState(true);
-  const [availableUrls, setAvailableUrls] = useState<number | null>(null);
-  const maxUrls = defaultUrls && availableUrls !== null ? Math.min(999, availableUrls) : 999;
-  const shownUrlTotal = Math.min(urlTotal, maxUrls);
-  const estimatedSeconds = shownUrlTotal * depth * secondsPerUrl;
   const [checked, setChecked] = useState<string[]>([]);
   const [tagEditor, setTagEditor] = useState<{ profileId?: string } | null>(null);
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
-  const [copyBrowserState, setCopyBrowserState] = useState(false);
-  const [duplicating, setDuplicating] = useState(false);
   const [descriptionId, setDescriptionId] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const [membersGroup, setMembersGroup] = useState<string | null>(null);
@@ -114,21 +85,6 @@ export function HomePerfis(props: Props) {
   const visibleIds = visible.map(({ id }) => id);
   const selectedProfiles = visible.filter(({ id }) => checked.includes(id));
   const allChecked = visible.length > 0 && visible.every(({ id }) => checked.includes(id));
-
-  async function startBatch() {
-    if (!selectedProfiles.length || startingBatch) return;
-    setStartingBatch(true);
-    setBatchError("");
-    try {
-      await props.lote.iniciar(selectedProfiles.map(({ id }) => id));
-      setChecked([]);
-      setBatch(false);
-    } catch (error) {
-      setBatchError(error instanceof Error ? error.message : "Não consegui iniciar o aquecimento.");
-    } finally {
-      setStartingBatch(false);
-    }
-  }
 
   function changeLocal(change: (previous: LocalGroups) => LocalGroups) {
     const next = change(readGroups());
@@ -278,12 +234,8 @@ export function HomePerfis(props: Props) {
             <Search size={17} />
             <input type="search" aria-label="Pesquisar perfis" placeholder="Pesquisar perfis" className="h-full w-full bg-transparent text-sm text-slate-100 outline-none" value={query} onChange={(event) => setQuery(event.target.value)} />
           </label>
-          {!trash && props.lote && (
-            <button type="button" className="btn-secondary flex h-10 items-center gap-2 rounded-lg"
-              aria-haspopup="dialog" disabled={!selectedProfiles.length} onClick={() => { setBatchError(""); setBatch(true); }}>
-              <Flame size={16} /> Aquecer
-            </button>
-          )}
+          <ProfileWarmupDialog batch={batch} setBatch={setBatch} hidden={trash} selectedProfiles={selectedProfiles} iniciar={props.lote?.iniciar}
+            onStarted={() => setChecked([])} />
           <button type="button" className="btn-secondary flex h-10 items-center gap-2 rounded-lg" aria-pressed={showTags && !trash} disabled={trash} onClick={() => { if (showTags) setTagFilter(null); setShowTags(!showTags); }}><Tag size={16} /> Tags</button>
         </div>
         {showTags && !trash && (
@@ -309,7 +261,7 @@ export function HomePerfis(props: Props) {
                 onEdit={() => props.onEdit(profile.id)} onDescription={() => setDescriptionId(profile.id)} onRename={async (name) => { await props.update(profile.id, { name }); }} onView={() => props.onView(profile.id)} onToggleRun={() => props.onToggleRun(profile)} onTags={() => openEditor(profile.id)}
                 onWarmup={() => props.onWarmup(profile.id)} onRestore={() => props.onRestore(profile.id)}
                 onMove={() => setMoving(profile.id)}
-                onDuplicate={() => { setCopyBrowserState(false); setDuplicateId(profile.id); }}
+                onDuplicate={() => setDuplicateId(profile.id)}
                 onReset={async () => {
                   if (window.confirm(`Resetar “${profile.name}”? Cookies, histórico e dados dos sites serão apagados. Favoritos e configurações serão mantidos.`)) {
                     await props.onReset(profile.id);
@@ -322,133 +274,18 @@ export function HomePerfis(props: Props) {
           </table>
         </div>
       </div>
-      {!trash && batch && selectedProfiles.length > 0 && (
-        <ModalDoPainel title="Aquecimento de sessão" onClose={() => { if (!startingBatch) setBatch(false); }} wide>
-          <div className="space-y-4 bg-[#101827] p-5">
-            <label className="flex items-center gap-2 text-sm text-slate-200">
-              <input type="checkbox" defaultChecked />
-              Configurar e-mail
-            </label>
-            <div className="flex flex-wrap items-end gap-4">
-              {([
-                ["Total de URLs", shownUrlTotal, setUrlTotal, maxUrls],
-                ["Profundidade", depth, setDepth, 999],
-                ["Tempo por URL (s)", secondsPerUrl, setSecondsPerUrl, 999],
-              ] as const).map(([label, value, setValue, max]) => (
-                <div key={label} className="grid gap-1 text-sm font-medium text-slate-200">
-                  <span>{label}</span>
-                  <div className="flex h-9 items-stretch overflow-hidden rounded-lg border border-slate-700 bg-slate-950/50">
-                    <button type="button" aria-label={`Diminuir ${label}`} disabled={value <= 1}
-                      onClick={() => setValue(value - 1)} className="grid w-8 place-items-center hover:bg-slate-800 disabled:opacity-35"><Minus size={15} /></button>
-                    <input type="number" aria-label={label} min={max ? 1 : 0} max={max} step={1} value={value} disabled={!max}
-                      className="w-12 appearance-none border-x border-slate-700 bg-transparent text-center tabular-nums focus-visible:outline focus-visible:outline-teal-300 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      onChange={(event) => setValue(Math.min(max, Math.max(1, Math.trunc(event.target.valueAsNumber || 1))))} />
-                    <button type="button" aria-label={`Aumentar ${label}`} disabled={value >= max}
-                      onClick={() => setValue(value + 1)} className="grid w-8 place-items-center hover:bg-slate-800 disabled:opacity-35"><Plus size={15} /></button>
-                  </div>
-                </div>
-              ))}
-              <label className="flex h-9 items-center gap-2 text-sm text-slate-200">
-                <input type="checkbox" checked={defaultUrls} onChange={(event) => setDefaultUrls(event.target.checked)} />
-                URLs padrão
-              </label>
-              <output aria-label="Tempo estimado" aria-live="polite" className="flex h-9 items-center gap-2 rounded-lg border border-teal-800/70 bg-teal-950/35 px-3 text-sm font-semibold tabular-nums text-teal-200">
-                <Timer size={17} aria-hidden="true" /> {formatDuration(estimatedSeconds)}
-              </output>
-            </div>
-            {defaultUrls && <UrlsDoAquecimento total={shownUrlTotal} onAvailable={setAvailableUrls} />}
-            <p className="text-xs text-slate-400">O sistema sorteia os destinos no início. O lote usa as configurações de aquecimento atuais.</p>
-            {batchError && <p role="alert" className="text-sm text-red-300">{batchError}</p>}
-            <div className="flex justify-end gap-2 border-t border-slate-700 pt-4">
-              <button type="button" className="btn-secondary" disabled={startingBatch} onClick={() => setBatch(false)}>Cancelar</button>
-              <button type="button" className="btn-primary flex items-center gap-2" disabled={startingBatch} onClick={() => void startBatch()}>
-                <Play size={15} /> {startingBatch ? "Iniciando…" : "Começar"}
-              </button>
-            </div>
-          </div>
-        </ModalDoPainel>
-      )}
-      {duplicateProfile && <ModalDoPainel title={`Duplicar perfil · ${duplicateProfile.name}`} onClose={() => { if (!duplicating) setDuplicateId(null); }}>
-        <form className="space-y-4 p-5" onSubmit={async (event) => {
-          event.preventDefault();
-          if (duplicating || duplicateProfile.trava) return;
-          setDuplicating(true);
-          try {
-            const copy = await props.onDuplicate(duplicateProfile.id, copyBrowserState && duplicateProfile.status === "stopped");
-            if (copy) {
-              move(copy.id, local.membership[duplicateProfile.id] ?? general, local.subdivisionMembership[duplicateProfile.id]);
-              setDuplicateId(null);
-            }
-          } finally { setDuplicating(false); }
-        }}>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={copyBrowserState && duplicateProfile.status === "stopped"} disabled={duplicating || duplicateProfile.status !== "stopped"}
-              onChange={(event) => setCopyBrowserState(event.target.checked)} />
-            Incluir cookies, histórico e sessões do navegador
-          </label>
-          {duplicateProfile.status === "running" && <p className="text-xs text-slate-400">Feche o navegador para incluir os dados da sessão.</p>}
-          <div className="flex justify-end gap-2">
-            <button className="btn-secondary" type="button" disabled={duplicating} onClick={() => setDuplicateId(null)}>Cancelar</button>
-            <button className="btn-primary" type="submit" disabled={duplicating || Boolean(duplicateProfile.trava)}>Duplicar</button>
-          </div>
-        </form>
-      </ModalDoPainel>}
+      {duplicateProfile && <DuplicateProfileDialog key={duplicateProfile.id} duplicateProfile={duplicateProfile}
+        onDuplicate={props.onDuplicate} onClose={() => setDuplicateId(null)}
+        onCopied={(copy) => move(copy.id, local.membership[duplicateProfile.id] ?? general, local.subdivisionMembership[duplicateProfile.id])} />}
       {descriptionProfile && <DescricaoDoPerfil
         key={descriptionProfile.id}
         profile={descriptionProfile}
         onClose={() => setDescriptionId(null)}
         onSave={async (notes) => Boolean(await props.update(descriptionProfile.id, { notes }))}
       />}
-      {tagEditor && <ModalDoPainel title={tagProfile ? `Tags de ${tagProfile.name}` : "Adicionar tag"} wide onClose={() => { if (!busy) { setTagEditor(null); setMessage(""); } }}>
-        <form className="space-y-5 p-5" onSubmit={createTag}>
-          <div className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-700 bg-slate-900/65 p-4">
-            <label className="grid min-w-44 flex-1 gap-1.5 text-sm text-slate-200">
-              Nome da tag
-              <span className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
-                <input className="input" value={name} maxLength={60} required onChange={(event) => setName(event.target.value)} />
-              </span>
-            </label>
-            <fieldset>
-              <legend className="mb-1.5 text-sm text-slate-200">Cor</legend>
-              <div className="flex flex-wrap gap-2.5">
-                {tagColors.map(([label, value]) => (
-                  <button key={value} type="button" aria-label={label} aria-pressed={color === value} title={label}
-                    onClick={() => setColor(value)} style={{ backgroundColor: value }}
-                    className="grid size-7 place-items-center rounded-md text-slate-950 ring-offset-2 ring-offset-slate-900 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:ring-2 aria-pressed:ring-teal-200">
-                    {color === value && <Check size={16} aria-hidden="true" />}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium text-slate-300">Tags existentes</legend>
-            {tags.length ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {tags.map((label) => tagProfile ? (
-                  <button key={label.tag} type="button" disabled={busy} style={estiloDaEtiqueta(label.color)}
-                    aria-pressed={tagProfile.tags.some(({ tag }) => tag === label.tag)}
-                    className="inline-flex items-center rounded-full border px-2.5 py-1 hover:brightness-125 aria-pressed:ring-1 aria-pressed:ring-teal-300"
-                    onClick={async () => {
-                      setBusy(true);
-                      try {
-                        if (!(await toggleTag(label))) setMessage("Não foi possível alterar as tags do perfil.");
-                      } finally { setBusy(false); }
-                    }}>
-                    <Etiqueta {...label} insideChip />
-                  </button>
-                ) : <Etiqueta key={label.tag} {...label} />)}
-              </div>
-            ) : <p className="text-sm text-slate-400">Nenhuma tag neste grupo.</p>}
-          </fieldset>
-          {message && <p role="alert" className="text-sm text-amber-200">{message}</p>}
-          <div className="flex justify-end gap-2 border-t border-slate-700 pt-4">
-            <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setTagEditor(null); setMessage(""); }}>Cancelar</button>
-            <button type="submit" className="btn-primary" disabled={busy}>Criar tag</button>
-          </div>
-        </form>
-      </ModalDoPainel>}
+      {tagEditor && <ProfileTagDialog tagProfile={tagProfile} tags={tags} name={name} color={color} busy={busy}
+        message={message} setName={setName} setColor={setColor} setBusy={setBusy} setMessage={setMessage}
+        createTag={createTag} toggleTag={toggleTag} onClose={() => { setTagEditor(null); setMessage(""); }} />}
       {membersGroup && <MembrosDoGrupo
         group={membersGroup}
         members={local.members[membersGroup] ?? []}

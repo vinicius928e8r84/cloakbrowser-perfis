@@ -1,4 +1,4 @@
-import dadosPostais from "./dados-postais.json" with { type: "json" };
+import dadosPostais from "./dados-postais";
 
 const estados = {
   AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
@@ -142,12 +142,10 @@ function separarEnderecoPostal(texto: string, pais: string) {
   for (const original of formatos.length ? formatos : ["%A%n%C"]) {
     const formato = original.split("%n").filter((linha) => /^.*%[ACDSZ]/.test(linha)).join("%n")
       .replace(/ *%X/g, "");
-    // Also accept explicit separators when the pasted format omits a postal subdivision or district.
     const variantes = [formato, formato.replace(/%n%S(?=%n|$)/, ""), formato.replace(/%n%D(?=%n|$)/, "")];
     for (const variante of new Set(variantes)) {
       const padrao = variante.split(/(%[ACDSZn]|[ ,]+|〒)/).filter(Boolean).map((token, index, tokens) => {
         if (token === "%n") {
-          // Um código postal reconhecível também pode separar os campos em uma linha.
           return padraoPostal && (tokens[index + 1] === "%Z" || tokens[index - 1] === "%Z")
             ? "[,\\s]+" : "(?:[ \\t]*[,\\n]+[ \\t]*)";
         }

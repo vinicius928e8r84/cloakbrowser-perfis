@@ -1,14 +1,15 @@
-import { Check, Loader2, Save, X } from "lucide-react";
+import { ProfileFormExtras } from "./ProfileFormExtras";
+import { ProfileOptions } from "./ProfileOptions";
+import { ProfileNetworkFields } from "./ProfileNetworkFields";
+import { Check, Save } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, categoriasContingencia, loginFields, loginServices, shopifyAppFields, shopifyApps, userInfoFields, type GeracaoLoja, type ImagemBranding, type StoreGeneration, type UserInfo } from "../lib/api";
 import { useGeoDoProxy } from "../hooks/useGeoDoProxy";
 import { camposEndereco, paisEndereco } from "../lib/endereco";
 import { EntradaComAcoes } from "./CampoComAcoes";
-import { IdiomaDoNavegador } from "./IdiomaDoNavegador";
 import { CamposInformacoes } from "./CamposInformacoes";
 import { AssistenteDoPerfil } from "./AssistenteDoPerfil";
-import { ExtensionsSection } from "./ExtensionsSection";
 import { ConfiguracaoLoja } from "./ConfiguracaoLoja";
 import { ProfileFilesDraft, ProfileFilesSection, type DraftAttachment } from "./ProfileFiles";
 import type { ImagemPendente } from "./ImagensDeBranding";
@@ -29,26 +30,6 @@ interface ProfileFormProps {
   abrirLoja?: boolean;
   headerActions?: HTMLDivElement | null;
 }
-
-const RESOLUTION_PRESETS: Record<string, { width: number; height: number }> = {
-  "1920 × 1080 (Full HD)": { width: 1920, height: 1080 },
-  "2560 × 1440 (QHD)": { width: 2560, height: 1440 },
-  "1366 × 768 (HD)": { width: 1366, height: 768 },
-  "1440 × 900": { width: 1440, height: 900 },
-  "1536 × 864": { width: 1536, height: 864 },
-  "1280 × 720 (720p)": { width: 1280, height: 720 },
-};
-
-const TAG_COLORS = [
-  "#6366f1", // indigo
-  "#22c55e", // green
-  "#f59e0b", // amber
-  "#ef4444", // red
-  "#06b6d4", // cyan
-  "#a855f7", // purple
-  "#f97316",
-  "#ec4899",
-];
 
 export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, headerActions, abrirLoja = false }: ProfileFormProps) {
   const isEdit = profile !== null;
@@ -140,10 +121,6 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
     clearTimeout(savedTimer.current);
     consultaNome.current?.abort();
   }, []);
-  const [tagInput, setTagInput] = useState("");
-  const [tagColor, setTagColor] = useState<string | null>("#6366f1");
-  const [launchArgInput, setLaunchArgInput] = useState("");
-
   useEffect(() => {
     if (profile) {
       setForm({
@@ -339,34 +316,6 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
 
   const randomizeSeed = () => {
     set("fingerprint_seed", Math.floor(Math.random() * 90000) + 10000);
-  };
-
-  const currentResolution = Object.entries(RESOLUTION_PRESETS).find(
-    ([, v]) => v.width === form.screen_width && v.height === form.screen_height,
-  )?.[0] ?? "custom";
-
-  const addTag = () => {
-    const tag = tagInput.trim();
-    if (!tag) return;
-    if (form.tags?.some((t) => t.tag === tag)) return;
-    set("tags", [...(form.tags ?? []), { tag, color: tagColor }]);
-    setTagInput("");
-  };
-
-  const removeTag = (tag: string) => {
-    set("tags", (form.tags ?? []).filter((t) => t.tag !== tag));
-  };
-
-  const addLaunchArg = () => {
-    const arg = launchArgInput.trim();
-    if (!arg) return;
-    if ((form.launch_args ?? []).includes(arg)) return;
-    set("launch_args", [...(form.launch_args ?? []), arg]);
-    setLaunchArgInput("");
-  };
-
-  const removeLaunchArg = (idx: number) => {
-    set("launch_args", (form.launch_args ?? []).filter((_, i) => i !== idx));
   };
 
   const loginInputs = (
@@ -674,412 +623,34 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
           </div>
         </section>
 
-        {/* Network */}
-        <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Network</h3>
-          <div className="space-y-3">
-            <div>
-              <label className="label" htmlFor={`${formId}-proxy`}>Proxy</label>
-              <div className="flex gap-2">
-                <input
-                  className="input min-w-0 flex-1"
-                  id={`${formId}-proxy`}
-                  value={form.proxy ?? ""}
-                  disabled={pushingProxy}
-                  onChange={(e) => {
-                    const proxy = e.target.value;
-                    setForm((anterior) => ({ ...anterior, proxy: proxy || null, timezone: null }));
-                    setPushFeedback(null);
-                    consultarProxy(proxy, { atraso: 700 });
-                  }}
-                  placeholder="http://user:pass@host:port"
-                />
-                <button
-                  type="button"
-                  className="btn-secondary text-xs whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5"
-                  onClick={() => consultarProxy(form.proxy ?? "")}
-                  disabled={!form.proxy || testingProxy || pushingProxy}
-                >
-                  {testingProxy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Test
-                </button>
-                <button type="button" onClick={() => void pushProxy()} disabled={pushingProxy || testingProxy}
-                  className="btn-secondary text-xs whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed">
-                  {pushingProxy ? "Puxando…" : "Push"}
-                </button>
-              </div>
-              {pushFeedback?.erro && <p role="alert" className="mt-1 text-xs text-red-400">{pushFeedback.erro}</p>}
-              {pushFeedback?.aviso && <p role="status" className="mt-1 text-xs text-gray-300">{pushFeedback.aviso}</p>}
-              {testingProxy && <p role="status" className="mt-1 text-xs text-gray-300">Detectando fuso e locale pelo IP do proxy…</p>}
-              {proxyTest && !testingProxy && (
-                <p
-                  className={`text-xs mt-1 ${proxyTest.ok ? "text-emerald-400" : "text-red-400"}`}
-                >
-                  {proxyTest.ok
-                    ? `✓ ${proxyTest.ip}` +
-                      (proxyTest.city || proxyTest.country
-                        ? ` · ${[proxyTest.city, proxyTest.country].filter(Boolean).join(", ")}`
-                        : "") +
-                      (proxyTest.latency_ms != null ? ` · ${proxyTest.latency_ms}ms` : "")
-                    : proxyTest.error || "Proxy test failed"}
-                </p>
-              )}
-              {proxyTest?.ok && (!proxyTest.timezone || !proxyTest.locale) && (
-                <p className="mt-1 text-xs text-amber-300">A localização do IP não informou todos os dados. Você pode preencher o fuso ou escolher o idioma.</p>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="label" htmlFor={`${formId}-timezone`}>Timezone</label>
-                <input
-                  className="input"
-                  id={`${formId}-timezone`}
-                  value={form.timezone ?? (form.geoip ? proxyTest?.timezone : null) ?? ""}
-                  disabled={testingProxy || pushingProxy}
-                  onChange={(e) => set("timezone", e.target.value || null)}
-                  placeholder="Fuso horário"
-                />
-              </div>
-              <IdiomaDoNavegador valor={form.locale ?? null} detectado={proxyTest?.locale ?? null}
-                bloqueado={pushingProxy} onChange={(locale) => {
-                  set("locale", locale);
-                  if (!locale && form.proxy && !proxyTest && !testingProxy) {
-                    consultarProxy(form.proxy, { apenasVazios: true });
-                  }
-                }} />
-            </div>
-            <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.geoip ?? false}
-                disabled={testingProxy}
-                onChange={(e) => {
-                  set("geoip", e.target.checked);
-                  if (e.target.checked && form.proxy && (!form.timezone?.trim() || !form.locale?.trim())) {
-                    consultarProxy(form.proxy, { apenasVazios: true });
-                  }
-                }}
-                className="rounded border-border bg-surface-2"
-              />
-              Auto-detect timezone/locale from the proxy exit, or host public IP without a proxy (GeoIP)
-            </label>
-          </div>
-        </section>
-
-        {/* Hardware */}
-        <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Hardware</h3>
-          <div className="space-y-3">
-            <div>
-              <label className="label">Screen Resolution</label>
-              <select
-                className="input"
-                value={currentResolution}
-                onChange={(e) => {
-                  const preset = RESOLUTION_PRESETS[e.target.value];
-                  if (preset) {
-                    set("screen_width", preset.width);
-                    set("screen_height", preset.height);
-                  }
-                }}
-              >
-                {Object.keys(RESOLUTION_PRESETS).map((name) => (
-                  <option key={name} value={name}>{name}</option>
-                ))}
-                <option value="custom">Custom</option>
-              </select>
-            </div>
-            {currentResolution === "custom" && (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label">Width</label>
-                  <input
-                    className="input"
-                    type="number"
-                    value={form.screen_width ?? 1920}
-                    onChange={(e) => set("screen_width", Number(e.target.value))}
-                  />
-                </div>
-                <div>
-                  <label className="label">Height</label>
-                  <input
-                    className="input"
-                    type="number"
-                    value={form.screen_height ?? 1080}
-                    onChange={(e) => set("screen_height", Number(e.target.value))}
-                  />
-                </div>
-              </div>
-            )}
-            <div>
-              <label className="label">GPU Family</label>
-              {hostOs === "macos" ? (
-                <select className="input" value="auto" disabled>
-                  <option value="auto">Apple Silicon (automatic)</option>
-                </select>
-              ) : hostOs === null ? (
-                <select className="input" value="auto" disabled>
-                  <option value="auto">Automatic (detecting runtime…)</option>
-                </select>
-              ) : (
-                <select
-                  className="input"
-                  value={form.gpu_family ?? "auto"}
-                  onChange={(e) => set("gpu_family", e.target.value as "auto" | "nvidia" | "intel")}
-                >
-                  <option value="auto">Auto (from seed)</option>
-                  <option value="nvidia">NVIDIA</option>
-                  <option value="intel">Intel</option>
-                </select>
-              )}
-              <p className="text-xs text-gray-500 mt-1">
-                {hostOs === "macos"
-                  ? "The seed selects a coherent Apple Silicon model and matching hardware profile."
-                  : "The seed selects a coherent GPU model, CPU, memory, and screen profile within the family."}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Behavior */}
-        <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Behavior</h3>
-          <div className="space-y-3">
-            <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.humanize ?? false}
-                onChange={(e) => set("humanize", e.target.checked)}
-                className="rounded border-border bg-surface-2"
-              />
-              Human-like mouse, keyboard, and scroll behavior
-            </label>
-            {form.humanize && (
-              <div>
-                <label className="label">Human Preset</label>
-                <select
-                  className="input"
-                  value={form.human_preset}
-                  onChange={(e) => set("human_preset", e.target.value)}
-                >
-                  <option value="default">Default (normal speed)</option>
-                  <option value="careful">Careful (slower, deliberate)</option>
-                </select>
-              </div>
-            )}
-            {viewerMode === "vnc" && (
-              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.clipboard_sync ?? true}
-                  onChange={(e) => set("clipboard_sync", e.target.checked)}
-                  className="rounded border-border bg-surface-2"
-                />
-                Enable clipboard sync by default in VNC viewer
-              </label>
-            )}
-            <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.auto_launch ?? false}
-                onChange={(e) => set("auto_launch", e.target.checked)}
-                className="rounded border-border bg-surface-2"
-              />
-              Launch automatically when Manager starts
-            </label>
-            <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.capture_preview ?? true}
-                onChange={(e) => set("capture_preview", e.target.checked)}
-                className="rounded border-border bg-surface-2 mt-0.5"
-              />
-              <span>
-                Save a preview screenshot of the browser
-                <span className="block text-xs text-gray-500">
-                  Captures the page periodically while running, shown here after the profile stops.
-                </span>
-              </span>
-            </label>
-            <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.restore_session ?? true}
-                onChange={(e) => set("restore_session", e.target.checked)}
-                className="rounded border-border bg-surface-2 mt-0.5"
-              />
-              <span>
-                Restore previous tabs on launch
-                <span className="block text-xs text-gray-500">
-                  Reopens the tabs that were open when this profile was last stopped.
-                </span>
-              </span>
-            </label>
-          </div>
-        </section>
-
-        {/* Compatibility */}
-        <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Compatibility</h3>
-          <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.allow_3p_cookies ?? false}
-              onChange={(e) => set("allow_3p_cookies", e.target.checked)}
-              className="rounded border-border bg-surface-2"
-            />
-            Allow third-party cookies for login, SSO, and challenge flows
-          </label>
-          <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer mt-3">
-            <input
-              type="checkbox"
-              checked={form.transparent_proxy ?? false}
-              onChange={(e) => set("transparent_proxy", e.target.checked)}
-              className="rounded border-border bg-surface-2 mt-0.5"
-            />
-            <span>
-              Transparent proxy connection
-              <span className="block text-xs text-gray-500">
-                Stronger proxy connection mode. Requires an http:// proxy with a username and password.
-              </span>
-            </span>
-          </label>
-          <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer mt-3">
-            <input
-              type="checkbox"
-              checked={form.portable_cookies ?? false}
-              onChange={(e) => set("portable_cookies", e.target.checked)}
-              className="rounded border-border bg-surface-2 mt-0.5"
-            />
-            <span>
-              Portable cookies
-              <span className="block text-xs text-gray-500">
-                Lets this profile move to another machine with its logins. Only cookies saved while this is on are portable, so turn it on before logging in.
-              </span>
-            </span>
-          </label>
-          <div className="mt-3">
-            <label className="label">Default search engine</label>
-            <select
-              className="input"
-              value={form.search_engine ?? "google"}
-              onChange={(e) => set("search_engine", e.target.value as "google" | "bing" | "duckduckgo" | "none")}
-            >
-              <option value="google">Google</option>
-              <option value="bing">Bing</option>
-              <option value="duckduckgo">DuckDuckGo</option>
-              <option value="none">None</option>
-            </select>
-            <p className="text-xs text-gray-500 mt-1">
-              The browser's default. An engine you pick in the browser's own settings takes priority.
-            </p>
-          </div>
-        </section>
-
-        {/* Tags */}
-        <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Tags</h3>
-          {(form.tags ?? []).length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3">
-              {(form.tags ?? []).map((t) => (
-                <span
-                  key={t.tag}
-                  className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-surface-3 text-gray-300"
-                  style={{ color: "#fff", backgroundColor: t.color ? `${t.color}70` : undefined }}
-                >
-                  {t.tag}
-                  <button
-                    type="button"
-                    onClick={() => removeTag(t.tag)}
-                    className="hover:opacity-70"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap gap-1">
-              {TAG_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setTagColor(c)}
-                  className="w-4 h-4 rounded-full border-2 transition-transform"
-                  style={{
-                    backgroundColor: c,
-                    borderColor: tagColor === c ? "#fff" : "transparent",
-                    transform: tagColor === c ? "scale(1.2)" : undefined,
-                  }}
-                />
-              ))}
-            </div>
-            <input
-              className="input flex-1"
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
-              placeholder="Add tag..."
-            />
-            <button type="button" onClick={addTag} className="btn-secondary text-xs">
-              Add
-            </button>
-          </div>
-        </section>
-
-        <ExtensionsSection
-          profile={profile}
-          copyFrom={form.extension_copy_from}
-          folders={form.extension_folders ?? []}
-          onCreateChange={(copyFrom, folders) => setForm((prev) => ({ ...prev, extension_copy_from: copyFrom, extension_folders: folders }))}
+        <ProfileNetworkFields
+          form={form}
+          set={set}
+          formId={formId}
+          setForm={setForm}
+          pushingProxy={pushingProxy}
+          pushFeedback={pushFeedback}
+          setPushFeedback={setPushFeedback}
+          pushProxy={pushProxy}
+          testingProxy={testingProxy}
+          proxyTest={proxyTest}
+          consultarProxy={consultarProxy}
         />
 
-        {/* Advanced */}
-        <details className="rounded-md border border-border bg-surface-1 p-3">
-          <summary className="cursor-pointer text-xs font-semibold text-gray-400 uppercase tracking-wider">
-            Advanced launch arguments
-          </summary>
-          <p className="text-xs text-gray-500 my-3">
-            Unrestricted Chromium flags. Advanced arguments can override Manager-controlled behavior.
-          </p>
-          {(form.launch_args ?? []).length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3">
-              {(form.launch_args ?? []).map((arg, index) => (
-                <span
-                  key={`${arg}-${index}`}
-                  className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-surface-3 text-gray-300 font-mono"
-                >
-                  {arg}
-                  <button type="button" onClick={() => removeLaunchArg(index)} className="hover:opacity-70">
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-          <div className="flex gap-2">
-            <input
-              className="input flex-1 font-mono"
-              value={launchArgInput}
-              onChange={(e) => setLaunchArgInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addLaunchArg(); } }}
-              placeholder="--disable-features=Foo"
-            />
-            <button type="button" onClick={addLaunchArg} className="btn-secondary text-xs">Add</button>
-          </div>
-        </details>
+        <ProfileOptions
+          form={form}
+          set={set}
+          hostOs={hostOs}
+          viewerMode={viewerMode}
+        />
 
-        {/* Notes */}
-        <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Notes</h3>
-          <textarea
-            className="input min-h-[80px] resize-y"
-            value={form.notes ?? ""}
-            onChange={(e) => set("notes", e.target.value || null)}
-            placeholder="Optional notes about this profile..."
-          />
-        </section>
+        <ProfileFormExtras
+          form={form}
+          set={set}
+          profile={profile}
+          setForm={setForm}
+        />
+
       </fieldset>
     </form>
   );

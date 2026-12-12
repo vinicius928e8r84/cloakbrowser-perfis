@@ -104,10 +104,23 @@ class GeracaoDeLojaTest(TestCase):
             patch.object(loja_vitrine, "navegador", return_value="chrome-test"),
             patch.object(loja_vitrine, "pdfs", side_effect=pdfs_ficticios),
         ):
-            cliente = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 50001))
-            rota = f"/api/profiles/{PERFIL}/store-generation"
-            self.assertEqual(cliente.get(rota).json()["etapa"], "idle")
-            self.assertEqual(cliente.post(rota).status_code, 202)
+            skill = Path(temporario) / "skill"
+            gerador = skill / "scripts" / "gerar_politicas.py"
+            gerador.parent.mkdir(parents=True)
+            gerador.write_text(
+                "import sys\n"
+                "from pathlib import Path\n"
+                "saida = Path(sys.argv[3]) / 'SHOPIFY'\n"
+                "saida.mkdir(parents=True)\n"
+                "(saida.parent / 'UK.md').write_bytes(Path(sys.argv[1]).read_bytes())\n"
+                "(saida / 'SHIPPING_POLICY.html').write_text('Politica de teste', encoding='utf-8')\n",
+                encoding="utf-8",
+            )
+            with patch.dict("os.environ", {"CLOAKBROWSER_LOJA_SKILL": str(skill)}):
+                cliente = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 50001))
+                rota = f"/api/profiles/{PERFIL}/store-generation"
+                self.assertEqual(cliente.get(rota).json()["etapa"], "idle")
+                self.assertEqual(cliente.post(rota).status_code, 202)
             estado = cliente.get(rota).json()
             self.assertEqual(estado["etapa"], "ready", estado)
             self.assertEqual(estado["shopify"], "sem_conexao")

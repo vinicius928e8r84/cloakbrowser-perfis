@@ -105,7 +105,6 @@ def _copiar_pasta(archive: ZipFile, source: Path, prefix: str, limit: int) -> in
             parts = path.split("/")
             if any(not part or artifacts.safe_filename(part) != part for part in parts):
                 return None
-            # The attachment's current name is the folder name in the export.
             if len(parts) == 1:
                 if member.is_dir():
                     continue
@@ -163,7 +162,6 @@ def pasta_item(source: Path) -> Path:
         return existing
     if not source.is_file():
         raise FileNotFoundError(source)
-    # Keep the original legacy attachment available and materialize a safe browsable copy once.
     target = source.parent / ".folder-contents"
     with TemporaryDirectory(dir=source.parent, prefix=".folder-opening-") as tmp:
         contents = Path(tmp) / "contents"

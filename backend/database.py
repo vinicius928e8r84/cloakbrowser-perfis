@@ -8,64 +8,16 @@ import random
 import sqlite3
 import uuid
 from contextlib import contextmanager
-from pathlib import Path
 from typing import Any
 
 from . import contingencia
 from .profile_os import add_origin_os_column
+from .profile_schema import _NEVER_UPDATED, _PROFILE_COLUMNS, _PROFILE_SCHEMA
 from .runtime import resolve_runtime
 
 RUNTIME = resolve_runtime()
 DATA_DIR = RUNTIME.data_dir
 DB_PATH = DATA_DIR / "profiles.db"
-
-_PROFILE_COLUMNS = (
-    "id", "name", "fingerprint_seed", "proxy", "timezone", "locale",
-    "screen_width", "screen_height", "gpu_family", "humanize", "human_preset",
-    "geoip", "clipboard_sync", "auto_launch", "color_scheme", "launch_args",
-    "extension_paths", "allow_3p_cookies", "search_engine", "capture_preview",
-    "restore_session", "transparent_proxy", "portable_cookies", "notes", "user_data_dir",
-    "created_at", "updated_at", "sort_order", "origin_os", "archived_at", "creator_ip",
-)
-
-_NEVER_UPDATED = {"id", "user_data_dir", "created_at", "updated_at", "origin_os", "archived_at"}
-
-_PROFILE_SCHEMA = """
-CREATE TABLE profiles (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    fingerprint_seed INTEGER NOT NULL,
-    proxy TEXT,
-    timezone TEXT,
-    locale TEXT,
-    screen_width INTEGER DEFAULT 1920,
-    screen_height INTEGER DEFAULT 1080,
-    gpu_family TEXT NOT NULL DEFAULT 'auto',
-    humanize BOOLEAN DEFAULT 0,
-    human_preset TEXT DEFAULT 'default',
-    geoip BOOLEAN DEFAULT 1,
-    clipboard_sync BOOLEAN DEFAULT 1,
-    auto_launch BOOLEAN DEFAULT 0,
-    color_scheme TEXT,
-    launch_args TEXT NOT NULL DEFAULT '[]',
-    extension_paths TEXT NOT NULL DEFAULT '[]',
-    allow_3p_cookies BOOLEAN DEFAULT 1,
-    search_engine TEXT NOT NULL DEFAULT 'google',
-    capture_preview BOOLEAN DEFAULT 1,
-    restore_session BOOLEAN DEFAULT 1,
-    transparent_proxy BOOLEAN DEFAULT 0,
-    portable_cookies BOOLEAN DEFAULT 0,
-    notes TEXT,
-    user_data_dir TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    sort_order INTEGER NOT NULL DEFAULT 0,
-    origin_os TEXT NOT NULL,
-    archived_at TEXT,
-    creator_ip TEXT
-)
-"""
-
 
 @contextmanager
 def get_db():
@@ -535,11 +487,6 @@ def update_artifact(profile_id: str, artifact_id: str, **fields: Any) -> dict[st
 
 
 def profile_names() -> list[tuple[str, str]]:
-    """``(id, name)`` for every profile, without hydrating tags.
-
-    ``list_profiles`` runs a tag query per profile; the file-chooser bookmarks only need
-    these two columns and are rebuilt on every file mutation.
-    """
     with get_db() as conn:
         rows = conn.execute(
             "SELECT id, name FROM profiles ORDER BY sort_order, created_at"

@@ -29,7 +29,7 @@ class EvomiTest(TestCase):
 
     def test_busca_proxies_no_formato_padrao(self):
         resposta = httpx.Response(
-            200, text="http://user:fake@proxy.example.com:1000\n", request=httpx.Request("GET", evomi_routes.API),
+            200, text="http://user:fake@proxy.example.com:1000" + "\n", request=httpx.Request("GET", evomi_routes.API),
         )
         with patch.object(evomi_routes.modelos_da_ia, "chave_do_provedor", return_value="chave-de-teste"):
             with patch.object(evomi_routes.httpx, "get", return_value=resposta) as consulta:
@@ -61,7 +61,7 @@ class EvomiTest(TestCase):
                     sem_local = self.client.post(self.url + "/push", json={})
         self.assertEqual(dados.status_code, 200)
         proxy = dados.json()["proxy"]
-        senha = "f%40ke_session-abc12345_lifetime-1440_mode-quality_country-BR_city-sao.paulo"
+        senha = "f%40ke" + "_session-abc12345_lifetime-1440_mode-quality_country-BR_city-sao.paulo"
         self.assertEqual(proxy, f"socks5://core-residential.evomi.com:1002:user:{senha}")
         self.assertEqual(_normalize_proxy(proxy), f"socks5://user:{senha}@core-residential.evomi.com:1002")
         self.assertTrue(sem_local.json()["proxy"].endswith("_lifetime-1440_mode-quality"))

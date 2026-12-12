@@ -70,7 +70,6 @@ def _salvar(pasta: Path, imagem: Imagens, modo: Modo, dados: bytes) -> dict[str,
     extensao = _extensao(dados)
     destino = pasta / imagem / modo
     destino.mkdir(parents=True, exist_ok=True)
-    # O nome fixo permite substituir a prévia sem publicar arquivos temporários.
     with TemporaryDirectory(dir=destino) as temporaria:
         arquivo = Path(temporaria) / "imagem"
         arquivo.write_bytes(dados)

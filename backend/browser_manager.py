@@ -8,7 +8,6 @@ import json
 import logging
 import os
 import socket
-import time
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +24,7 @@ from . import abrir_sozinho, downloads, emprestimo, extensions, rotinas
 from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import fingerprint_platform, pode_abrir
+from .proxy_geoip import test_proxy_sync as _test_proxy_sync
 from .runtime import RuntimeConfig, resolve_runtime
 from .vnc_manager import VNCManager
 
@@ -130,41 +130,6 @@ async def test_proxy(raw_proxy: str) -> dict[str, Any]:
     proxy = _normalize_proxy(raw_proxy)
     _validate_proxy(proxy)  # raises ValueError on bad format -> 400 in the route
     return await asyncio.to_thread(_test_proxy_sync, proxy)
-
-
-def _test_proxy_sync(proxy: str) -> dict[str, Any]:
-    from cloakbrowser.geoip import COUNTRY_LOCALE_MAP, _ensure_geoip_db, resolve_proxy_exit_ip
-
-    t0 = time.monotonic()
-    try:
-        ip = resolve_proxy_exit_ip(proxy)
-    except Exception as exc:  # SOCKS w/o socksio, connection refused, etc.
-        logger.warning("Proxy test failed: %s", type(exc).__name__)
-        return {"ok": False, "error": "Could not connect through proxy"}
-    latency_ms = round((time.monotonic() - t0) * 1000)
-    if not ip:
-        return {"ok": False, "error": "Proxy did not return an exit IP (timeout or blocked)"}
-    country = region = city = timezone = None
-    try:  # geo is best-effort; never fails the test
-        import geoip2.database
-
-        with geoip2.database.Reader(_ensure_geoip_db()) as reader:
-            resp = reader.city(ip)
-            country, city = resp.country.iso_code, resp.city.name
-            region = resp.subdivisions.most_specific.name
-            timezone = resp.location.time_zone
-    except Exception as exc:
-        logger.debug("Proxy test geo lookup failed for %s: %s", ip, exc)
-    return {
-        "ok": True,
-        "ip": ip,
-        "country": country,
-        "region": region,
-        "city": city,
-        "timezone": timezone,
-        "locale": COUNTRY_LOCALE_MAP.get(country) if country else None,
-        "latency_ms": latency_ms,
-    }
 
 
 CDP_START_ATTEMPTS = 3

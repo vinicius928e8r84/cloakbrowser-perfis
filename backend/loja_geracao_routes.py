@@ -61,7 +61,6 @@ def _empresa(dados: InformacoesUsuario, configuracao: StoreInfo) -> dict:
     if dados.store_generation and not dados.store_generation.use_profile_info:
         conta = dados.store_generation.manual_info
     marketing = configuracao.marketing_channels
-    # Só os canais preenchidos explicitamente podem aparecer em rascunhos de políticas.
     return {
         "legal_name": conta.company_name.strip() if conta else "",
         "contact_email": (marketing.email or "").strip() if marketing else "",
@@ -94,7 +93,6 @@ def _visuais(pasta: Path, plano, itens, arquivos, chave, modelo, limpar) -> None
             return
         if fonte:
             dados = fonte
-            # Os temas aceitam a extensão real da imagem enviada.
             extensao = branding_imagens._extensao(dados)
             arquivo = arquivo.with_suffix("." + extensao)
             if arquivo.is_file():
