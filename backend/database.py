@@ -10,7 +10,7 @@ import uuid
 from contextlib import contextmanager
 from typing import Any
 
-from . import contingencia
+from . import contingencia, crm_banco
 from .profile_os import add_origin_os_column
 from .profile_schema import _NEVER_UPDATED, _PROFILE_COLUMNS, _PROFILE_SCHEMA
 from .runtime import resolve_runtime
@@ -138,6 +138,8 @@ def init_db():
             conn.execute(_PROFILE_SCHEMA)
             _create_tags_table(conn)
             _create_artifacts_table(conn)
+            crm_banco.garantir_dono_do_perfil(conn)
+            crm_banco.criar_tabelas_crm(conn)
             conn.commit()
             return
         add_origin_os_column(conn, RUNTIME.host_os)
@@ -148,11 +150,13 @@ def init_db():
         if "creator_ip" not in old_columns:
             conn.execute("ALTER TABLE profiles ADD COLUMN creator_ip TEXT")
             old_columns.add("creator_ip")
-        if old_columns != set(_PROFILE_COLUMNS):
+        if old_columns - {"owner_person_id"} != set(_PROFILE_COLUMNS):
             _rebuild_profiles(conn, old_columns)
         else:
             _create_tags_table(conn)
         _create_artifacts_table(conn)
+        crm_banco.garantir_dono_do_perfil(conn)
+        crm_banco.criar_tabelas_crm(conn)
         conn.commit()
 
 
