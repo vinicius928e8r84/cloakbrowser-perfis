@@ -177,6 +177,18 @@ class TesteDeAutoria(unittest.TestCase):
         with self.com_ramo("qualquer/ramo", "Kyph3rzer0"):
             self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
 
+    def test_login_parecido_com_o_do_colaborador_falha(self):
+        self.repo.git("config", "user.email", COLEGA_REAL)
+        self.commitar("do colaborador", email=COLEGA_REAL)
+        for login in ("Kyph3rzer0-x", "xKyph3rzer0", "kyph3rzer0"):
+            with self.subTest(login=login), self.com_ramo("qualquer/ramo", login):
+                self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
+
+    def test_login_parecido_com_o_do_robo_falha(self):
+        self.commitar("sobe a acao", email=ROBO)
+        with self.com_ramo("dependabot/github_actions/x", "dependabot[bot]x"):
+            self.assertEqual(len(self.verificar()[0]), 1)
+
     def test_limites_reais_listam_um_colaborador_com_um_so_email(self):
         config = montar_contexto(self.repo.raiz, "tudo", "base").limites["autoria"]
         self.assertEqual(config["colaboradores"], [{"login": "Kyph3rzer0", "emails": [COLEGA_REAL]}])
