@@ -22,12 +22,17 @@ export function FormularioDeMeta({ meta, onFechar, onSalvo }: Props) {
   async function submeter(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const numeroDoAlvo = Number(alvo.replace(",", "."));
+    const valorAtual = Number(atual.replace(",", "."));
     if (!titulo.trim()) {
       setErro("Dê um objetivo para a meta.");
       return;
     }
     if (!Number.isFinite(numeroDoAlvo) || numeroDoAlvo <= 0) {
       setErro("A meta precisa ser um número maior que zero.");
+      return;
+    }
+    if (!Number.isFinite(valorAtual)) {
+      setErro("Informe um número válido no campo Atual.");
       return;
     }
     setErro("");
@@ -42,10 +47,9 @@ export function FormularioDeMeta({ meta, onFechar, onSalvo }: Props) {
       };
       if (meta) {
         await crmApi.atualizarMeta(meta.id, base);
-        const valor = Number(atual.replace(",", "."));
-        if (Number.isFinite(valor) && valor !== meta.valor_atual) await crmApi.lancarProgresso(meta.id, valor);
+        if (valorAtual !== meta.valor_atual) await crmApi.lancarProgresso(meta.id, valorAtual);
       } else {
-        await crmApi.criarMeta({ ...base, valor_atual: Number(atual.replace(",", ".")) || 0 });
+        await crmApi.criarMeta({ ...base, valor_atual: valorAtual });
       }
       onSalvo();
     } catch (falha) {

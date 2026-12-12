@@ -45,6 +45,23 @@ describe("página de metas", () => {
     expect(screen.getByRole("progressbar", { name: "Progresso de Lojas prontas para revisão" })).toHaveAttribute("aria-valuenow", "75");
   });
 
+  it("valida o valor atual antes de enviar qualquer alteração na meta", async () => {
+    vi.spyOn(crmApi, "listarMetas").mockResolvedValue({ itens: [meta] });
+    const editar = vi.spyOn(crmApi, "atualizarMeta").mockResolvedValue(meta);
+    const progresso = vi.spyOn(crmApi, "lancarProgresso").mockResolvedValue(meta);
+    render(<PaginaDeMetas />);
+    fireEvent.click(await screen.findByRole("button", { name: "Editar meta " + meta.titulo }));
+    const modal = within(screen.getByRole("dialog", { name: "Editar meta" }));
+    fireEvent.change(modal.getByLabelText("Atual"), { target: { value: "invalido" } });
+    fireEvent.click(modal.getByRole("button", { name: "Salvar" }));
+    expect(await modal.findByRole("alert")).toHaveTextContent("campo Atual");
+    expect(editar).not.toHaveBeenCalled();
+    expect(progresso).not.toHaveBeenCalled();
+    fireEvent.change(modal.getByLabelText("Atual"), { target: { value: "7,5" } });
+    fireEvent.click(modal.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(progresso).toHaveBeenCalledExactlyOnceWith(meta.id, 7.5));
+  });
+
   it("cria uma meta pelo formulário", async () => {
     const listar = vi.spyOn(crmApi, "listarMetas").mockResolvedValue({ itens: [] });
     const criar = vi.spyOn(crmApi, "criarMeta").mockResolvedValue({ ...meta, id: "m2", titulo: "Produtos cadastrados" });

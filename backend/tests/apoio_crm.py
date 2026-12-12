@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from starlette.testclient import TestClient
 
+CHAVE_FICTICIA = "sk-" + "x" * 16
 SENHA = "senha-forte-123"
 
 

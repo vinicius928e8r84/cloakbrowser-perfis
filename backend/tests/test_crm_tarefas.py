@@ -3,6 +3,7 @@ from __future__ import annotations
 from starlette.testclient import TestClient
 
 from backend.tests.apoio_crm import (
+    CHAVE_FICTICIA,
     criar_perfil,
     criar_pessoa,
     criar_primeiro_admin,
@@ -101,9 +102,10 @@ def test_credencial_em_comentario_e_recusada(app_client: TestClient):
 def test_chave_de_ia_em_titulo_e_recusada(app_client: TestClient):
     criar_primeiro_admin(app_client)
     resposta = app_client.post(
-        "/api/tarefas", json={"titulo": "colar sk-abcdefghijklmnopqrstuvwx no painel"}
+        "/api/tarefas", json={"titulo": f"colar {CHAVE_FICTICIA} no painel"}
     )
     assert resposta.status_code == 422
+    assert "credencial" in resposta.json()["detail"].lower()
 
 
 def test_texto_normal_com_arroba_passa(app_client: TestClient):
