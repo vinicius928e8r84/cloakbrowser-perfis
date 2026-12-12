@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from starlette.testclient import TestClient
 
-from backend.tests.apoio_crm import criar_pessoa, criar_primeiro_admin, entrar, sair
+from backend.tests.apoio_crm import CHAVE_FICTICIA, criar_pessoa, criar_primeiro_admin, entrar, sair
 
 
 def _criar_meta(app_client: TestClient, **campos) -> dict:
@@ -58,9 +58,10 @@ def test_progresso_com_credencial_e_recusado(app_client: TestClient):
     meta = _criar_meta(app_client)
     resposta = app_client.post(
         f"/api/metas/{meta['id']}/progresso",
-        json={"valor": 10, "observacao": "login sk-abcdefghijklmnopqrstuvwx"},
+        json={"valor": 10, "observacao": f"login {CHAVE_FICTICIA}"},
     )
     assert resposta.status_code == 422
+    assert "credencial" in resposta.json()["detail"].lower()
 
 
 def test_leitor_nao_lanca_progresso(app_client: TestClient):
@@ -93,3 +94,13 @@ def test_meta_da_propria_equipe_aparece(app_client: TestClient):
     sair(app_client)
     entrar(app_client, "operador@exemplo.com")
     assert len(app_client.get("/api/metas").json()["itens"]) == 1
+
+
+def test_meta_rejeita_valores_invalidos_e_aceita_decimal_em_texto(app_client: TestClient):
+    criar_primeiro_admin(app_client)
+    for alvo in [None, [], {}, True, "NaN", "1e400", "inválido"]:
+        resposta = app_client.post("/api/metas", json={"titulo": "Meta", "alvo": alvo})
+        assert resposta.status_code == 422
+        assert "alvo" in resposta.json()["detail"].lower()
+    meta = _criar_meta(app_client, alvo="12.5")
+    assert meta["alvo"] == 12.5

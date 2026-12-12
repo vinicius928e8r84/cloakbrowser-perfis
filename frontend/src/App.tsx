@@ -32,7 +32,7 @@ export default function App() {
   if (authState === "checking") {
     return (
       <div className="h-screen flex items-center justify-center">
-        <div className="text-gray-500 text-sm">Loading...</div>
+        <div className="text-gray-500 text-sm">Carregando…</div>
       </div>
     );
   }
@@ -41,7 +41,7 @@ export default function App() {
     return (
       <div className="h-screen flex items-center justify-center bg-surface-0">
         <div className="text-center">
-          <p className="text-red-400 text-sm mb-2">Unable to reach the server</p>
+          <p className="text-red-400 text-sm mb-2">Não foi possível conectar ao servidor</p>
           <button
             onClick={() => {
               setAuthState("checking");
@@ -54,7 +54,7 @@ export default function App() {
             }}
             className="text-xs text-gray-400 hover:text-gray-200 underline"
           >
-            Retry
+            Tentar novamente
           </button>
         </div>
       </div>

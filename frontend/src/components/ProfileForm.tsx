@@ -1,7 +1,9 @@
+import { ResumoDoPerfil } from "./ResumoDoPerfil";
+import { TagsDoFormulario } from "./TagsDoFormulario";
 import { ProfileFormExtras } from "./ProfileFormExtras";
 import { ProfileOptions } from "./ProfileOptions";
 import { ProfileNetworkFields } from "./ProfileNetworkFields";
-import { Check, Save } from "lucide-react";
+import { Check, Dice5, Save } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, categoriasContingencia, loginFields, loginServices, shopifyAppFields, shopifyApps, userInfoFields, type GeracaoLoja, type ImagemBranding, type StoreGeneration, type UserInfo } from "../lib/api";
@@ -28,13 +30,19 @@ interface ProfileFormProps {
   onSave: (data: ProfileCreateData, finish?: (id: string) => Promise<boolean>, abrirLoja?: boolean) => Promise<boolean | void>;
   onCancel: () => void;
   abrirLoja?: boolean;
+  abrirArquivos?: boolean;
+  groupFields?: React.ReactNode;
+  grupo?: string;
+  cronograma?: () => void;
+  availableTags?: Profile["tags"];
   headerActions?: HTMLDivElement | null;
 }
 
-export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, headerActions, abrirLoja = false }: ProfileFormProps) {
+export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, headerActions, abrirLoja = false, abrirArquivos, groupFields, grupo, cronograma, availableTags }: ProfileFormProps) {
   const isEdit = profile !== null;
+  const [secao, setSecao] = useState("Geral");
   const sections = ["Perfil", "Logins", "Usuário", "Loja", "Contestação", "Arquivos"] as const;
-  const [activeSection, setActiveSection] = useState<typeof sections[number]>(abrirLoja ? "Loja" : "Perfil");
+  const [activeSection, setActiveSection] = useState<typeof sections[number]>(abrirLoja ? "Loja" : abrirArquivos ? "Arquivos" : "Perfil");
   const [geracao, setGeracao] = useState<GeracaoLoja | null>(null);
   const geracaoPendente = useRef(false);
   const consultaGeracao = useRef<AbortController | null>(null);
@@ -192,7 +200,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
     limparConsulta();
     try {
       const local = await loadUserInfo();
-      if (!local) throw new Error("Não consegui ler a localização na aba User.");
+      if (!local) throw new Error("Não consegui ler a localização na aba Usuário.");
       const country = local.address_country ?? "";
       const regiao = local.address_region?.trim() ?? "";
       const { regioes }: { regioes: Record<string, string> } = camposEndereco(paisEndereco(country));
@@ -232,6 +240,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
   };
 
   const editarNome = (name: string) => {
+    setCreateError("");
     setForm((anterior) => ({ ...anterior, name, contingencia_categoria: undefined }));
   };
 
@@ -307,6 +316,8 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
   const nameInput = useRef<HTMLInputElement>(null);
   const submit = (loja?: StoreGeneration) => {
     if (!form.name.trim()) {
+      setSecao("Geral");
+      setCreateError("Dê um nome ao perfil.");
       setActiveSection("Perfil");
       requestAnimationFrame(() => nameInput.current?.focus());
       return;
@@ -419,7 +430,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
     <button type="submit" form={formId} disabled={saving || saved || sugerindoNome || preparingAttachments || pushingProxy || testingProxy || Boolean(profile?.trava)}
       className={`btn-primary flex items-center gap-1.5 ${headerActions ? "bg-teal-300 font-semibold text-slate-950 hover:bg-teal-200" : ""}`}>
       {saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
-      <span>{saved ? "Saved" : saving ? "Salvando…" : isEdit ? "Save" : coreCreated ? "Tentar novamente" : "Create"}</span>
+      <span>{saved ? "Salvo" : saving ? "Salvando…" : isEdit ? "Salvar" : coreCreated ? "Tentar novamente" : "Criar perfil"}</span>
     </button>
   );
 
@@ -427,9 +438,9 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
     <form id={formId} noValidate onSubmit={(event) => { event.preventDefault(); submit(); }} className="profile-edit-form w-full min-w-0 space-y-4 bg-[#101827] p-4 sm:p-5">
       {headerActions ? createPortal(saveButton, headerActions) : headerActions === undefined && (
         <div className={isEdit ? "flex justify-end" : "mb-6 flex items-center justify-between"}>
-          {!isEdit && <h2 className="text-lg font-semibold">New Profile</h2>}
+          {!isEdit && <h2 className="text-lg font-semibold">Novo perfil</h2>}
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onCancel} className="btn-secondary">Cancel</button>
+            <button type="button" onClick={onCancel} className="btn-secondary">Cancelar</button>
             {saveButton}
           </div>
         </div>
@@ -444,17 +455,10 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
               setActiveSection(section);
               if (section === "Logins" || section === "Usuário" || section === "Loja") void loadUserInfo();
             }}>
-            {section === "Usuário" ? "User" : section}
+            {section}
           </button>
         ))}
       </nav>
-
-      {activeSection === "Perfil" && !coreCreated && (
-        <AssistenteDoPerfil nome={form.name} notas={form.notes ?? ""}
-          onAplicar={(alteracao) => setForm((anterior) => ({
-            ...anterior, ...alteracao, contingencia_categoria: alteracao.name ? undefined : anterior.contingencia_categoria,
-          }))} />
-      )}
 
       {(activeSection === "Logins" || activeSection === "Usuário") && (
         <div className="profile-edit-sections grid min-w-0 gap-3">
@@ -482,7 +486,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
               )}
             </section>
           )}
-          <section aria-label={activeSection === "Usuário" ? "User" : activeSection}>
+          <section aria-label={activeSection}>
             {userInfoLoading && <p role="status" className="text-sm text-slate-300">Carregando…</p>}
             {userInfoError && <p role="alert" className="text-sm text-red-400">{userInfoError}</p>}
             {activeSection === "Logins" ? loginInputs : camposUsuario}
@@ -510,7 +514,11 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
       )}
 
       {activeSection === "Contestação" && (
-        <section aria-label="Contestação" className="text-sm text-slate-400">Nenhum campo disponível.</section>
+        <section aria-label="Contestação" className="grid justify-items-center gap-3 rounded-[15px] border border-border px-6 py-14 text-sm">
+          <h3 className="text-base font-semibold">Nenhuma contestação</h3>
+          <p>Os registros deste perfil vão aparecer aqui quando estiverem disponíveis.</p>
+          <button type="button" className="btn-secondary" onClick={() => setActiveSection("Arquivos")}>Ver arquivos</button>
+        </section>
       )}
 
       {activeSection === "Arquivos" && (
@@ -523,24 +531,16 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
       )}
 
       <fieldset disabled={saving || coreCreated} hidden={activeSection !== "Perfil"}
-        className={activeSection === "Perfil" ? "profile-edit-sections grid min-w-0 gap-3" : "hidden"}>
-        {/* Last preview — the last frame captured before the browser stopped */}
-        {isEdit && !previewError && (
-          <section>
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Last preview</h3>
-            <img
-              src={`/api/profiles/${profile!.id}/screenshot?t=${previewBuster}`}
-              onError={() => setPreviewError(true)}
-              alt="Last browser preview"
-              className="w-full rounded-md border border-border bg-surface-1 object-contain max-h-72"
-            />
-          </section>
-        )}
-
-        {/* Basic */}
-        <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Basic</h3>
-          <div className="grid grid-cols-2 gap-3">
+        className={activeSection === "Perfil" ? "profile-edit-sections dados-perfil grid min-w-0 gap-5" : "hidden"}>
+        <ResumoDoPerfil profile={profile} form={form} grupo={grupo} cronograma={cronograma} secao={secao} selecionar={setSecao}>
+          {profile && !previewError && <img src={`/api/profiles/${profile.id}/screenshot?t=${previewBuster}`}
+            onError={() => setPreviewError(true)} alt="Última prévia do navegador"
+            className="max-h-60 w-full rounded-xl object-contain" />}
+        </ResumoDoPerfil>
+        <div className="corpo-perfil grid min-w-0 content-start gap-4">
+        <section hidden={secao !== "Geral"}>
+          <h3>Identificação</h3>
+          <div className="grid grid-cols-2 gap-4">
             {!isEdit && (
               <details className="col-span-2 rounded-lg border border-border bg-surface-2 px-3 py-2">
                 <summary className="cursor-pointer text-sm font-medium text-slate-200">Contingência
@@ -564,8 +564,8 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
                 {erroContingencia && <p role="alert" className="mt-2 text-xs text-red-400">{erroContingencia}</p>}
               </details>
             )}
-            <div className="col-span-2">
-              <label className="label" htmlFor={nameId}>Profile Name</label>
+            <div>
+              <label className="label" htmlFor={nameId}>Nome do perfil</label>
               <input
                 className="input"
                 value={form.name}
@@ -573,11 +573,21 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
                 disabled={sugerindoNome}
                 id={nameId}
                 ref={nameInput}
-                placeholder="e.g. Amazon Seller #1"
+                placeholder="Ex. Minha loja"
                 required
               />
             </div>
-            <div className="col-span-2">
+            {groupFields}
+            <label className="label col-span-full">Descrição
+              <textarea className="input mt-1.5 min-h-[90px] resize-y" value={form.notes ?? ""}
+                onChange={e => set("notes", e.target.value || null)} placeholder="Adicionar descrição" />
+            </label>
+            <TagsDoFormulario tags={form.tags ?? []} disponiveis={availableTags ?? []} atualizar={tags => set("tags", tags)} />
+          </div>
+        </section>
+        <div className="grupo-editor" hidden={secao !== "Preferências"}>
+          <section>
+            <div>
               <label className="label">Fingerprint Seed</label>
               <div className="flex gap-2">
                 <input
@@ -585,44 +595,22 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
                   type="number"
                   value={form.fingerprint_seed ?? ""}
                   onChange={(e) => set("fingerprint_seed", e.target.value ? Number(e.target.value) : null)}
-                  placeholder="Auto (random)"
+                  placeholder="Automático"
                 />
                 <button
                   type="button"
                   onClick={randomizeSeed}
                   className="btn-secondary px-2.5"
-                  title="Randomize seed"
+                  title="Gerar outro valor"
                 >
-                  <svg className="h-5 w-5" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round">
-                    {/* Right face - lightest */}
-                    <polygon points="28,10 16,16 16,28 28,22" fill="currentColor" opacity="0.06" />
-                    <polygon points="28,10 16,16 16,28 28,22" />
-                    {/* Left face - medium shade */}
-                    <polygon points="4,10 16,16 16,28 4,22" fill="currentColor" opacity="0.2" />
-                    <polygon points="4,10 16,16 16,28 4,22" />
-                    {/* Top face - brightest */}
-                    <polygon points="16,3 28,10 16,16 4,10" fill="currentColor" opacity="0.1" />
-                    <polygon points="16,3 28,10 16,16 4,10" />
-                    {/* Dots on top face (3 - diagonal) */}
-                    <circle cx="11.5" cy="8.5" r="1" fill="currentColor" opacity="0.7" />
-                    <circle cx="16" cy="9.5" r="1" fill="currentColor" opacity="0.7" />
-                    <circle cx="20.5" cy="10.5" r="1" fill="currentColor" opacity="0.7" />
-                    {/* Dots on left face (5 - dice pattern) */}
-                    <circle cx="7.5" cy="14" r="0.9" fill="currentColor" opacity="0.6" />
-                    <circle cx="12.5" cy="16.5" r="0.9" fill="currentColor" opacity="0.6" />
-                    <circle cx="10" cy="19" r="0.9" fill="currentColor" opacity="0.6" />
-                    <circle cx="7.5" cy="22" r="0.9" fill="currentColor" opacity="0.6" />
-                    <circle cx="12.5" cy="24.5" r="0.9" fill="currentColor" opacity="0.6" />
-                    {/* Dots on right face (2 - diagonal) */}
-                    <circle cx="20" cy="15" r="0.9" fill="currentColor" opacity="0.5" />
-                    <circle cx="24" cy="20" r="0.9" fill="currentColor" opacity="0.5" />
-                  </svg>
+                  <Dice5 size={18} />
                 </button>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
+        <div className="grupo-editor" hidden={secao !== "Geral"}>
         <ProfileNetworkFields
           form={form}
           set={set}
@@ -637,6 +625,8 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
           consultarProxy={consultarProxy}
         />
 
+        </div>
+        <div className="grupo-editor" hidden={secao !== "Preferências"}>
         <ProfileOptions
           form={form}
           set={set}
@@ -644,13 +634,22 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, hea
           viewerMode={viewerMode}
         />
 
+        </div>
         <ProfileFormExtras
+          secao={secao}
           form={form}
           set={set}
           profile={profile}
           setForm={setForm}
         />
+      {activeSection === "Perfil" && !coreCreated && (
+        <AssistenteDoPerfil nome={form.name} notas={form.notes ?? ""}
+          onAplicar={(alteracao) => setForm((anterior) => ({
+            ...anterior, ...alteracao, contingencia_categoria: alteracao.name ? undefined : anterior.contingencia_categoria,
+          }))} />
+      )}
 
+        </div>
       </fieldset>
     </form>
   );

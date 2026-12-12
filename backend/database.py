@@ -12,12 +12,19 @@ from typing import Any
 
 from . import contingencia, crm_banco
 from .profile_os import add_origin_os_column
-from .profile_schema import _NEVER_UPDATED, _PROFILE_COLUMNS, _PROFILE_SCHEMA
+from .profile_schema import (
+    _NEVER_UPDATED,
+    _PROFILE_COLUMNS,
+    _PROFILE_SCHEMA,
+    create_artifacts_table,
+    create_tags_table,
+)
 from .runtime import resolve_runtime
 
 RUNTIME = resolve_runtime()
 DATA_DIR = RUNTIME.data_dir
 DB_PATH = DATA_DIR / "profiles.db"
+
 
 @contextmanager
 def get_db():
@@ -29,35 +36,6 @@ def get_db():
         yield conn
     finally:
         conn.close()
-
-
-def _create_tags_table(conn: sqlite3.Connection) -> None:
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS profile_tags (
-            profile_id TEXT REFERENCES profiles(id) ON DELETE CASCADE,
-            tag TEXT NOT NULL,
-            color TEXT,
-            PRIMARY KEY (profile_id, tag)
-        )
-    """)
-
-
-def _create_artifacts_table(conn: sqlite3.Connection) -> None:
-    """Files attached to a profile. Rows are metadata; the bytes live under DATA_DIR/artifacts."""
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS artifacts (
-            id TEXT PRIMARY KEY,
-            profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-            name TEXT NOT NULL,
-            size INTEGER NOT NULL DEFAULT 0,
-            kind TEXT NOT NULL DEFAULT 'upload',
-            state TEXT NOT NULL DEFAULT 'ready',
-            content_type TEXT,
-            created_at TEXT NOT NULL,
-            picker_name TEXT
-        )
-    """)
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_artifacts_profile ON artifacts(profile_id)")
 
 
 def _rebuild_profiles(conn: sqlite3.Connection, old_columns: set[str]) -> None:
@@ -78,7 +56,7 @@ def _rebuild_profiles(conn: sqlite3.Connection, old_columns: set[str]) -> None:
             conn.execute("CREATE TEMP TABLE _profile_tags_backup AS SELECT * FROM profile_tags")
         conn.execute("DROP TABLE IF EXISTS profile_tags")
         conn.execute(_PROFILE_SCHEMA.replace("CREATE TABLE profiles", "CREATE TABLE profiles_new"))
-        copied = [column for column in _PROFILE_COLUMNS if column in old_columns]
+        copied = [column for column in (*_PROFILE_COLUMNS, "owner_person_id") if column in old_columns]
         if copied:
             cols = ", ".join(copied)
             conn.execute(f"INSERT INTO profiles_new ({cols}) SELECT {cols} FROM profiles")
@@ -107,7 +85,7 @@ def _rebuild_profiles(conn: sqlite3.Connection, old_columns: set[str]) -> None:
                 )
         conn.execute("DROP TABLE profiles")
         conn.execute("ALTER TABLE profiles_new RENAME TO profiles")
-        _create_tags_table(conn)
+        create_tags_table(conn)
         if has_tags:
             conn.execute("""
                 INSERT OR IGNORE INTO profile_tags (profile_id, tag, color)
@@ -136,8 +114,8 @@ def init_db():
         exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='profiles'").fetchone()
         if not exists:
             conn.execute(_PROFILE_SCHEMA)
-            _create_tags_table(conn)
-            _create_artifacts_table(conn)
+            create_tags_table(conn)
+            create_artifacts_table(conn)
             crm_banco.garantir_dono_do_perfil(conn)
             crm_banco.criar_tabelas_crm(conn)
             conn.commit()
@@ -153,8 +131,8 @@ def init_db():
         if old_columns - {"owner_person_id"} != set(_PROFILE_COLUMNS):
             _rebuild_profiles(conn, old_columns)
         else:
-            _create_tags_table(conn)
-        _create_artifacts_table(conn)
+            create_tags_table(conn)
+        create_artifacts_table(conn)
         crm_banco.garantir_dono_do_perfil(conn)
         crm_banco.criar_tabelas_crm(conn)
         conn.commit()

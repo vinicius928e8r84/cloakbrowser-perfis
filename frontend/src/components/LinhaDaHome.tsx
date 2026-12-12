@@ -1,20 +1,11 @@
 import { createPortal } from "react-dom";
-import { useState } from "react";
-import { Archive, ArchiveRestore, ArrowLeftRight, ClipboardPlus, Copy, Flame, FolderInput, MapPin, MoreHorizontal, Pencil, Play, RotateCcw, Square, Tag } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Archive, ArchiveRestore, ArrowLeftRight, ClipboardPlus, Copy, Flame, FolderInput, MapPin, MoreHorizontal, Pencil, Play, Power, RotateCcw, Tag } from "lucide-react";
 import { EstadoNaLista } from "./EstadoNaLista";
 import type { ItemDoLote } from "../lib/loteApi";
 import { api, type Profile, type ProxyTestResult } from "../lib/api";
+import { coresDaEtiqueta, situacaoDoPerfil, ultimoUso } from "../lib/temaClocap";
 
-const relative = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
-
-function idade(date: string) {
-  const seconds = (new Date(date).getTime() - Date.now()) / 1000;
-  if (!Number.isFinite(seconds)) return "Data indisponível";
-  for (const [unit, scale] of [["year", 31536000], ["month", 2592000], ["day", 86400], ["hour", 3600], ["minute", 60]] as const) {
-    if (Math.abs(seconds) >= scale) return relative.format(Math.trunc(seconds / scale), unit);
-  }
-  return "agora";
-}
 
 function proxyAddress(raw: string) {
   try {
@@ -25,14 +16,15 @@ function proxyAddress(raw: string) {
   }
 }
 
-export function estiloDaEtiqueta(color: string | null) {
-  const accent = color && /^#[0-9a-f]{6}$/i.test(color) ? color : "#8da5c4";
-  return { color: "#fff", backgroundColor: `${accent}70`, borderColor: "#ffffff24" };
+export function estiloDaEtiqueta(valor: string | null | undefined) {
+  if (valor && /^#[0-9a-f]{6}$/i.test(valor)) return { color: `color-mix(in srgb, ${valor} 66%, #102030)`, backgroundColor: `${valor}22` };
+  const cores = coresDaEtiqueta(valor ?? "");
+  return { color: cores.texto, backgroundColor: cores.fundo };
 }
 
-export function Etiqueta({ tag, color, insideChip = false }: { tag: string; color: string | null; insideChip?: boolean }) {
-  return <span className={`inline-flex text-xs ${insideChip ? "" : "rounded-full border px-2.5 py-1"}`}
-    style={insideChip ? undefined : estiloDaEtiqueta(color)}>{tag}</span>;
+export function Etiqueta({ tag, color = null, insideChip = false }: { tag: string; color?: string | null; insideChip?: boolean }) {
+  return <span className={`inline-flex items-center rounded-[6px] px-2 py-0.5 text-[12px] font-medium ${insideChip ? "" : "max-w-full truncate"}`}
+    style={estiloDaEtiqueta(color ?? tag)}>{tag}</span>;
 }
 
 interface Props {
@@ -48,6 +40,7 @@ interface Props {
   onToggleRun: () => Promise<void>;
   onTags: () => void;
   onDuplicate: () => void;
+  onNewTask: () => void;
   onReset: () => Promise<void>;
   onArchive: () => Promise<void>;
   onRestore: () => Promise<void>;
@@ -55,19 +48,44 @@ interface Props {
   onMove: () => void;
 }
 
-export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, onEdit, onDescription, onRename, onView, onToggleRun, onTags, onDuplicate, onReset, onArchive, onRestore, onWarmup, onMove }: Props) {
+export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, onEdit, onDescription, onRename, onView, onToggleRun, onTags, onDuplicate, onNewTask, onReset, onArchive, onRestore, onWarmup, onMove }: Props) {
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [runningAction, setRunningAction] = useState(false);
   const [proxyCheck, setProxyCheck] = useState<{ proxy: string | null; result: ProxyTestResult }>();
   const [testing, setTesting] = useState(false);
-  const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
+  const [menu, setMenu] = useState<{ top: number; right: number; maxHeight: number } | null>(null);
+  const gatilho = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const botao = gatilho.current;
+    const pai = botao?.closest("main");
+    const fechar = () => setMenu(null);
+    window.addEventListener("resize", fechar);
+    return () => {
+      window.removeEventListener("resize", fechar);
+      if (pai) pai.style.paddingBottom = "";
+      if (!document.querySelector("dialog[open]")) botao?.focus({ preventScroll: true });
+    };
+  }, [menu]);
+  function abrirMenu() {
+    const botao = gatilho.current;
+    if (!botao) return;
+    const pai = botao.closest("main");
+    const falta = 334 - (window.innerHeight - botao.getBoundingClientRect().bottom);
+    if (pai && falta > 0) {
+      pai.style.paddingBottom = falta + "px";
+      pai.scrollTop += Math.min(falta, Math.max(0, botao.getBoundingClientRect().top - pai.getBoundingClientRect().top - 8));
+    }
+    const box = botao.getBoundingClientRect();
+    setMenu({ top: box.bottom + 5, right: Math.max(6, Math.min(window.innerWidth - box.right, window.innerWidth - 216)),
+      maxHeight: Math.max(0, window.innerHeight - box.bottom - 12) });
+  }
   const originIp = profile.creator_ip || directIp;
   const config = profile.proxy ? proxyAddress(profile.proxy) : null;
   const result = proxyCheck?.proxy === profile.proxy ? proxyCheck?.result : undefined;
   const location = [result?.country, result?.city, result?.region].filter(Boolean).join(" · ");
   const proxyStatus = testing ? "Testando…" : result ? result.ok ? (config ? "Proxy conectada" : "Conexão direta ativa") : "Falha na conexão" : "";
-  const proxyColor = testing || !result ? "text-teal-300" : result.ok ? "text-green-400" : "text-red-400";
   const archived = Boolean(profile.archived_at);
   const locked = Boolean(profile.trava);
   const running = profile.status === "running";
@@ -102,17 +120,35 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
     try { await onToggleRun(); } finally { setRunningAction(false); }
   }
 
+  const situacao = situacaoDoPerfil(profile, itemDoLote);
+  const ip = (config ? result?.ip || config.host : originIp) || "IP indisponível";
+
   return (
-    <tr className="border-t border-slate-800/90 align-middle hover:bg-slate-800/30">
-      <td className="px-4 py-4"><input type="checkbox" aria-label={`Selecionar ${profile.name}`} checked={checked} onChange={onCheck} /></td>
+    <tr className="border-t border-[#eaecf0] align-middle hover:bg-[#fbfcfe]">
+      <td className="pl-5 pr-2 py-4">
+        <input type="checkbox" aria-label={`Selecionar ${profile.name}`} checked={checked} onChange={onCheck}
+          className="size-4 rounded-[5px] border-[#d3d8e0] text-[#0672ea]" />
+      </td>
       <td className="py-4 pr-4">
         <div className="flex items-center gap-3">
-          {!archived && <button type="button" className="btn-secondary text-teal-300" disabled={locked || runningAction} aria-label={`${running ? "Parar" : "Abrir"} ${profile.name}`} onClick={() => void toggleRun()}>{running ? <Square size={16} /> : <Play size={16} />}</button>}
-          <div>
+          {!archived && (
+            <button
+              type="button"
+              disabled={locked || runningAction}
+              aria-label={`${running ? "Parar" : "Abrir"} ${profile.name}`}
+              title={running ? "Fechar perfil" : "Abrir perfil"}
+              onClick={() => void toggleRun()}
+              className="grid size-9 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-50"
+              style={running ? { background: "#ffebeb", color: "#d42b40" } : { background: "#e1f6ec", color: "#108450" }}
+            >
+              {running ? <Power size={16} aria-hidden="true" /> : <Play fill="currentColor" size={15} aria-hidden="true" />}
+            </button>
+          )}
+          <div className="min-w-0">
             {nameDraft !== null ? (
               <input
                 aria-label="Nome do perfil"
-                className="input max-w-full py-0.5 text-sm font-semibold"
+                className="w-full max-w-full rounded-[8px] border border-[#0672ea] px-2 py-0.5 text-sm font-semibold text-[#191d26] outline-none"
                 autoFocus
                 value={nameDraft}
                 onFocus={(event) => event.currentTarget.select()}
@@ -128,69 +164,73 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
               />
             ) : (
               <button type="button" disabled={archived || locked || renaming} onClick={() => setNameDraft(profile.name)}
-                className="text-left font-semibold text-slate-100 enabled:hover:text-teal-300">{profile.name}</button>
+                className="block max-w-full truncate text-left text-sm font-semibold text-[#191d26] enabled:hover:text-[#0672ea]">
+                {profile.name}
+              </button>
             )}
-            <div className="text-xs text-slate-400">{idade(profile.created_at)}{locked ? " · Em uso em outro Mac" : ""}</div>
-            {running && <button type="button" className="text-xs text-teal-300 hover:underline" onClick={onView}>Ver sessão</button>}
-            {itemDoLote && <EstadoNaLista item={itemDoLote} />}
+            <button type="button" aria-label={`Abrir descrição de ${profile.name}`} onClick={onDescription}
+              className="block max-w-full truncate text-left text-[12px] text-[#717885] hover:text-[#0672ea]">
+              {profile.notes?.trim() || "Adicionar descrição"}
+              {locked ? " · Em uso em outro Mac" : ""}
+            </button>
+            <div className="mt-0.5 flex items-center gap-2">
+              {running && <button type="button" className="text-[12px] text-[#0672ea] hover:underline" onClick={onView}>Ver sessão</button>}
+              {itemDoLote && <EstadoNaLista item={itemDoLote} />}
+            </div>
           </div>
         </div>
       </td>
-      <td className="px-4 py-4">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${config ? "bg-teal-950 text-teal-200" : "bg-rose-950 text-rose-200"}`}>
-            {config ? config.scheme || "PROXY" : "DIRECT"}
-          </span>
-          <span className="break-all font-mono text-sm text-slate-100"
-            title={config ? undefined : profile.creator_ip ? "IP na criação do perfil" : "IP deste computador"}>
-            {config ? result?.ip || config.host : originIp || "IP indisponível"}
-          </span>
+      <td className="py-4 pr-4">
+        <div className="flex items-start gap-2">
+          <button type="button"
+            className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-[6px] text-[#717885] hover:bg-[#eff1f5]"
+            aria-label={`Testar ${config ? "proxy" : "conexão direta"} de ${profile.name}`}
+            aria-busy={testing} disabled={testing} onClick={() => void testProxy()}
+            title={proxyStatus || (config ? "Testar proxy" : "Testar conexão direta")}>
+            <ArrowLeftRight size={14} aria-hidden="true" className={testing ? "motion-safe:animate-spin" : undefined} />
+          </button>
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-medium text-[#191d26]" title={ip}>{ip}</p>
+            <p className="flex items-center gap-1 text-[12px] text-[#717885]">
+              {config ? <MapPin size={12} aria-hidden="true" /> : null}
+              {config ? location || config.scheme || "Proxy" : "Conexão direta"}
+            </p>
+          </div>
         </div>
-        {config && <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
-          <MapPin size={13} className="shrink-0" aria-hidden="true" />
-          {location || "Localização não verificada"}
-        </div>}
-      </td>
-      <td className="px-4 py-4">
-        <button type="button" className={`grid size-8 place-items-center rounded-full hover:bg-slate-700/60 ${proxyColor}`}
-            aria-label={`Testar ${config ? "proxy" : "conexão direta"} de ${profile.name}`} aria-busy={testing} title={proxyStatus || (config ? "Testar proxy" : "Testar conexão direta")}
-            disabled={testing} onClick={() => void testProxy()}>
-            <span className={`grid size-6 place-items-center rounded-full border-2 border-current ${testing ? "motion-safe:animate-spin" : ""}`}>
-              <ArrowLeftRight size={13} aria-hidden="true" />
-            </span>
-        </button>
         <span role="status" className="sr-only">{proxyStatus}</span>
       </td>
-      <td className="px-4 py-4">
-        <button type="button" disabled={locked || archived} className="flex flex-wrap items-center gap-1.5 text-left text-xs text-slate-400 hover:text-teal-200" onClick={onTags} aria-label={`Editar tags de ${profile.name}`}>
-          {profile.tags.length ? profile.tags.slice(0, 2).map((tag) => <Etiqueta key={tag.tag} {...tag} />) : <><Tag size={14} /> Adicionar tags</>}
+      <td className="py-4 pr-4">
+        <button type="button" disabled={locked || archived} className="flex flex-wrap items-center gap-1.5 text-left disabled:opacity-60"
+          onClick={onTags} aria-label={`Editar tags de ${profile.name}`}>
+          {profile.tags.length ? profile.tags.slice(0, 2).map((tag) => <Etiqueta key={tag.tag} {...tag} />) : (
+            <span className="inline-flex items-center gap-1 text-[12px] text-[#818895]"><Tag size={13} aria-hidden="true" /> Adicionar tags</span>
+          )}
         </button>
       </td>
-      <td className="px-4 py-4">
-        <button type="button" aria-label={`Abrir descrição de ${profile.name}`} onClick={onDescription}
-          className="w-full rounded-md border border-transparent bg-slate-800/60 px-2.5 py-1.5 text-left text-sm text-slate-300 hover:border-slate-600 hover:bg-slate-800">
-          <span className="line-clamp-2 whitespace-pre-wrap break-words">{profile.notes?.trim() || "Adicionar descrição"}</span>
-        </button>
+      <td className="py-4 pr-4">
+        <span className="flex items-center gap-1.5 text-[13px] font-medium" style={{ color: situacao.corDoTexto }}>
+          <span className="size-[7px] rounded-full" style={{ backgroundColor: situacao.corDoPonto }} aria-hidden="true" />
+          {situacao.rotulo}
+        </span>
       </td>
+      <td className="py-4 pr-4 text-[13px] text-[#717885]">{ultimoUso(profile.updated_at)}</td>
       <td className="w-14 py-4 pr-4">
-        {archived ? <button className="btn-secondary" onClick={() => void onRestore()} aria-label="Restaurar perfil"><ArchiveRestore size={16} /></button> : (
+        {archived ? <button className="grid size-8 place-items-center rounded-[8px] text-[#414856] hover:bg-[#eff1f5]" onClick={() => void onRestore()} aria-label="Restaurar perfil"><ArchiveRestore size={18} aria-hidden="true" /></button> : (
           <div className="relative">
-            <button type="button" className="btn-secondary" aria-expanded={Boolean(menu)} aria-label={`Opções de ${profile.name}`} onClick={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
-              setMenu(menu ? null : { top: Math.max(4, Math.min(box.bottom + 4, window.innerHeight - 274)), right: window.innerWidth - box.right });
-            }} onKeyDown={(event) => { if (event.key === "Escape") setMenu(null); }}><MoreHorizontal size={16} /></button>
+            <button type="button" className="grid size-8 place-items-center rounded-[8px] text-[#414856] hover:bg-[#eff1f5]" aria-expanded={Boolean(menu)} aria-label={`Opções de ${profile.name}`} ref={gatilho} onClick={abrirMenu} onKeyDown={(event) => { if (event.key === "Escape") setMenu(null); }}><MoreHorizontal size={18} aria-hidden="true" /></button>
             {menu && createPortal(
               <div className="fixed inset-0 z-30" onClick={() => setMenu(null)} onKeyDown={(event) => { if (event.key === "Escape") setMenu(null); }}>
-              <div style={menu} className="fixed grid max-h-[90vh] w-44 gap-1 overflow-auto rounded-lg border border-slate-600 bg-[#202b3b] p-1 text-left text-sm shadow-xl" onClick={(event) => event.stopPropagation()}>
+              <div style={menu} className="fixed grid max-h-[90vh] w-52 gap-0.5 overflow-auto rounded-[12px] border border-[#e4e7ed] bg-white p-1 text-left text-[13px] shadow-[0_12px_32px_rgba(16,24,40,0.14)]" onClick={(event) => event.stopPropagation()}>
                 {[
                   { title: "Editar perfil", icon: Pencil, action: onEdit, disabled: false },
+                  { title: "Editar tags", icon: Tag, action: onTags, disabled: locked },
                   { title: "Aquecimento", icon: Flame, action: onWarmup, disabled: locked || running },
-                  { title: "Nova tarefa", icon: ClipboardPlus, action: null },
+                  { title: "Nova tarefa", icon: ClipboardPlus, action: onNewTask, disabled: locked },
                   { title: "Duplicar", icon: Copy, action: onDuplicate, disabled: locked },
                   { title: "Resetar", icon: RotateCcw, action: onReset, disabled: locked || running },
                   { title: "Mover para grupo", icon: FolderInput, action: onMove, disabled: false },
                   { title: "Arquivar", icon: Archive, action: onArchive, disabled: locked },
-                ].map(({ title, icon: Icon, action, disabled }) => <button type="button" key={title} disabled={disabled || !action} className="flex items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-slate-700 disabled:opacity-40" onClick={() => { setMenu(null); void action?.(); }}><Icon size={14} className="shrink-0" aria-hidden="true" />{title}</button>)}
+                ].map(({ title, icon: Icon, action, disabled }) => <button type="button" key={title} autoFocus={title === "Editar perfil"} disabled={disabled || !action} className="flex items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[#303643] hover:bg-[#f6f7fa] disabled:opacity-40" onClick={() => { setMenu(null); void action?.(); }}><Icon size={14} className="shrink-0" aria-hidden="true" />{title}</button>)}
               </div>
               </div>,
               document.body,

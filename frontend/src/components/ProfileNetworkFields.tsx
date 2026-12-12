@@ -18,7 +18,7 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
 }) {
   return <>
     <section>
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Network</h3>
+      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Conexão</h3>
       <div className="space-y-3">
         <div>
           <label className="label" htmlFor={`${formId}-proxy`}>Proxy</label>
@@ -43,11 +43,11 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
               disabled={!form.proxy || testingProxy || pushingProxy}
             >
               {testingProxy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Test
+              Testar
             </button>
             <button type="button" onClick={() => void pushProxy()} disabled={pushingProxy || testingProxy}
               className="btn-secondary text-xs whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed">
-              {pushingProxy ? "Puxando…" : "Push"}
+              {pushingProxy ? "Puxando…" : "Puxar"}
             </button>
           </div>
           {pushFeedback?.erro && <p role="alert" className="mt-1 text-xs text-red-400">{pushFeedback.erro}</p>}
@@ -63,7 +63,7 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
                     ? ` · ${[proxyTest.city, proxyTest.country].filter(Boolean).join(", ")}`
                     : "") +
                   (proxyTest.latency_ms != null ? ` · ${proxyTest.latency_ms}ms` : "")
-                : proxyTest.error || "Proxy test failed"}
+                : proxyTest.error || "Falha no teste da conexão"}
             </p>
           )}
           {proxyTest?.ok && (!proxyTest.timezone || !proxyTest.locale) && (
@@ -72,7 +72,7 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label" htmlFor={`${formId}-timezone`}>Timezone</label>
+            <label className="label" htmlFor={`${formId}-timezone`}>Fuso horário</label>
             <input
               className="input"
               id={`${formId}-timezone`}
@@ -103,7 +103,7 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
             }}
             className="rounded border-border bg-surface-2"
           />
-          Auto-detect timezone/locale from the proxy exit, or host public IP without a proxy (GeoIP)
+          Usar o fuso horário e o idioma da conexão automaticamente
         </label>
       </div>
     </section>

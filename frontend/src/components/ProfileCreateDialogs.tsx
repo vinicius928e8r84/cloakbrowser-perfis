@@ -1,22 +1,19 @@
 import { Pencil, Zap } from "lucide-react";
 import type { ComponentProps } from "react";
-import type { SystemStatus } from "../lib/api";
+import type { ProfileCreateData, SystemStatus } from "../lib/api";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { NovoPerfilAutomatico } from "./NovoPerfilAutomatico";
-import { ProfileForm } from "./ProfileForm";
 
 export function ProfileCreateDialogs({
-  view, setView, criando, error, handleCreate, importarLote, systemStatus, profileActions, setProfileActions,
+  view, setView, criando, error, handleCreate, importarLote, systemStatus,
 }: {
   view: string;
   setView: (view: "empty" | "create-choice" | "create" | "create-auto") => void;
   criando: () => boolean;
   error: string | null;
-  handleCreate: (...args: Parameters<ComponentProps<typeof ProfileForm>["onSave"]>) => Promise<boolean>;
+  handleCreate: (dados: ProfileCreateData, finish?: (id: string) => Promise<boolean>, abrirLoja?: boolean) => Promise<boolean>;
   importarLote: ComponentProps<typeof NovoPerfilAutomatico>["onImport"];
   systemStatus: SystemStatus | null;
-  profileActions: HTMLDivElement | null;
-  setProfileActions: (element: HTMLDivElement | null) => void;
 }) {
   return <>
     {view === "create-choice" && (
@@ -41,21 +38,6 @@ export function ProfileCreateDialogs({
         {error && <p role="alert" className="px-5 pt-3 text-sm text-red-300">{error}</p>}
         <NovoPerfilAutomatico onCreate={handleCreate} onImport={importarLote} onBack={() => setView("create-choice")}
           nativePicker={systemStatus?.host_os === "macos" && ["127.0.0.1", "localhost", "[::1]"].includes(window.location.hostname)} />
-      </ModalDoPainel>
-    )}
-
-    {view === "create" && (
-      <ModalDoPainel title="Novo perfil" onClose={() => { if (!criando()) setView("empty"); }}
-        actionRef={setProfileActions} wide>
-        {error && <p role="alert" className="px-5 pt-3 text-sm text-red-300">{error}</p>}
-        <ProfileForm
-          profile={null}
-          headerActions={profileActions}
-          hostOs={systemStatus?.host_os ?? null}
-          viewerMode={systemStatus?.viewer_mode ?? null}
-          onSave={handleCreate}
-          onCancel={() => setView("empty")}
-        />
       </ModalDoPainel>
     )}
 

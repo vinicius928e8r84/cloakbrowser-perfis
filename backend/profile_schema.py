@@ -1,3 +1,5 @@
+import sqlite3
+
 _PROFILE_COLUMNS = (
     "id", "name", "fingerprint_seed", "proxy", "timezone", "locale",
     "screen_width", "screen_height", "gpu_family", "humanize", "human_preset",
@@ -41,6 +43,35 @@ CREATE TABLE profiles (
     sort_order INTEGER NOT NULL DEFAULT 0,
     origin_os TEXT NOT NULL,
     archived_at TEXT,
-    creator_ip TEXT
+    creator_ip TEXT,
+    owner_person_id TEXT
 )
 """
+
+
+def create_tags_table(conn: sqlite3.Connection) -> None:
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS profile_tags (
+            profile_id TEXT REFERENCES profiles(id) ON DELETE CASCADE,
+            tag TEXT NOT NULL,
+            color TEXT,
+            PRIMARY KEY (profile_id, tag)
+        )
+    """)
+
+
+def create_artifacts_table(conn: sqlite3.Connection) -> None:
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS artifacts (
+            id TEXT PRIMARY KEY,
+            profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            size INTEGER NOT NULL DEFAULT 0,
+            kind TEXT NOT NULL DEFAULT 'upload',
+            state TEXT NOT NULL DEFAULT 'ready',
+            content_type TEXT,
+            created_at TEXT NOT NULL,
+            picker_name TEXT
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_artifacts_profile ON artifacts(profile_id)")

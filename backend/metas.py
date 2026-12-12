@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import math
 import sqlite3
 import uuid
 
@@ -54,10 +55,16 @@ def _data(valor: str | None, campo: str) -> str | None:
 
 
 def _numero(valor: object, campo: str) -> float:
+    mensagem = f"O campo {campo} precisa ser um número finito."
+    if isinstance(valor, bool) or not isinstance(valor, (int, float, str)):
+        raise Invalido(mensagem)
     try:
-        return float(valor)  # type: ignore[arg-type]
-    except (TypeError, ValueError) as erro:
-        raise Invalido(f"O campo {campo} precisa ser um número.") from erro
+        numero = float(valor)
+    except (OverflowError, ValueError) as erro:
+        raise Invalido(mensagem) from erro
+    if not math.isfinite(numero):
+        raise Invalido(mensagem)
+    return numero
 
 
 def _pessoa_existe(conn: sqlite3.Connection, pessoa_id: str | None) -> str | None:
@@ -116,7 +123,7 @@ def criar(conn: sqlite3.Connection, pessoa: dict, dados: dict) -> dict:
     alvo = _numero(dados.get("alvo"), "alvo")
     if alvo < 0:
         raise Invalido("O alvo não pode ser negativo.")
-    valor_atual = _numero(dados.get("valor_atual") or 0, "valor atual")
+    valor_atual = _numero(dados.get("valor_atual", 0), "valor atual")
     inicio = _data(dados.get("inicio"), "início")
     fim = _data(dados.get("fim"), "fim")
     if inicio and fim and fim < inicio:

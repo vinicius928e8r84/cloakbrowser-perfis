@@ -5,6 +5,8 @@ import { api, type ManagerSettings } from "../lib/api";
 import { iaApi } from "../lib/iaApi";
 import { listasApi } from "../lib/listasApi";
 import { servidorApi } from "../lib/servidorApi";
+import { PaginaDePessoas } from "./PaginaDePessoas";
+import { crmApi } from "../lib/crmApi";
 import { SettingsPanel } from "./SettingsPanel";
 
 const settings: ManagerSettings = {
@@ -77,20 +79,15 @@ describe("SettingsPanel", () => {
     expect(screen.getByDisplayValue("Mac do escritório")).toBeTruthy();
   });
 
-  it("mostra Usuário, Grupos e APIs antes de Este Mac", async () => {
+  it("deixa a gestão de membros em Pessoas e mantém as APIs em configurações", async () => {
     vi.spyOn(iaApi, "ler").mockResolvedValue({ chave_guardada: false });
     open();
     await screen.findByDisplayValue("Mac do escritório");
     const menu = within(screen.getByRole("navigation", { name: "Seções das configurações" }));
-    expect(menu.getAllByRole("button").slice(0, 5).map((button) => button.textContent))
-      .toEqual(["Usuário", "Grupos", "APIs", "Modelos", "Este Mac"]);
+    expect(menu.getAllByRole("button").slice(0, 3).map((button) => button.textContent))
+      .toEqual(["APIs", "Modelos", "Este Mac"]);
 
-    fireEvent.click(menu.getByRole("button", { name: "Usuário" }));
-    expect(screen.getByRole("heading", { name: "Usuário" })).toBeTruthy();
-
-    fireEvent.click(menu.getByRole("button", { name: "Grupos" }));
-    expect(screen.getByText("Geral")).toBeTruthy();
-
+    expect(menu.queryByRole("button", { name: /Usuário|Grupos/ })).toBeNull();
     fireEvent.click(menu.getByRole("button", { name: "APIs" }));
     expect(await screen.findByText("Nenhuma chave guardada.")).toBeTruthy();
     for (const name of ["da OpenAI", "da Evomi", "da DeepSeek", "do Claude"]) {
@@ -127,26 +124,23 @@ describe("SettingsPanel", () => {
   });
 
   it("cadastra usuários e mantém a associação ao trocar o e-mail", async () => {
-    open();
-    await screen.findByDisplayValue("Mac do escritório");
-    fireEvent.click(screen.getByRole("button", { name: "Usuário" }));
+    vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [] });
+    render(<PaginaDePessoas />);
+    fireEvent.click(await screen.findByRole("button", { name: "Membros por grupo" }));
     fireEvent.click(screen.getByRole("button", { name: "Cadastrar usuário" }));
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Pessoa de teste" } });
     fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "pessoa@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar usuário" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Grupos" }));
     fireEvent.click(screen.getByRole("button", { name: "Novo grupo" }));
     fireEvent.change(screen.getByLabelText("Nome do grupo"), { target: { value: "Equipe de teste" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /pessoa@example.com/ }));
     fireEvent.click(screen.getByRole("button", { name: "Criar grupo" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Usuário" }));
     fireEvent.click(screen.getByRole("button", { name: "Editar Pessoa de teste" }));
     fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "novo@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar usuário" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Grupos" }));
     const editGroup = screen.getByRole("button", { name: "Editar membros de Equipe de teste" });
     fireEvent.click(editGroup);
     const member = screen.getByRole("checkbox", { name: /novo@example.com/ });

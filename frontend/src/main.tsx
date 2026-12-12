@@ -2,6 +2,13 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./styles/globals.css";
+import "./styles/clocap.css";
+import { instalarListas } from "./lib/listasSuspensas";
+import { instalarFoco } from "./lib/focoDoDialogo";
+
+const desinstalar = instalarListas();
+const removerFoco = instalarFoco();
+if (import.meta.hot) import.meta.hot.dispose(() => { desinstalar(); removerFoco(); });
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
