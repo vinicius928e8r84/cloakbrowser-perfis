@@ -5,7 +5,7 @@ import asyncio
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from . import listas_comuns, listas_versoes
+from . import aquecimento_sorteio, listas_comuns, listas_versoes
 
 router = APIRouter()
 
@@ -22,6 +22,13 @@ class PedidoDeVoltar(BaseModel):
 @router.get("/api/aquecimento/listas")
 async def ler_listas():
     return await asyncio.to_thread(listas_comuns.conferir)
+
+
+@router.get("/api/aquecimento/listas/urls-padrao")
+async def urls_padrao():
+    resposta = await asyncio.to_thread(listas_comuns.conferir)
+    sites = aquecimento_sorteio.escolher_lista(resposta.get("listas"), None)
+    return {"urls": [aquecimento_sorteio.url_do_site(site["texto"]) for site in sites]}
 
 
 @router.put("/api/aquecimento/listas")

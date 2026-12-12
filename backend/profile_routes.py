@@ -2,23 +2,22 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import mimetypes
 import shutil
 from pathlib import Path
-from urllib.parse import unquote_to_bytes
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
-from starlette.requests import ClientDisconnect
+from fastapi import APIRouter, HTTPException
 
-from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes
+from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes, contingencia
 from . import lote_routes
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
 from . import compartilhamento_routes, emprestimo_routes, entrada_routes, liberacao_routes, subida_routes
+from . import informacoes_usuario_routes, ip_de_origem
 from . import ia_routes, listas_routes, servidor_routes, versao_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
+from . import profile_file_routes
+from .profile_file_helpers import _not_archived
 from .browser_instance import browser_mgr
 from .browser_manager import (
     ProfileBusyError,
@@ -28,7 +27,6 @@ from .browser_manager import (
     test_proxy,
 )
 from .models import (
-    ArtifactResponse,
     LaunchResponse,
     ProfileCreate,
     ProfileDuplicateRequest,
@@ -58,6 +56,8 @@ router.include_router(subida_routes.router)
 router.include_router(aquecimento_routes.router)
 router.include_router(lote_routes.router)
 router.include_router(ia_routes.router)
+router.include_router(informacoes_usuario_routes.router)
+router.include_router(profile_file_routes.router)
 
 
 def _profile_response(profile: dict, extras: dict | None = None) -> ProfileResponse:
@@ -74,6 +74,11 @@ async def list_profiles():
     return [_profile_response(profile, extras[profile["id"]]) for profile in perfis]
 
 
+@router.get("/api/profiles/ip-direto")
+async def ip_direto():
+    return {"ip": await ip_de_origem.ip_publico()}
+
+
 @router.post("/api/profiles/test-proxy", response_model=ProxyTestResponse)
 async def test_proxy_endpoint(req: ProxyTestRequest):
     try:
@@ -82,9 +87,17 @@ async def test_proxy_endpoint(req: ProxyTestRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+@router.get("/api/profiles/contingencia/{categoria}/nome")
+async def sugerir_nome_contingencia(categoria: contingencia.Categoria):
+    await catalogo_fluxo.antes_de_criar()
+    return {"nome": db.sugerir_nome_contingencia(categoria)}
+
+
 @router.post("/api/profiles", response_model=ProfileResponse, status_code=201)
 async def create_profile(req: ProfileCreate):
     data = req.model_dump()
+    if not req.contingencia_categoria:
+        data.pop("contingencia_categoria", None)
     copy_from = data.pop("extension_copy_from")
     folders = data.pop("extension_folders")
     tags = data.pop("tags", None)
@@ -93,8 +106,10 @@ async def create_profile(req: ProfileCreate):
     else:
         data["tags"] = []
     await catalogo_fluxo.antes_de_criar()
-    if refusal := _name_taken(req.name):
+    if not req.contingencia_categoria and (refusal := _name_taken(req.name)):
         raise refusal
+    if not req.proxy:
+        data["creator_ip"] = await ip_de_origem.ip_publico()
     async with catalogo_fluxo.criando(data):
         if copy_from or folders:
             created = await extension_routes.create_with_extensions(data, copy_from, folders)
@@ -148,14 +163,6 @@ def _name_taken(name: str, exclude_id: str | None = None) -> HTTPException | Non
     message = f"Já existe um perfil {'arquivado ' if archived else ''}chamado {other['name']}."
     detail = {"message": message, "archived_profile": {"id": other["id"], "name": other["name"]} if archived else None}
     return HTTPException(status_code=409, detail=detail)
-
-
-def _not_archived(profile: dict) -> dict:
-    if profile["archived_at"]:
-        raise HTTPException(
-            status_code=409, detail="Este perfil está arquivado. Desarquive para usar."
-        )
-    return profile
 
 
 @router.post("/api/profiles/{profile_id}/archive", response_model=ProfileResponse)
@@ -280,11 +287,12 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
     _not_archived(profile)
     include_state = bool(req and req.include_browser_state)
     clone_id = db.new_profile_id()
+    creator_ip = None if profile.get("proxy") else await ip_de_origem.ip_publico()
 
     if not include_state:
         async with catalogo_fluxo.duplicando(profile_id, clone_id):
             profile = db.get_profile(profile_id)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip)
             if not clone:
                 raise HTTPException(status_code=500, detail="Failed to duplicate profile")
             extensions.copy_all(profile, clone)
@@ -301,7 +309,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
         async with catalogo_fluxo.duplicando(profile_id, clone_id), browser_mgr.hold_stopped(profile_id):
             if src_dir.is_dir():
                 await _copy_browser_state_to_completion(src_dir, dst_dir)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip)
     except HTTPException:
         raise
     except ProfileBusyError as exc:
@@ -323,133 +331,6 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
         raise HTTPException(status_code=500, detail="Failed to duplicate profile")
     extensions.copy_all(profile, clone)
     return _profile_response(clone)
-
-
-def _artifact_response(row: dict) -> ArtifactResponse:
-    return ArtifactResponse(
-        **row,
-        container_path=str(artifacts.artifact_path(row["profile_id"], row["id"], row["name"])),
-    )
-
-
-def _require_profile(profile_id: str, *, writable: bool = False) -> dict:
-    profile = db.get_profile(profile_id)
-    if not profile:
-        raise HTTPException(status_code=404, detail="Profile not found")
-    return _not_archived(profile) if writable else profile
-
-
-@router.get("/api/profiles/{profile_id}/files", response_model=list[ArtifactResponse])
-async def list_profile_files(profile_id: str):
-    _require_profile(profile_id)
-    return [_artifact_response(row) for row in db.list_artifacts(profile_id)]
-
-
-def _content_length(request: Request) -> int | None:
-    try:
-        return int(request.headers["content-length"])
-    except (KeyError, ValueError):
-        return None
-
-
-_GENERIC_BODY_TYPES = {"application/octet-stream", "application/x-www-form-urlencoded"}
-
-
-def _upload_content_type(request: Request, name: str) -> str | None:
-    declared = (request.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
-    if declared and declared not in _GENERIC_BODY_TYPES:
-        return declared
-    return mimetypes.guess_type(name)[0] or declared or None
-
-
-@router.post("/api/profiles/{profile_id}/files", response_model=ArtifactResponse, status_code=201)
-async def upload_profile_file(profile_id: str, request: Request):
-    _require_profile(profile_id, writable=True)
-    encoded_name = request.headers.get("x-file-name")
-    if encoded_name is None:
-        raise HTTPException(
-            status_code=400, detail="X-File-Name header (the URL-encoded file name) is required"
-        )
-    name = artifacts.safe_filename(
-        unquote_to_bytes(encoded_name.encode("latin-1")).decode("utf-8", "replace")
-    )
-    stop_sending = {"Connection": "close"}
-    declared = _content_length(request)
-    if declared is not None and declared > artifacts.MAX_ARTIFACT_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail=f"upload exceeds {artifacts.MAX_ARTIFACT_BYTES} bytes",
-            headers=stop_sending,
-        )
-    artifact_id = db.new_artifact_id()
-    try:
-        artifacts.check_quota(profile_id, declared or 0)
-    except artifacts.ArtifactQuotaExceeded as exc:
-        raise HTTPException(status_code=507, detail=str(exc), headers=stop_sending) from exc
-    try:
-        size = await artifacts.save_stream(profile_id, artifact_id, name, request.stream())
-    except artifacts.ArtifactTooLarge as exc:
-        raise HTTPException(status_code=413, detail=str(exc), headers=stop_sending) from exc
-    except ClientDisconnect as exc:
-        raise HTTPException(status_code=400, detail="client disconnected during upload") from exc
-    except OSError as exc:
-        logger.exception("Failed to store upload for profile %s", profile_id)
-        raise HTTPException(status_code=500, detail=f"Failed to store upload: {exc}") from exc
-
-    try:
-        artifacts.check_quota(profile_id, size)
-    except artifacts.ArtifactQuotaExceeded as exc:
-        artifacts.delete_file(profile_id, artifact_id)
-        raise HTTPException(status_code=507, detail=str(exc)) from exc
-
-    try:
-        row = db.create_artifact(
-            artifact_id, profile_id, name, size, kind="upload",
-            content_type=_upload_content_type(request, name),
-            picker_name=artifacts.reserve_picker_name(profile_id, name),
-        )
-    except Exception as exc:
-        artifacts.delete_file(profile_id, artifact_id)
-        logger.exception("Failed to record upload for profile %s", profile_id)
-        raise HTTPException(status_code=500, detail=f"Failed to record upload: {exc}") from exc
-    artifacts.sync_picker_view(profile_id)
-    return _artifact_response(row)
-
-
-@router.get("/api/profiles/{profile_id}/files/{artifact_id}")
-async def download_profile_file(profile_id: str, artifact_id: str):
-    _require_profile(profile_id)
-    row = db.get_artifact(profile_id, artifact_id)
-    if not row:
-        raise HTTPException(status_code=404, detail="Artifact not found")
-    if row["state"] == "pending":
-        raise HTTPException(status_code=409, detail="Download is still in progress")
-    path = artifacts.artifact_path(profile_id, artifact_id, row["name"])
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="Artifact bytes are missing")
-    return FileResponse(
-        path,
-        filename=row["name"],
-        media_type="application/octet-stream",
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
-    )
-
-
-@router.delete("/api/profiles/{profile_id}/files/{artifact_id}")
-async def delete_profile_file(profile_id: str, artifact_id: str):
-    _require_profile(profile_id, writable=True)
-    row = db.get_artifact(profile_id, artifact_id)
-    if row is None:
-        raise HTTPException(status_code=404, detail="Artifact not found")
-    if row["state"] == "pending" and browser_mgr.is_active(profile_id):
-        raise HTTPException(
-            status_code=409, detail="Download is still in progress; it cannot be removed yet"
-        )
-    if not db.delete_artifact(profile_id, artifact_id):
-        raise HTTPException(status_code=404, detail="Artifact not found")
-    artifacts.delete_file(profile_id, artifact_id)
-    artifacts.sync_picker_view(profile_id)
-    return {"ok": True}
 
 
 @router.post("/api/profiles/{profile_id}/launch", response_model=LaunchResponse)

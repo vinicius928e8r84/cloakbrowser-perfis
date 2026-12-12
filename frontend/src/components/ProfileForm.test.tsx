@@ -1,130 +1,16 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Profile } from "../lib/api";
+import "@testing-library/jest-dom/vitest";
+
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { api } from "../lib/api";
 import { ProfileForm } from "./ProfileForm";
 
-function profile(status: Profile["status"]): Profile {
-  return {
-    id: "p1",
-    name: "Work",
-    fingerprint_seed: 1,
-    proxy: null,
-    timezone: null,
-    locale: null,
-    screen_width: 1920,
-    screen_height: 1080,
-    gpu_family: "auto",
-    humanize: false,
-    human_preset: "default",
-    geoip: true,
-    clipboard_sync: true,
-    auto_launch: false,
-    color_scheme: null,
-    launch_args: [],
-    extension_paths: [],
-    allow_3p_cookies: true,
-    search_engine: "google",
-    capture_preview: true,
-    restore_session: true,
-    transparent_proxy: false,
-    portable_cookies: false,
-    notes: null,
-    tags: [],
-    user_data_dir: "/data/profiles/p1",
-    created_at: "",
-    updated_at: "",
-    status,
-  } as unknown as Profile;
-}
+import { profile } from "./ProfileForm.fixture";
 
-function renderForm(status: Profile["status"]) {
-  const onDuplicate = vi.fn().mockResolvedValue(undefined);
-  render(
-    <ProfileForm
-      profile={profile(status)}
-      hostOs="linux"
-      viewerMode="vnc"
-      onSave={vi.fn()}
-      onDuplicate={onDuplicate}
-      onCancel={vi.fn()}
-    />,
-  );
-  return onDuplicate;
-}
-
-describe("ProfileForm duplicate split button", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("Escape closes the menu and returns focus to the trigger", () => {
-    renderForm("stopped");
-    const trigger = screen.getByLabelText("Duplicate options");
-    fireEvent.click(trigger);
-    const item = screen.getByRole("menuitem", { name: /Settings and fingerprint only/ });
-    item.focus();
-    expect(document.activeElement).toBe(item);
-
-    fireEvent.keyDown(document, { key: "Escape" });
-
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
-  });
-
-  it("closes on an outside click", () => {
-    renderForm("stopped");
-    fireEvent.click(screen.getByLabelText("Duplicate options"));
-    expect(screen.getByRole("menu")).toBeTruthy();
-    fireEvent.mouseDown(document.body);
-    expect(screen.queryByRole("menu")).toBeNull();
-  });
-
-  it("offers browser state only for a stopped profile", () => {
-    renderForm("running");
-    fireEvent.click(screen.getByLabelText("Duplicate options"));
-    const item = screen.getByRole("menuitem", { name: /With browser state/ }) as HTMLButtonElement;
-    expect(item.disabled).toBe(true);
-    expect(screen.getByText("Stop the profile first")).toBeTruthy();
-  });
-
-  it("the button itself is a config-only copy; the menu item asks for state", async () => {
-    vi.stubGlobal("confirm", vi.fn(() => true));
-    const onDuplicate = renderForm("stopped");
-    const trigger = screen.getByLabelText("Duplicate options") as HTMLButtonElement;
-
-    fireEvent.click(screen.getByTitle("Duplicate settings and fingerprint only"));
-    expect(onDuplicate).toHaveBeenLastCalledWith(false);
-    // Both halves are disabled while a duplicate is in flight
-    await waitFor(() => expect(trigger.disabled).toBe(false));
-
-    fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole("menuitem", { name: /With browser state/ }));
-    expect(onDuplicate).toHaveBeenLastCalledWith(true);
-    expect(screen.queryByRole("menu")).toBeNull();
-  });
-});
-
-describe("ProfileForm archive", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("offers Arquivar instead of Excluir and archives without asking", async () => {
-    const confirm = vi.fn();
-    vi.stubGlobal("confirm", confirm);
-    const onArchive = vi.fn().mockResolvedValue(undefined);
-    render(
-      <ProfileForm
-        profile={profile("stopped")}
-        hostOs="linux"
-        viewerMode="vnc"
-        onSave={vi.fn()}
-        onArchive={onArchive}
-        onCancel={vi.fn()}
-      />,
-    );
-
-    expect(screen.queryByRole("button", { name: /Delete|Excluir/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Arquivar" }));
-
-    await waitFor(() => expect(onArchive).toHaveBeenCalledTimes(1));
-    expect(confirm).not.toHaveBeenCalled();
+describe("ProfileForm edit actions", () => {
+  it("leaves duplicate, reset and archive out of the edit form", () => {
+    render(<ProfileForm profile={profile("stopped")} hostOs="linux" viewerMode="vnc" onSave={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Duplicate|Reset|Arquivar/ })).toBeNull();
   });
 });
 
@@ -155,4 +41,242 @@ describe("ProfileForm extensões", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0]).not.toHaveProperty("extension_paths");
   });
+});
+
+it("revela e copia dados do usuário e de logins sem salvar o formulário", async () => {
+  const leitura = vi.spyOn(api, "getUserInfo").mockResolvedValue({
+    first_name: "Nome teste",
+    ssn: "valor-teste",
+    logins: { outlook: { password: "senha-teste" } },
+  });
+  const escrever = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: escrever } });
+  const onSave = vi.fn();
+  try {
+    render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "User" }));
+    const ssn = await screen.findByLabelText("SSN");
+    expect(ssn).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar SSN" }));
+    expect(ssn).toHaveAttribute("type", "text");
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar SSN" }));
+    expect(ssn).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "Copiar First Name" }));
+    await waitFor(() => expect(escrever).toHaveBeenCalledWith("Nome teste"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Logins" }));
+    const outlook = screen.getByText("Outlook").closest("details");
+    if (!outlook) throw new Error("Seção do Outlook ausente.");
+    outlook.open = true;
+    const grupo = within(outlook);
+    const senha = grupo.getByLabelText("Senha");
+    fireEvent.click(grupo.getByRole("button", { name: "Copiar Senha" }));
+    await waitFor(() => expect(escrever).toHaveBeenCalledWith("senha-teste"));
+    expect(senha).toHaveAttribute("type", "password");
+    fireEvent.click(grupo.getByRole("button", { name: "Mostrar Senha" }));
+    expect(senha).toHaveAttribute("type", "text");
+    expect(onSave).not.toHaveBeenCalled();
+  } finally {
+    leitura.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("permite escolher o modo de cada campo de Branding", async () => {
+  const leitura = vi.spyOn(api, "getUserInfo").mockResolvedValue({
+    store_generation: {
+      enabled: true, platform: "shopify", category: "info", format: "checkout",
+      store_info: { branding: { seo_title: "Educação digital" } },
+    },
+  });
+  try {
+    render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Loja" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Branding:/ }));
+    expect(screen.queryByRole("button", { name: "Gerar branding" })).toBeNull();
+    const modo = screen.getByLabelText("Modo de Slogan principal");
+    const slogan = screen.getByLabelText("Slogan principal");
+    expect(modo).toHaveValue("auto");
+    expect(slogan).toBeDisabled();
+    fireEvent.change(modo, { target: { value: "manual" } });
+    expect(slogan).toBeEnabled();
+    expect(screen.getByLabelText("Título SEO")).toBeDisabled();
+    expect(screen.getByLabelText("Título SEO")).toHaveValue("Educação digital");
+  } finally {
+    leitura.mockRestore();
+  }
+});
+
+it("permite gerar ou enviar cada imagem de Branding e mantém a escolha de modo por imagem", async () => {
+  const leitura = vi.spyOn(api, "getUserInfo").mockResolvedValue({
+    store_generation: {
+      enabled: true, platform: "shopify", category: "info", format: "checkout",
+      store_info: { brand: "Marca teste", niche: "Educação" },
+    },
+  });
+  const listar = vi.spyOn(api, "listarImagensBranding").mockResolvedValue({});
+  const gerar = vi.spyOn(api, "gerarImagemBranding").mockResolvedValue({ versao: "1" });
+  const enviar = vi.spyOn(api, "enviarImagemBranding").mockResolvedValue({ versao: "2" });
+  const gravar = vi.spyOn(api, "saveUserInfo").mockResolvedValue({ ok: true });
+  try {
+    const onSave = vi.fn().mockResolvedValue(true);
+    render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Loja" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Branding:/ }));
+    const modoLogo = screen.getByLabelText("Modo de Logo principal");
+    const modoBanner = screen.getByLabelText("Modo de Banner principal · desktop");
+    expect(modoLogo).toHaveValue("auto");
+    expect(modoBanner).toHaveValue("auto");
+    expect(gerar).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Gerar Logo principal" }));
+    await waitFor(() => expect(screen.getByRole("img", { name: "Logo principal" })).toHaveAttribute(
+      "src", "/api/profiles/p1/branding-images/logo/auto?v=1",
+    ));
+    expect(gerar).toHaveBeenCalledWith("p1", "logo", expect.objectContaining({ brand: "Marca teste", niche: "Educação" }));
+
+    fireEvent.change(modoLogo, { target: { value: "manual" } });
+    const arquivo = new File(["imagem"], "logo.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Enviar imagem: Logo principal"), { target: { files: [arquivo] } });
+    await waitFor(() => expect(screen.getByRole("img", { name: "Logo principal" })).toHaveAttribute(
+      "src", "/api/profiles/p1/branding-images/logo/manual?v=2",
+    ));
+    expect(enviar).toHaveBeenCalledWith("p1", "logo", arquivo);
+    expect(modoBanner).toHaveValue("auto");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(gravar).toHaveBeenCalledWith("p1", expect.objectContaining({
+      store_generation: expect.objectContaining({
+        store_info: expect.objectContaining({ branding_image_modes: { logo: "manual" } }),
+      }),
+    })));
+  } finally {
+    leitura.mockRestore();
+    listar.mockRestore();
+    gerar.mockRestore();
+    enviar.mockRestore();
+    gravar.mockRestore();
+  }
+});
+
+it("inicia a loja de um perfil novo depois de gravar os dados", async () => {
+  const gravar = vi.spyOn(api, "saveUserInfo").mockResolvedValue({ ok: true });
+  const gerar = vi.spyOn(api, "gerarLoja").mockResolvedValue({ etapa: "running", fase: "Na fila" });
+  const criar = vi.fn<Parameters<typeof ProfileForm>[0]["onSave"]>(async (_dados, concluir) => concluir?.("novo"));
+  try {
+    render(<ProfileForm profile={null} hostOs="macos" viewerMode="vnc" onSave={criar} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Profile Name"), { target: { value: "Loja de teste" } });
+    fireEvent.click(screen.getByRole("button", { name: "Loja" }));
+    expect(gerar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Criar perfil e gerar loja" }));
+    await waitFor(() => expect(gerar).toHaveBeenCalledExactlyOnceWith("novo"));
+    expect(criar).toHaveBeenCalledWith(expect.objectContaining({ name: "Loja de teste" }), expect.any(Function), true);
+    expect(gravar).toHaveBeenCalledBefore(gerar);
+  } finally {
+    gravar.mockRestore();
+    gerar.mockRestore();
+  }
+});
+
+it("Push carrega a localização da aba User e preenche o proxy sem salvar o perfil", async () => {
+  const onSave = vi.fn();
+  const ler = vi.spyOn(api, "getUserInfo").mockResolvedValue({ address_country: "US", city: "Miami", address_region: "FL" });
+  const puxar = vi.spyOn(api, "pushProxyEvomi").mockResolvedValue({
+    proxy: "socks5://proxy.example.com:1002:teste:senha-ficticia",
+  });
+  const testar = vi.spyOn(api, "testProxy").mockResolvedValue({
+    ok: true, ip: "192.0.2.1", country: "US", timezone: "America/New_York", locale: "en-US",
+  });
+  try {
+    render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Push" }));
+    expect(await screen.findByText("Proxy SOCKS5 preenchido. Salve o perfil para aplicar.")).toBeInTheDocument();
+    expect(puxar).toHaveBeenCalledExactlyOnceWith({ country: "US", city: "Miami", region: "Florida" });
+    expect(screen.getByLabelText("Proxy")).toHaveValue("socks5://proxy.example.com:1002:teste:senha-ficticia");
+    await waitFor(() => expect(screen.getByLabelText("Timezone")).toHaveValue("America/New_York"));
+    expect(screen.getByRole("button", { name: /^Idioma do navegador: Automático.*en-US/ })).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  } finally {
+    ler.mockRestore();
+    puxar.mockRestore();
+    testar.mockRestore();
+  }
+});
+
+it("detecta o idioma no proxy e mantém o modo automático ao salvar o perfil novo", async () => {
+  const onSave = vi.fn().mockResolvedValue(true);
+  const testar = vi.spyOn(api, "testProxy").mockResolvedValue({
+    ok: true, ip: "192.0.2.2", country: "BR", timezone: "America/Fortaleza", locale: "pt-BR",
+  });
+  try {
+    render(<ProfileForm profile={null} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Profile Name"), { target: { value: "Proxy de teste" } });
+    const proxy = "http://proxy.example.com:8080";
+    fireEvent.change(screen.getByLabelText("Proxy"), { target: { value: proxy } });
+    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByLabelText("Timezone")).toHaveValue("America/Fortaleza"));
+    expect(screen.getByRole("button", { name: /^Idioma do navegador: Automático.*pt-BR/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      proxy, timezone: "America/Fortaleza",
+    }), expect.any(Function), false);
+    expect(onSave.mock.calls[0]?.[0].locale ?? null).toBeNull();
+  } finally {
+    testar.mockRestore();
+  }
+});
+
+it("preenche o fuso de um proxy já salvo ao abrir o editor e preserva o locale manual", async () => {
+  const testar = vi.spyOn(api, "testProxy").mockResolvedValue({
+    ok: true, ip: "192.0.2.3", country: "US", timezone: "America/New_York", locale: "en-US",
+  });
+  try {
+    const salvo = { ...profile("stopped"), proxy: "socks5://proxy.example.com:1002", locale: "pt-BR" };
+    render(<ProfileForm profile={salvo} hostOs="macos" viewerMode="vnc" onSave={vi.fn()} onCancel={vi.fn()} />);
+    await waitFor(() => expect(screen.getByLabelText("Timezone")).toHaveValue("America/New_York"));
+    expect(screen.getByRole("button", { name: "Idioma do navegador: Português (Brasil) (pt-BR)" })).toBeInTheDocument();
+    expect(testar).toHaveBeenCalledTimes(1);
+  } finally {
+    testar.mockRestore();
+  }
+});
+
+it("oferece português brasileiro em primeiro lugar e salva só a escolha de idioma", async () => {
+  const onSave = vi.fn().mockResolvedValue(true);
+  const salvo = { ...profile("stopped"), proxy: "socks5://proxy.example.com:1002",
+    timezone: "America/New_York", locale: "en-US" };
+  render(<ProfileForm profile={salvo} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: /^Idioma do navegador:/ }));
+  const busca = screen.getByRole("searchbox", { name: "Pesquisar idioma do navegador" });
+  const menu = busca.closest("div[id]")!;
+  const opcoes = within(menu as HTMLElement);
+  expect(opcoes.getAllByRole("button")[0]).toHaveTextContent("Português (Brasil)");
+  fireEvent.change(busca, { target: { value: "japones" } });
+  expect(opcoes.getByRole("button", { name: "japonês" })).toBeInTheDocument();
+  fireEvent.click(opcoes.getByRole("button", { name: "Português (Brasil) (pt-BR)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    proxy: salvo.proxy, timezone: salvo.timezone, locale: "pt-BR", geoip: true,
+  })));
+});
+
+it("sugere o nome da contingência no fluxo manual e envia a categoria ao criar", async () => {
+  const sugerir = vi.spyOn(api, "sugerirNomeContingencia").mockResolvedValue({ nome: "[SHOPIFY] - [11/12] - #02" });
+  const onSave = vi.fn().mockResolvedValue(true);
+  try {
+    render(<ProfileForm profile={null} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
+    const painel = screen.getByText("Contingência", { selector: "summary" }).closest("details");
+    expect(painel).not.toHaveAttribute("open");
+    fireEvent.click(screen.getByText("Contingência", { selector: "summary" }));
+    expect(screen.getByLabelText("Shopify")).not.toBeChecked();
+    fireEvent.click(screen.getByLabelText("Shopify"));
+    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByLabelText("Profile Name")).toHaveValue("[SHOPIFY] - [11/12] - #02"));
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      name: "[SHOPIFY] - [11/12] - #02", contingencia_categoria: "shopify",
+    }), expect.any(Function), false);
+  } finally {
+    sugerir.mockRestore();
+  }
 });

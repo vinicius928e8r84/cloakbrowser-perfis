@@ -1,151 +1,96 @@
-import { Download, FileDown, FileUp, Loader2, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { formatSize } from "../lib/profileFileSize";
+export { formatSize } from "../lib/profileFileSize";
+export { ProfileFilesSection } from "./ProfileFilesSection";
+import { Download, FileDown, FileUp, Folder, Loader2, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { api } from "../lib/api";
+import { capturarAnexos, processarAnexos, type DraftAttachment, type SelecaoAnexo } from "../lib/anexosDoPerfil";
+import { SeletorDeAnexos } from "./SeletorDeAnexos";
+
+export type { DraftAttachment } from "../lib/anexosDoPerfil";
+export { useProfileFiles } from "../hooks/useProfileFiles";
+export type { Transfer } from "../hooks/useProfileFiles";
 import type { ProfileFile } from "../lib/api";
 
-export function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`;
-}
-
-function sameFiles(a: ProfileFile[], b: ProfileFile[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((file, i) => {
-      const other = b[i];
-      return (
-        !!other &&
-        file.id === other.id &&
-        file.state === other.state &&
-        file.size === other.size &&
-        file.name === other.name
-      );
-    })
-  );
-}
-
-/** One file on its way into a profile. Survives the panel being closed. */
-export interface Transfer {
-  id: string;
-  name: string;
-  state: "uploading" | "done" | "failed";
-  error?: string;
-  file: File;
-}
-
-/** Files attached to one profile, shared by the toolbar panel and the drop target. */
-export function useProfileFiles(profileId: string) {
-  const [files, setFiles] = useState<ProfileFile[]>([]);
-  const [transfers, setTransfers] = useState<Transfer[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  // A list response that started before a mutation describes a world that no longer exists.
-  const mutations = useRef(0);
-  const listing = useRef(false);
-
-  const refresh = useCallback(async () => {
-    if (listing.current) return; // single-flight: a slow poll must not stack up
-    listing.current = true;
-    const generation = mutations.current;
+export function ProfileFilesDraft({
+  profileName, attachments, onChange, preparing, onPreparing, disabled, nativePicker,
+}: {
+  profileName: string;
+  attachments: DraftAttachment[];
+  onChange: Dispatch<SetStateAction<DraftAttachment[]>>;
+  preparing: boolean;
+  onPreparing: (preparing: boolean) => void;
+  disabled: boolean;
+  nativePicker?: boolean;
+}) {
+  const [error, setError] = useState("");
+  const busy = disabled || preparing;
+  const adicionar = async (itens: SelecaoAnexo[]) => {
+    if (busy || !itens.length) return;
+    setError("");
+    onPreparing(true);
     try {
-      const next = await api.listProfileFiles(profileId);
-      if (generation !== mutations.current) return;
-      // Replacing the array on every poll re-renders rows the user is aiming at. Only
-      // publish a genuinely different list.
-      setFiles((prev) => (sameFiles(prev, next) ? prev : next));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to list files");
+      const erros = await processarAnexos(itens, (item) => onChange((anteriores) => [...anteriores, item]));
+      setError(erros.join(" "));
     } finally {
-      listing.current = false;
+      onPreparing(false);
     }
-  }, [profileId]);
-
-  const uploadFiles = useCallback(
-    async (chosen: File[]) => {
-      setError(null);
-      // Sequential on purpose: each upload is bounded server-side and the order is the
-      // order the user dropped them in.
-      for (const file of chosen) {
-        const id = `${Date.now()}-${file.name}-${Math.random().toString(36).slice(2, 8)}`;
-        setTransfers((prev) => [...prev, { id, name: file.name, state: "uploading", file }]);
-        mutations.current += 1;
-        try {
-          const added = await api.uploadProfileFile(profileId, file);
-          setFiles((prev) => [added, ...prev.filter((f) => f.id !== added.id)]);
-          setTransfers((prev) => prev.map((t) => (t.id === id ? { ...t, state: "done" } : t)));
-        } catch (err) {
-          const message = err instanceof Error ? err.message : "Upload failed";
-          setTransfers((prev) =>
-            prev.map((t) => (t.id === id ? { ...t, state: "failed", error: message } : t)),
-          );
-        } finally {
-          // Bump on settle as well as on start: a poll issued while this upload was in
-          // flight would otherwise land afterwards and erase the row it just added.
-          mutations.current += 1;
-        }
-      }
-    },
-    [profileId],
-  );
-
-  const dismissTransfer = useCallback(
-    (id: string) => setTransfers((prev) => prev.filter((t) => t.id !== id)),
-    [],
-  );
-
-  const retryTransfer = useCallback(
-    async (id: string) => {
-      const transfer = transfers.find((t) => t.id === id);
-      if (!transfer) return;
-      dismissTransfer(id);
-      await uploadFiles([transfer.file]);
-    },
-    [transfers, dismissTransfer, uploadFiles],
-  );
-
-  // A finished upload announces itself, then gets out of the way. Failures stay put.
-  useEffect(() => {
-    const done = transfers.filter((t) => t.state === "done");
-    if (done.length === 0) return;
-    const timer = setTimeout(
-      () => setTransfers((prev) => prev.filter((t) => t.state !== "done")),
-      6000,
-    );
-    return () => clearTimeout(timer);
-  }, [transfers]);
-
-  const uploading = transfers.some((t) => t.state === "uploading");
-
-  const remove = useCallback(
-    async (fileId: string) => {
-      try {
-        mutations.current += 1;
-        await api.deleteProfileFile(profileId, fileId);
-        setFiles((prev) => prev.filter((f) => f.id !== fileId));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Delete failed");
-      } finally {
-        mutations.current += 1;
-      }
-    },
-    [profileId],
-  );
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  return {
-    files, transfers, uploading, error, refresh,
-    uploadFiles, remove, dismissTransfer, retryTransfer,
-    clearError: () => setError(null),
   };
+  const anexar = async () => {
+    setError("");
+    onPreparing(true);
+    try {
+      const { files, errors } = await api.pickDraftFiles();
+      onChange((anteriores) => [...anteriores, ...files]);
+      setError(errors.join(" "));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível anexar os itens.");
+    } finally {
+      onPreparing(false);
+    }
+  };
+
+  return (
+    <section aria-label="Arquivos" className="space-y-3 rounded-lg border border-dashed border-slate-600 p-3"
+      onDrop={(event) => { event.preventDefault(); void adicionar(capturarAnexos(event.dataTransfer)); }}
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+      }}>
+      <h3 className="flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold">
+        <Folder className="size-4 shrink-0" /> {profileName.trim() || "Novo perfil"}
+      </h3>
+      <div className="flex flex-wrap items-center gap-3">
+        {nativePicker ? (
+          <button type="button" className="btn-secondary inline-flex items-center gap-2"
+            disabled={busy} onClick={() => void anexar()}>
+            {preparing ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}
+            {preparing ? "Anexando…" : "Anexar"}
+          </button>
+        ) : <SeletorDeAnexos disabled={busy} singleButton={nativePicker === false}
+          onSelect={(itens) => void adicionar(itens)} />}
+        <span className="text-xs text-gray-400">Arraste vários arquivos e pastas juntos para cá.</span>
+      </div>
+      {preparing && !nativePicker && <p role="status" className="text-sm text-gray-400">Preparando pastas…</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      {attachments.length > 0 ? (
+        <ul className="divide-y divide-border">
+          {attachments.map((attachment, index) => (
+            <li key={index} className="flex items-center justify-between gap-2 py-2 text-sm">
+              <span className="flex items-center gap-2 break-all">
+                {attachment.kind === "folder" && <Folder size={16} aria-hidden="true" />}
+                {attachment.kind === "folder" ? attachment.file.name.replace(/\.zip$/i, "") : attachment.file.name}
+              </span>
+              <button type="button" className="btn-secondary" disabled={busy}
+                aria-label={`Remover da seleção: ${attachment.file.name}`}
+                onClick={() => onChange((previous) => previous.filter((item) => item !== attachment))}>
+                <X className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : !preparing && <p className="text-sm text-gray-400">Nenhum arquivo selecionado.</p>}
+    </section>
+  );
 }
 
 interface ProfileFilesButtonProps {

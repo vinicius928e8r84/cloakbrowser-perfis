@@ -1,0 +1,176 @@
+import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import type { StoreInfo, StoreProduct } from "../lib/api";
+import { PainelSeletorLoja } from "./SeletorLoja";
+
+const tipos = {
+  guide: "Guia (individual)",
+  combo: "Combo (inclui guias)",
+};
+
+const produtosPadrao: StoreProduct[] = [
+  [20, 40, 40, 60, 80].map((price, index): StoreProduct => ({
+    id: index === 2 ? "guide-40-2" : `guide-${price}`, name: "", kind: "guide", price: String(price), quantity: 1,
+  })),
+  [100, 150, 200].map((price): StoreProduct => ({
+    id: `combo-${price}`, name: "", kind: "combo", price: String(price), quantity: 1,
+  })),
+].flat();
+
+type DadosProdutos = Pick<StoreInfo, "use_default_products" | "product_catalog" | "product_types" | "products">;
+
+interface Props {
+  dados?: DadosProdutos | null;
+  disabled: boolean;
+  moeda: string;
+  onChange: (alteracao: DadosProdutos) => void;
+}
+
+export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
+  const [adicionar, setAdicionar] = useState<"menu" | "tipo" | null>(null);
+  const [nomeTipo, setNomeTipo] = useState("");
+  const [sync, setSync] = useState(false);
+  const padrao = dados?.use_default_products ?? true;
+  const catalogo = dados?.product_catalog;
+  const itens = padrao ? produtosPadrao : catalogo ?? produtosPadrao;
+  const tiposExtras = dados?.product_types ?? [];
+  const opcoesTipo = new Map(Object.entries(tipos));
+  for (const tipo of [...tiposExtras, ...(catalogo ?? []).map(({ kind }) => kind)]) {
+    if (!opcoesTipo.has(tipo)) opcoesTipo.set(tipo, tipo);
+  }
+  const novoTipo = nomeTipo.trim();
+  const tipoExiste = Array.from(opcoesTipo).some(([id, nome]) =>
+    [id, nome].some((valor) => valor.toLocaleLowerCase("pt-BR") === novoTipo.toLocaleLowerCase("pt-BR")));
+
+  function editar(id: string, campos: Partial<StoreProduct>) {
+    onChange({ product_catalog: itens.map((item) => item.id === id ? { ...item, ...campos } : item) });
+  }
+
+  function criarTipo() {
+    if (disabled || !novoTipo || tipoExiste) return;
+    onChange({ product_types: [...tiposExtras, novoTipo] });
+    setNomeTipo("");
+    setAdicionar(null);
+  }
+
+  return (
+    <PainelSeletorLoja campo="Produtos" resumo={`${itens.length} ${itens.length === 1 ? "item" : "itens"}`}
+      bloqueado={disabled} pesquisavel={false} rolagem={false}>
+      {() => (
+        <div className="p-1.5">
+          <label className="mb-3 flex items-center gap-2 text-sm text-slate-200">
+            <input type="checkbox" aria-label="Padrão de produtos" className="h-4 w-4 accent-teal-300" checked={padrao}
+              onChange={(event) => {
+                setAdicionar(null);
+                onChange({
+                  use_default_products: event.target.checked,
+                  product_catalog: event.target.checked ? catalogo : catalogo ?? produtosPadrao,
+                });
+              }} />
+            Padrão
+          </label>
+          <div className="overflow-x-auto rounded-md border border-slate-700/70">
+            <table aria-label="Produtos da loja" className="w-full min-w-[34rem] text-left text-sm">
+              <thead className="bg-[#141c29] text-xs text-gray-400">
+                <tr>
+                  <th scope="col" className="px-2.5 py-2">Nome</th>
+                  <th scope="col" className="px-2.5 py-2">Tipo</th>
+                  <th scope="col" className="px-2.5 py-2 text-right">Preço ({moeda})</th>
+                  <th scope="col" className="px-2.5 py-2 text-right">Produtos neste preço</th>
+                  {!padrao && <th scope="col" className="sr-only">Ações</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {itens.map((item, indice) => (
+                  <tr key={item.id} className="border-t border-slate-700/70 text-slate-200">
+                    <td className="px-2.5 py-2">
+                      {padrao ? <span className="text-gray-400">A gerar</span> : (
+                        <input className="input min-w-28" aria-label={`Nome do produto ${indice + 1}`}
+                          placeholder="A gerar" value={item.name} onChange={(event) => editar(item.id, { name: event.target.value })} />
+                      )}
+                    </td>
+                    <td className="px-2.5 py-2">
+                      {padrao ? opcoesTipo.get(item.kind) : (
+                        <select className="input min-w-36" aria-label={`Tipo do produto ${indice + 1}`}
+                          value={item.kind} onChange={(event) => editar(item.id, { kind: event.target.value })}>
+                          {Array.from(opcoesTipo, ([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+                        </select>
+                      )}
+                    </td>
+                    <td className="px-2.5 py-2 text-right">
+                      {padrao ? item.price : (
+                        <input className="input min-w-20 text-right" aria-label={`Preço do produto ${indice + 1}`}
+                          type="number" min="0" step="0.01" value={item.price}
+                          onChange={(event) => editar(item.id, { price: event.target.value })} />
+                      )}
+                    </td>
+                    <td className="px-2.5 py-2 text-right">
+                      {padrao ? item.quantity : (
+                        <input className="input min-w-16 text-right" aria-label={`Quantidade do produto ${indice + 1}`}
+                          type="number" min="1" step="1" value={item.quantity ?? ""}
+                          onChange={(event) => editar(item.id, { quantity: event.target.value ? event.target.valueAsNumber : null })} />
+                      )}
+                    </td>
+                    {!padrao && (
+                      <td className="px-2.5 py-2">
+                        <button type="button" aria-label={`Remover produto ${indice + 1}`} className="btn-secondary"
+                          onClick={() => onChange({ product_catalog: itens.filter(({ id }) => id !== item.id) })}>
+                          <Trash2 aria-hidden="true" className="h-4 w-4" />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!itens.length && <p className="px-2.5 py-3 text-sm text-gray-400">Nenhum produto adicionado.</p>}
+          </div>
+          {!padrao && (
+            <div className="mt-3 space-y-2">
+              <button type="button" className="btn-secondary inline-flex items-center gap-2" aria-expanded={adicionar !== null}
+                onClick={() => setAdicionar(adicionar ? null : "menu")}>
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                Adicionar
+              </button>
+              {adicionar === "menu" && (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn-secondary" onClick={() => {
+                    onChange({ product_catalog: [...itens, { id: crypto.randomUUID(), name: "", kind: "guide", price: "", quantity: 1 }] });
+                    setAdicionar(null);
+                  }}>
+                    Adicionar produto
+                  </button>
+                  <button type="button" className="btn-secondary" onClick={() => setAdicionar("tipo")}>Adicionar tipo</button>
+                </div>
+              )}
+              {adicionar === "tipo" && (
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="min-w-36 flex-1">
+                    <span className="label">Nome do tipo</span>
+                    <input autoFocus className="input" value={nomeTipo} onChange={(evento) => setNomeTipo(evento.target.value)}
+                      onKeyDown={(evento) => {
+                        if (evento.key === "Enter") {
+                          evento.preventDefault();
+                          criarTipo();
+                        }
+                      }} />
+                  </label>
+                  <button type="button" className="btn-secondary" disabled={!novoTipo || tipoExiste} onClick={criarTipo}>
+                    Criar tipo
+                  </button>
+                  {tipoExiste && <p role="status" className="w-full text-xs text-gray-400">Esse tipo já existe.</p>}
+                </div>
+              )}
+            </div>
+          )}
+          <label className="mt-3 flex items-center gap-2 text-sm text-slate-200">
+            <input type="checkbox" className="h-4 w-4 accent-teal-300" checked={sync}
+              onChange={(evento) => setSync(evento.target.checked)} />
+            Sync
+          </label>
+          {dados?.products && <p className="mt-3 whitespace-pre-wrap text-sm text-gray-400">{dados.products}</p>}
+        </div>
+      )}
+    </PainelSeletorLoja>
+  );
+}

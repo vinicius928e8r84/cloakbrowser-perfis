@@ -51,7 +51,7 @@ describe("App com lote de aquecimento", () => {
     vi.spyOn(loteApi, "ler").mockResolvedValue({ existe: false, ativo: false, itens: [] });
 
     render(<App />);
-    await screen.findByLabelText("Profile sidebar");
+    await screen.findByRole("table");
 
     expect(screen.queryByRole("button", { name: /Abrir o painel do lote|🔥 \d de/ })).toBeNull();
   });
@@ -61,7 +61,7 @@ describe("App com lote de aquecimento", () => {
 
     render(<App />);
     const botao = await screen.findByRole("button", { name: /🔥 1 de 2 · Loja 01 · site 4 de 6/ });
-    expect(within(screen.getByLabelText("Profile sidebar")).getByText("aquecendo")).toBeTruthy();
+    expect(within(screen.getByRole("table")).getByText("aquecendo")).toBeTruthy();
 
     fireEvent.click(botao);
 
@@ -89,7 +89,7 @@ describe("App com lote de aquecimento", () => {
     const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
 
     render(<App />);
-    await screen.findByLabelText("Profile sidebar");
+    await screen.findByRole("table");
     fireEvent.click(screen.getByTitle("Sair do Manager (para o servidor)"));
 
     expect(confirmar.mock.calls[0][0]).not.toContain("lote");

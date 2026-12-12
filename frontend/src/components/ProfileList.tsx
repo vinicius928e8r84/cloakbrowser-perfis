@@ -88,7 +88,7 @@ function SortableProfileRow({ profile, selected, draggable, onSelect, marcada, i
             <span
               key={t.tag}
               className="shrink-0 max-w-24 truncate text-[10px] px-1.5 py-0.5 rounded-full bg-surface-4 text-gray-400"
-              style={t.color ? { backgroundColor: `${t.color}20`, color: t.color } : undefined}
+              style={{ color: "#fff", backgroundColor: t.color ? `${t.color}70` : undefined }}
               title={t.tag}
             >
               {t.tag}

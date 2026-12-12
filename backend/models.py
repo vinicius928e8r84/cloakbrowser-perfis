@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .contingencia import Categoria
 from .runtime import HostOS, RuntimeMode, ViewerMode
 
 
@@ -13,6 +14,7 @@ class ProfileCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
+    contingencia_categoria: Categoria | None = None
     fingerprint_seed: int | None = None
     proxy: str | None = None
     timezone: str | None = None
@@ -89,6 +91,7 @@ class ArtifactResponse(BaseModel):
     picker_name: str
     # Where the file is visible to the browser process, for CDP calls that take a path.
     container_path: str
+    default_folder: bool = False
 
 
 class ProfileDuplicateRequest(BaseModel):
@@ -148,6 +151,7 @@ class ProfileResponse(BaseModel):
     user_data_dir: str
     created_at: str
     updated_at: str
+    creator_ip: str | None = None
     sort_order: int = 0
     archived_at: str | None = None
     tags: list[TagResponse] = Field(default_factory=list)
@@ -229,8 +233,10 @@ class ProxyTestResponse(BaseModel):
     ok: bool
     ip: str | None = None
     country: str | None = None
+    region: str | None = None
     city: str | None = None
     timezone: str | None = None
+    locale: str | None = None
     latency_ms: int | None = None
     error: str | None = None
 

@@ -50,24 +50,29 @@ afterEach(() => vi.restoreAllMocks());
 
 async function abrir(nome: string) {
   render(<App />);
-  const barra = await screen.findByLabelText("Profile sidebar");
-  fireEvent.click(within(barra).getByText(nome));
+  await abrirAquecimento(nome);
   await screen.findByLabelText("Cronograma de aquecimento");
 }
 
-describe("barra de cima com um perfil escolhido", () => {
+async function abrirAquecimento(nome: string) {
+  fireEvent.click(await screen.findByRole("button", { name: `Opções de ${nome}` }));
+  fireEvent.click(screen.getByRole("button", { name: "Aquecimento", exact: true }));
+}
+
+describe("aquecimento de um perfil na home", () => {
   it("mostra um só seletor de cronograma e um só botão Aquecer, também ao trocar de perfil", async () => {
     vi.spyOn(aquecimentoApi, "ler").mockResolvedValue(estado());
 
     await abrir("Loja 01");
     expect(screen.getAllByLabelText("Cronograma de aquecimento")).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: /^Aquecer$/ })).toHaveLength(1);
+    expect(within(screen.getByRole("dialog", { name: "Aquecimento" })).getAllByRole("button", { name: /^Aquecer$/ })).toHaveLength(1);
 
-    fireEvent.click(within(screen.getByLabelText("Profile sidebar")).getByText("Loja 02"));
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    await abrirAquecimento("Loja 02");
     await waitFor(() => expect(aquecimentoApi.ler).toHaveBeenCalledWith("b"));
 
     expect(screen.getAllByLabelText("Cronograma de aquecimento")).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: /^Aquecer$/ })).toHaveLength(1);
+    expect(within(screen.getByRole("dialog", { name: "Aquecimento" })).getAllByRole("button", { name: /^Aquecer$/ })).toHaveLength(1);
   });
 
   it("logo depois de escolher, o seletor mostra a escolha, mesmo antes do servidor responder", async () => {
