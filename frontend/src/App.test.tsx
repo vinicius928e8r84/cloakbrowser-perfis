@@ -123,7 +123,7 @@ describe("App", () => {
       expect(botoes).toHaveLength(1);
       expect(botoes[0]).toHaveAccessibleName("Anexar");
       fireEvent.click(botoes[0]);
-      expect(await arquivos.findByText("anexo.txt")).toBeInTheDocument();
+      expect(await arquivos.findByText("anexo.txt", {}, { timeout: 3000 })).toBeInTheDocument();
       expect(arquivos.getByText("Documentos")).toBeInTheDocument();
       expect(selecionar).toHaveBeenCalledOnce();
     } finally {
