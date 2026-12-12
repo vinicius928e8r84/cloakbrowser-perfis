@@ -45,6 +45,15 @@ bd sync               # Sync with git
 
 O teto de tamanho, de comentários, de dados pessoais e de `print()`/`console.log` de cada arquivo é a medida dele na `main`, no ponto em que a branch saiu dela: encolher passa, crescer reprova e arquivo novo nasce dentro dos limites (20000 bytes, 1000 linhas). Os tetos ficam em `scripts/freios/limites.json` e as exceções, com motivo, num só arquivo, `scripts/freios/excecoes.json` (que o ruff e o ESLint também leem); mudar um deles é decisão do dono. O ESLint pede `npm ci --prefix scripts/freios` uma vez; sem isso o freio avisa e pula. Os nomes que o freio de dados pessoais barra ficam numa lista fora do repo: o arquivo de `FREIOS_NOMES` ou `~/.config/freios/nomes.txt`, um nome por linha; sem a lista, o freio avisa e só confere e-mail, IP e caminho de usuário. Ligue os ganchos uma vez por clone com `git config core.hooksPath .githooks`. Testes dos freios: `python -m unittest discover -s scripts/freios -t .`.
 
+## Verificação
+
+As skills ficam em `.agents/skills/` (para o Claude Code, uma vez por clone: `mkdir -p .claude && ln -s ../.agents/skills .claude/skills`). Quando usar cada uma:
+
+- `verify-cloakbrowser-manager`: para provar uma mudança no `backend/` ou no `frontend/` como quem usa o app (abrir o Manager, criar e abrir perfil, Configurações, sair), com evidências. É a "Prova real" de uma PR ALTA. Uma PR que muda o que a pessoa vê ou faz também atualiza o mapa em `features/`.
+- `verify-trava-entre-macs`: quando a mudança toca a trava entre Macs (`backend/emprestimo.py`, as funções de trava de `backend/pasta_servidor.py`, `backend/servidor_transporte.py`, `backend/liberacao_routes.py`, a ordem das versões em `backend/servidor_restic.py`). Roda o modelo TLA+ em ~35 s.
+- `maintain-verification-skill`: depois de merges ou refatorações que mudaram o app sem atualizar `verify-cloakbrowser-manager` (jornadas quebrando por texto ou tela que mudou, funcionalidade nova fora do mapa), ou quando o dono pedir a revisão da skill.
+- `maintain-formal-verification-skill`: quando o código coberto por `verify-trava-entre-macs` mudou depois do commit de sincronia registrado nela sem que a skill tenha sido seguida, ou quando um achado (F1, F2) for consertado.
+
 ## Pull requests
 
 Toda mudança entra por PR para a `main`; ninguém mescla a própria PR. O corpo segue `.github/PULL_REQUEST_TEMPLATE.md`: `Atenção:` BAIXA, MÉDIA ou ALTA, `Categoria:` (lista em `scripts/freios/categorias.json`) e uma linha `Closes <URL>`, `Parte de <URL>` ou `Sem issue`. O check "Registro da PR" exige, no head exato, uma revisão independente CLEAN (revisor diferente do autor e de quem abriu a PR) e o CI verde. ALTA exige também a seção "Prova real" com a frase PROVADO 100% REAL e o head.
