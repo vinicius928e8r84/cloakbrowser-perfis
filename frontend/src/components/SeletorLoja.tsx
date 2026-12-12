@@ -40,7 +40,12 @@ export function PainelSeletorLoja({ campo, resumo, bloqueado, dica, pesquisavel 
   }
 
   return (
-    <div className="min-w-0" onKeyDown={(evento) => {
+    <div className="min-w-0" onBlur={evento => {
+      if (visivel && !evento.currentTarget.contains(evento.relatedTarget)) {
+        setAberto(false);
+        setBusca("");
+      }
+    }} onKeyDown={(evento) => {
       if (evento.key === "Escape" && visivel) {
         evento.stopPropagation();
         fechar();
@@ -50,12 +55,12 @@ export function PainelSeletorLoja({ campo, resumo, bloqueado, dica, pesquisavel 
       <button ref={gatilho} type="button" aria-label={`${campo}: ${resumo}`} aria-expanded={visivel}
         aria-controls={visivel ? painelId : undefined} disabled={bloqueado}
         onClick={() => { if (visivel) fechar(); else setAberto(true); }}
-        className={`input flex items-center justify-between gap-2 text-left ${bloqueado ? "text-gray-400" : "text-white"}`}>
+        className={`input flex items-center justify-between gap-2 text-left ${bloqueado ? "text-gray-400" : "text-[#191d26]"}`}>
         <span className="truncate">{resumo}</span>
         <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 ${visivel ? "rotate-180" : ""}`} />
       </button>
       {visivel && (
-        <div id={painelId} className="mt-2 overflow-hidden rounded-lg border border-slate-700/70 bg-[#141c29]">
+        <div id={painelId} className="mt-1.5 overflow-hidden rounded-[13px] border border-border bg-white shadow-lg">
           {pesquisavel && (
             <div className="relative border-b border-slate-700/70 p-2">
               <Search aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />

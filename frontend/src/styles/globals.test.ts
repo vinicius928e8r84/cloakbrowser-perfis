@@ -30,15 +30,15 @@ function declarations(selector: string) {
 
 describe("Tailwind 4 application styling", () => {
   it("test_preserves_the_custom_surface_and_accent_colors", () => {
-    expect(declarations(".bg-surface-1")["background-color"]).toBe("#111111");
-    expect(declarations(".text-accent").color).toBe("#6366f1");
+    expect(declarations(".bg-surface-1")["background-color"]).toBe("#ffffff");
+    expect(declarations(".text-accent").color).toBe("#0672ea");
   });
 
   it("test_composes_the_shared_button_utility_with_variant_colors", () => {
     const primary = declarations(".btn-primary");
     const secondary = declarations(".btn-secondary");
-    expect(primary["background-color"]).toBe("#6366f1");
-    expect(secondary["background-color"]).toBe("#222222");
+    expect(primary["background-color"]).toBe("#0672ea");
+    expect(secondary["background-color"]).toBe("#eff1f5");
     expect(primary["padding-inline"]).toBeTruthy();
     expect(secondary["padding-inline"]).toBe(primary["padding-inline"]);
     expect(primary["border-radius"]).toBeTruthy();
@@ -50,8 +50,8 @@ describe("Tailwind 4 application styling", () => {
 
   it("test_preserves_input_borders_and_the_button_pointer", () => {
     const input = declarations(".input");
-    expect(input["background-color"]).toBe("#1a1a1a");
-    expect(input["border-color"]).toBe("#2a2a2a");
+    expect(input["background-color"]).toBe("var(--color-white)");
+    expect(input["border-color"]).toBe("#e4e7ed");
     expect(compiled.toString()).toMatch(/cursor:\s*pointer/);
   });
 });

@@ -5,9 +5,7 @@ import { VERSAO_DO_MANAGER } from "../lib/versao";
 import { PastaDeDados } from "./PastaDeDados";
 import { Compartilhamento } from "./Compartilhamento";
 import { CredenciaisDasApis } from "./CredenciaisDasApis";
-import { GestaoDeUsuarios } from "./GestaoDeUsuarios";
 import { ModelosDaIa } from "./ModelosDaIa";
-import { GestaoDeGrupos } from "./GestaoDeGrupos";
 import { ListasDeAquecimento } from "./ListasDeAquecimento";
 
 interface SettingsPanelProps {
@@ -15,11 +13,9 @@ interface SettingsPanelProps {
   onSaved: (status: SystemStatus) => void;
 }
 
-type Section = "usuario" | "grupos" | "apis" | "modelos" | "este-mac" | "compartilhamento" | "aquecimento";
+type Section = "apis" | "modelos" | "este-mac" | "compartilhamento" | "aquecimento";
 
 const SECTIONS: { id: Section; label: string }[] = [
-  { id: "usuario", label: "Usuário" },
-  { id: "grupos", label: "Grupos" },
   { id: "apis", label: "APIs" },
   { id: "modelos", label: "Modelos" },
   { id: "este-mac", label: "Este Mac" },
@@ -98,9 +94,9 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
       onClick={onClose}
     >
       <div
-        role="dialog"
+        role="dialog" aria-modal="true"
         aria-label="Configurações"
-        className="flex h-[40rem] max-h-full w-full max-w-5xl flex-col rounded-lg border border-border bg-surface-1 shadow-xl"
+        className="flex h-[40rem] max-h-full w-full max-w-5xl flex-col rounded-[20px] border border-border bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -114,10 +110,10 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
           </button>
         </div>
 
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 max-sm:flex-col">
           <nav
             aria-label="Seções das configurações"
-            className="w-48 shrink-0 space-y-1 border-r border-border p-2"
+            className="w-48 shrink-0 space-y-1 max-sm:flex max-sm:w-full max-sm:overflow-x-auto max-sm:whitespace-nowrap border-r border-border p-2"
           >
             {SECTIONS.map((s) => (
               <button
@@ -126,7 +122,7 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
                 aria-current={section === s.id ? "page" : undefined}
                 className={`w-full rounded px-3 py-2 text-left text-sm ${
                   section === s.id
-                    ? "bg-surface-2 text-gray-100"
+                    ? "bg-[#eaf3ff] text-[#0672ea]"
                     : "text-gray-500 hover:text-gray-300"
                 }`}
               >
@@ -136,8 +132,6 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
           </nav>
 
           <div className="min-w-0 flex-1 overflow-y-auto p-4">
-            {section === "usuario" && <GestaoDeUsuarios />}
-            {section === "grupos" && <GestaoDeGrupos />}
             {section === "apis" && <CredenciaisDasApis />}
             {section === "modelos" && <ModelosDaIa />}
             {section === "este-mac" && (

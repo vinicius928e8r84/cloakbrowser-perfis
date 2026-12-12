@@ -226,13 +226,13 @@ describe("App", () => {
       expect(create).not.toHaveBeenCalled();
       fireEvent.click(automatico.getByRole("button", { name: "Voltar" }));
       fireEvent.click(within(screen.getByRole("dialog", { name: "Novo perfil" })).getByRole("button", { name: "Manual" }));
-      const form = within(screen.getByRole("dialog", { name: "Novo perfil" }));
+      const form = within(screen.getByRole("region", { name: "Novo perfil" }));
       const tabs = within(form.getByRole("navigation", { name: "Seções do perfil" }));
       expect(tabs.getAllByRole("button").map((button) => button.textContent))
-        .toEqual(["Perfil", "Logins", "User", "Loja", "Contestação", "Arquivos"]);
-      expect(form.getByRole("button", { name: "Create" }).closest("header")).not.toBeNull();
-      fireEvent.change(form.getByLabelText("Profile Name"), { target: { value: "Perfil novo" } });
-      fireEvent.click(tabs.getByRole("button", { name: "User" }));
+        .toEqual(["Perfil", "Logins", "Usuário", "Loja", "Contestação", "Arquivos"]);
+      expect(form.getByRole("button", { name: "Criar perfil" }).closest("header")).not.toBeNull();
+      fireEvent.change(form.getByLabelText("Nome do perfil"), { target: { value: "Perfil novo" } });
+      fireEvent.click(tabs.getByRole("button", { name: "Usuário" }));
       fireEvent.change(form.getByLabelText("Drive Link"), { target: { value: "https://example.com/drive" } });
       fireEvent.click(tabs.getByRole("button", { name: "Loja" }));
       fireEvent.change(form.getByLabelText("Formato"), { target: { value: "vitrine" } });
@@ -244,13 +244,13 @@ describe("App", () => {
       expect(create).not.toHaveBeenCalled();
       expect(anexar).not.toHaveBeenCalled();
 
-      await waitFor(() => expect(form.getByRole("button", { name: "Create" })).toBeEnabled());
-      fireEvent.click(form.getByRole("button", { name: "Create" }));
+      await waitFor(() => expect(form.getByRole("button", { name: "Criar perfil" })).toBeEnabled());
+      fireEvent.click(form.getByRole("button", { name: "Criar perfil" }));
       expect(await form.findByRole("alert")).toHaveTextContent("Ainda falta salvar pendente.txt");
       expect(form.queryByText("pronto.txt")).toBeNull();
       expect(form.getByText("pendente.txt")).toBeTruthy();
       fireEvent.click(form.getByRole("button", { name: "Tentar novamente" }));
-      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Novo perfil" })).toBeNull());
+      await waitFor(() => expect(screen.queryByRole("region", { name: "Novo perfil" })).toBeNull());
       expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "Perfil novo" }));
       expect(gravar).toHaveBeenCalledExactlyOnceWith("novo", expect.objectContaining({
         drive_link: "https://example.com/drive",

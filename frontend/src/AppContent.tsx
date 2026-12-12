@@ -1,14 +1,13 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { Sparkles, ArrowLeft, Lock, PanelLeftClose, PanelLeft, SlidersHorizontal, Power } from "lucide-react";
+import { ArrowLeft, Lock, PanelLeftClose, PanelLeft, SlidersHorizontal, Power } from "lucide-react";
 import { useProfiles } from "./hooks/useProfiles";
 import { useSalvarSoOQueMudou } from "./hooks/useSalvarSoOQueMudou";
 import { api, ApiError, type ProfileCreateData, type SystemStatus, type LaunchDenial, type RuntimeConfig } from "./lib/api";
 import { ProfileList } from "./components/ProfileList";
 import { ProfileCreateDialogs } from "./components/ProfileCreateDialogs";
-import { ProfileForm } from "./components/ProfileForm";
 import { ProfileViewer } from "./components/ProfileViewer";
 import { NativeWindowStatus } from "./components/NativeWindowStatus";
-import { AvisoSoLeitura, EmUso } from "./components/EstadoDoCatalogo";
+import { EmUso } from "./components/EstadoDoCatalogo";
 import { PERGUNTA_DE_SAIR } from "./lib/emprestimoApi";
 import { AvisoDeAtualizacao } from "./components/AvisoDeAtualizacao";
 import { EnviandoPerfis, ManagerParado } from "./components/EnviandoPerfis";
@@ -27,6 +26,8 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { ArchivedProfileDetail, UnarchiveButton } from "./components/ArchivedProfile";
 import { NameConflictBanner } from "./components/NameConflictBanner";
 import { HomePerfis } from "./components/HomePerfis";
+import type { AbaDoPerfil, EditorDePerfil } from "./lib/perfilEmEdicao";
+import { FerramentasDoTopo } from "./components/FerramentasDoTopo";
 import { ModalDoPainel } from "./components/ModalDoPainel";
 import { BotaoDoLote } from "./components/BotaoDoLote";
 import { PainelDoLote } from "./components/PainelDoLote";
@@ -48,10 +49,10 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [launchError, setLaunchError] = useState<LaunchDenial | null>(null);
-  const [lojaAoAbrir, setLojaAoAbrir] = useState(false);
-  const [profileActions, setProfileActions] = useState<HTMLDivElement | null>(null);
+  const [abaDoPerfil, setAbaDoPerfil] = useState<AbaDoPerfil>("Perfil");
   const [assistenteAberto, setAssistenteAberto] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [salvandoPerfil, setSalvandoPerfil] = useState(false);
   const [warmupId, setWarmupId] = useState<string | null>(null);
   const createdInGroup = useRef<((id: string) => void) | null>(null);
   const draftProfileId = useRef<string | null>(null);
@@ -115,22 +116,24 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
   }, [selectedId, selectedLastErrorMsg]);
 
   const handleSelect = useCallback((id: string) => {
-    setLojaAoAbrir(false);
+    setAbaDoPerfil("Perfil");
     setSelectedId(id);
     const profile = profiles.find((p) => p.id === id);
     setView(profile?.status === "running" ? "view" : "edit");
   }, [profiles]);
 
-  const handleNew = useCallback((afterCreate?: (id: string) => void) => {
+  const handleNew = useCallback((afterCreate?: (id: string) => void, importar = false) => {
+    setAbaDoPerfil("Perfil");
     draftProfileId.current = null;
     createdInGroup.current = afterCreate ?? null;
     setSelectedId(null);
-    setView("create-choice");
+    setView(importar ? "create-auto" : "create-choice");
   }, []);
 
   const handleCreate = useCallback(async (data: ProfileCreateData, finish?: (id: string) => Promise<boolean>, abrirLoja = false) => {
     if (creating.current) return false;
     creating.current = true;
+    setSalvandoPerfil(true);
     try {
       let id = draftProfileId.current;
       if (!id) {
@@ -142,12 +145,13 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
         createdInGroup.current = null;
       }
       if (finish && !(await finish(id))) return false;
-      setLojaAoAbrir(abrirLoja);
+      setAbaDoPerfil(abrirLoja ? "Loja" : "Perfil");
       setSelectedId(id);
       setView("edit");
       return true;
     } finally {
       creating.current = false;
+      setSalvandoPerfil(false);
     }
   }, [create]);
 
@@ -177,6 +181,24 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
   }, [create]);
 
   const handleUpdate = useSalvarSoOQueMudou(selectedId, selected, update);
+
+  const salvarPelaPagina = useCallback(async (dados: ProfileCreateData) => {
+    setSalvandoPerfil(true);
+    try {
+      return await handleUpdate(dados);
+    } finally {
+      setSalvandoPerfil(false);
+    }
+  }, [handleUpdate]);
+
+  const editor: EditorDePerfil | undefined = view === "create" || (view === "edit" && selected && !selected.archived_at)
+    ? {
+        profile: view === "create" ? null : selected,
+        erro: error, salvando: salvandoPerfil, systemStatus, aba: abaDoPerfil,
+        onCriar: handleCreate, onSalvar: salvarPelaPagina,
+        onFechar: () => { setSelectedId(null); setView("empty"); },
+      }
+    : undefined;
 
   const handleUnarchive = useCallback(async (id: string) => {
     const profile = await unarchive(id);
@@ -241,7 +263,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
   if (loading) {
     return (
       <div className="h-screen flex items-center justify-center">
-        <div className="text-gray-500 text-sm">Loading...</div>
+        <div className="text-gray-500 text-sm">Carregando…</div>
       </div>
     );
   }
@@ -253,7 +275,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
   if (stopped) return <ManagerParado />;
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="h-dvh flex flex-col">
       {assistenteAberto && <AssistenteDoManager onClose={() => setAssistenteAberto(false)} />}
       {settingsOpen && (
         <SettingsPanel
@@ -281,7 +303,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
       {launchError && (
         <LaunchErrorBanner error={launchError} onDismiss={() => setLaunchError(null)} />
       )}
-        {error && (
+        {error && !editor && (
           <div className="px-4 py-2 bg-red-600/15 border-b border-red-600/30 text-red-400 text-sm">
             {error}
           </div>
@@ -309,7 +331,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
           notification={notice || error || launchError?.message || null}
           onNew={handleNew}
           onSettings={() => setSettingsOpen(true)}
-          onEdit={(id) => { setLojaAoAbrir(false); setSelectedId(id); setView("edit"); }}
+          onEdit={(id, aba = "Perfil") => { setAbaDoPerfil(aba); setSelectedId(id); setView("edit"); }}
           onView={handleSelect}
           onToggleRun={async (profile) => {
             if (profile.status === "running") await stop(profile.id);
@@ -321,15 +343,17 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
           onDuplicate={duplicate}
           onReset={reset}
           update={update}
-          tools={<>
-            <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => setAssistenteAberto(true)}>
-              <Sparkles size={16} /> Assistente
-            </button>
-            <SystemStatusBadge status={systemStatus} />
-            {lote.visivel && <BotaoDoLote estado={lote.estado} onAbrir={() => setPainelDoLote(!painelDoLote)} />}
-            {authRequired && <button type="button" className="btn-secondary" title="Sair da conta" onClick={onLogout}><Lock size={16} /></button>}
-            <button type="button" className="btn-secondary" title="Sair do Manager (para o servidor)" onClick={handleQuit}><Power size={16} /></button>
-          </>}
+          editor={editor}
+          tools={<FerramentasDoTopo
+            status={systemStatus}
+            loteVisivel={lote.visivel}
+            estadoDoLote={lote.estado}
+            onAssistente={() => setAssistenteAberto(true)}
+            onAbrirLote={() => setPainelDoLote(!painelDoLote)}
+            authRequired={authRequired}
+            onLogout={onLogout}
+            onQuit={handleQuit}
+          />}
         />
       </div>
       {warmupId && <ModalDoPainel title="Aquecimento" onClose={() => setWarmupId(null)}>
@@ -339,35 +363,12 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
         </div>
       </ModalDoPainel>}
       <ProfileCreateDialogs view={view} setView={setView} criando={() => creating.current}
-        error={error} handleCreate={handleCreate} importarLote={importarLote} systemStatus={systemStatus}
-        profileActions={profileActions} setProfileActions={setProfileActions} />
+        error={error} handleCreate={handleCreate} importarLote={importarLote} systemStatus={systemStatus} />
 
           {view === "edit" && selected && selected.archived_at && (
             <ModalDoPainel title={selected.name} onClose={() => setView("empty")} wide>
               <div className="p-4"><UnarchiveButton onUnarchive={() => handleUnarchive(selected.id)} /></div>
               <ArchivedProfileDetail profile={selected} />
-            </ModalDoPainel>
-          )}
-
-          {view === "edit" && selected && !selected.archived_at && (
-            <ModalDoPainel title={`Editar perfil · ${selected.name}`} onClose={() => setView("empty")} actionRef={setProfileActions} wide>
-              {error && <p role="alert" className="px-5 pt-3 text-sm text-red-300">{error}</p>}
-              <AvisoSoLeitura profile={selected} />
-              <fieldset disabled={Boolean(selected.trava)} className="min-w-0">
-                <ProfileForm
-                  key={selected.id}
-                  profile={selected}
-                  abrirLoja={lojaAoAbrir}
-                  headerActions={profileActions}
-                  hostOs={systemStatus?.host_os ?? null}
-                  viewerMode={systemStatus?.viewer_mode ?? null}
-                  onSave={handleUpdate}
-                  onCancel={() => {
-                    setSelectedId(null);
-                    setView("empty");
-                  }}
-                />
-              </fieldset>
             </ModalDoPainel>
           )}
 
