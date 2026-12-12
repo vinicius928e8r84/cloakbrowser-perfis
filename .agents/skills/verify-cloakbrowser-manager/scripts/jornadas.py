@@ -212,7 +212,11 @@ def configuracoes(j):
     p.get_by_title("Configurações").click()
     secoes = janela.get_by_label("Seções das configurações")
     j.ver("ao reabrir, o nome salvo aparece", janela.get_by_label("Nome deste Mac"))
-    j.conferir("o campo traz o nome salvo", janela.get_by_label("Nome deste Mac").input_value() == NOME_DO_MAC)
+    try:
+        expect(janela.get_by_label("Nome deste Mac")).to_have_value(NOME_DO_MAC, timeout=TELA_MS)
+        j.conferir("o campo traz o nome salvo", True)
+    except AssertionError:
+        j.conferir("o campo traz o nome salvo", False, janela.get_by_label("Nome deste Mac").input_value())
     secoes.get_by_role("button", name="Compartilhamento").click()
     j.ver("a seção Compartilhamento abre", janela.get_by_role("heading", name="Compartilhamento"))
     j.fotografar("compartilhamento")

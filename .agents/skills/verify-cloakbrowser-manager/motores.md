@@ -14,7 +14,7 @@ What it proves: the Manager's behavior around a browser. What it does **not** pr
 ## Licensed engine (`--motor licenciado`)
 
 - The key comes from `CLOAKBROWSER_LICENSE_KEY` or, if unset, from `~/.cloakbrowser/license.key`, and is passed only in the Manager process's environment. It is never printed, logged by the helper, written to a file or put in a PR.
-- `CLOAKBROWSER_BINARY_PATH` and `CLOAKBROWSER_CACHE_DIR` are removed, so the Manager uses the official build in the default cache (`~/.cloakbrowser`), and downloads it there if missing.
+- `CLOAKBROWSER_BINARY_PATH` is removed and `CLOAKBROWSER_CACHE_DIR` is set to the real `~/.cloakbrowser` of the person running it (the run's own `HOME` is a scratch folder, so the default would miss it). The Manager uses the official build already there, and downloads it there if missing.
 - The data folder is still the run's own; the user's real profiles are never opened.
 - Never on a GitHub runner: the repository has no secret, and must not get one for this.
 

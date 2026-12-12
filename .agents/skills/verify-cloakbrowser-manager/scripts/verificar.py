@@ -56,6 +56,8 @@ def commit():
         sujo = subprocess.run(["git", "status", "--porcelain"], cwd=REPO, capture_output=True, text=True, check=False)
     except OSError:
         return "desconhecido"
+    if cabeca.returncode != 0:
+        return "desconhecido (pasta sem git)"
     return cabeca.stdout.strip() + (" (com mudanças fora do commit)" if sujo.stdout.strip() else "")
 
 
