@@ -8,6 +8,10 @@
 /scripts/porteiro/              @vinicius928e8r84
 /packaging/                     @vinicius928e8r84
 /backend/requirements.txt       @vinicius928e8r84
+/backend/browser_manager.py     @vinicius928e8r84
+/backend/perfil_padrao.py       @vinicius928e8r84
+/backend/profile_os.py          @vinicius928e8r84
+/backend/aquecimento_*.py       @vinicius928e8r84
 pyproject.toml                  @vinicius928e8r84
 pytest.ini                      @vinicius928e8r84
 .pytest.ini                     @vinicius928e8r84

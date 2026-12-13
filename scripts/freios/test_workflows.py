@@ -45,6 +45,11 @@ class AsActionsEstaoFixadasPorSha(unittest.TestCase):
                 self.assertNotIn("workflow_run", ler(nome))
                 self.assertNotIn("secrets.", ler(nome))
 
+    def test_nenhum_passo_pode_falhar_e_deixar_o_job_verde(self):
+        for nome in DOS_FREIOS:
+            with self.subTest(arquivo=nome):
+                self.assertNotIn("continue-on-error", ler(nome))
+
 
 def passos(texto):
     return ["- " + pedaco for pedaco in texto.split("    steps:\n", 1)[1].split("      - ")[1:]]
