@@ -51,11 +51,10 @@ jobs:
         working-directory: pr
         run: |
           python -m pip install --disable-pip-version-check -r backend/requirements.txt
-          python -m scripts.baixar_restic build_restic
       - name: Dependências da tela da PR
         if: matrix.parte == 'tela'
         working-directory: pr/frontend
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Ferramentas do arnês da main para o backend
         if: matrix.parte == 'backend'
         working-directory: porta
@@ -64,6 +63,13 @@ jobs:
         if: matrix.parte == 'tela'
         working-directory: porta
         run: npm ci --ignore-scripts --no-audit --no-fund --legacy-peer-deps --prefix scripts/porteiro/stryker
+      - name: Restic do backend pelo código da main
+        if: matrix.parte == 'backend'
+        working-directory: porta
+        run: python -E -s -m scripts.baixar_restic ../pr/build_restic
+      - name: A porta continua como veio da main
+        working-directory: porta
+        run: test -z "$(git status --porcelain)"
       - name: Medida
         working-directory: porta
         env:

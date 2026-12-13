@@ -231,6 +231,36 @@ class WorkflowQualidade(unittest.TestCase):
                 self.assertLess(nomes.index(f"- name: {da_pr}"), nomes.index(f"- name: {da_main}"))
                 self.assertLess(nomes.index(f"- name: {da_main}"), nomes.index("- name: Medida"))
 
+    def test_o_que_roda_em_pr_so_instala_dependencias_sem_executar_codigo_da_pr(self):
+        da_pr = [p for p in passos(self.texto) if "working-directory: pr" in p]
+        self.assertEqual(len(da_pr), 2)
+        for texto in da_pr:
+            comandos = texto.split("run: ", 1)[1].replace("|\n", "").split("\n")
+            for comando in (c.strip() for c in comandos if c.strip()):
+                with self.subTest(comando=comando):
+                    self.assertTrue(
+                        comando.startswith(("python -m pip install --disable-pip-version-check -r backend/requirements.txt", "npm ci --ignore-scripts ")),
+                        comando,
+                    )
+
+    def test_o_restic_do_backend_e_baixado_pelo_codigo_da_main(self):
+        restic = passo(self.texto, "Restic do backend pelo código da main")
+        self.assertIn("if: matrix.parte == 'backend'\n", restic)
+        self.assertIn("working-directory: porta\n", restic)
+        self.assertIn("run: python -E -s -m scripts.baixar_restic ../pr/build_restic\n", restic)
+
+    def test_a_medida_so_roda_com_a_porta_intacta(self):
+        nomes = [p.split("\n", 1)[0] for p in passos(self.texto)]
+        guarda = passo(self.texto, "A porta continua como veio da main")
+        self.assertIn("working-directory: porta\n", guarda)
+        self.assertIn('run: test -z "$(git status --porcelain)"\n', guarda)
+        self.assertNotIn("if:", guarda)
+        for antes in ("Dependências do backend da PR", "Dependências da tela da PR", "Restic do backend pelo código da main",
+                      "Ferramentas do arnês da main para o backend", "Ferramentas do arnês da main para a tela"):
+            with self.subTest(passo=antes):
+                self.assertLess(nomes.index(f"- name: {antes}"), nomes.index("- name: A porta continua como veio da main"))
+        self.assertEqual(nomes.index("- name: A porta continua como veio da main") + 1, nomes.index("- name: Medida"))
+
     def test_o_relatorio_fica_guardado_mesmo_quando_a_medida_reprova(self):
         relatorio = passo(self.texto, "Relatório da medida")
         self.assertIn("if: ${{ !cancelled() }}\n", relatorio)
