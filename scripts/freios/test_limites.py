@@ -30,6 +30,21 @@ class TesteDosLimitesAprovados(unittest.TestCase):
         ruff = next(f for f in self.limites["ferramentas"] if f["nome"] == "ruff")
         self.assertIn("scripts/freios/ruff.toml", ruff["comando"])
 
+    def test_pisos_da_qualidade_dos_testes(self):
+        qualidade = self.limites["qualidade"]
+        self.assertEqual(qualidade["modo"], "informativo")
+        self.assertEqual((qualidade["cobertura_das_linhas_novas"], qualidade["mutantes_mortos"]), (90, 80))
+        self.assertEqual((qualidade["teto_de_mutantes"], qualidade["teto_de_mutantes_do_teste_alterado"]), (150, 40))
+        self.assertEqual((qualidade["segundos_por_mutante"], qualidade["fator_do_tempo"], qualidade["segundos_da_tela"]), (60, 3, 2400))
+        self.assertEqual(qualidade["bancadas"], 4)
+
+    def test_configuracao_de_teste_que_pede_aprovacao(self):
+        esperada = {
+            "pyproject.toml", "pytest.ini", ".pytest.ini", "tox.ini", "setup.cfg", "conftest.py", ".coveragerc",
+            "frontend/package.json", "frontend/vite.config.*", "frontend/vitest.config.*", "frontend/vitest.workspace.*",
+        }
+        self.assertEqual(set(self.limites["qualidade"]["configuracao_de_teste"]), esperada)
+
 
 class TesteDoPassoDeTestes(unittest.TestCase):
     def rodar(self, corpo):
