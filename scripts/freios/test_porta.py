@@ -76,6 +76,31 @@ class OsFreiosDaPortaNaoCarregamNadaDaPr(unittest.TestCase):
                 if "/" not in nome:
                     self.assertIn(" ruim.py", saida)
 
+    def com_o_ruff_configurado(self):
+        self.repo.adicionar("scripts/freios/ruff.toml", "")
+
+    def test_pasta_local_que_o_git_nao_rastreia_fica_fora_do_ruff(self):
+        self.com_o_ruff_configurado()
+        for pasta in (".venv-build", "build_native", "dist_native", "debug", ".plans", ".claude"):
+            self.repo.escrever(f"{pasta}/dentro/ruim.py", PYTHON_QUEBRADO)
+        resposta = rodar_da_porta(self.repo.raiz, "--so", "externos")
+        saida = resposta.stdout.decode("utf-8", errors="replace")
+        self.assertNotIn("ruff falhou", saida)
+        self.assertNotIn("ruim.py", saida)
+
+    def test_pasta_local_com_arquivo_que_a_pr_rastreia_e_conferida_pelo_ruff(self):
+        self.com_o_ruff_configurado()
+        self.repo.adicionar("debug/ruim.py", PYTHON_QUEBRADO)
+        self.repo.adicionar(".claude/dentro/ruim.py", PYTHON_QUEBRADO)
+        saida = self.reprovada("--so", "externos")
+        self.assertIn("debug/ruim.py", saida)
+        self.assertIn(".claude/dentro/ruim.py", saida)
+
+    def test_pasta_com_o_mesmo_nome_fora_da_raiz_continua_conferida_pelo_ruff(self):
+        self.com_o_ruff_configurado()
+        self.repo.escrever("pasta/debug/ruim.py", PYTHON_QUEBRADO)
+        self.assertIn("pasta/debug/ruim.py", self.reprovada("--so", "externos"))
+
     def test_a_pr_que_apaga_a_configuracao_de_uma_ferramenta_e_pega_pelo_aviso_de_pulo(self):
         self.repo.adicionar("ruim.py", PYTHON_QUEBRADO)
         resposta = rodar_da_porta(self.repo.raiz, "--so", "externos")
