@@ -2,7 +2,8 @@ import re
 import subprocess
 from dataclasses import dataclass
 
-CABECALHO_DO_TRECHO = re.compile(rb"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", re.M)
+CABECALHO_DO_TRECHO = re.compile(rb"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.M)
+COMO_TEXTO = ("--no-renames", "--text", "-U0")
 
 
 class ErroDoGit(RuntimeError):
@@ -53,17 +54,21 @@ def caminhos(raiz, ref):
     return [caminho for caminho in saida.split("\0") if caminho]
 
 
-def linhas_novas(raiz, base, head, caminho):
-    saida = git(raiz, "diff", "--no-renames", "-U0", base, head, "--", caminho)
-    linhas = set()
+def _trechos(raiz, base, head, caminho):
+    saida = git(raiz, "diff", *COMO_TEXTO, base, head, "--", caminho)
     for trecho in CABECALHO_DO_TRECHO.finditer(saida):
-        inicio = int(trecho.group(1))
-        quantas = int(trecho.group(2)) if trecho.group(2) is not None else 1
-        linhas.update(range(inicio, inicio + quantas))
+        apagadas = int(trecho.group(2)) if trecho.group(2) is not None else 1
+        inicio = int(trecho.group(3))
+        novas = int(trecho.group(4)) if trecho.group(4) is not None else 1
+        yield apagadas, inicio, novas
+
+
+def linhas_novas(raiz, base, head, caminho):
+    linhas = set()
+    for _, inicio, novas in _trechos(raiz, base, head, caminho):
+        linhas.update(range(inicio, inicio + novas))
     return linhas
 
 
 def linhas_apagadas(raiz, base, head, caminho):
-    saida = git(raiz, "diff", "--no-renames", "--numstat", base, head, "--", caminho).decode("utf-8", errors="replace")
-    campos = saida.split("\t")
-    return int(campos[1]) if len(campos) > 2 and campos[1].isdigit() else 0
+    return sum(apagadas for apagadas, _, _ in _trechos(raiz, base, head, caminho))
