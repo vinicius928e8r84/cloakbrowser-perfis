@@ -38,7 +38,7 @@ def _ler_relato(arquivo):
 
 
 def pytest(pasta, alvos, *, cobertura=None, limite=None, extras=(), python=None):
-    comando = [python or sys.executable, "-m", "pytest", *alvos, "-q", "-p", "no:cacheprovider", "-p", "porteiro_relator", *extras]
+    comando = [python or sys.executable, "-P", "-m", "pytest", *alvos, "-q", "-p", "no:cacheprovider", "-p", "porteiro_relator", *extras]
     with tempfile.TemporaryDirectory() as temporaria:
         relato = Path(temporaria) / "relato.json"
         ambiente = {"PYTHONPATH": str(PLUGINS), "PORTEIRO_RELATO": str(relato)}

@@ -50,6 +50,22 @@ class Diferenca(unittest.TestCase):
         with self.assertRaises(diferenca.ErroDoGit):
             diferenca.mudancas(self.repo.raiz, self.base, "nao-existe")
 
+    def test_gitattributes_da_pr_nao_esconde_linha_nova_nem_apagada(self):
+        head = self.repo.commitar({
+            ".gitattributes": "*.py -diff\n",
+            "a.py": linhas("um", "DOIS", "tres", "quatro", "cinco"),
+            "some.py": "y\nz\n",
+        })
+        self.assertEqual(diferenca.linhas_novas(self.repo.raiz, self.base, head, "a.py"), {2, 5})
+        self.assertEqual(diferenca.linhas_apagadas(self.repo.raiz, self.base, head, "a.py"), 1)
+        self.assertEqual(diferenca.linhas_novas(self.repo.raiz, self.base, head, "some.py"), {1, 2})
+        self.assertEqual(diferenca.linhas_apagadas(self.repo.raiz, self.base, head, "some.py"), 1)
+
+    def test_linhas_apagadas_conta_as_do_lado_da_main(self):
+        head = self.repo.commitar({"a.py": linhas("um", "quatro")})
+        self.assertEqual(diferenca.linhas_apagadas(self.repo.raiz, self.base, head, "a.py"), 2)
+        self.assertEqual(diferenca.linhas_apagadas(self.repo.raiz, self.base, head, "fica.py"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
