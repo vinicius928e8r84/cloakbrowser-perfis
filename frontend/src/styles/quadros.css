@@ -1,0 +1,215 @@
+.clocap {letter-spacing:-.016em;font-synthesis:none}
+.clocap button,.clocap input,.clocap select,.clocap textarea {letter-spacing:inherit}
+.clocap > aside > div:first-child {height:78px;gap:10px}
+.clocap > aside > div:first-child > span {letter-spacing:-.65px}
+.clocap > aside > nav {padding-top:11px}
+.clocap .barra-superior {padding-inline:35px}
+.clocap .barra-superior button[aria-haspopup=dialog]:not(.status-painel) {font-size:13px;gap:9px;padding-inline:7px}
+.pagina-perfis {margin-inline:auto;max-width:1670px;padding-block:34px 25px}
+.pagina-perfis > div:first-child {margin-bottom:27px}
+.pagina-perfis > div:first-child h1 {letter-spacing:-.045em}
+.pagina-perfis > div:first-child button,.editor-perfil > header button {font-size:13.5px;padding-inline:15px}
+.pagina-perfis > div:first-child h1 + span {padding:0 9px;line-height:25px}
+.pagina-perfis > div:nth-child(2){margin-bottom:19px}
+.pagina-perfis [role=tablist]{gap:2px}
+.pagina-perfis [role=tab] {padding-inline:13px}
+.atalho-busca {font:11px Inter,sans-serif;color:#8b939f;padding:2px 5px;border:1px solid #e9ebef;background:#fafbfc;white-space:nowrap;border-radius:5px}
+.conexao-perfil {display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:17px;font-weight:500;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.conexao-perfil:hover{color:#0672ea}
+.conexao-perfil small{display:block;font-size:12px;font-weight:400;color:#717885;font-variant-numeric:tabular-nums;margin-top:2px}
+.conexao-perfil img{width:21px;height:14px;flex:none;border-radius:3px;box-shadow:0 0 0 1px #0000000a;margin-top:2px}
+.acionar-perfil svg.lucide-play {position:relative;left:1px;stroke-width:1.3;width:16px;height:16px}
+.acionar-perfil svg.lucide-power {stroke-width:2.15}
+.pagina-perfis :is(.lista-perfis,.grade-perfis) input[type=checkbox] {appearance:none;border:1.3px solid #cbd1da;background:#fff;cursor:pointer;display:block}
+.pagina-perfis :is(.lista-perfis,.grade-perfis) input[type=checkbox]:checked {background:#0672ea;border-color:#0672ea}
+.pagina-perfis :is(.lista-perfis,.grade-perfis) input[type=checkbox]:checked::after {display:block;content:"";width:5px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:translate(4px,1px) rotate(45deg)}
+.clocap .lista-perfis,.clocap .grade-perfis {margin-bottom:17px;border-color:#e4e7ed}
+.clocap .lista-perfis td:nth-child(2) button.truncate,.clocap .grade-perfis td:nth-child(2) button.truncate{white-space:nowrap;max-width:100%}
+.pagina-perfis td:nth-child(2) .font-semibold {line-height:19px;letter-spacing:-.3px}
+.pagina-perfis td:nth-child(2) button+button {font-size:13px;line-height:18px;margin-top:2px}
+.pagina-perfis td:nth-child(4) button>span {padding:4px 8px;line-height:1.2}
+.paginacao-perfis {font-size:12.5px}
+.paginacao-perfis button {width:30px;height:30px;font-size:12.5px}
+.pagina-perfis .perfil-lote {background:#f0f6ff;border:none;gap:10px;padding:7px 14px;margin-top:19px}
+.perfil-lote > button[aria-haspopup=dialog] {order:-1}
+.perfil-lote > button[aria-label="Limpar seleção"] {order:-3}
+.perfil-lote > button[aria-label="Mover para a lixeira"] {order:1}
+.perfil-lote > span:first-of-type {order:-2;margin-right:auto;font-weight:600}
+.perfil-lote > button:not([aria-label]) {height:32px;font-size:12.5px}
+.clocap .grade-perfis tbody {gap:18px}
+.clocap .grade-perfis tr:not(:has(td[colspan])) {padding:20px;grid-template-areas:"check . ." "name name name" "status status status" "tags tags tags" "ip ip actions";row-gap:18px;border-radius:15px}
+.clocap .grade-perfis :is(td:nth-child(3),td:nth-child(6)) {padding-top:15px}
+.clocap .grade-perfis td:nth-child(3) {position:relative}
+.clocap .grade-perfis td:nth-child(3)::before {position:absolute;content:"";inset:0 -45px auto 0;height:1px;background:#eaecf0}
+dialog.menu-do-perfil[open].modal-painel {max-width:min(330px,100% - 24px)}
+.menu-do-perfil .opcoes-do-perfil .linha-painel {min-height:38px;gap:11px;padding-inline:4px}
+.menu-do-perfil .opcoes-do-perfil .linha-painel > svg:last-child {display:none}
+.menu-do-perfil .opcoes-do-perfil .linha-painel:nth-last-child(2) {color:#cf3039}
+@media(min-width:1200px){
+ .lista-perfis :is(table,tbody,thead) {display:block;height:auto}
+ .lista-perfis tr {display:grid;align-items:center;grid-template-columns:27px minmax(190px,1.52fr) minmax(153px,1.11fr) minmax(135px,1.05fr) minmax(188px,1.53fr) 72px;gap:10px;min-height:clamp(68px,8.13vh,88px);padding:8px 17px 8px 20px;font-size:13px}
+ .lista-perfis tr:has(td[colspan]) {display:block}
+ .lista-perfis tr:has(td[colspan]) td {display:block;width:100%;height:auto}
+ .clocap .lista-perfis tr :is(th,td):not([colspan]) {width:auto;height:auto;padding:0;min-width:0}
+ .lista-perfis thead tr {min-height:44px;font-size:12px}
+ .lista-perfis:has(tr[data-arquivado]) tr {grid-template-columns:27px 1.52fr 1.11fr 1.05fr 1.53fr 121px}
+ .lista-perfis button[aria-label="Restaurar perfil"] {display:flex;gap:6px;justify-content:center;width:100%;font-size:12.5px;border:1px solid #e4e7ed}
+ .clocap .pagina-perfis:has(.perfil-lote) .lista-perfis tbody tr {min-height:68px}
+ .pagina-perfis:has(.perfil-lote) > div:nth-child(2) {margin-bottom:15px}
+}
+@media(max-width:1000px){.clocap .barra-superior{padding-inline:14px}.pagina-perfis [role=tab]{padding-inline:10px}}
+
+
+.lista-suspensa,.painel-aberto {
+ border-color:#dfe4ec;border-radius:14px;box-shadow:0 12px 32px #1729411f,0 2px 6px #1729410a;
+ font:400 14px/1.4 Inter,sans-serif;letter-spacing:-.016em;color:#222b39;
+ scrollbar-width:thin;scrollbar-color:#c8d0dd transparent;overscroll-behavior:contain;
+}
+.lista-suspensa > div,.painel-aberto button {min-height:34px;padding:6px 10px;gap:10px;border-radius:9px}
+.lista-suspensa .destaque {box-shadow:none;background:#f2f4f8}
+.lista-suspensa [aria-selected=true],.painel-aberto [aria-pressed=true] {background:#eaf3ff;color:#075fc5;font-weight:500}
+@media(max-width:735px),(pointer:coarse){.lista-suspensa > div,.painel-aberto button{min-height:44px}}
+.pagina-perfis > div:nth-child(2){margin-bottom:17px}
+dialog.modal-painel[open].max-w-3xl {max-width:min(650px,100% - 24px)}
+dialog.modal-painel[open][data-coberto] {visibility:hidden}
+dialog.modal-painel[open][data-coberto]::backdrop {background:transparent}
+dialog.modal-painel[open]:not([data-coberto]) {visibility:visible}
+dialog.modal-painel[open].menu-do-perfil.max-w-md {max-width:min(330px,100% - 24px)}
+.menu-do-perfil .opcoes-do-perfil {padding-block:10px 14px}
+.menu-do-perfil .opcoes-do-perfil button.linha-painel {min-height:32px;font-size:13px;border:0}
+.menu-do-perfil .opcoes-do-perfil .linha-painel:nth-last-child(2) {color:inherit}
+dialog.modal-painel[open].modal-grupos.max-w-md {max-width:min(480px,100% - 24px);min-height:min(440px,90dvh)}
+dialog.modal-grupos .lista-grupos article .linha-painel {min-height:70px}
+dialog.modal-painel.entrada-mac[open] {display:flex;flex-direction:column;min-height:min(380px,90dvh)}
+.entrada-mac .corpo-modal {flex:1}
+.entrada-mac .rodape-modal {justify-content:space-between}
+.entrada-mac .rodape-modal button {display:flex;align-items:center}
+dialog.modal-lote[open] {min-height:min(428px,90dvh);padding-bottom:16px}
+dialog[aria-label="Novo perfil · Automático"]:has([aria-label="Perfis para importar"])[open] {max-width:min(470px,100% - 24px)}
+dialog[aria-label="Novo perfil · Automático"]:not(:has([aria-label="Perfis para importar"])) section[aria-label="Arquivos"] {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:292px;text-align:center;
+}
+dialog[aria-label="Novo perfil · Automático"] section[aria-label="Arquivos"] > div {justify-content:center}
+.intro-assistente {
+ background:#f6f7fa;color:#657082;border-radius:14px;padding:24px;min-height:265px;display:flex;
+ flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;
+}
+.intro-assistente svg {color:#0672ea}
+.intro-assistente strong {color:#191d26;font-size:16px}
+[aria-label="Funções do assistente"] {padding:4px;gap:3px;background:#eff1f5;width:fit-content;border-radius:11px}
+[aria-label="Funções do assistente"] button.btn-secondary {background:transparent;box-shadow:none;border:0;height:31px}
+[aria-label="Funções do assistente"] button[aria-pressed=true] {background:white;box-shadow:0 1px 3px #12182514}
+dialog.modal-painel[aria-label="Aquecimento de sessão"] > div {padding:24px;display:grid;gap:10px}
+dialog.modal-painel[aria-label="Aquecimento de sessão"] .controles-aquecimento {justify-content:space-between;gap:22px 15px}
+dialog[aria-label="Aquecimento de sessão"] .linha-painel {border-block:1px solid #e4e7ed}
+dialog.modal-painel[aria-label="Endereços disponíveis"] .linha-painel {min-height:67px}
+dialog.modal-painel[aria-label="Adicionar arquivo"] .border-dashed {min-height:300px;background:#fafbfc}
+dialog.modal-painel[aria-label="Sincronização"] .corpo-modal {min-height:300px}
+dialog.modal-painel[aria-label="Movendo pasta"] .corpo-modal {padding-block:44px}
+dialog.modal-painel[aria-label="Minha conta"] .linha-painel {min-height:71px}
+dialog.modal-painel[aria-label="Minha conta"] .avatar-painel {width:48px;height:48px}
+dialog.modal-painel[aria-label="Aplicar extensão"] .corpo-modal {max-height: min(450px,70dvh);overflow-y:auto}
+dialog.modal-painel[aria-label="Resultado da extensão"] .corpo-modal {padding-block:44px}
+dialog.modal-painel[aria-label="Versão combinada"] dl {font-size:14px;line-height:1.6;row-gap:15px}
+dialog.modal-painel[aria-label="Versão combinada"] .corpo-modal > div {border:0;padding:0}
+dialog.modal-painel[aria-label="Versão combinada"] .corpo-modal h3 {display:none}
+dialog.modal-painel[aria-label="Folha de recuperação"] .corpo-modal {padding-block:32px}
+dialog.modal-painel[aria-label="Folha de recuperação"] .corpo-modal .flex {justify-content:flex-end}
+dialog.modal-painel .campos-modal > .flex:has(> input[type=password]) {display:grid;gap:22px}
+dialog.modal-painel .campos-modal > .flex:has(> input[type=password]) > button {justify-self:end}
+.editor-perfil > header button[aria-label=Cancelar] {padding:0;border-radius:50%;background:#f2f4f7}
+.editor-perfil .resumo-perfil {gap:18px}
+.editor-perfil .atalhos-perfil {padding:21px;gap:4px}
+.editor-perfil .atalhos-perfil button {min-height:41px}
+.editor-perfil .atalhos-perfil button[aria-pressed=true] {background:#eaf3ff;color:#0672ea}
+.editor-perfil .corpo-perfil .grade-hardware {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px}
+.grade-hardware > div:last-child {grid-row:1;grid-column:2}
+.editor-perfil .corpo-perfil label:has(> input[type=checkbox]),.editor-loja label:has(> input[type=checkbox]) {
+ min-height:46px;flex-direction:row-reverse;align-items:center;justify-content:space-between;font-size:13px;
+}
+.editor-perfil .corpo-perfil .alternar-localizacao {order:-1}
+.editor-perfil fieldset.editor-loja {padding:0;background:transparent;border:0}
+.editor-loja h3,.editor-loja fieldset.bloco-painel legend {font-size:16px;font-weight:600;letter-spacing:-.02em;padding:0}
+.editor-loja fieldset.bloco-painel legend {float:left;width:100%;margin-bottom:15px}
+.editor-loja fieldset.bloco-painel legend + * {clear:both}
+.editor-loja fieldset.bloco-painel {padding:24px;border-radius:15px;min-width:0}
+.editor-loja .divisao-painel .linha-painel{min-height:58px}
+.sessao-painel .segmentos span {padding:8px 14px;color:#697180;font-size:13px}
+.sessao-painel .segmentos span[aria-current=true] {border-radius:8px;background:#fff;color:#191d26;box-shadow:0 1px 3px #191d2614}
+.janela-nativa.tem-previa {position:relative;overflow:hidden}
+.janela-nativa.tem-previa > div {width:100%;max-width:none;padding:0;border:0}
+.janela-nativa.tem-previa img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;margin:0;border:none}
+.janela-nativa.tem-previa > div > :is(h2,p,svg) {display:none}
+.janela-nativa.tem-previa > div > div {position:absolute;bottom:12px;right:12px;background:#fff;border:1px solid #e4e7ed;border-radius:10px;padding:6px 10px}
+@media(min-width:980px) {
+ .editor-perfil > header {padding-block:34px 27px}
+ .editor-perfil > header h1 {line-height:39px;letter-spacing:-.045em}
+}
+@media(max-width:720px) {
+ .editor-perfil .corpo-perfil .grade-hardware {grid-template-columns:minmax(0,1fr)}
+ .grade-hardware > div:last-child {grid-row:auto;grid-column:auto}
+ .editor-loja fieldset.bloco-painel {padding:16px}
+ .editor-perfil > header button {padding-inline:9px}
+}
+
+.guia-visual .corpo-perfil > label {min-height:67px}
+.editor-loja .segmentos {max-width:100%;overflow-x:auto}
+.editor-loja .painel-aberto {background:white}
+.controle-tags {display:inline-flex;align-items:center;height:40px;max-width:100%;border:1px solid #e4e7ed;border-radius:10px;background:white;color:#303643;transition:background-color .16s,border-color .16s}
+.controle-tags button,.faixa-tags button {display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;font-weight:500}
+.controle-tags button:first-child {height:100%;padding:0 13px;font-size:14px;flex:none;border-radius:10px}
+.controle-tags button:first-child svg:last-child {transition:transform .18s}
+.controle-tags button[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.controle-tags:hover {background:#f6f7fa}
+.controle-tags[data-ativo=true] {color:#0665cd;background:#edf5ff;border-color:#b8d8ff}
+.controle-tags .tag-ativa {margin-right:6px;padding:0 7px;height:26px;max-width:140px;border-radius:7px;font-size:12px}
+.controle-tags .tag-ativa svg {flex:none}
+.faixa-tags {display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .18s ease,opacity .15s ease,visibility .18s}
+.faixa-tags[aria-hidden=true] {grid-template-rows:0fr;opacity:0;visibility:hidden}
+.faixa-tags button {height:30px;max-width:min(100%,260px);padding:0 11px;font-size:13px;border-radius:8px}
+.faixa-tags .nova-tag {border:1px solid #c0dbff;background:white;color:#0665cd;gap:4px}
+.faixa-tags .nova-tag:hover {background:#edf5ff}
+.faixa-tags button[aria-pressed=true] {box-shadow:inset 0 0 0 1.5px currentColor}
+.faixa-tags button:hover,.controle-tags .tag-ativa:hover {filter:brightness(.96)}
+.faixa-tags button:focus-visible {outline:2px solid #0672ea;outline-offset:-2px}
+@media (prefers-reduced-motion:reduce) {.controle-tags,.controle-tags button:first-child svg:last-child,.faixa-tags {transition:none}}
+dialog.modal-painel[aria-label="Adicionar arquivo"] .border-dashed {min-height:min(302px,48dvh)}
+dialog.modal-painel[aria-label="Assistente"] .intro-assistente {min-height:min(268px,35dvh)}
+dialog.modal-painel[aria-label="Assistente"]:has(figure) .intro-assistente {display:none}
+dialog.modal-painel[aria-label="Sincronização"] .corpo-modal {min-height:305px}
+dialog.modal-painel[aria-label="Minha conta"] .linha-painel:last-child {min-height:70px}
+dialog.modal-painel[aria-label="Novo perfil · Automático"] section[aria-label="Arquivos"] {border-radius:15px}
+@media(max-height:700px){dialog.modal-painel .intro-assistente {min-height:140px}}
+
+dialog.modal-painel[aria-label="Novo grupo"] .corpo-modal {padding:32px 24px 42px}
+dialog.modal-painel[aria-label="Nova subdivisão"] .corpo-modal {padding:28px 24px 40px}
+dialog.modal-painel[aria-label="Pasta de dados"] .corpo-modal {padding-block:40px}
+dialog.modal-painel[aria-label="Movendo pasta"] .corpo-modal {padding-block:72px}
+dialog.modal-painel[aria-label="Assistente do perfil"] .intro-assistente {min-height:min(292px,40dvh)}
+dialog.modal-painel[aria-label="Resultado da extensão"] .corpo-modal {padding-block:67px}
+dialog.modal-painel[aria-label="Mover perfil"] .corpo-modal {padding-block:20px 26px}
+dialog.modal-painel[aria-label="Renomear perfil"] .corpo-modal,
+dialog.modal-painel[aria-label="Endereço da lista"] .corpo-modal {padding-bottom:26px}
+dialog.modal-painel[aria-label="Editar produto"] .corpo-modal {padding-bottom:29px}
+dialog.modal-painel[aria-label="Teste de conexão"] .corpo-modal {padding-block:30px 37px}
+dialog.modal-painel[aria-label="Novo perfil · Automático"]:not(:has([aria-label="Perfis para importar"])) section[aria-label="Arquivos"] {min-height:295px}
+dialog.modal-painel[aria-label="Aplicar extensão"] .corpo-modal {max-height:min(453px,70dvh)}
+dialog.modal-painel[aria-label="Aquecimento de sessão"] .controles-aquecimento {margin-block:10px 4px}
+dialog.modal-painel[aria-label^="Chave de API"] .corpo-modal {padding-block:45px 55px}
+dialog.modal-painel[aria-label="Folha de recuperação"] .corpo-modal {padding-block:46px}
+dialog.modal-painel[aria-label="Folha de recuperação"] .corpo-modal .info-painel {font-size:13px;line-height:1.5}
+@media(min-width:1024px) and (min-height:750px) {
+ dialog.modal-painel[open].modal-grupos {bottom:10vh}
+}
+
+.sessao-painel > .divisao-painel .conteudo-janela:has(.janela-nativa.tem-previa) {height:auto;aspect-ratio:2.19}
+.sessao-painel .cabecalho-janela {height:60px}
+.sessao-painel .cabecalho-janela > div {width:auto;flex:1}
+
+.clocap .grade-perfis td:nth-child(5) {justify-self:stretch}
+
+.descricao-na-lista {width:80%;padding:8px 10px;border:1px solid #dce1e8;border-radius:7px;background:#f0f2f5;color:#495363;min-height:38px}
+.descricao-na-lista:hover {background:#e8ecf1;border-color:#c6ced9}
+.lista-perfis td:last-child > .relative {display:flex;justify-content:flex-end}
+
+.pino-do-perfil[aria-pressed=true] {color:#0672ea;background:#eaf3ff}

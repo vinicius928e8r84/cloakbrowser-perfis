@@ -5,7 +5,7 @@ import logging
 from collections.abc import Callable
 from datetime import datetime, timezone
 
-from . import database as db
+from . import database as db, pasta_pessoal
 from . import entrada as assistente, servidor_routes, versao_combinada
 from .pasta_servidor import ID_DE_PERFIL, PastaServidor
 from .settings_store import load_settings
@@ -63,11 +63,13 @@ def _gravar_local(perfil_id: str, **campos) -> None:
 
 def sem_envio() -> list[dict]:
     locais = _locais()
-    return [perfil for perfil in db.list_profiles() if locais.get(perfil["id"], {}).get("revisao") is None]
+    with db.get_db() as conn:
+        privados = {r[0] for r in conn.execute("SELECT profile_id FROM personal_profiles")}
+    return [perfil for perfil in db.list_profiles() if perfil["id"] not in privados and locais.get(perfil["id"], {}).get("revisao") is None]
 
 
 def aguardando_envio(perfil_id: str) -> bool:
-    if not subida_ativa() or db.get_profile(perfil_id) is None:
+    if not subida_ativa() or pasta_pessoal.privado(perfil_id) or db.get_profile(perfil_id) is None:
         return False
     return (_ler_local(perfil_id) or {}).get("revisao") is None
 
@@ -88,7 +90,7 @@ def _agora() -> str:
 
 def publicar(pasta: PastaServidor, perfil_id: str, mac: str) -> None:
     linha = db.get_profile(perfil_id)
-    if linha is None:
+    if linha is None or pasta_pessoal.privado(perfil_id):
         return
     local = _ler_local(perfil_id) or {}
     origem = local.get("criado_em_mac") or mac

@@ -13,6 +13,8 @@ class ProfileCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
+    grupo: str | None = None
+    subdivisao: str | None = None
     fingerprint_seed: int | None = None
     proxy: str | None = None
     timezone: str | None = None

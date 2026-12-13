@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import HTTPException
 
-from . import catalogo, servidor_routes
+from . import catalogo, servidor_routes, pasta_pessoal
 from . import database as db
 from .browser_instance import browser_mgr
 from .servidor_transporte import ErroDeTransporte
@@ -40,7 +40,7 @@ async def antes_de_criar() -> None:
 @asynccontextmanager
 async def criando(dados: dict):
     em = browser_mgr.emprestimo
-    if not em.ligado():
+    if not em.ligado() or dados.get("titular_pessoal"):
         yield
         return
     perfil_id = db.new_profile_id()
@@ -80,7 +80,7 @@ async def com_trava(perfil_id: str, *, enviar: bool = True):
 @asynccontextmanager
 async def duplicando(origem_id: str, copia_id: str):
     em = browser_mgr.emprestimo
-    if not em.ligado():
+    if not em.ligado() or pasta_pessoal.privado(origem_id):
         yield
         return
     segura_origem = not browser_mgr.is_active(origem_id)

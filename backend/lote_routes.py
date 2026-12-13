@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-from . import aquecimento_falhas, lote
+from . import pastas_acesso, aquecimento_falhas, lote
 
 router = APIRouter()
 
@@ -18,7 +18,8 @@ async def ler_lote():
 
 
 @router.post("/api/aquecimento/lote")
-async def aquecer_em_lote(pedido: PedidoDeLote):
+async def aquecer_em_lote(pedido: PedidoDeLote, request: Request):
+    pastas_acesso.conferir_perfis(request, pedido.perfis, "usar")
     return lote.iniciar(pedido.perfis)
 
 

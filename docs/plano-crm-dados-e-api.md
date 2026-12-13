@@ -1,0 +1,280 @@
+# Modelo de dados, acesso e API do CRM
+
+## 4. Modelo de dados
+
+Tabelas novas, todas criadas em `init_db()` com `CREATE TABLE IF NOT EXISTS`, no
+padrão atual de `backend/database.py` (`get_db()`, `id TEXT` uuid4, datas ISO em UTC).
+Nenhuma tabela existente é recriada. `profiles` recebe **uma coluna nova**, aditiva.
+
+```mermaid
+erDiagram
+  people ||--o{ sessions : "abre"
+  people ||--o{ team_members : "participa"
+  teams  ||--o{ team_members : "tem"
+  people ||--o{ tasks : "responsável"
+  teams  ||--o{ tasks : "fila"
+  tasks  ||--o{ task_links : "aponta para"
+  tasks  ||--o{ task_events : "histórico"
+  people ||--o{ task_events : "escreve"
+  people ||--o{ goals : "dono"
+  teams  ||--o{ goals : "meta da equipe"
+  goals  ||--o{ goal_snapshots : "progresso"
+  profiles ||--o{ task_links : "perfil citado"
+  people ||--o{ profile_access : "vê perfil"
+  profiles ||--o{ profile_access : "liberado para"
+  people ||--o| profiles : "owner_person_id"
+```
+
+### 4.1 `people`
+
+| Coluna | Tipo | Nota |
+|---|---|---|
+| `id` | TEXT PK | uuid4 |
+| `nome` | TEXT NOT NULL | até 120 caracteres |
+| `email` | TEXT NOT NULL UNIQUE | gravado em minúsculas, comparado sem espaços |
+| `papel` | TEXT NOT NULL | `admin`, `operador`, `leitor` |
+| `ativo` | INTEGER NOT NULL DEFAULT 1 | desativar em vez de apagar |
+| `senha_hash` | TEXT NOT NULL | `scrypt$n$r$p$salt$hash`, nunca a senha |
+| `deve_trocar_senha` | INTEGER NOT NULL DEFAULT 0 | senha temporária de admin |
+| `criado_em` / `atualizado_em` | TEXT NOT NULL | ISO UTC |
+| `ultimo_login_em` | TEXT | ISO UTC ou NULL |
+
+Senha: `hashlib.scrypt` da biblioteca padrão, com sal de 16 bytes por pessoa e
+comparação em tempo constante (`hmac.compare_digest`). **Sem dependência nova**,
+os pins de `backend/requirements.txt` não mudam. Política mínima: 10 caracteres.
+
+### 4.2 `sessions`
+
+| Coluna | Tipo | Nota |
+|---|---|---|
+| `id` | TEXT PK | uuid4 |
+| `pessoa_id` | TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE | |
+| `token_hash` | TEXT NOT NULL UNIQUE | `sha256` do token; o token cru nunca é gravado |
+| `criado_em` | TEXT NOT NULL | |
+| `expira_em` | TEXT NOT NULL | 30 dias, renovável ao usar |
+| `ultimo_uso_em` | TEXT | atualizado no máximo a cada 5 min para não escrever a cada requisição |
+| `revogada_em` | TEXT | logout ou admin revogando |
+| `aparelho` | TEXT | `User-Agent` resumido, só para a pessoa reconhecer a sessão |
+
+Token: `secrets.token_urlsafe(32)`, entregue uma vez, em cookie `auth_token`
+(`httponly`, `samesite=strict`, `secure` quando HTTPS, `path=/`), exatamente como
+o login atual já faz.
+
+### 4.3 `teams` e `team_members`
+
+`teams`: `id`, `nome` (único, até 80), `descricao`, `criado_em`.
+
+`team_members`: `equipe_id`, `pessoa_id`, `papel` (`dono` ou `membro`), `criado_em`,
+PK composta (`equipe_id`, `pessoa_id`). Sair da equipe não apaga pessoa.
+
+### 4.4 `tasks`
+
+| Coluna | Tipo | Nota |
+|---|---|---|
+| `id` | TEXT PK | |
+| `titulo` | TEXT NOT NULL | até 200 |
+| `descricao` | TEXT | texto simples, sem HTML |
+| `estado` | TEXT NOT NULL | `a_fazer`, `fazendo`, `revisao`, `feito`, `cancelada` |
+| `prioridade` | TEXT NOT NULL | `baixa`, `media`, `alta`, `urgente` |
+| `responsavel_id` | TEXT REFERENCES people(id) | NULL = sem dono |
+| `equipe_id` | TEXT REFERENCES teams(id) | fila da equipe |
+| `criado_por` | TEXT REFERENCES people(id) | quem abriu |
+| `prazo` | TEXT | data ISO; NULL = sem prazo |
+| `concluido_em` | TEXT | preenchido ao ir para `feito` |
+| `sort_order` | INTEGER NOT NULL DEFAULT 0 | ordem no Kanban |
+| `criado_em` / `atualizado_em` | TEXT NOT NULL | |
+
+Índices: `(estado)`, `(responsavel_id)`, `(equipe_id)`, `(prazo)`.
+
+### 4.5 `task_links`
+
+`id`, `task_id` (CASCADE), `kind` (`perfil`, `documento`, `loja`), `ref_id`,
+`rotulo` (nome guardado na hora, só para exibir sem consultar o alvo), `criado_em`.
+UNIQUE (`task_id`, `kind`, `ref_id`).
+
+Na Fase 2 só `kind = perfil` é aceito. `documento` e `loja` entram na Fase 3,
+quando essas seções existirem. O `rotulo` guarda **nome do perfil**, nunca
+conteúdo do perfil.
+
+### 4.6 `task_events`
+
+`id`, `task_id` (CASCADE), `pessoa_id`, `tipo` (`comentario`, `mudanca`,
+`automatico`), `texto`, `dado` (JSON curto com o que mudou), `criado_em`.
+Índice (`task_id`, `criado_em`). É daqui que sai a conversa entre equipes e o feed
+de notificações.
+
+### 4.7 `goals` e `goal_snapshots`
+
+`goals`: `id`, `titulo`, `metrica` (`manual`, `perfis_ativos`, `lotes_concluidos`,
+`tarefas_concluidas`), `alvo` (REAL), `valor_atual` (REAL DEFAULT 0),
+`periodo` (`semana`, `mes`, `trimestre`, `livre`), `inicio`, `fim`,
+`responsavel_id`, `equipe_id`, `criado_em`, `atualizado_em`.
+
+`goal_snapshots`: `id`, `goal_id` (CASCADE), `valor`, `observacao`, `pessoa_id`,
+`criado_em`. Guarda o histórico para o gráfico de evolução. `metrica = manual`
+significa que o valor vem de `POST /api/metas/{id}/progresso`; as automáticas são
+calculadas na Fase 3 e o snapshot registra o valor calculado no dia.
+
+### 4.8 `profile_access` e `profiles.owner_person_id`
+
+`profile_access`: `profile_id` (CASCADE), `pessoa_id` (CASCADE),
+`nivel` (`ver`, `usar`, `administrar`), `criado_em`.
+PK (`profile_id`, `pessoa_id`).
+
+`profiles.owner_person_id` TEXT NULL, adicionada com `ALTER TABLE ... ADD COLUMN`
+dentro de checagem `PRAGMA table_info`, no mesmo estilo de
+`profile_os.add_origin_os_column`. Nunca `_rebuild_profiles` para isso.
+
+**Migração segura do que já existe:** perfis antigos ficam com
+`owner_person_id = NULL`. `NULL` significa "sem dono, visível para admin" e
+ninguém perde acesso ao próprio acervo. Dono só é atribuído quando o dono
+escolher, ou pela tela de perfil.
+
+### 4.9 `notification_cursors`
+
+`pessoa_id` PK, `lida_ate` TEXT NOT NULL. Um cursor por pessoa, para o frontend
+pedir só o que é novo.
+
+---
+
+## 5. Acesso derivado
+
+Um só lugar decide visibilidade: `backend/acesso_perfis.py`. Nenhuma rota
+reinventa a regra.
+
+```mermaid
+flowchart TD
+  A[requisição com sessão] --> B{papel da pessoa}
+  B -->|admin| C[tudo]
+  B -->|operador ou leitor| D[perfis com profile_access]
+  D --> E[perfil com owner_person_id = eu<br/>conta como administrar]
+  D --> F[tarefa visível se]
+  F --> F1[sou responsável]
+  F --> F2[é da minha equipe]
+  F --> F3[aponta para perfil que eu vejo]
+  F1 --> G[leitura e escrita conforme papel]
+  F2 --> G
+  F3 --> G
+```
+
+Matriz de papéis:
+
+| Ação | admin | operador | leitor |
+|---|---|---|---|
+| Ver perfil liberado | ✓ | ✓ | ✓ |
+| Abrir perfil, editar dados, anexar | ✓ | ✓ | — |
+| Liberar perfil para outra pessoa | ✓ | só se for dono | — |
+| Criar e mover tarefa | ✓ | ✓ | — |
+| Comentar em tarefa visível | ✓ | ✓ | ✓ |
+| Criar pessoa, mudar papel, resetar senha | ✓ | — | — |
+| Criar meta e lançar progresso | ✓ | meta da própria equipe | — |
+| Ver pessoas | todas | só da própria equipe | só da própria equipe |
+
+Regras de borda, todas testadas:
+
+1. Tarefa invisível responde **404**, não 403, para não revelar que existe.
+2. Link para perfil sem acesso responde 403 e o link não aparece na resposta da tarefa.
+3. Desativar pessoa revoga todas as sessões dela e mantém autoria histórica.
+4. Não é possível remover o último `admin` ativo nem se desativar por engano.
+5. Isolamento entre perfis é o mesmo de hoje: nenhuma resposta de tarefa, evento
+   ou link carrega logins, cookies, proxy com credencial, fingerprint ou caminho
+   de dados de perfil.
+
+---
+
+## 6. Contrato de API (fechado para o Frontend)
+
+Base: `/api`. Todas as rotas exigem sessão, exceto as marcadas como públicas.
+Erros: `{"detail": "mensagem em português"}` com 400, 401, 403, 404, 409 ou 422.
+Listas paginadas usam `limite` (padrão 50, máximo 200) e `cursor` opaco.
+
+### 6.1 Autenticação
+
+| Método | Rota | Corpo / resposta |
+|---|---|---|
+| POST | `/api/auth/login` | `{email, senha}` → 200 `{pessoa}` + cookie `auth_token`. 401 se errado. Público |
+| POST | `/api/auth/logout` | revoga a sessão atual → `{ok: true}` |
+| GET | `/api/auth/status` | `{autenticado, modo, pessoa?}`; `modo` é `aberto`, `token_maquina` ou `sessao`. Público |
+| POST | `/api/auth/senha` | `{senha_atual, senha_nova}` → `{ok: true}`, revoga as outras sessões |
+| GET | `/api/auth/sessoes` | sessões da própria pessoa, com `aparelho` e `ultimo_uso_em` |
+| DELETE | `/api/auth/sessoes/{id}` | revoga uma sessão própria |
+| POST | `/api/pessoas/primeiro-admin` | `{nome, email, senha}` → 201. Só funciona enquanto **não existe nenhuma pessoa**. Cria a primeira conta e entra |
+| POST | `/api/pessoas/{id}/senha` | admin define senha temporária → `{ok: true, deve_trocar_senha: true}` |
+
+Compatibilidade: `AUTH_TOKEN`, quando definido no ambiente, continua valendo como
+**token de máquina** com papel `admin`. Docker, scripts de prova e fluxos do sócio
+seguem funcionando sem login de pessoa. Se `AUTH_TOKEN` não existe e ainda não há
+pessoas cadastradas, o app fica aberto como hoje, e a tela oferece criar o primeiro
+admin. Isso evita trancar o dono fora da própria instalação.
+
+### 6.2 Pessoas
+
+`GET /api/pessoas?equipe_id=&papel=&ativo=&busca=` → `{itens: [{id, nome, email, papel, ativo, equipes: [{id, nome}], criado_em, ultimo_login_em}], proximo}`
+`POST /api/pessoas` → admin. `{nome, email, papel, senha}` → 201 `{pessoa}`
+`PUT /api/pessoas/{id}` → admin; a própria pessoa pode mudar só `nome`
+`DELETE /api/pessoas/{id}` → admin; desativa (soft delete). 409 para o último admin
+`POST /api/pessoas/importar` → admin. `{pessoas: [{nome, email}], simular: true}` →
+relatório `{novas, repetidas, invalidas}`. Com `simular: false` cria só as novas;
+**e-mail já existente nunca é sobrescrito**. Serve para trazer o `localStorage`
+
+Resposta de pessoa nunca inclui `senha_hash` nem token.
+
+### 6.3 Equipes
+
+`GET /api/equipes` → `{itens: [{id, nome, descricao, membros: [{id, nome, papel}]}]}`
+`POST /api/equipes` `{nome, descricao}`
+`PUT /api/equipes/{id}`, `DELETE /api/equipes/{id}` (409 se tiver tarefa aberta)
+`POST /api/equipes/{id}/membros` `{pessoa_id, papel}` → 201
+`DELETE /api/equipes/{id}/membros/{pessoa_id}` → 204
+
+### 6.4 Tarefas
+
+`GET /api/tarefas?estado=&responsavel_id=&equipe_id=&perfil_id=&prioridade=&prazo_ate=&busca=&limite=&cursor=`
+→ `{itens: [tarefa_resumo], proximo}` já filtrado por visibilidade.
+
+`tarefa_resumo`: `{id, titulo, estado, prioridade, responsavel: {id, nome} | null, equipe: {id, nome} | null, prazo, concluido_em, links: [{id, kind, ref_id, rotulo}], comentarios: 3, atualizado_em}`
+
+`GET /api/tarefas/{id}` → tarefa completa com `descricao`, `eventos` (últimos 50) e `links`
+`POST /api/tarefas` `{titulo, descricao?, estado?, prioridade?, responsavel_id?, equipe_id?, prazo?, links?}` → 201
+`PUT /api/tarefas/{id}` campos parciais; mudança de `estado` grava evento `mudanca`
+`POST /api/tarefas/{id}/ordem` `{sort_order}` para o arrastar do Kanban
+`DELETE /api/tarefas/{id}` → admin apaga; operador cancela (estado `cancelada`)
+
+Eventos e links:
+
+`GET /api/tarefas/{id}/eventos?desde=&limite=` → `{itens: [{id, tipo, texto, pessoa: {id, nome}, dado, criado_em}], proximo}`
+`POST /api/tarefas/{id}/eventos` `{texto}` → 201, evento `comentario`
+`POST /api/tarefas/{id}/links` `{kind, ref_id}` → 201; 403 se não vê o alvo
+`DELETE /api/tarefas/{id}/links/{link_id}` → 204
+
+### 6.5 Metas
+
+`GET /api/metas?periodo=&equipe_id=&responsavel_id=&estado=` → `{itens: [{id, titulo, metrica, alvo, valor_atual, percentual, periodo, inicio, fim, responsavel, equipe, atualizado_em}]}`
+`POST /api/metas` `{titulo, metrica, alvo, periodo, inicio, fim, responsavel_id?, equipe_id?}` → 201
+`PUT /api/metas/{id}`
+`GET /api/metas/{id}/progresso?desde=` → `{itens: [{valor, observacao, pessoa, criado_em}], proximo}`
+`POST /api/metas/{id}/progresso` `{valor, observacao?}` → 201, grava snapshot e atualiza `valor_atual`
+
+`percentual` é calculado no servidor com uma casa decimal, para as telas não
+divergirem. `alvo = 0` devolve `percentual = null`, nunca divisão por zero.
+
+### 6.6 Notificações
+
+`GET /api/notificacoes?desde=&limite=` → `{itens: [{id, tipo, task_id, titulo_da_tarefa, texto, pessoa, criado_em}], lida_ate, proximo}`
+Tipos: `atribuida` (tarefa para mim), `comentario` (alguém comentou em tarefa que vejo),
+`mencao` (`@nome` no comentário, resolvido por e-mail), `prazo` (vence hoje ou atrasada).
+`POST /api/notificacoes/lidas` `{ate}` → avança o cursor da pessoa.
+
+Sem push, sem e-mail: é polling do frontend, de 30 a 60 segundos.
+
+### 6.7 Dono e acesso de perfil
+
+`PATCH /api/profiles/{id}/dono` `{owner_person_id}` → admin, ou o dono atual passando adiante
+`GET /api/profiles/{id}/acesso` → `[{pessoa: {id, nome}, nivel}]`
+`POST /api/profiles/{id}/acesso` `{pessoa_id, nivel}` → 201
+`DELETE /api/profiles/{id}/acesso/{pessoa_id}` → 204
+
+Estas três exigem `administrar` no perfil. Elas não mudam nenhum campo existente de
+`profiles`, então não quebram contrato atual do Frontend.
+
+---

@@ -23,7 +23,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from .pastas_acesso import conferir_rota, visiveis
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import starlette.requests
@@ -51,7 +52,7 @@ from .models import (
 from .runtime import bundle_dir
 from .mac_settings import set_mac_name, settings_response
 from .origem_local import OrigemLocalMiddleware, _same_origin_request
-from .settings_store import load_settings, save_settings
+from .settings_store import get_sidebar_width, load_settings, save_settings
 
 logger = logging.getLogger("cloakbrowser.manager")
 
@@ -96,8 +97,6 @@ diagnostics.install_stderr_tee()
 # (except /api/auth/status, /api/auth/login and /api/health) require Bearer
 # token or cookie.
 AUTH_TOKEN: str | None = os.environ.get("AUTH_TOKEN") or None
-DEFAULT_SIDEBAR_WIDTH = "16rem"
-_SIDEBAR_WIDTH_RE = re.compile(r"^\d+(?:\.\d+)?(?:px|rem|em|vw)$")
 
 # Paths that bypass authentication even when AUTH_TOKEN is set
 _AUTH_EXEMPT = frozenset({"/api/auth/status", "/api/auth/login", "/api/health"})
@@ -228,17 +227,6 @@ class AuthMiddleware:
 # Frontend build directory (React production build). bundle_dir() resolves to
 # the PyInstaller extraction root when frozen, else the manager repo root.
 FRONTEND_DIR = bundle_dir() / "frontend" / "dist"
-
-
-def get_sidebar_width() -> str:
-    """Return a validated CSS length for the profile sidebar."""
-    value = os.environ.get("SIDEBAR_WIDTH", "").strip()
-    if not value:
-        return DEFAULT_SIDEBAR_WIDTH
-    if _SIDEBAR_WIDTH_RE.fullmatch(value):
-        return value
-    logger.warning("Ignoring invalid SIDEBAR_WIDTH=%r", value)
-    return DEFAULT_SIDEBAR_WIDTH
 
 
 # ---------------------------------------------------------------------------
@@ -526,7 +514,7 @@ async def lifespan(app: FastAPI):
     await browser_mgr.cleanup_all()
 
 
-app = FastAPI(title="CloakBrowser Manager", lifespan=lifespan)
+app = FastAPI(title="CloakBrowser Manager", lifespan=lifespan, dependencies=[Depends(conferir_rota)])
 app.add_middleware(AuthMiddleware)
 app.add_middleware(OrigemLocalMiddleware)
 
@@ -615,16 +603,16 @@ def _windows_font_health() -> tuple[int | None, int | None, bool | None]:
 
 
 @app.get("/api/status", response_model=StatusResponse)
-async def get_system_status():
+async def get_system_status(request: Request):
     # Resolved at startup; empty until then, and with no key (no build to report).
     binary_version = browser_mgr.binary_version or ""
 
-    profiles = db.list_profiles()
+    profiles = visiveis(request, db.list_profiles())
     fonts_present, fonts_required, fonts_complete = await asyncio.to_thread(
         _windows_font_health
     )
     return StatusResponse(
-        running_count=len(browser_mgr.running),
+        running_count=sum(p["id"] in browser_mgr.running for p in profiles),
         binary_version=binary_version,
         license_tier=browser_mgr.license_tier,
         profiles_total=len(profiles),
@@ -691,7 +679,7 @@ async def get_settings():
 
 
 @app.put("/api/settings", response_model=StatusResponse)
-async def update_settings(payload: SettingsUpdate):
+async def update_settings(payload: SettingsUpdate, request: Request):
     """Persist the license key and Mac name and hot-apply without a restart.
 
     Returns the refreshed system status (tier + resolved binary version) so the
@@ -717,7 +705,7 @@ async def update_settings(payload: SettingsUpdate):
 
     save_settings(stored)
     await asyncio.to_thread(browser_mgr.resolve_binary_status)
-    return await get_system_status()
+    return await get_system_status(request)
 
 
 # ── Clipboard Relay ──────────────────────────────────────────────────────────

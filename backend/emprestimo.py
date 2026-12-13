@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import pasta_pessoal
+
 import asyncio
 import json
 import logging
@@ -162,7 +164,7 @@ class Emprestimo:
             return perfil_id in set(self._minhas) | self._abrindo | self._reenviando
 
     async def pegar_e_baixar(self, perfil: dict, subindo: bool = False) -> None:
-        if not self.ligado():
+        if not self.ligado() or pasta_pessoal.privado(perfil["id"]):
             return
         if not subindo:
             await self.subida.subir(perfil)
