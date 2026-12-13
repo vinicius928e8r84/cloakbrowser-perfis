@@ -79,6 +79,26 @@ class TesteDeFerramentasExternas(unittest.TestCase):
         ctx.alvos = [Entrada("b.md")]
         self.assertEqual(externos.verificar(ctx), [])
 
+    def test_arquivo_da_pasta_dos_freios_vem_dos_freios_que_estao_rodando(self):
+        casa = externos.RAIZ_PADRAO
+        self.assertNotEqual(Path(self.raiz).resolve(), casa)
+        ctx = self.contexto([])
+        self.assertEqual(externos._onde(ctx, "scripts/freios/ruff.toml"), casa / "scripts/freios/ruff.toml")
+        self.assertEqual(externos._onde(ctx, "scripts/freios"), casa / "scripts/freios")
+        self.assertEqual(externos._onde(ctx, "scripts/freios-falsos/ruff.toml"), self.raiz / "scripts/freios-falsos/ruff.toml")
+        self.assertEqual(externos._onde(ctx, "ferramenta.toml"), self.raiz / "ferramenta.toml")
+
+    def test_o_comando_recebe_a_configuracao_dos_freios_que_estao_rodando_e_o_alvo_do_repo_conferido(self):
+        (self.raiz / "scripts" / "freios").mkdir(parents=True)
+        (self.raiz / "scripts" / "freios" / "ruff.toml").write_text("x", encoding="utf-8")
+        codigo = "import os, sys; print(sys.argv[1:], os.getcwd()); sys.exit(1)"
+        item = ferramenta(codigo, quando_existe=("scripts/freios/ruff.toml",))
+        item["comando"] += ["--config", "scripts/freios/ruff.toml", "--prefix", "scripts/freios"]
+        detalhe = externos.verificar(self.contexto([item]))[0].detalhe
+        casa = externos.RAIZ_PADRAO
+        self.assertIn(repr(["--config", str(casa / "scripts/freios/ruff.toml"), "--prefix", str(casa / "scripts/freios"), "pasta"]), detalhe)
+        self.assertIn(str(Path(self.raiz).resolve()), detalhe)
+
     def test_a_configuracao_do_repo_lista_ruff_e_eslint(self):
         ctx = contexto_de_memoria({})
         self.assertEqual([f["nome"] for f in ctx.limites["ferramentas"]], ["ruff", "eslint"])
