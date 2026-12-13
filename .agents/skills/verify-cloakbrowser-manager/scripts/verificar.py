@@ -22,6 +22,7 @@ NOME_DOS_DADOS = "dados do Manager"
 ID_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$")
 JORNADAS = ["abrir-app", "criar-perfil", "abrir-perfil", "configuracoes", "sair"]
 CHAVE_PADRAO = Path.home() / ".cloakbrowser" / "license.key"
+ESPERA_DO_SHUTDOWN = 30
 
 
 def escrever(texto):
@@ -119,6 +120,34 @@ def processos_com(trecho):
     return achados
 
 
+def linha_de_comando(pid):
+    if sys.platform == "win32":
+        comando = "(Get-CimInstance Win32_Process -Filter ('ProcessId=' + $env:CB_PID)).CommandLine"
+        saida = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", comando],
+            capture_output=True, text=True, check=False, env={**os.environ, "CB_PID": str(pid)},
+        )
+    else:
+        saida = subprocess.run(["ps", "-ww", "-o", "args=", "-p", str(pid)], capture_output=True, text=True, check=False)
+    linha = saida.stdout.strip()
+    return linha if saida.returncode == 0 and linha else None
+
+
+def e_o_manager(pid, dados):
+    if not vivo(pid):
+        return False
+    try:
+        linha = linha_de_comando(pid)
+    except OSError:
+        return None
+    if linha is None:
+        return None
+    partes = [str(dados), Path(__file__).name]
+    if sys.platform == "win32":
+        linha, partes = linha.lower(), [parte.lower() for parte in partes]
+    return re.search(r"\bservir\b", linha) is not None and all(parte in linha for parte in partes)
+
+
 def ambiente_do_manager(pasta, porta, motor):
     ambiente = {k: v for k, v in os.environ.items() if not k.startswith("CLOAKBROWSER_")}
     ambiente.update(
@@ -189,7 +218,7 @@ def subir(corrida, porta, motor):
     extra = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32" else {"start_new_session": True}
     with open(pasta / "manager.log", "ab") as log:
         processo = subprocess.Popen(
-            [sys.executable, str(Path(__file__).resolve()), "servir"],
+            [sys.executable, str(Path(__file__).resolve()), "servir", "--dados", str(pasta / NOME_DOS_DADOS)],
             cwd=REPO, env=ambiente, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, **extra,
         )
     instancia = {"pid": processo.pid, "porta": porta, "motor": motor, "commit": commit(), "inicio": time.time()}
@@ -294,15 +323,21 @@ def limpar(corrida):
     pasta, instancia = ler_instancia(corrida)
     pid, porta = instancia["pid"], instancia["porta"]
     dados = pasta / NOME_DOS_DADOS
-    if vivo(pid):
+    dono = e_o_manager(pid, dados)
+    if dono:
         _, ajustes = pedir(porta, "GET", "/api/settings")
         if isinstance(ajustes, dict) and Path(ajustes.get("data_dir", "")).resolve() == dados.resolve():
             pedir(porta, "POST", "/api/shutdown")
-        limite = time.monotonic() + 30
-        while vivo(pid) and time.monotonic() < limite:
+        limite = time.monotonic() + ESPERA_DO_SHUTDOWN
+        while e_o_manager(pid, dados) and time.monotonic() < limite:
             time.sleep(0.5)
-        if vivo(pid):
+        if e_o_manager(pid, dados):
             matar([pid])
+    elif dono is None:
+        escrever(f"AVISO: o PID {pid} está vivo e não consegui ler a linha de comando dele; não sei se é o Manager da corrida, então não mato nada por ele")
+    elif vivo(pid):
+        escrever(f"aviso: o PID {pid} está vivo mas não é o Manager desta corrida (a linha de comando não traz servir e a pasta de dados dela); "
+                 "o Manager já tinha saído e o número foi reaproveitado. Não mexo nesse processo")
     sobras = processos_com(str(dados))
     matar(sobras)
     time.sleep(1)
@@ -318,10 +353,12 @@ def limpar(corrida):
         elif alvo.exists():
             alvo.unlink()
     arquivos = [p for p in evidencias.rglob("*") if p.is_file()]
-    escrever(f"limpo: Manager {pid} {'ainda vivo' if vivo(pid) else 'parado'}, {len(sobras)} processo(s) da pasta de dados encerrados à força, "
+    manager_vivo = e_o_manager(pid, dados) is not False
+    situacao = "ainda vivo ou não conferido" if manager_vivo else "parado (o PID hoje é de outro processo)" if vivo(pid) else "parado"
+    escrever(f"limpo: Manager {pid} {situacao}, {len(sobras)} processo(s) da pasta de dados encerrados à força, "
              f"{len(restantes)} restante(s), pasta de dados {'apagada' if not dados.exists() else 'AINDA EXISTE'}")
     escrever(f"evidências mantidas: {len(arquivos)} arquivo(s) em {evidencias}")
-    return 0 if not restantes and not vivo(pid) and not dados.exists() else 1
+    return 0 if not restantes and not manager_vivo and not dados.exists() else 1
 
 
 def provar(corrida, porta, motor, jornadas):
@@ -347,7 +384,7 @@ def principal():
             p.add_argument("--porta", type=int, default=0)
         if nome in ("dirigir", "provar"):
             p.add_argument("jornadas", nargs="*", default=None, help=f"padrão: {' '.join(JORNADAS)}")
-    sub.add_parser("servir")
+    sub.add_parser("servir").add_argument("--dados", help="só marca a corrida na linha de comando do Manager")
     sub.add_parser("jornadas")
     args = analisador.parse_args()
     if args.comando == "servir":

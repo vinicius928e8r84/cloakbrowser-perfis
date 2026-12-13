@@ -6,7 +6,8 @@ Part of [`SKILL.md`](./SKILL.md). Read it before changing a script in `scripts/`
 
 | Script | Invocation | Does |
 |---|---|---|
-| `scripts/verificar.py` | `python .agents/skills/verify-cloakbrowser-manager/scripts/verificar.py <comando> …` | `doctor [<run-id>] [--motor …]` read-only check, exit 0/1; `subir <run-id> [--porta N] [--motor teste\|licenciado]` starts an isolated Manager and waits for `/api/status`; `dirigir <run-id> [journeys…]` runs the journeys; `limpar <run-id>` stops that run and removes its scratch, keeping `evidencias/`; `provar <run-id> [--porta N] [--motor …] [journeys…]` = subir + doctor + dirigir + limpar (always); `jornadas` lists the journeys; `servir` is what `subir` runs in the background (never call it by hand) |
+| `scripts/verificar.py` | `python .agents/skills/verify-cloakbrowser-manager/scripts/verificar.py <comando> …` | `doctor [<run-id>] [--motor …]` read-only check, exit 0/1; `subir <run-id> [--porta N] [--motor teste\|licenciado]` starts an isolated Manager and waits for `/api/status`; `dirigir <run-id> [journeys…]` runs the journeys; `limpar <run-id>` stops that run and removes its scratch, keeping `evidencias/`; `provar <run-id> [--porta N] [--motor …] [journeys…]` = subir + doctor + dirigir + limpar (always); `jornadas` lists the journeys; `servir --dados <folder>` is what `subir` runs in the background (never call it by hand; the folder only marks the run in the command line) |
+| `scripts/test_limpar.py` | `python -I .agents/skills/verify-cloakbrowser-manager/scripts/test_limpar.py` | Tests that `limpar` never touches a reused PID or another run's `servir`, and still stops the run's own Manager. CI runs it on the three systems |
 | `scripts/jornadas.py` | imported by `verificar.py dirigir` | The journeys (`PASSOS`): one function per journey taking `j` (`j.pagina` is the Playwright page, `j.corrida` the run, `j.ver`/`j.conferir` print `OK`/`FALHOU`, `j.fotografar` saves PNG + accessibility tree, `j.efeito` goes to `efeitos.json`) |
 
 Both follow the repo's freios (`python scripts/freios/freios.py --commit`): no comments or docstrings, output through `sys.stdout.write` (or `print` only under `if __name__ == "__main__":`), files under the size limit.
@@ -22,7 +23,8 @@ Everything else is the production app from `backend.main`, served on `127.0.0.1`
 ## Cleanup's rules
 
 - **Ours only.** `limpar` sends `/api/shutdown` only after `/api/settings` on the saved port reports the run's data folder; otherwise the port belongs to someone else and nothing is sent.
-- **By PID and by folder, never by name.** After the shutdown it kills the saved PID's process group (POSIX) or tree (`taskkill /T /F`, Windows), then any process whose command line contains the run's data folder (the profile browsers carry it in `--user-data-dir`). It never kills by name.
+- **Only the run's own Manager.** The saved PID is shut down or killed only while its command line still shows `verificar.py servir --dados <the run's data folder>` (`subir` starts it that way). A PID that is alive with another command line was reused after the Manager exited: `limpar` says so and leaves it alone. If the command line cannot be read it does not kill and exits 1.
+- **By PID and by folder, never by name.** After the shutdown it kills the confirmed Manager's process group (POSIX) or tree (`taskkill /T /F`, Windows), then any process whose command line contains the run's data folder (the profile browsers carry it in `--user-data-dir`). It never kills by name.
 - **Evidence survives.** It deletes `dados do Manager`, `casa` and `chaveiro.json`, copies `manager.log` into `evidencias/` first, and prints the number of evidence files left.
 - **Survivors fail loudly.** Exit 1 when the Manager or a process of the folder is still alive or the data folder could not be deleted. Re-running `limpar` on the same run ID is safe.
 

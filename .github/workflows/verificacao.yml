@@ -58,6 +58,8 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Testes do limpar
+        run: python -I .agents/skills/verify-cloakbrowser-manager/scripts/test_limpar.py
       - name: Doctor
         shell: bash
         run: |
