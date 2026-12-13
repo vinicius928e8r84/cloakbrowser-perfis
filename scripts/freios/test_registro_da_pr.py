@@ -14,6 +14,7 @@ from scripts.freios.registro_da_pr import (
 from scripts.freios.registro_texto import linhas_que_valem
 
 HEAD = "a" * 40
+DONO = "vinicius928e8r84"
 OUTRO = "b" * 40
 REPO = "vinicius928e8r84/cloakbrowser-perfis"
 ISSUE = f"https://github.com/{REPO}/issues/12"
@@ -22,6 +23,8 @@ CAMINHOS_DE_TESTE = (
     ".github/workflows/freios.yml",
     ".githooks/pre-commit",
     "scripts/freios/freios.py",
+    "scripts/porteiro/qualidade.py",
+    ".agents/skills/revisar-pr/regras.json",
     "AGENTS.md",
     "CLAUDE.md",
     "backend/database.py",
@@ -63,7 +66,7 @@ def pr(corpo, sem_categoria=False, **mudancas):
         "head": HEAD,
         "registros": [revisao(HEAD)],
         "arquivos": ["README.md"],
-        "autor": "dono",
+        "autor": DONO,
         "repositorio": REPO,
     }
     return Pr(**{**base, **mudancas})
@@ -246,7 +249,7 @@ class RevisaoFalha(unittest.TestCase):
         self.falha("próprio autor", registros=[revisao(HEAD, revisor="agente-a")])
 
     def test_revisor_e_quem_abriu_a_pr(self):
-        self.falha("é quem abriu a PR", registros=[revisao(HEAD, revisor="Dono")])
+        self.falha("é quem abriu a PR", registros=[revisao(HEAD, revisor=DONO.upper())])
 
     def test_sem_risco(self):
         texto = revisao(HEAD).replace("Risco: BAIXA\n", "")

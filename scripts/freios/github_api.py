@@ -2,6 +2,7 @@ import json
 import shutil
 import subprocess
 import urllib.error
+import urllib.parse
 import urllib.request
 
 QUEM_REGISTRA = ("OWNER", "MEMBER", "COLLABORATOR")
@@ -75,13 +76,30 @@ def caminhos_dos_arquivos(arquivos):
     return caminhos
 
 
+def caminhos_que_sumiram(arquivos):
+    apagados = [arquivo["filename"] for arquivo in arquivos if arquivo.get("status") == "removed"]
+    return apagados + [arquivo["previous_filename"] for arquivo in arquivos if arquivo.get("previous_filename")]
+
+
 def ler_pr(cliente, numero):
     pr = cliente.pedir("GET", f"pulls/{numero}")
     registros = cliente.todas(f"issues/{numero}/comments") + cliente.todas(f"pulls/{numero}/reviews")
+    arquivos = cliente.todas(f"pulls/{numero}/files")
     return {
         "corpo": pr.get("body") or "",
         "registros": corpos_em_ordem(registros),
         "head": pr["head"]["sha"],
-        "arquivos": caminhos_dos_arquivos(cliente.todas(f"pulls/{numero}/files")),
+        "arquivos": caminhos_dos_arquivos(arquivos),
+        "apagados": caminhos_que_sumiram(arquivos),
         "autor": (pr.get("user") or {}).get("login"),
+        "ramo_base": (pr.get("base") or {}).get("ref"),
     }
+
+
+def ponto_de_saida_e_commits(cliente, numero, ramo_base, head):
+    comparacao = cliente.pedir("GET", f"compare/{urllib.parse.quote(ramo_base or '', safe='')}...{head}")
+    saida = ((comparacao or {}).get("merge_base_commit") or {}).get("sha")
+    if not saida:
+        raise ErroDoGitHub(f"o GitHub não disse de que ponto de {ramo_base} a PR {numero} saiu")
+    commits = cliente.todas(f"pulls/{numero}/commits")
+    return {"base": saida, "commits": [commit["sha"] for commit in commits]}
