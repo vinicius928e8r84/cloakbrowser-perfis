@@ -49,6 +49,14 @@ Os freios leem a própria configuração (`limites.json`, `excecoes.json`, `ruff
 
 No GitHub, quem decide é o código da `main`, nunca o da PR. O workflow "Freios" baixa a `main` em `porta/` e a PR em `pr/`, e roda `python -I ../porta/scripts/freios/freios.py --tudo` sobre os arquivos da PR; os testes dos freios da `main` rodam em `porta/`. Só depois os freios da própria PR rodam sobre ela, para uma PR que muda os freios provar que passa neles. O "Registro da PR" roda com a `main` sozinha no disco. Os dois reprovam uma PR que aponta para outro ramo que não a `main`. Consequência: uma mudança nos workflows que precise de código novo dos freios entra em duas PRs, primeiro o código e depois o workflow, porque o workflow da PR roda com os freios que já estão na `main`.
 
+## Qualidade dos testes
+
+`python -m scripts.porteiro.qualidade backend` (ou `tela`) mede os testes de uma PR contra a `main`: quanto das linhas novas de código de produto algum teste executa, quantos mutantes dessas linhas os testes matam (cosmic-ray no backend, StrykerJS na tela; acima do teto, um sorteio que usa o head como semente) e se algum teste que já estava na `main` sumiu, foi pulado ou enfraqueceu. Teste alterado é comparado com a versão dele na `main`: a versão da `main` roda contra o código da PR, e os mutantes que ela matava no código que a PR não mexeu têm de continuar morrendo com a versão nova. O que depende de aprovação sai na lista "Precisa da aprovação do dono neste head". Acrescentar teste é livre. Os pisos e os tetos ficam em `qualidade`, no `scripts/freios/limites.json`; enquanto `modo` for `informativo`, ficar abaixo do piso só avisa. Quando não consegue medir, o comando sai com código 2 e não escreve relatório: nunca um resultado limpo.
+
+Para rodar na sua máquina: `python -m pip install -r backend/requirements.txt -r scripts/porteiro/requirements.txt` e `python -m scripts.baixar_restic build_restic` para o backend; `npm ci` em `frontend/` e `npm ci --ignore-scripts --no-audit --no-fund --legacy-peer-deps --prefix scripts/porteiro/stryker` para a tela. Os testes do próprio arnês rodam com `python -m unittest discover -s scripts/porteiro -t .`, pedem as dependências do backend acima e não entram no `freios.py --tudo`.
+
+Limite conhecido: os testes são código da PR e rodam na mesma máquina que o arnês, então um teste escrito para enganar o arnês engana a medida. Quem pega isso é a revisão e a auditoria depois do merge, não o arnês.
+
 ## Pull requests
 
 Toda mudança entra por PR para a `main`; ninguém mescla a própria PR. O corpo segue `.github/PULL_REQUEST_TEMPLATE.md`: `Atenção:` BAIXA, MÉDIA ou ALTA, `Categoria:` (lista em `scripts/freios/categorias.json`) e uma linha `Closes <URL>`, `Parte de <URL>` ou `Sem issue`. O check "Registro da PR" exige, no head exato, uma revisão independente CLEAN (revisor diferente do autor e de quem abriu a PR) e o CI verde. ALTA exige também a seção "Prova real" com a frase PROVADO 100% REAL e o head.
