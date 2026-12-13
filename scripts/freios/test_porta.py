@@ -59,6 +59,23 @@ class OsFreiosDaPortaNaoCarregamNadaDaPr(unittest.TestCase):
         self.assertIn(" ruim.py", saida)
         self.assertIn("pasta/ruim.py", saida)
 
+    def test_um_arquivo_de_ignorados_da_pr_nao_esconde_nada_do_ruff(self):
+        for nome in (".gitignore", ".ignore", "pasta/.gitignore", "pasta/.ignore"):
+            with self.subTest(nome=nome):
+                repo = RepositorioTemporario()
+                self.addCleanup(repo.limpar)
+                repo.adicionar("scripts/freios/ruff.toml", "")
+                repo.adicionar("ruim.py", PYTHON_QUEBRADO)
+                repo.adicionar("pasta/ruim.py", PYTHON_QUEBRADO)
+                repo.adicionar(nome, "*.py\nruim.py\n")
+                resposta = rodar_da_porta(repo.raiz, "--so", "externos")
+                saida = resposta.stdout.decode("utf-8", errors="replace")
+                self.assertEqual(resposta.returncode, 1, saida)
+                self.assertIn("ruff falhou", saida)
+                self.assertIn("pasta/ruim.py", saida)
+                if "/" not in nome:
+                    self.assertIn(" ruim.py", saida)
+
     def test_a_pr_que_apaga_a_configuracao_de_uma_ferramenta_e_pega_pelo_aviso_de_pulo(self):
         self.repo.adicionar("ruim.py", PYTHON_QUEBRADO)
         resposta = rodar_da_porta(self.repo.raiz, "--so", "externos")

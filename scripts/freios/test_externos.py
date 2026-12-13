@@ -2,6 +2,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts.freios import externos
 from scripts.freios.apoio_de_teste import contexto_de_memoria
@@ -87,6 +88,36 @@ class TesteDeFerramentasExternas(unittest.TestCase):
         self.assertEqual(externos._onde(ctx, "scripts/freios"), casa / "scripts/freios")
         self.assertEqual(externos._onde(ctx, "scripts/freios-falsos/ruff.toml"), self.raiz / "scripts/freios-falsos/ruff.toml")
         self.assertEqual(externos._onde(ctx, "ferramenta.toml"), self.raiz / "ferramenta.toml")
+
+    def com_outra_porta(self):
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        porta = Path(pasta.name)
+        remendo = mock.patch.object(externos, "RAIZ_PADRAO", porta)
+        remendo.start()
+        self.addCleanup(remendo.stop)
+        return porta
+
+    def instalada_na_pasta_dos_freios(self):
+        self.configurar()
+        return {**ferramenta("import sys; print('rodou'); sys.exit(1)"), "instalado_em": "scripts/freios/node_modules", "instalar": "npm ci"}
+
+    def test_dependencia_instalada_so_nos_freios_que_estao_rodando_conta_como_instalada(self):
+        porta = self.com_outra_porta()
+        (porta / "scripts" / "freios" / "node_modules").mkdir(parents=True)
+        ctx = self.contexto([self.instalada_na_pasta_dos_freios()])
+        achados = externos.verificar(ctx)
+        self.assertEqual(ctx.avisos, [])
+        self.assertEqual(len(achados), 1)
+        self.assertIn("rodou", achados[0].detalhe)
+
+    def test_dependencia_instalada_so_no_repo_conferido_nao_conta_como_instalada(self):
+        self.com_outra_porta()
+        (self.raiz / "scripts" / "freios" / "node_modules").mkdir(parents=True)
+        ctx = self.contexto([self.instalada_na_pasta_dos_freios()])
+        self.assertEqual(externos.verificar(ctx), [])
+        self.assertEqual(len(ctx.avisos), 1)
+        self.assertIn("dependências não instaladas, pulado", ctx.avisos[0])
 
     def test_o_comando_recebe_a_configuracao_dos_freios_que_estao_rodando_e_o_alvo_do_repo_conferido(self):
         (self.raiz / "scripts" / "freios").mkdir(parents=True)
