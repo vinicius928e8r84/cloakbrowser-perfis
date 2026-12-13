@@ -142,7 +142,7 @@ class NoBackendDeVerdade(ComArvore):
         self.assertIn("não passa no código como está (não rodou)", faltas[0])
 
     def test_teste_pulado_nao_conta_como_passou(self):
-        pulado = TESTES + "\n\nimport pytest\n\n\n@pytest.mark.skip\ndef test_pulado():\n    assert conta.maior(2, 1) == 2\n"
+        pulado = "\n".join([TESTES, "", "import pytest", "", "", "@pytest.mark.skip", "def test_pulado():", "    assert conta.maior(2, 1) == 2", ""])
         (self.raiz / TESTE).write_text(pulado, encoding="utf-8")
         faltas = self.conferir(troca(teste=f"{TESTE}::test_pulado"))
         self.assertIn("não passa no código como está (não rodou)", faltas[0])
