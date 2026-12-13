@@ -1,0 +1,174 @@
+import { simularGrupos } from "../lib/gruposDeTeste";
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PaginaDeMetas } from "./PaginaDeMetas";
+import { PaginaDePessoas } from "./PaginaDePessoas";
+import { crmApi, type MetaDoCrm, type PessoaDoCrm } from "../lib/crmApi";
+
+const meta: MetaDoCrm = {
+  id: "m1",
+  titulo: "Lojas prontas para revisão",
+  metrica: "perfis_ativos",
+  alvo: 8,
+  valor_atual: 6,
+  periodo: "mes",
+  inicio: "2026-12-01",
+  fim: "2026-12-31",
+  percentual: 75,
+  responsavel: null,
+  equipe: null,
+};
+
+const pessoa: PessoaDoCrm = {
+  id: "p1",
+  nome: "Marina Alves",
+  email: "marina@exemplo.test",
+  papel: "admin",
+  ativo: true,
+  equipes: [{ id: "e1", nome: "Operações" }],
+  ultimo_login_em: null,
+};
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("página de metas", () => {
+  it("filtra as metas e as atualizações pelo grupo selecionado", async () => {
+    const vinculada = { ...meta, id: "m2", titulo: "Meta da equipe", equipe: pessoa.equipes[0]!, criado_em: "2026-12-01" };
+    vi.spyOn(crmApi, "listarMetas").mockResolvedValue({ itens: [vinculada, { ...meta, criado_em: vinculada.criado_em }] });
+    const pagina = render(<PaginaDeMetas grupo="Operações" />);
+    expect(await screen.findAllByText(vinculada.titulo)).toHaveLength(2);
+    expect(screen.queryByText(meta.titulo)).toBeNull();
+    pagina.rerender(<PaginaDeMetas />);
+    expect(screen.getAllByText(meta.titulo)).toHaveLength(2);
+  });
+
+  it("mostra o progresso de cada meta", async () => {
+    vi.spyOn(crmApi, "listarMetas").mockResolvedValue({ itens: [meta] });
+    render(<PaginaDeMetas />);
+    expect(await screen.findByText("Lojas prontas para revisão")).toBeInTheDocument();
+    expect(screen.getByText("de 8")).toBeInTheDocument();
+    expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Progresso de Lojas prontas para revisão" })).toHaveAttribute("aria-valuenow", "75");
+  });
+
+  it("valida o valor atual antes de enviar qualquer alteração na meta", async () => {
+    vi.spyOn(crmApi, "listarMetas").mockResolvedValue({ itens: [meta] });
+    const editar = vi.spyOn(crmApi, "atualizarMeta").mockResolvedValue(meta);
+    const progresso = vi.spyOn(crmApi, "lancarProgresso").mockResolvedValue(meta);
+    render(<PaginaDeMetas />);
+    fireEvent.click(await screen.findByRole("button", { name: "Opções de " + meta.titulo }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar meta" }));
+    const modal = within(screen.getByRole("dialog", { name: "Editar meta" }));
+    fireEvent.change(modal.getByLabelText("Atual"), { target: { value: "invalido" } });
+    fireEvent.click(modal.getByRole("button", { name: "Salvar" }));
+    expect(await modal.findByRole("alert")).toHaveTextContent("campo Atual");
+    expect(editar).not.toHaveBeenCalled();
+    expect(progresso).not.toHaveBeenCalled();
+    fireEvent.change(modal.getByLabelText("Atual"), { target: { value: "7,5" } });
+    fireEvent.click(modal.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(progresso).toHaveBeenCalledExactlyOnceWith(meta.id, 7.5));
+  });
+
+  it("cria uma meta pelo formulário", async () => {
+    const listar = vi.spyOn(crmApi, "listarMetas").mockResolvedValue({ itens: [] });
+    const criar = vi.spyOn(crmApi, "criarMeta").mockResolvedValue({ ...meta, id: "m2", titulo: "Produtos cadastrados" });
+    render(<PaginaDeMetas />);
+    expect(await screen.findByText("Nenhuma meta cadastrada")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /Nova meta/ })[0]!);
+    const form = within(screen.getByRole("dialog", { name: "Nova meta" }));
+    fireEvent.change(form.getByLabelText("Objetivo"), { target: { value: "Produtos cadastrados" } });
+    fireEvent.change(form.getByLabelText("Meta"), { target: { value: "40" } });
+    fireEvent.change(form.getByLabelText("Prazo"), { target: { value: "2026-12-31" } });
+    fireEvent.click(form.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(criar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      titulo: "Produtos cadastrados", alvo: 40, fim: "2026-12-31", periodo: "mes",
+    })));
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("página de pessoas", () => {
+  it("mostra pessoas sem grupo e remove a seção Equipe", async () => {
+    vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [pessoa] });
+    render(<PaginaDePessoas />);
+    expect(await screen.findByText("Marina Alves")).toBeInTheDocument();
+    expect(screen.getByRole("heading", {name: "Sem grupo"})).toBeInTheDocument();
+    expect(screen.queryByRole("heading", {name: "Equipe"})).toBeNull();
+  });
+
+  it("filtra pela busca e mostra o vazio", async () => {
+    vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [pessoa] });
+    render(<PaginaDePessoas />);
+    await screen.findByText("Marina Alves");
+    fireEvent.change(screen.getByLabelText("Pesquisar membros"), { target: { value: "ninguém" } });
+    expect(screen.getByText("Nenhum membro encontrado")).toBeInTheDocument();
+    expect(screen.queryByText("Marina Alves")).toBeNull();
+  });
+
+  it("abre as ações pelo nome e edita um membro sem grupo", async () => {
+    vi.spyOn(crmApi, "sessao").mockResolvedValue({modo: "sessao", pessoa: {id: "dono", papel: "fundador", nome: "Dono"}});
+    vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({itens: [pessoa]});
+    render(<PaginaDePessoas />);
+    const nome = await screen.findByText(pessoa.nome);
+    expect(screen.queryByRole("button", {name: "Cadastrar membro"})).toBeNull();
+    expect(screen.queryByRole("button", {name: /Membros por grupo/})).toBeNull();
+    fireEvent.click(nome);
+    expect(nome.closest("details")).toHaveAttribute("open");
+    fireEvent.click(nome);
+    expect(nome.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(nome);
+    fireEvent.click(screen.getByRole("button", {name: "Editar membro"}));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Editar membro");
+  });
+});
+
+it("confirma a exclusão de um membro em um subgrupo", async () => {
+  vi.spyOn(crmApi, "sessao").mockResolvedValue({modo: "sessao", pessoa: {id: "dono", papel: "fundador", nome: "Dono"}});
+  vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({itens: [pessoa]});
+  const excluir = vi.spyOn(crmApi, "excluirMembro").mockResolvedValue({});
+  await simularGrupos({groups: ["Geral"], subdivisions: {Geral: ["Sul"]}, members: {
+    Geral: [{email: pessoa.email, role: "Membro", addedAt: "", raiz: false, subgrupos: ["Sul"]}],
+  }});
+  render(<PaginaDePessoas />);
+  const nome = await screen.findByText(pessoa.nome, {selector: "summary"});
+  fireEvent.click(nome);
+  const abrir = () => fireEvent.click(screen.getByRole("button", {name: "Excluir membro"}));
+  abrir();
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", {name: "Cancelar"}));
+  expect(excluir).not.toHaveBeenCalled();
+  abrir();
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", {name: "Excluir membro"}));
+  await waitFor(() => expect(excluir).toHaveBeenCalledExactlyOnceWith(pessoa.email));
+});
+
+it("seleciona diretamente um grupo de membros e permite voltar a todos", async () => {
+  vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({itens: [pessoa]});
+  await simularGrupos({groups: ["Geral", "Operações"], subdivisions: {"Operações": ["Norte", "Sul"]},
+    members: {"Operações": [{email: pessoa.email, role: "Membro", addedAt: "", raiz: false, subgrupos: ["Sul"]}]}});
+  const barra = document.body.appendChild(document.createElement("header"));
+  const pagina = render(<PaginaDePessoas barra={barra} />);
+  expect(within(barra).getByRole("button", {name: "Todos os grupos"})).toBeVisible();
+  expect(within(pagina.container).queryByRole("button", {name: "Todos os grupos"})).toBeNull();
+  await screen.findByText(pessoa.nome);
+  const abrir = (rotulo: string) => fireEvent.click(screen.getByRole("button", {name: rotulo}));
+  const escolher = (rotulo: string) => fireEvent.click(within(screen.getByRole("region", {name: "Grupos"})).getByRole("button", {name: rotulo}));
+  abrir("Todos os grupos");
+  escolher("Operações");
+
+  expect(screen.queryByRole("region", {name: "Grupos"})).toBeNull();
+  expect(screen.queryByRole("heading", {name: "Geral"})).toBeNull();
+  expect(screen.getByText(pessoa.nome)).toBeVisible();
+  abrir("Operações");
+  escolher("Geral");
+  expect(screen.queryByText(pessoa.nome)).toBeNull();
+  expect(screen.queryByRole("heading", {name: "Sul"})).toBeNull();
+  abrir("Geral");
+  escolher("Todos os grupos");
+  expect(screen.getByRole("heading", {name: "Geral"})).toBeVisible();
+  expect(screen.getByText(pessoa.nome)).toBeVisible();
+  pagina.unmount();
+  barra.remove();
+});

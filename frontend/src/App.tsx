@@ -1,3 +1,4 @@
+import { PainelDoCrm } from "./components/PainelDoCrm";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Lock, PanelLeftClose, PanelLeft, Settings, Power } from "lucide-react";
 import { useProfiles } from "./hooks/useProfiles";
@@ -120,6 +121,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [launchError, setLaunchError] = useState<LaunchDenial | null>(null);
+  const [crmAberto, abrirCrm] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [enviando, setEnviando] = useState(0);
@@ -310,6 +312,8 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
     );
   }
 
+  if (crmAberto) return <PainelDoCrm perfis={profiles} fechar={() => abrirCrm(false)} />;
+
   return (
     <div className="h-screen flex flex-col">
       {settingsOpen && (
@@ -377,6 +381,7 @@ function AppContent({ authRequired, onLogout }: AppContentProps) {
             )}
           </div>
           <div className="flex items-center gap-3">
+            <button onClick={() => abrirCrm(true)}>CRM</button>
             <SystemStatusBadge status={systemStatus} />
             <button
               onClick={() => setSettingsOpen(true)}

@@ -11,59 +11,14 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from . import crm_banco, subdivisoes_perfis, pasta_pessoal
+from .profile_schema import _PROFILE_COLUMNS, _NEVER_UPDATED, _PROFILE_SCHEMA
 from .profile_os import add_origin_os_column
 from .runtime import resolve_runtime
 
 RUNTIME = resolve_runtime()
 DATA_DIR = RUNTIME.data_dir
 DB_PATH = DATA_DIR / "profiles.db"
-
-_PROFILE_COLUMNS = (
-    "id", "name", "fingerprint_seed", "proxy", "timezone", "locale",
-    "screen_width", "screen_height", "gpu_family", "humanize", "human_preset",
-    "geoip", "clipboard_sync", "auto_launch", "color_scheme", "launch_args",
-    "extension_paths", "allow_3p_cookies", "search_engine", "capture_preview",
-    "restore_session", "transparent_proxy", "portable_cookies", "notes", "user_data_dir",
-    "created_at", "updated_at", "sort_order", "origin_os", "archived_at",
-)
-
-_NEVER_UPDATED = {"id", "user_data_dir", "created_at", "updated_at", "origin_os", "archived_at"}
-
-_PROFILE_SCHEMA = """
-CREATE TABLE profiles (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    fingerprint_seed INTEGER NOT NULL,
-    proxy TEXT,
-    timezone TEXT,
-    locale TEXT,
-    screen_width INTEGER DEFAULT 1920,
-    screen_height INTEGER DEFAULT 1080,
-    gpu_family TEXT NOT NULL DEFAULT 'auto',
-    humanize BOOLEAN DEFAULT 0,
-    human_preset TEXT DEFAULT 'default',
-    geoip BOOLEAN DEFAULT 1,
-    clipboard_sync BOOLEAN DEFAULT 1,
-    auto_launch BOOLEAN DEFAULT 0,
-    color_scheme TEXT,
-    launch_args TEXT NOT NULL DEFAULT '[]',
-    extension_paths TEXT NOT NULL DEFAULT '[]',
-    allow_3p_cookies BOOLEAN DEFAULT 1,
-    search_engine TEXT NOT NULL DEFAULT 'google',
-    capture_preview BOOLEAN DEFAULT 1,
-    restore_session BOOLEAN DEFAULT 1,
-    transparent_proxy BOOLEAN DEFAULT 0,
-    portable_cookies BOOLEAN DEFAULT 0,
-    notes TEXT,
-    user_data_dir TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    sort_order INTEGER NOT NULL DEFAULT 0,
-    origin_os TEXT NOT NULL,
-    archived_at TEXT
-)
-"""
-
 
 @contextmanager
 def get_db():
@@ -124,7 +79,7 @@ def _rebuild_profiles(conn: sqlite3.Connection, old_columns: set[str]) -> None:
             conn.execute("CREATE TEMP TABLE _profile_tags_backup AS SELECT * FROM profile_tags")
         conn.execute("DROP TABLE IF EXISTS profile_tags")
         conn.execute(_PROFILE_SCHEMA.replace("CREATE TABLE profiles", "CREATE TABLE profiles_new"))
-        copied = [column for column in _PROFILE_COLUMNS if column in old_columns]
+        copied = [column for column in (*_PROFILE_COLUMNS, "owner_person_id") if column in old_columns]
         if copied:
             cols = ", ".join(copied)
             conn.execute(f"INSERT INTO profiles_new ({cols}) SELECT {cols} FROM profiles")
@@ -176,6 +131,8 @@ def init_db():
             conn.execute(_PROFILE_SCHEMA)
             _create_tags_table(conn)
             _create_artifacts_table(conn)
+            crm_banco.criar_tabelas_crm(conn)
+            conn.execute("PRAGMA user_version = 1")
             conn.commit()
             return
         add_origin_os_column(conn, RUNTIME.host_os)
@@ -183,11 +140,16 @@ def init_db():
         if "archived_at" not in old_columns:
             conn.execute("ALTER TABLE profiles ADD COLUMN archived_at TEXT")
             old_columns.add("archived_at")
-        if old_columns != set(_PROFILE_COLUMNS):
+        if old_columns - {"owner_person_id"} != set(_PROFILE_COLUMNS):
             _rebuild_profiles(conn, old_columns)
         else:
             _create_tags_table(conn)
         _create_artifacts_table(conn)
+        crm_banco.garantir_dono_do_perfil(conn)
+        crm_banco.criar_tabelas_crm(conn)
+        if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+            subdivisoes_perfis.migrar(conn, _now())
+            conn.execute("PRAGMA user_version = 1")
         conn.commit()
 
 
@@ -252,6 +214,24 @@ def create_profile(
             f"INSERT INTO profiles ({cols}) VALUES ({placeholders})",
             [values[column] for column in _PROFILE_COLUMNS],
         )
+        pessoal = fields.get("titular_pessoal")
+        if fields.get("copiar_destino") and (titular := pasta_pessoal.dono(conn, fields["copiar_destino"])):
+            pessoal = fields.get("autor_copia") or titular
+        if pessoal:
+            pasta_pessoal.colocar(conn, profile_id, pessoal)
+            destino = None
+        elif fields.get("copiar_destino"):
+            origem = conn.execute("SELECT equipe_id, subdivisao FROM profile_groups WHERE profile_id=?",
+                                  (fields["copiar_destino"],)).fetchone()
+            if not origem:
+                raise ValueError("O grupo do perfil de origem não foi encontrado.")
+            destino = tuple(origem)
+        elif fields.get("grupo") or fields.get("subdivisao"):
+            destino = subdivisoes_perfis.obter_destino(conn, fields.get("grupo"), fields.get("subdivisao"))
+        else:
+            destino = subdivisoes_perfis.pasta_local(conn, "Geral", now)
+        if destino:
+            conn.execute("INSERT INTO profile_groups (profile_id,equipe_id,subdivisao) VALUES (?,?,?)", (profile_id, *destino))
         for tag in tags:
             conn.execute(
                 "INSERT INTO profile_tags (profile_id, tag, color) VALUES (?, ?, ?)",
@@ -387,7 +367,7 @@ def reset_profile(profile_id: str) -> dict[str, Any] | None:
     return get_profile(profile_id)
 
 
-def duplicate_profile(profile_id: str, *, new_id: str | None = None) -> dict[str, Any] | None:
+def duplicate_profile(profile_id: str, *, autor_copia: str | None = None, new_id: str | None = None) -> dict[str, Any] | None:
     """Clone a profile's config into a brand-new profile. Returns it or None.
 
     Config-only clone: every setting, the tags, notes, and the SAME
@@ -408,7 +388,7 @@ def duplicate_profile(profile_id: str, *, new_id: str | None = None) -> dict[str
     return create_profile(
         name=_unique_copy_name(src["name"]),
         fingerprint_seed=src["fingerprint_seed"],
-        profile_id=new_id,
+        profile_id=new_id, copiar_destino=profile_id, autor_copia=autor_copia,
         tags=src.get("tags"),
         **fields,
     )

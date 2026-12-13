@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from starlette.requests import ClientDisconnect
 
 from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes
+from . import pastas_acesso, crm_identidade, acesso_perfis, crm_erros, subdivisoes_perfis, pasta_pessoal, crm_routes
 from . import lote_routes
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
@@ -58,6 +59,7 @@ router.include_router(subida_routes.router)
 router.include_router(aquecimento_routes.router)
 router.include_router(lote_routes.router)
 router.include_router(ia_routes.router)
+router.include_router(crm_routes.router)
 
 
 def _profile_response(profile: dict, extras: dict | None = None) -> ProfileResponse:
@@ -68,8 +70,8 @@ def _profile_response(profile: dict, extras: dict | None = None) -> ProfileRespo
 
 
 @router.get("/api/profiles", response_model=list[ProfileResponse])
-async def list_profiles():
-    perfis = db.list_profiles()
+async def list_profiles(request: Request):
+    perfis = pastas_acesso.visiveis(request, db.list_profiles())
     extras = catalogo.extras_de(perfis)
     return [_profile_response(profile, extras[profile["id"]]) for profile in perfis]
 
@@ -83,28 +85,50 @@ async def test_proxy_endpoint(req: ProxyTestRequest):
 
 
 @router.post("/api/profiles", response_model=ProfileResponse, status_code=201)
-async def create_profile(req: ProfileCreate):
+async def create_profile(req: ProfileCreate, request: Request):
+    pessoa = crm_identidade.pessoa_atual(request)
+    pessoal = not req.grupo and (not pessoa.get("virtual") or "grupo" in req.model_fields_set)
+    with db.get_db() as conn, crm_erros.traduzindo():
+        if pessoal:
+            if req.subdivisao:
+                raise crm_erros.Invalido("Selecione um grupo para a subdivisão.")
+        elif req.grupo and not acesso_perfis.e_admin(pessoa):
+            pastas = acesso_perfis.pastas_da_pessoa(conn, pessoa["id"])
+            if not acesso_perfis.permite_pasta(pastas, req.grupo, req.subdivisao):
+                raise crm_erros.Proibido("Você não tem acesso a esta subdivisão.")
+        if req.grupo:
+            subdivisoes_perfis.obter_destino(conn, req.grupo, req.subdivisao)
     data = req.model_dump()
+    if pessoal:
+        data["titular_pessoal"] = pessoa["id"]
     copy_from = data.pop("extension_copy_from")
+    if copy_from:
+        pastas_acesso.conferir_perfis(request, [copy_from])
     folders = data.pop("extension_folders")
     tags = data.pop("tags", None)
     if tags:
         data["tags"] = [t.model_dump() if hasattr(t, "model_dump") else t for t in tags]
     else:
         data["tags"] = []
-    await catalogo_fluxo.antes_de_criar()
-    if refusal := _name_taken(req.name):
+    if not pessoal:
+        await catalogo_fluxo.antes_de_criar()
+    if refusal := _name_taken(req.name, pessoa):
         raise refusal
-    async with catalogo_fluxo.criando(data):
-        if copy_from or folders:
-            created = await extension_routes.create_with_extensions(data, copy_from, folders)
-        else:
-            created = db.create_profile(**data)
+    with crm_erros.traduzindo():
+        async with catalogo_fluxo.criando(data):
+            if copy_from or folders:
+                created = await extension_routes.create_with_extensions(data, copy_from, folders)
+            else:
+                created = db.create_profile(**data)
+    if not pessoa.get("virtual"):
+        with db.get_db() as conn, conn:
+            conn.execute("UPDATE profiles SET owner_person_id=? WHERE id=?", (pessoa["id"], created["id"]))
     return _profile_response(created)
 
 
 @router.post("/api/profiles/reorder")
-async def reorder_profiles(req: ReorderRequest):
+async def reorder_profiles(req: ReorderRequest, request: Request):
+    pastas_acesso.conferir_perfis(request, req.ordered_ids, "usar")
     db.reorder_profiles(req.ordered_ids)
     return {"ok": True}
 
@@ -118,14 +142,14 @@ async def get_profile(profile_id: str):
 
 
 @router.put("/api/profiles/{profile_id}", response_model=ProfileResponse)
-async def update_profile(profile_id: str, req: ProfileUpdate):
+async def update_profile(profile_id: str, req: ProfileUpdate, request: Request):
     current = db.get_profile(profile_id)
     if not current:
         raise HTTPException(status_code=404, detail="Profile not found")
     _not_archived(current)
     data = req.model_dump(exclude_unset=True)
     if data.get("name") not in (None, current["name"]) and (
-        refusal := _name_taken(data["name"], profile_id)
+        refusal := _name_taken(data["name"], crm_identidade.pessoa_atual(request), profile_id)
     ):
         raise refusal
     tags = data.pop("tags", None)
@@ -140,10 +164,13 @@ async def update_profile(profile_id: str, req: ProfileUpdate):
     return _profile_response(profile)
 
 
-def _name_taken(name: str, exclude_id: str | None = None) -> HTTPException | None:
+def _name_taken(name: str, pessoa: dict, exclude_id: str | None = None) -> HTTPException | None:
     other = db.name_conflict(name, exclude_id=exclude_id)
     if other is None:
         return None
+    with db.get_db() as conn:
+        if not acesso_perfis.pode_ver_perfil(conn, pessoa, other["id"]):
+            return HTTPException(status_code=409, detail="Escolha outro nome para o perfil.")
     archived = other["archived_at"] is not None
     message = f"Já existe um perfil {'arquivado ' if archived else ''}chamado {other['name']}."
     detail = {"message": message, "archived_profile": {"id": other["id"], "name": other["name"]} if archived else None}
@@ -273,7 +300,7 @@ async def _copy_browser_state_to_completion(src_dir: Path, dst_dir: Path) -> Non
 
 
 @router.post("/api/profiles/{profile_id}/duplicate", response_model=ProfileResponse, status_code=201)
-async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None = None):
+async def duplicate_profile(profile_id: str, request: Request, req: ProfileDuplicateRequest | None = None):
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
@@ -284,7 +311,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
     if not include_state:
         async with catalogo_fluxo.duplicando(profile_id, clone_id):
             profile = db.get_profile(profile_id)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id, autor_copia=crm_identidade.pessoa_atual(request)["id"])
             if not clone:
                 raise HTTPException(status_code=500, detail="Failed to duplicate profile")
             extensions.copy_all(profile, clone)
@@ -301,7 +328,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
         async with catalogo_fluxo.duplicando(profile_id, clone_id), browser_mgr.hold_stopped(profile_id):
             if src_dir.is_dir():
                 await _copy_browser_state_to_completion(src_dir, dst_dir)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id, autor_copia=crm_identidade.pessoa_atual(request)["id"])
     except HTTPException:
         raise
     except ProfileBusyError as exc:
