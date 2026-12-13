@@ -66,6 +66,7 @@ Both transports (`TransporteLocal`, `TransporteSftp` in `servidor_transporte.py`
 - The server always answers: no `ErroDeTransporte`, so the paths where a trava stays after a failed send (`pendente`, `so_soltar`, reopening without downloading) are not modeled. No cancel during download, no `usar_versao`/`_publicar_e_soltar`/`desistir`, no catalogue (`catalogo.publicar`).
 - A Mac forces only while it has no session of that profile open (the route refuses with `COM_O_PERFIL` when it holds the trava). Mac names are distinct.
 - What a version contains is not modeled, only who made it and on top of which normal version.
+- The conditions inside `forcar_liberacao` (the trava seen must still be the one stored, and it must belong to another Mac) are not guarded by `LinhaNormal`: mutants that drop either one keep the same states and pass. What protects the work is the check when closing; those two conditions only narrow the window between reading and deleting.
 
 ## Findings (open at the sync commit)
 

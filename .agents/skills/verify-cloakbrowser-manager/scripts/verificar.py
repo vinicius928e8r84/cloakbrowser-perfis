@@ -149,7 +149,8 @@ def e_o_manager(pid, dados):
 
 
 def ambiente_do_manager(pasta, porta, motor):
-    ambiente = {k: v for k, v in os.environ.items() if not k.startswith("CLOAKBROWSER_")}
+    de_fora = ("CLOAKBROWSER_", "CB_FAKE")
+    ambiente = {k: v for k, v in os.environ.items() if not k.startswith(de_fora) and k != "AUTH_TOKEN"}
     ambiente.update(
         CLOAKBROWSER_MANAGER_DATA_DIR=str(pasta / NOME_DOS_DADOS),
         CB_VERIFICAR_PORTA=str(porta),
