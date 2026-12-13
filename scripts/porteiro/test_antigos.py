@@ -95,6 +95,24 @@ class Antigos(unittest.TestCase):
         self.base = self.repo.git("rev-parse", "HEAD").strip()
         self.assertEqual(self.pedidos({"backend/tests/apoio.py": None}), [Pedido(antigos.APOIO, "backend/tests/apoio.py", "apagado")])
 
+    def test_caso_que_perdeu_conferencia_pede_aprovacao(self):
+        antes = linhas("def test_a():", "    assert 1", "    assert 2", "", "", "def test_b():", "    assert 1")
+        self.base = self.repo.commitar({
+            "backend/tests/test_coisa.py": antes,
+            "frontend/src/App.test.tsx": linhas('it("abre", () => {', "  expect(a).toBe(1);", "  expect(b).toBe(2);", "});", 'it("fecha", () => {});'),
+        })
+        pedidos = self.pedidos({
+            "backend/tests/test_coisa.py": linhas("def test_a():", "    assert 1", "", "", "def test_b():", "    assert 1", "    assert 2"),
+            "frontend/src/App.test.tsx": linhas('it("abre", () => {', "  expect(a).toBe(1);", "});", 'it("fecha", () => { expect(c).toBe(3); });'),
+        })
+        self.assertEqual(pedidos, [
+            Pedido(antigos.MENOS, "backend/tests/test_coisa.py", "test_a: de 2 para 1 conferência(s)"),
+            Pedido(antigos.MENOS, "frontend/src/App.test.tsx", "abre: de 2 para 1 conferência(s)"),
+        ])
+
+    def test_trocar_uma_conferencia_por_outra_nao_pede_por_contagem(self):
+        self.assertEqual(self.pedidos({"backend/tests/test_coisa.py": TESTE.replace("def test_a(): assert 1", "def test_a(): assert 2")}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

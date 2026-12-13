@@ -9,6 +9,7 @@ PULO = "teste pulado"
 ILEGIVEL = "arquivo de teste que não dá para ler"
 CONFIGURACAO = "configuração dos testes mudou"
 APOIO = "apoio dos testes mudou"
+MENOS = "o teste alterado confere menos do que na main"
 FALHA = "a versão da main do teste falha no código da PR"
 FRACO = "o teste alterado deixa viver um mutante que a versão da main matava"
 
@@ -30,6 +31,12 @@ def _do_arquivo_apagado(raiz, base, caminho):
     return [Pedido(APAGADO, caminho, f"{quantos} caso(s) na main")]
 
 
+def _das_conferencias(caminho, antes, depois):
+    de_antes, de_depois = inventario.conferencias(caminho, antes) or {}, inventario.conferencias(caminho, depois) or {}
+    perderam = [nome for nome in sorted(de_antes) if nome in de_depois and de_depois[nome] < de_antes[nome]]
+    return [Pedido(MENOS, caminho, f"{nome}: de {de_antes[nome]} para {de_depois[nome]} conferência(s)") for nome in perderam]
+
+
 def _do_arquivo_mudado(raiz, base, head, caminho):
     antes = diferenca.texto(raiz, base, caminho) or ""
     depois = diferenca.texto(raiz, head, caminho) or ""
@@ -40,7 +47,8 @@ def _do_arquivo_mudado(raiz, base, head, caminho):
     sumidos = (casos_de_antes if casos_de_antes is not None else casos_de_depois) - casos_de_depois
     pedidos = [Pedido(SUMIU, caminho, nome) for nome in sorted(sumidos)]
     novos = pulos_de_depois - (pulos_de_antes if pulos_de_antes is not None else pulos_de_depois)
-    return pedidos + [Pedido(PULO, caminho, f"{marca} (+{vezes})") for marca, vezes in sorted(novos.items())]
+    pedidos += [Pedido(PULO, caminho, f"{marca} (+{vezes})") for marca, vezes in sorted(novos.items())]
+    return pedidos + _das_conferencias(caminho, antes, depois)
 
 
 def _do_apoio(raiz, base, head, mudanca):

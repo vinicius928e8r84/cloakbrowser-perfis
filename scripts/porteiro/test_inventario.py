@@ -209,5 +209,23 @@ class CasosAlteradosDaTela(unittest.TestCase):
         self.assertEqual(self.alterados(self.ANTES.replace('  it("soma", () => {\n    expect(soma(2, 3)).toBe(5);\n  });\n', "")), set())
 
 
+class Conferencias(unittest.TestCase):
+    def test_conta_assert_metodos_assert_e_raises_de_cada_caso_de_python(self):
+        fonte = linhas(
+            "def apoio():", "    assert True", "", "", "def test_a(m):", "    assert 1", "    with pytest.raises(ValueError):", "        assert 2",
+            "    m.assert_called_once()", "", "", "class T(unittest.TestCase):", "    def test_b(self):", "        self.assertEqual(1, 1)", "        self.fail('x')",
+            "", "    def test_c(self):", "        pass",
+        )
+        self.assertEqual(inventario.conferencias("backend/tests/test_a.py", fonte), {"test_a": 4, "T::test_b": 2, "T::test_c": 0})
+        self.assertIsNone(inventario.conferencias("backend/tests/test_a.py", "def test_a(:\n"))
+
+    def test_conta_expect_e_assert_de_cada_caso_da_tela(self):
+        fonte = linhas(
+            'it("a", () => {', "  expect(x).toBe(1);", "  // expect(y).toBe(2);", "  expect.assertions(1);", "  assert(z);", "  inexpect(x);", "});",
+            'it("b", () => {});', 'it("a", () => { expect(w).toBe(1); });',
+        )
+        self.assertEqual(inventario.conferencias("frontend/src/a.test.ts", fonte), {"a": 4, "b": 0})
+
+
 if __name__ == "__main__":
     unittest.main()

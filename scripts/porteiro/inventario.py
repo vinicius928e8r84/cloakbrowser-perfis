@@ -74,9 +74,9 @@ def _casos_e_resto(fonte):
     casos, resto = {}, []
     for no in arvore.body:
         if _e_caso(no):
-            casos[no.name] = _retrato(no)
+            casos[no.name] = no
         elif isinstance(no, ast.ClassDef):
-            casos.update({f"{no.name}::{item.name}": _retrato(item) for item in no.body if _e_caso(item)})
+            casos.update({f"{no.name}::{item.name}": item for item in no.body if _e_caso(item)})
             resto += [no.name, *map(_retrato, no.bases + no.decorator_list)]
             resto += [_retrato(item) for item in no.body if not _e_caso(item)]
         else:
@@ -84,11 +84,27 @@ def _casos_e_resto(fonte):
     return casos, resto
 
 
+def _e_conferencia(no):
+    if isinstance(no, ast.Assert):
+        return True
+    if not isinstance(no, ast.Call):
+        return False
+    nome = no.func.attr if isinstance(no.func, ast.Attribute) else getattr(no.func, "id", "")
+    return nome.startswith("assert") or nome in CONFERENCIAS_DE_PYTHON
+
+
+def conferencias_de_python(fonte):
+    achado = _casos_e_resto(fonte)
+    if achado is None:
+        return None
+    return {nome: sum(1 for item in ast.walk(no) if _e_conferencia(item)) for nome, no in achado[0].items()}
+
+
 def casos_alterados_de_python(antes, depois):
     de_antes, de_depois = _casos_e_resto(antes), _casos_e_resto(depois)
     if de_antes is None or de_depois is None or de_antes[1] != de_depois[1]:
         return None
-    return {nome for nome, retrato in de_antes[0].items() if nome in de_depois[0] and de_depois[0][nome] != retrato}
+    return {nome for nome, no in de_antes[0].items() if nome in de_depois[0] and _retrato(de_depois[0][nome]) != _retrato(no)}
 
 
 def pulos_de_python(fonte):
@@ -122,6 +138,8 @@ def pulos_da_tela(fonte):
 
 
 FECHOS_DA_TELA = "});"
+CONFERENCIA_DA_TELA = re.compile(r"(?<![\w$.])(?:expect|assert)(?=[.(])")
+CONFERENCIAS_DE_PYTHON = ("raises", "warns", "fail", "deprecated_call")
 
 
 def _pedacos_da_tela(fonte):
@@ -145,6 +163,17 @@ def casos_alterados_da_tela(antes, depois):
     for titulo, _, texto in de_depois:
         novos.setdefault(titulo, []).append(texto)
     return {linha for titulo, linha, texto in de_antes if titulo in novos and novos[titulo] != [texto]}
+
+
+def conferencias_da_tela(fonte):
+    quantas = Counter()
+    for titulo, _, texto in _pedacos_da_tela(fonte)[1]:
+        quantas[titulo] += len(CONFERENCIA_DA_TELA.findall(texto))
+    return dict(quantas)
+
+
+def conferencias(caminho, fonte):
+    return conferencias_de_python(fonte) if caminho.endswith(".py") else conferencias_da_tela(fonte)
 
 
 def casos(caminho, fonte):
