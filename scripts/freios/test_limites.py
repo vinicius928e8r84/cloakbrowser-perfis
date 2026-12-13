@@ -45,6 +45,12 @@ class TesteDosLimitesAprovados(unittest.TestCase):
         }
         self.assertEqual(set(self.limites["qualidade"]["configuracao_de_teste"]), esperada)
 
+    def test_quem_e_da_casa_e_os_limites_da_revisao(self):
+        revisao = self.limites["revisao"]
+        self.assertEqual(revisao["da_casa"], ["vinicius928e8r84", "dependabot[bot]"])
+        self.assertEqual((revisao["sobreviventes_justificados_no_maximo"], revisao["segundos_por_teste_citado"]), (3, 300))
+        self.assertEqual(set(revisao), {"da_casa", "sobreviventes_justificados_no_maximo", "segundos_por_teste_citado"})
+
     def test_pastas_locais_que_o_ruff_deixa_de_fora(self):
         ruff = next(f for f in self.limites["ferramentas"] if f["nome"] == "ruff")
         self.assertEqual(ruff["opcao_de_exclusao"], "--extend-exclude")
