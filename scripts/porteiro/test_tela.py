@@ -113,6 +113,25 @@ class TestesAlterados(unittest.TestCase):
         self.assertEqual(tela._testes_alterados(plano, self.TESTES), {"a1", "a2", "b1", "b2"})
 
 
+class ACopiaComOsTestesDaMain(unittest.TestCase):
+    def test_a_copia_usa_os_modulos_da_pr_e_a_versao_da_main_dos_testes(self):
+        with tempfile.TemporaryDirectory() as temporaria:
+            pr, trabalho = Path(temporaria) / "pr", Path(temporaria) / "trabalho"
+            for caminho, texto in (("node_modules/vitest/vitest.mjs", "vitest"), ("node_modules/.bin/vitest", "atalho"), ("src/a.test.ts", "da pr")):
+                arquivo = pr / "frontend" / caminho
+                arquivo.parent.mkdir(parents=True, exist_ok=True)
+                arquivo.write_text(texto, encoding="utf-8")
+            plano = tela.Plano("h", versoes_da_main={"frontend/src/a.test.ts": b"da main"})
+            antiga = tela._montar_a_antiga(pr, plano, trabalho)
+            modulos = antiga / "node_modules"
+            self.assertEqual(antiga, trabalho / "antiga" / "frontend")
+            self.assertFalse(modulos.is_symlink())
+            self.assertEqual(sorted(item.name for item in modulos.iterdir() if item.is_symlink()), [".bin", "vitest"])
+            self.assertEqual(antiga.joinpath(*tela.VITEST).read_text(encoding="utf-8"), "vitest")
+            self.assertEqual((antiga / "src" / "a.test.ts").read_text(encoding="utf-8"), "da main")
+            self.assertEqual((pr / "frontend" / "src" / "a.test.ts").read_text(encoding="utf-8"), "da pr")
+
+
 class OQueAPrNaoMexeu(unittest.TestCase):
     def setUp(self):
         pasta = tempfile.TemporaryDirectory()
