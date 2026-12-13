@@ -1,6 +1,7 @@
 preview = true
 required-version = "==0.17.6"
 force-exclude = true
+respect-gitignore = false
 target-version = "py312"
 extend-exclude = []
 

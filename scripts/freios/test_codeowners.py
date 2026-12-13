@@ -19,6 +19,9 @@ DOS_TESTES = [
     "/frontend/vite.config.*", "/frontend/vitest.config.*", "/frontend/vitest.workspace.*",
 ]
 DO_PACOTE = ["/packaging/", "/backend/requirements.txt"]
+DA_IMPRESSAO_DIGITAL = [
+    "/backend/browser_manager.py", "/backend/perfil_padrao.py", "/backend/profile_os.py", "/backend/aquecimento_*.py",
+]
 GUARDADOS = [
     ".github/CODEOWNERS", ".github/workflows/freios.yml", ".github/workflows/ci.yml", ".github/dependabot.yml",
     ".githooks/pre-push", ".agents/skills/revisar-pr/SKILL.md", ".claude/settings.json", "AGENTS.md", "CLAUDE.md",
@@ -28,9 +31,14 @@ GUARDADOS = [
     "backend/requirements.txt", "pyproject.toml", "backend/pyproject.toml", "pytest.ini", "backend/tests/conftest.py",
     "conftest.py", "backend/conftest.py", "frontend/package.json", "frontend/package-lock.json",
     "frontend/vite.config.ts", "frontend/vitest.config.ts", "frontend/vitest.config.mts", "frontend/vitest.workspace.ts",
+    "backend/browser_manager.py", "backend/perfil_padrao.py", "backend/profile_os.py",
+    "backend/aquecimento_aba.py", "backend/aquecimento_routes.py", "backend/aquecimento_que_ainda_nao_existe.py",
 ]
 LIVRES = [
-    "backend/main.py", "backend/browser_manager.py", "backend/tests/test_emprestimo.py", "backend/tests/apoio_macs.py",
+    "backend/main.py", "backend/emprestimo.py", "backend/tests/test_emprestimo.py", "backend/tests/apoio_macs.py",
+    "backend/tests/test_browser_manager.py", "backend/tests/test_aquecimento_mao.py", "backend/aquecimento.py",
+    "backend/pasta/aquecimento_aba.py", "backend/aquecimento_pasta/aba.py", "backend/browser_manager.py.md",
+    "frontend/backend/profile_os.py", "backend/tests/perfil_padrao.py",
     "frontend/src/App.tsx", "frontend/src/components/ProfileForm.test.tsx", "frontend/tsconfig.json",
     "scripts/prova/lote_nota.py", "scripts/freios-falsos/limites.json", "docs/AGENTS.md", "README.md",
     "frontend/src/package.json", "backend/requirements.txt.md",
@@ -62,9 +70,9 @@ class OsDonosDoCodigo(unittest.TestCase):
             with self.subTest(regra=regra):
                 self.assertEqual(regra[1:], [DONO])
 
-    def test_a_lista_e_exatamente_a_das_portas_dos_testes_e_do_pacote(self):
+    def test_a_lista_e_exatamente_a_das_portas_dos_testes_do_pacote_e_da_impressao_digital(self):
         caminhos = [regra[0] for regra in regras()]
-        self.assertEqual(sorted(caminhos), sorted(DAS_PORTAS + DOS_TESTES + DO_PACOTE))
+        self.assertEqual(sorted(caminhos), sorted(DAS_PORTAS + DOS_TESTES + DO_PACOTE + DA_IMPRESSAO_DIGITAL))
         self.assertEqual(len(caminhos), len(set(caminhos)))
 
     def test_nenhuma_linha_casa_com_tudo_nem_tira_o_dono(self):
@@ -103,6 +111,21 @@ class OsDonosDoCodigo(unittest.TestCase):
         for caminho in de_teste:
             with self.subTest(caminho=caminho):
                 self.assertEqual(donos(caminho), [DONO])
+
+    def test_os_arquivos_da_impressao_digital_que_o_repo_tem_hoje_tem_o_dono(self):
+        resposta = subprocess.run(["git", "ls-files", "backend"], cwd=RAIZ, capture_output=True, check=True)
+        rastreados = resposta.stdout.decode("utf-8").splitlines()
+        da_impressao = [c for c in rastreados if re.fullmatch(r"backend/(browser_manager|perfil_padrao|profile_os|aquecimento_\w+)\.py", c)]
+        for esperado in ("backend/browser_manager.py", "backend/perfil_padrao.py", "backend/profile_os.py", "backend/aquecimento_mao.py"):
+            self.assertIn(esperado, da_impressao)
+        self.assertGreaterEqual(len(da_impressao), 17)
+        for caminho in da_impressao:
+            with self.subTest(caminho=caminho):
+                self.assertEqual(donos(caminho), [DONO])
+        for caminho in rastreados:
+            if caminho.startswith("backend/tests/"):
+                with self.subTest(caminho=caminho):
+                    self.assertEqual(donos(caminho), [DONO] if caminho.endswith("/conftest.py") else [])
 
 
 if __name__ == "__main__":
