@@ -21,23 +21,57 @@ class AsActionsEstaoFixadasPorSha(unittest.TestCase):
         arquivos = [WORKFLOWS / nome for nome in DOS_FREIOS]
         for arquivo in arquivos:
             usadas = USES.findall(arquivo.read_text(encoding="utf-8"))
+            self.assertTrue(usadas, arquivo.name)
             for usada in usadas:
                 with self.subTest(arquivo=arquivo.name, action=usada):
                     self.assertRegex(usada, r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 
-    def test_todo_checkout_busca_o_historico_e_nao_deixa_o_token_no_git(self):
+    def test_nenhum_checkout_deixa_o_token_no_git(self):
         for nome in DOS_FREIOS:
-            arquivo = WORKFLOWS / nome
-            texto = arquivo.read_text(encoding="utf-8")
-            with self.subTest(arquivo=arquivo.name):
+            texto = ler(nome)
+            with self.subTest(arquivo=nome):
                 self.assertEqual(texto.count("persist-credentials: false"), texto.count("actions/checkout@"))
-                self.assertEqual(texto.count("fetch-depth: 0"), texto.count("actions/checkout@"))
                 self.assertNotIn("git fetch", texto)
 
     def test_workflows_dos_freios_nao_tem_comentario(self):
         for arquivo in [WORKFLOWS / nome for nome in DOS_FREIOS]:
             with self.subTest(arquivo=arquivo.name):
                 self.assertNotRegex(arquivo.read_text(encoding="utf-8"), r"(?m)^\s*#")
+
+    def test_nenhum_roda_com_o_gatilho_que_entrega_segredo_ao_codigo_da_pr(self):
+        for nome in DOS_FREIOS:
+            with self.subTest(arquivo=nome):
+                self.assertNotIn("pull_request_target", ler(nome))
+                self.assertNotIn("workflow_run", ler(nome))
+                self.assertNotIn("secrets.", ler(nome))
+
+
+def passos(texto):
+    return ["- " + pedaco for pedaco in texto.split("    steps:\n", 1)[1].split("      - ")[1:]]
+
+
+def passo(texto, nome):
+    achados = [p for p in passos(texto) if p.startswith(f"- name: {nome}\n")]
+    if len(achados) != 1:
+        raise AssertionError(f"esperava um passo {nome!r}, achei {len(achados)}")
+    return achados[0]
+
+
+class AsPortasSoValemContraAMain(unittest.TestCase):
+    def test_o_primeiro_passo_reprova_pr_que_aponta_para_outro_ramo(self):
+        for nome in DOS_FREIOS:
+            with self.subTest(arquivo=nome):
+                primeiro = passos(ler(nome))[0]
+                self.assertTrue(primeiro.startswith("- name: A base é a main\n"), primeiro)
+                self.assertIn("github.event.pull_request.base.ref != 'main'", primeiro)
+                self.assertIn("exit 1", primeiro)
+
+    def test_as_regras_vem_da_main_e_nunca_do_ramo_que_a_pr_escolheu(self):
+        for nome in DOS_FREIOS:
+            with self.subTest(arquivo=nome):
+                self.assertNotIn("origin/$BASE", ler(nome))
+                self.assertNotIn("base.ref }}", ler(nome))
+                self.assertNotIn("git archive", ler(nome))
 
 
 class WorkflowFreios(unittest.TestCase):
@@ -46,51 +80,64 @@ class WorkflowFreios(unittest.TestCase):
 
     def test_nome_e_gatilhos(self):
         self.assertRegex(self.texto, r"(?m)^name: Freios$")
+        self.assertIn("    name: Freios\n", self.texto)
         self.assertRegex(self.texto, r"(?m)^  pull_request:$")
         self.assertRegex(self.texto, r"(?m)^  push:\n    branches: \[main\]$")
 
-    def test_roda_o_comando_unico_dos_freios_e_os_testes(self):
-        self.assertIn("python scripts/freios/freios.py --tudo --sem-testes 2>&1 | tee", self.texto)
-        self.assertIn("run: python -m unittest discover -s scripts/freios -t .\n", self.texto)
+    def test_dois_checkouts_os_freios_da_main_em_porta_e_a_pr_em_pr(self):
+        self.assertEqual(self.texto.count("actions/checkout@"), 2)
+        porta = passo(self.texto, "Freios da main em porta/")
+        self.assertIn("ref: ${{ github.event_name == 'pull_request' && 'main' || github.sha }}\n", porta)
+        self.assertIn("path: porta\n", porta)
+        da_pr = passo(self.texto, "Arquivos conferidos em pr/")
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}\n", da_pr)
+        self.assertIn("path: pr\n", da_pr)
+        self.assertIn("fetch-depth: 0\n", da_pr)
 
-    def test_instala_ruff_e_as_dependencias_do_eslint_antes_dos_freios(self):
-        antes = self.texto[: self.texto.index("- name: Freios\n")]
-        self.assertIn("python -m pip install --disable-pip-version-check -r scripts/freios/requirements.txt", antes)
-        self.assertIn("npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/freios", antes)
-        self.assertNotIn("if [ -f scripts/freios/package-lock.json ]", self.texto)
+    def test_os_freios_que_decidem_sao_os_da_main_isolados_dos_arquivos_da_pr(self):
+        freios = passo(self.texto, "Freios")
+        self.assertIn("working-directory: pr\n", freios)
+        self.assertIn("python -I ../porta/scripts/freios/freios.py --tudo --sem-testes 2>&1 | tee", freios)
+        self.assertIn('tee "$RUNNER_TEMP/freios.txt"', freios)
+        self.assertIn("set -o pipefail", freios)
+        self.assertNotIn("if:", freios)
 
-    def test_falha_se_alguma_ferramenta_for_pulada_e_olha_as_duas_saidas(self):
-        self.assertIn('python -m scripts.freios.sem_pulo "$RUNNER_TEMP"/freios*.txt', self.texto)
-        self.assertIn('tee "$RUNNER_TEMP/freios.txt"', self.texto)
-        self.assertIn('tee "$RUNNER_TEMP/freios-da-pr.txt"', self.texto)
-        self.assertEqual(self.texto.count("set -o pipefail"), 2)
+    def test_as_ferramentas_dos_freios_que_decidem_sao_instaladas_da_main(self):
+        instalar = passo(self.texto, "Instalar ruff e ESLint da main")
+        self.assertIn("working-directory: porta\n", instalar)
+        self.assertIn("python -m pip install --disable-pip-version-check -r scripts/freios/requirements.txt", instalar)
+        self.assertIn("npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/freios", instalar)
 
-    def test_a_pr_tambem_roda_os_freios_nos_arquivos_dela_com_as_dependencias_dela(self):
-        trecho = self.texto[self.texto.index("Voltar aos freios da PR"): self.texto.index("Nenhuma ferramenta pulada")]
-        self.assertIn("npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/freios", trecho)
-        self.assertIn("python scripts/freios/freios.py --tudo --sem-testes", trecho)
-        self.assertEqual(trecho.count("env.FREIOS_DA_BASE == '1'"), 3)
+    def test_falha_se_alguma_ferramenta_for_pulada_com_o_codigo_da_main(self):
+        pulo = passo(self.texto, "Nenhuma ferramenta pulada")
+        self.assertIn("working-directory: porta\n", pulo)
+        self.assertIn('python -E -s -m scripts.freios.sem_pulo "$RUNNER_TEMP/freios.txt"', pulo)
 
-    def test_a_pr_roda_os_freios_da_base_e_depois_volta_aos_da_pr(self):
-        self.assertIn('git cat-file -e "origin/$BASE:scripts/freios/freios.py"', self.texto)
-        self.assertIn('git archive "origin/$BASE" scripts/freios | tar -x', self.texto)
-        self.assertIn("git checkout -- scripts/freios", self.texto)
+    def test_nenhum_codigo_da_pr_roda_antes_de_a_main_decidir(self):
+        nomes = [p.split("\n", 1)[0] for p in passos(self.texto)]
+        decide = nomes.index("- name: Testes dos freios da main")
+        for p in passos(self.texto)[: decide + 1]:
+            with self.subTest(passo=p.split("\n", 1)[0]):
+                if "working-directory: pr\n" in p:
+                    self.assertIn("python -I ../porta/", p)
+                    self.assertNotIn("pip install", p)
+                    self.assertNotIn("npm ", p)
+        for p in passos(self.texto)[decide + 1:]:
+            with self.subTest(passo=p.split("\n", 1)[0]):
+                self.assertIn("github.event_name == 'pull_request'", p)
+                self.assertIn("working-directory: pr\n", p)
 
-    def test_a_ordem_e_base_depois_ferramentas_depois_freios_depois_testes(self):
-        passos = [
-            "Usar os freios da base",
-            "Instalar ruff e ESLint\n",
-            "- name: Freios\n",
-            "Voltar aos freios da PR",
-            "Instalar ruff e ESLint da PR",
-            "Freios nos arquivos da PR",
-            "Nenhuma ferramenta pulada",
-            "- name: Testes",
-        ]
-        posicoes = []
-        for passo in passos:
-            posicoes.append(self.texto.index(passo, posicoes[-1] + 1 if posicoes else 0))
-        self.assertEqual(posicoes, sorted(posicoes))
+    def test_a_pr_tambem_roda_os_freios_dela_nos_arquivos_dela(self):
+        instalar = passo(self.texto, "Instalar ruff e ESLint da PR")
+        self.assertIn("npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/freios", instalar)
+        da_pr = passo(self.texto, "Freios da PR nos arquivos dela")
+        self.assertIn("python scripts/freios/freios.py --tudo --sem-testes 2>&1 | tee", da_pr)
+        self.assertIn('tee "$RUNNER_TEMP/freios-da-pr.txt"', da_pr)
+        self.assertIn("set -o pipefail", da_pr)
+        pulo = passo(self.texto, "Nenhuma ferramenta pulada nos freios da PR")
+        self.assertIn('python -m scripts.freios.sem_pulo "$RUNNER_TEMP/freios-da-pr.txt"', pulo)
+        testes = passo(self.texto, "Testes dos freios da PR")
+        self.assertIn("run: python -m unittest discover -s scripts/freios -t .\n", testes)
 
     def test_permissao_minima(self):
         self.assertRegex(self.texto, r"(?m)^permissions:\n  contents: read$")
@@ -99,9 +146,6 @@ class WorkflowFreios(unittest.TestCase):
     def test_entrega_o_ramo_e_o_autor_da_pr_aos_freios_de_autoria(self):
         self.assertIn("FREIOS_RAMO: ${{ github.head_ref }}", self.texto)
         self.assertIn("FREIOS_AUTOR_DA_PR: ${{ github.event.pull_request.user.login }}", self.texto)
-
-    def test_o_checkout_traz_o_historico_inteiro(self):
-        self.assertEqual(self.texto.count("fetch-depth: 0"), self.texto.count("actions/checkout@"))
 
 
 class WorkflowRegistroDaPr(unittest.TestCase):
@@ -114,11 +158,18 @@ class WorkflowRegistroDaPr(unittest.TestCase):
         self.assertRegex(self.texto, r"(?m)^  pull_request:$")
         self.assertRegex(self.texto, r"(?m)^  pull_request_review:$")
 
-    def test_roda_o_check_da_base_com_o_head_do_evento(self):
-        self.assertIn('git cat-file -e "origin/$BASE:scripts/freios/registro_da_pr.py"', self.texto)
-        self.assertIn('cd "$FREIOS_RAIZ"\n          python -m scripts.freios.registro_da_pr', self.texto)
-        self.assertIn("HEAD: ${{ github.event.pull_request.head.sha }}", self.texto)
-        self.assertIn("PR: ${{ github.event.pull_request.number }}", self.texto)
+    def test_so_a_main_vai_para_o_disco(self):
+        self.assertEqual(self.texto.count("actions/checkout@"), 1)
+        checkout = passo(self.texto, "Regras da main, sem nenhum arquivo da PR")
+        self.assertIn("ref: main\n", checkout)
+        self.assertNotIn("path:", checkout)
+
+    def test_roda_o_check_da_main_com_o_head_do_evento(self):
+        registro = passo(self.texto, "Registro da PR")
+        self.assertIn("run: python -E -s -m scripts.freios.registro_da_pr\n", registro)
+        self.assertNotIn("working-directory", registro)
+        self.assertIn("HEAD: ${{ github.event.pull_request.head.sha }}", registro)
+        self.assertIn("PR: ${{ github.event.pull_request.number }}", registro)
 
     def test_so_le_a_pr(self):
         self.assertRegex(self.texto, r"(?m)^permissions:\n  contents: read\n  pull-requests: read$")
