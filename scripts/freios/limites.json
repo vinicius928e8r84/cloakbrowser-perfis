@@ -183,6 +183,18 @@
       ],
       "extensoes": [
         ".py"
+      ],
+      "opcao_de_exclusao": "--extend-exclude",
+      "pastas_locais": [
+        ".venv-build",
+        "build_native",
+        "dist_native",
+        "dist_arm",
+        "build_restic",
+        "debug",
+        ".plans",
+        ".claude",
+        ".beads"
       ]
     },
     {

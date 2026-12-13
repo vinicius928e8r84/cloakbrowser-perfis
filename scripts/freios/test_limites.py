@@ -30,6 +30,14 @@ class TesteDosLimitesAprovados(unittest.TestCase):
         ruff = next(f for f in self.limites["ferramentas"] if f["nome"] == "ruff")
         self.assertIn("scripts/freios/ruff.toml", ruff["comando"])
 
+    def test_pastas_locais_que_o_ruff_deixa_de_fora(self):
+        ruff = next(f for f in self.limites["ferramentas"] if f["nome"] == "ruff")
+        self.assertEqual(ruff["opcao_de_exclusao"], "--extend-exclude")
+        self.assertEqual(
+            ruff["pastas_locais"],
+            [".venv-build", "build_native", "dist_native", "dist_arm", "build_restic", "debug", ".plans", ".claude", ".beads"],
+        )
+
 
 class TesteDoPassoDeTestes(unittest.TestCase):
     def rodar(self, corpo):

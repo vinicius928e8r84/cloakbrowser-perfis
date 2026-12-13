@@ -41,8 +41,16 @@ def _alvos(ctx, ferramenta):
     return [e.caminho for e in ctx.alvos if Path(e.caminho).suffix.lower() in extensoes]
 
 
+def _exclusoes(ctx, ferramenta):
+    opcao = ferramenta.get("opcao_de_exclusao")
+    raiz = Path(ctx.raiz).resolve()
+    rastreadas = ctx.pastas | set(ctx.links)
+    locais = [pasta for pasta in ferramenta.get("pastas_locais", []) if opcao and pasta not in rastreadas]
+    return [parte for pasta in locais for parte in (opcao, str(raiz / pasta))]
+
+
 def _rodar(ctx, ferramenta, executavel, alvos):
-    comando = [executavel, *map(_argumento, ferramenta["comando"][1:]), *alvos]
+    comando = [executavel, *map(_argumento, ferramenta["comando"][1:]), *_exclusoes(ctx, ferramenta), *alvos]
     resposta = subprocess.run(comando, cwd=ctx.raiz, capture_output=True, check=False)
     if resposta.returncode == 0:
         return []
