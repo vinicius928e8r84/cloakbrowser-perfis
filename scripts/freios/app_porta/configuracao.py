@@ -4,7 +4,7 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
-ARQUIVO_PADRAO = "~/reservas-privadas/porteiro-app/config.json"
+ARQUIVO_PADRAO = "/etc/porteiro-app/config.json"
 VARIAVEL_DO_ARQUIVO = "PORTEIRO_APP_CONFIG"
 CHECKS = ("Registro da PR", "Freios")
 PERMISSOES_DO_APP = {"checks": "write", "pull_requests": "read", "contents": "read", "metadata": "read"}
@@ -60,7 +60,7 @@ def conferir_a_chave(chave, trabalho):
     if stat.S_IMODE(chave.stat().st_mode) & 0o077:
         raise ErroDeConfiguracao(f"a chave {chave} tem permissão aberta demais: rode chmod 600 {chave}")
     if dentro_de_repositorio(chave):
-        raise ErroDeConfiguracao(f"a chave {chave} está dentro de um repositório git: guarde-a em ~/reservas-privadas")
+        raise ErroDeConfiguracao(f"a chave {chave} está dentro de um repositório git: guarde-a em /etc/porteiro-app")
     if trabalho.resolve() in chave.resolve().parents:
         raise ErroDeConfiguracao(f"a chave {chave} está dentro da pasta de trabalho {trabalho}, que o serviço apaga e refaz")
 

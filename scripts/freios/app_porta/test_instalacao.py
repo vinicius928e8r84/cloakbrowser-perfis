@@ -3,9 +3,10 @@ import re
 import unittest
 from pathlib import Path
 
-from scripts.freios.app_porta.configuracao import ARQUIVO_PADRAO, PERMISSOES_DO_APP
+from scripts.freios.app_porta.configuracao import PERMISSOES_DO_APP
 
 PASTA = Path(__file__).resolve().parent
+GUIA = PASTA.parents[2] / "docs" / "porteiro-app-instalacao.md"
 
 
 class Manifesto(unittest.TestCase):
@@ -28,17 +29,56 @@ class Manifesto(unittest.TestCase):
 class Unidade(unittest.TestCase):
     def setUp(self):
         self.texto = (PASTA / "porteiro-app.service").read_text(encoding="utf-8")
+        self.linhas = re.findall(r"^([A-Za-z]+)=(.*)$", self.texto, re.M)
 
-    def test_roda_o_codigo_da_porta_e_le_a_configuracao_das_reservas_privadas(self):
-        self.assertIn("WorkingDirectory=%h/porteiro-app/porta", self.texto)
+    def valores(self, nome):
+        return [valor for chave, valor in self.linhas if chave == nome]
+
+    def test_roda_o_codigo_da_porta_e_le_a_configuracao_do_usuario_do_servico(self):
+        self.assertEqual(self.valores("WorkingDirectory"), ["/var/lib/porteiro-app/porta"])
         self.assertIn("-m scripts.freios.app_porta rodar", self.texto)
-        self.assertIn(f"PORTEIRO_APP_CONFIG=%h/{ARQUIVO_PADRAO.removeprefix('~/')}", self.texto)
+        self.assertEqual(self.valores("Environment").count("PORTEIRO_APP_CONFIG=/etc/porteiro-app/config.json"), 1)
 
-    def test_so_a_pasta_de_trabalho_e_gravavel(self):
-        self.assertIn("ProtectSystem=strict", self.texto)
-        self.assertIn("ProtectHome=read-only", self.texto)
-        self.assertEqual(re.findall(r"^ReadWritePaths=(.*)$", self.texto, re.M), ["%h/porteiro-app"])
-        self.assertIn("NoNewPrivileges=yes", self.texto)
+    def test_e_unidade_do_sistema_com_usuario_proprio_e_nao_do_usuario_do_dono(self):
+        self.assertEqual(self.valores("User"), ["porteiro-app"])
+        self.assertEqual(self.valores("Group"), ["porteiro-app"])
+        self.assertEqual(self.valores("WantedBy"), ["multi-user.target"])
+        self.assertNotIn("%h", self.texto)
+        self.assertNotIn("default.target", self.texto)
+
+    def test_so_a_pasta_de_estado_e_gravavel_e_a_casa_dos_usuarios_nao_aparece(self):
+        self.assertEqual(self.valores("ProtectSystem"), ["strict"])
+        self.assertEqual(self.valores("ProtectHome"), ["yes"])
+        self.assertEqual(self.valores("ReadWritePaths"), [])
+        self.assertEqual(self.valores("StateDirectory"), ["porteiro-app"])
+        self.assertEqual(self.valores("StateDirectoryMode"), ["0700"])
+        self.assertEqual(self.valores("ConfigurationDirectoryMode"), ["0700"])
+        self.assertEqual(self.valores("PrivateTmp"), ["yes"])
+
+    def test_o_que_o_servico_cria_nasce_so_do_dono_e_nao_ganha_privilegio(self):
+        self.assertEqual(self.valores("UMask"), ["0077"])
+        self.assertEqual(self.valores("NoNewPrivileges"), ["yes"])
+        self.assertEqual(self.valores("CapabilityBoundingSet"), [""])
+        self.assertEqual(self.valores("AmbientCapabilities"), [""])
+
+    def test_fecha_o_que_o_servico_nao_usa(self):
+        for nome in (
+            "PrivateDevices", "PrivateUsers", "ProtectKernelTunables", "ProtectKernelModules", "ProtectKernelLogs",
+            "ProtectControlGroups", "ProtectClock", "ProtectHostname", "RestrictNamespaces", "RestrictRealtime",
+            "RestrictSUIDSGID", "LockPersonality", "RemoveIPC",
+        ):
+            self.assertEqual(self.valores(nome), ["yes"], nome)
+        self.assertEqual(self.valores("ProtectProc"), ["invisible"])
+        self.assertEqual(self.valores("ProcSubset"), ["pid"])
+        self.assertEqual(self.valores("KeyringMode"), ["private"])
+        self.assertEqual(self.valores("SystemCallArchitectures"), ["native"])
+        self.assertEqual(self.valores("SystemCallFilter"), ["@system-service", "~@privileged @resources"])
+        self.assertEqual(self.valores("RestrictAddressFamilies"), ["AF_INET AF_INET6 AF_UNIX"])
+        self.assertEqual(self.valores("MemoryMax"), ["2G"])
+        self.assertEqual(self.valores("TasksMax"), ["512"])
+
+    def test_nao_prende_a_memoria_porque_o_node_do_eslint_precisa_de_memoria_executavel(self):
+        self.assertEqual(self.valores("MemoryDenyWriteExecute"), [])
 
     def test_reinicia_para_pegar_a_versao_nova_mas_nao_insiste_em_configuracao_errada(self):
         self.assertIn("Restart=always", self.texto)
@@ -46,6 +86,34 @@ class Unidade(unittest.TestCase):
 
     def test_nao_carrega_nenhum_segredo(self):
         self.assertNotRegex(self.texto, r"(?i)token|private key|ghs_|ghp_")
+
+
+class Guia(unittest.TestCase):
+    def setUp(self):
+        self.guia = GUIA.read_text(encoding="utf-8")
+        self.unidade = (PASTA / "porteiro-app.service").read_text(encoding="utf-8")
+
+    def test_guia_instala_a_unit_do_sistema_com_o_usuario_e_as_pastas_da_unit(self):
+        for trecho in ("useradd --system", "porteiro-app", "/etc/porteiro-app/chave.pem", "/var/lib/porteiro-app", "/etc/systemd/system/porteiro-app.service"):
+            self.assertIn(trecho, self.guia)
+        self.assertNotIn("systemctl --user enable", self.guia)
+        self.assertNotIn("~/reservas-privadas", self.guia)
+
+    def test_guia_manda_provar_o_efeito_do_isolamento_e_nao_so_a_nota(self):
+        self.assertIn("systemd-analyze security", self.guia)
+        self.assertIn("systemd-run --wait --pipe", self.guia)
+        self.assertIn("NEGADO", self.guia)
+
+    def test_guia_nao_promete_que_o_verde_antigo_cai_com_o_servico_parado(self):
+        self.assertNotIn("as PRs ficam sem os checks e **não mesclam**", self.guia)
+        self.assertIn("continua verde até o serviço voltar", self.guia)
+
+    def test_a_prova_do_guia_copia_as_propriedades_de_isolamento_da_unit(self):
+        copiadas = self.guia.split("grep -E '^(")[1].split(")")[0].split("|")
+        diretivas = set(re.findall(r"^([A-Za-z]+)=", self.unidade, re.M))
+        for nome in ("ProtectHome", "ProtectSystem", "PrivateTmp", "UMask", "StateDirectory", "SystemCallFilter", "RestrictNamespaces"):
+            self.assertTrue(any(nome.startswith(prefixo) for prefixo in copiadas), nome)
+            self.assertIn(nome, diretivas)
 
 
 if __name__ == "__main__":

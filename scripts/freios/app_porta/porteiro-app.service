@@ -7,26 +7,49 @@ StartLimitBurst=10
 
 [Service]
 Type=simple
-WorkingDirectory=%h/porteiro-app/porta
+User=porteiro-app
+Group=porteiro-app
+StateDirectory=porteiro-app
+StateDirectoryMode=0700
+ConfigurationDirectory=porteiro-app
+ConfigurationDirectoryMode=0700
+WorkingDirectory=/var/lib/porteiro-app/porta
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1
-Environment=PORTEIRO_APP_CONFIG=%h/reservas-privadas/porteiro-app/config.json
+Environment=PORTEIRO_APP_CONFIG=/etc/porteiro-app/config.json
 ExecStart=/usr/bin/python3 -m scripts.freios.app_porta rodar
 Restart=always
 RestartSec=10
 RestartPreventExitStatus=78
+UMask=0077
 NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
 ProtectSystem=strict
-ProtectHome=read-only
-ReadWritePaths=%h/porteiro-app
+ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectProc=invisible
+ProcSubset=pid
 ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
 ProtectControlGroups=yes
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
 RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 LockPersonality=yes
+RemoveIPC=yes
+KeyringMode=private
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
 MemoryMax=2G
 TasksMax=512
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target

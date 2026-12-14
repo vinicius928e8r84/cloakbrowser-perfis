@@ -37,7 +37,7 @@ class Configuracao(unittest.TestCase):
         self.assertEqual(config.nome_do_repositorio, "repo")
 
     def test_o_padrao_fica_em_reservas_privadas(self):
-        self.assertEqual(caminho_do_arquivo({}), Path("~/reservas-privadas/porteiro-app/config.json").expanduser())
+        self.assertEqual(caminho_do_arquivo({}), Path("/etc/porteiro-app/config.json"))
 
     def test_chave_com_permissao_aberta_recusa(self):
         self.chave.chmod(0o640)
