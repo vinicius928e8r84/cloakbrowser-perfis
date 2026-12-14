@@ -10,6 +10,7 @@ export function DadosDaConta() {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [primeira, setPrimeira] = useState(false);
+  const [unificarLocal, setUnificarLocal] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [aberto, setAberto] = useState(false);
   const [senha, setSenha] = useState("");
@@ -19,11 +20,12 @@ export function DadosDaConta() {
   const [aviso, setAviso] = useState("");
   useEffect(() => {
     let ativo = true;
-    crmApi.sessao().then(async ({ pessoa }) => {
+    crmApi.sessao().then(async ({ pessoa, pode_unificar_local }) => {
       const inicial = pessoa?.virtual ? (await crmApi.listarPessoas()).itens.length === 0 : false;
       if (!ativo) return;
       setConta(pessoa);
       setPrimeira(inicial);
+      setUnificarLocal(inicial && !!pode_unificar_local);
       setNome(pessoa?.virtual ? "" : pessoa?.nome ?? "");
       setEmail(pessoa?.virtual ? "" : pessoa?.email ?? "");
     }).catch(() => { if (ativo) setErro("Não consegui carregar os dados da conta."); })
@@ -72,7 +74,8 @@ export function DadosDaConta() {
   return <section className="space-y-4 rounded-xl border border-[#eaecf0] p-4">
     <h3 className="font-semibold">Dados da conta</h3>
     {carregando ? <p role="status">Carregando conta…</p> : <>
-      {conta?.virtual && <p className="text-sm text-[#717885]">{primeira ? "Cadastre seu nome, e-mail e senha para criar sua conta Admin." : "Entre com sua conta no menu de acesso para visualizar seus dados e redefinir a senha."}</p>}
+      {unificarLocal && <p className="text-sm text-[#717885]">Seus perfis e arquivos ficarão vinculados à conta Admin. Depois do cadastro, entre com seu e-mail e senha.</p>}
+      {conta?.virtual && !unificarLocal && <p className="text-sm text-[#717885]">{primeira ? "Cadastre seu nome, e-mail e senha para criar sua conta Admin." : "Entre com sua conta no menu de acesso para visualizar seus dados e redefinir a senha."}</p>}
       <form onSubmit={salvar} className="space-y-3">
       <div className="dupla-campos">
         <label className={tema.rotulo}>Nome do usuário

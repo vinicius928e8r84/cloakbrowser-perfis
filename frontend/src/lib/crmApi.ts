@@ -248,5 +248,5 @@ export const crmApi = {
     method: "POST", body: JSON.stringify({ nome, email, senha }),
   }),
   sair: () => request("/api/sessao", { method: "DELETE" }),
-  sessao: () => request<{ modo: string; pessoa: { id?: string; virtual?: boolean; deve_trocar_senha?: boolean; nome: string; email?: string; papel: string } | null }>(`/api/sessao`),
+  sessao: () => request<{ modo: string; pode_unificar_local?: boolean; pessoa: { id?: string; virtual?: boolean; deve_trocar_senha?: boolean; nome: string; email?: string; papel: string } | null }>(`/api/sessao`),
 };

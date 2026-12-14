@@ -3,6 +3,9 @@ from __future__ import annotations
 import sqlite3
 
 _TABELAS = (
+    """CREATE TABLE IF NOT EXISTS conta_local_unificada (
+        ativa INTEGER PRIMARY KEY CHECK (ativa = 1)
+    )""",
     """CREATE TABLE IF NOT EXISTS amizades (
         id TEXT PRIMARY KEY,
         remetente TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,

@@ -5,7 +5,7 @@ import time
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
-from . import crm_erros, crm_identidade, database, pessoas, sessoes
+from . import conta_local, crm_erros, crm_identidade, database, pessoas, sessoes
 
 router = APIRouter()
 LIMITE_DE_TENTATIVAS = 5
@@ -100,6 +100,7 @@ def quem_sou_eu(request: Request):
         "modo": crm_identidade.modo_atual(request),
         "pessoa": pessoa,
         "auth_required": servidor.AUTH_TOKEN is not None,
+        "pode_unificar_local": pessoa.get("virtual", False) and conta_local.disponivel(request),
     }
     if pessoa.get("virtual"):
         resposta["pessoa"] = {
@@ -175,13 +176,18 @@ def encerrar_aparelho(sessao_id: str, request: Request):
 @router.post("/api/pessoas/primeiro-admin", status_code=201)
 def primeiro_admin(pedido: PrimeiroAdmin, request: Request, response: Response):
     with crm_erros.traduzindo():
-        with database.get_db() as conn:
+        unificar_local = conta_local.disponivel(request)
+        if unificar_local and request.headers.get("origin") != str(request.base_url).rstrip("/"):
+            raise crm_erros.Proibido("Abra o Clocap neste computador para criar a conta local.")
+        with database.get_db() as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
             if pessoas.contar(conn) > 0:
                 raise crm_erros.Conflito(
                     "Já existe conta cadastrada. Peça a um administrador para criar a sua."
                 )
-            pessoa = pessoas.criar(conn, pedido.nome, pedido.email, "fundador", pedido.senha)
+            pessoa = pessoas.criar(conn, pedido.nome, pedido.email, "fundador", pedido.senha, confirmar=False)
+            if unificar_local:
+                conta_local.vincular(conn, pessoa["id"])
         return _entrar(response, request, pessoa)
 
 

@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from fastapi import Request
 
-from . import acesso_perfis, database, sessoes
+from . import acesso_perfis, conta_local, database, sessoes
 
 
-def exige_login_web() -> bool:
+def exige_login() -> bool:
+    if conta_local.exige_login():
+        return True
     if not (database.DATA_DIR / "exigir-login-web").is_file():
         return False
     with database.get_db() as conn:
@@ -73,7 +75,7 @@ def modo_atual(request: Request) -> str:
     return "sessao"
 
 
-def estado_do_login_web(request: Request) -> dict[str, bool]:
-    if not exige_login_web():
+def estado_do_login(request: Request) -> dict[str, bool]:
+    if not exige_login():
         return {}
     return {"conta_obrigatoria": pessoa_atual(request).get("virtual", False)}
