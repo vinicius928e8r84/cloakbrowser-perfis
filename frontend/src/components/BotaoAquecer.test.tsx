@@ -34,6 +34,18 @@ describe("BotaoAquecer", () => {
     expect(screen.getByRole("button", { name: /Aquecer/ })).toBeTruthy();
   });
 
+  it("mostra a sessão do perfil que já está aquecendo", async () => {
+    vi.spyOn(aquecimentoApi, "ler").mockResolvedValue(estado({
+      andamento: { fase: "aquecendo", site: 2, de: 6, visitados: 1, pode_mostrar_janela: true },
+    }));
+    const mostrar = vi.spyOn(aquecimentoApi, "mostrar").mockResolvedValue({ aberta: true });
+    const aquecer = vi.spyOn(aquecimentoApi, "aquecer");
+    render(<BotaoAquecer profileId="p1" rodando={true} onErro={() => {}} onResultado={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Abrir perfil" }));
+    expect(mostrar).toHaveBeenCalledWith("p1");
+    expect(aquecer).not.toHaveBeenCalled();
+  });
+
   it("mostra o andamento e deixa parar agora", async () => {
     vi.spyOn(aquecimentoApi, "ler").mockResolvedValue(
       estado({ andamento: { fase: "aquecendo", site: 2, de: 6, visitados: 1 } }),

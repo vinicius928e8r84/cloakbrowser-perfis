@@ -1,5 +1,6 @@
+import { ModalDoPainel } from "./ModalDoPainel";
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { listasApi, type RespostaDasListas, type VersaoDaLista } from "../lib/listasApi";
 import { dataEHora } from "../lib/listasLogica";
 import { MudancasEmLinhas } from "./MudancasEmLinhas";
@@ -56,13 +57,8 @@ export function VersoesAnteriores({ versaoDaTela, somenteLeitura, naoSalvas, onF
   };
 
   return (
-    <aside aria-label="Versões anteriores" className="w-80 shrink-0 space-y-3 border-l border-border pl-4">
-      <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold">Versões anteriores</h4>
-        <button aria-label="Fechar versões anteriores" className="text-gray-500 hover:text-gray-200" onClick={onFechar}>
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+    <ModalDoPainel title="Versões anteriores" onClose={() => { if (!gravando) onFechar(); }}>
+    <aside aria-label="Versões anteriores" className="corpo-modal space-y-3">
       <p className="text-xs text-gray-500">
         Cada salvar é uma versão, guardada para sempre. “Voltar a esta” grava uma versão nova igual a ela; nada é apagado.
       </p>
@@ -91,11 +87,12 @@ export function VersoesAnteriores({ versaoDaTela, somenteLeitura, naoSalvas, onF
             )}
             {!v.atual && !somenteLeitura && escolhida !== v.versao && (
               <button className="btn-secondary" disabled={gravando} onClick={() => setEscolhida(v.versao)}>
-                Voltar a esta
+                Restaurar
               </button>
             )}
             {escolhida === v.versao && (
-              <div role="alertdialog" className="space-y-2 rounded border border-border bg-surface-1 p-2">
+              <ModalDoPainel title="Restaurar lista?" onClose={() => { if (!gravando) setEscolhida(null); }}>
+              <div role="alertdialog" className="corpo-modal space-y-3 text-sm">
                 <p className="font-medium">Voltar à versão {v.versao}?</p>
                 <p className="text-gray-400">
                   As listas ficam como na versão {v.versao} e isso é gravado como uma versão nova. A versão de agora
@@ -107,14 +104,15 @@ export function VersoesAnteriores({ versaoDaTela, somenteLeitura, naoSalvas, onF
                   </button>
                   <button className="btn-primary flex items-center gap-1.5" disabled={gravando} onClick={() => voltar(v.versao)}>
                     {gravando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    <span>Voltar a esta</span>
+                    <span>Restaurar</span>
                   </button>
                 </div>
-              </div>
+              </div></ModalDoPainel>
             )}
           </li>
         ))}
       </ul>
     </aside>
+    </ModalDoPainel>
   );
 }

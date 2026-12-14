@@ -31,6 +31,12 @@ async def aquecer(profile_id: str):
     return await aquecimento.iniciar(profile_id)
 
 
+@router.post("/api/profiles/{profile_id}/aquecimento/mostrar")
+async def mostrar_janela(profile_id: str):
+    await aquecimento.mostrar_janela(profile_id)
+    return {"aberta": True}
+
+
 @router.post("/api/profiles/{profile_id}/aquecimento/parar")
 async def parar_aquecimento(profile_id: str):
     _exigir_perfil(profile_id)

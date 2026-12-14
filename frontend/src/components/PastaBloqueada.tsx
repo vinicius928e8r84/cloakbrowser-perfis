@@ -1,15 +1,22 @@
+import { ModalDoPainel } from "./ModalDoPainel";
+import { useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { useMoverPasta } from "./useMoverPasta";
 
 export function PastaBloqueada() {
   const { folder, busy, error, moved, move } = useMoverPasta();
 
+  const [aberto, abrir] = useState(true);
   if (!folder?.blocked) return null;
 
+  if (!aberto) return <button className="w-full bg-red-50 p-3 text-sm text-red-700" onClick={() => abrir(true)}>
+    {moved ? moved.message : "Pasta de dados bloqueada · Ver detalhes"}
+  </button>;
   return (
+    <ModalDoPainel title="Pasta de dados bloqueada" onClose={() => { if (!busy) abrir(false); }}>
     <div
       role="alert"
-      className="border-b border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-200"
+      className="corpo-modal leading-relaxed text-sm"
     >
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
@@ -52,5 +59,6 @@ export function PastaBloqueada() {
         </div>
       </div>
     </div>
+    </ModalDoPainel>
   );
 }

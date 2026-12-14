@@ -112,7 +112,9 @@ def extrair_do_dmg(dmg: Path, destino: Path, executar=rodar) -> Path:
         if feito.returncode != 0:
             raise _falhou("abrir o arquivo", feito)
         montou = True
-        origem = ponto / NOME_DO_APP
+        origem = ponto / "Clocap Browser.app"
+        if not origem.is_dir():
+            origem = ponto / NOME_DO_APP
         if not origem.is_dir():
             raise AtualizacaoRecusada(f"O arquivo do Manager novo não traz {NOME_DO_APP}. Não atualizo.", definitiva=True)
         feito = executar(["ditto", str(origem), str(destino)])
@@ -168,3 +170,15 @@ def aplicar(app: Path, nova: Path, pid: int, abrir=subprocess.Popen, porta: int 
         stderr=registro,
         start_new_session=True,
     )
+
+def trocar_ao_fechar(app: Path, nova: Path) -> None:
+    """Troca os dois bundles no mesmo volume. A versão anterior fica no caminho de preparação."""
+    import ctypes
+
+    trocar = ctypes.CDLL(None, use_errno=True).renamex_np
+    trocar.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+    trocar.restype = ctypes.c_int
+    rename_swap = 0x00000002
+    if trocar(os.fsencode(app), os.fsencode(nova), rename_swap) != 0:
+        erro = ctypes.get_errno()
+        raise OSError(erro, os.strerror(erro), str(app))

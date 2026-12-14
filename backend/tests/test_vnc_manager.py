@@ -147,6 +147,7 @@ def test_get_status_stopped():
         "vnc_ws_port": None,
         "display": None,
         "cdp_url": None,
+        "em_automacao": False,
         "last_error": None,
     }
 
@@ -170,5 +171,20 @@ def test_get_status_running():
         "vnc_ws_port": 6100,
         "display": ":100",
         "cdp_url": "/api/profiles/abc/cdp",
+        "em_automacao": False,
         "last_error": None,
     }
+
+
+def test_status_automacao_e_cliente_externo():
+    from backend.browser_manager import BrowserManager, RunningProfile
+
+    mgr = BrowserManager(DOCKER_RUNTIME)
+    sessao = RunningProfile("abc", object(), 5100)
+    mgr.running["abc"] = sessao
+    sessao.clientes_cdp = 1
+    assert mgr.get_status("abc")["em_automacao"]
+    sessao.clientes_cdp = 0
+    assert not mgr.get_status("abc")["em_automacao"]
+    sessao.aberta_por_automacao = True
+    assert mgr.get_status("abc")["em_automacao"]

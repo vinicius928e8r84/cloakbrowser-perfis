@@ -1,0 +1,45 @@
+input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *)) {
+  appearance: none;
+  display: inline-block;
+  position: relative;
+  vertical-align: middle;
+  box-sizing: border-box;
+  width: 40px;
+  min-width: 40px;
+  height: 23px;
+  min-height: 23px;
+  padding: 0;
+  flex: none;
+  border: 0;
+  border-radius: 20px;
+  background: #d5d9df;
+  background-image: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color .16s;
+}
+input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *))::before { content: none; }
+input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *))::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  border: 0;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px #0002;
+  transform: translateX(0);
+  transition: transform .16s;
+}
+input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *)):checked { background: #0672ea; }
+input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *)):checked::after { transform: translateX(17px); }
+input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *)):indeterminate { background: #0672ea; }
+input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *)):indeterminate::after { transform: translateX(8.5px); }
+input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *)):focus-visible { outline: 2px solid #0672ea; outline-offset: 3px; }
+input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *)):disabled { cursor: default; opacity: .65; }
+@media (prefers-reduced-motion: reduce) {
+  input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *)), input[type=checkbox]:not(:where(.lista-perfis *, .grade-perfis *))::after { transition: none; }
+}

@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+from threading import Event
 
 from fastapi import HTTPException
 
-from . import catalogo, servidor_routes
+from . import catalogo, servidor_routes, pasta_pessoal
 from . import database as db
 from .browser_instance import browser_mgr
 from .servidor_transporte import ErroDeTransporte
@@ -17,13 +18,16 @@ NAO_CRIADO = (
 SEM_CONFERENCIA = "Não consegui conferir os perfis no servidor agora."
 
 
-def _conferir_agora() -> None:
-    catalogo.conferir(servidor_routes.criar_pasta_servidor(), browser_mgr.emprestimo.pendente)
+parar_consultas_do_painel = Event()
 
 
-async def conferir(mensagem_de_falha: str = SEM_CONFERENCIA) -> None:
+def _conferir_agora(parar: Event | None) -> None:
+    catalogo.conferir(servidor_routes.criar_pasta_servidor(), browser_mgr.emprestimo.pendente, parar)
+
+
+async def conferir(mensagem_de_falha: str = SEM_CONFERENCIA, *, parar: Event | None = None) -> None:
     try:
-        await asyncio.to_thread(_conferir_agora)
+        await asyncio.to_thread(_conferir_agora, parar)
     except HTTPException:
         raise
     except ErroDeTransporte as erro:
@@ -40,7 +44,7 @@ async def antes_de_criar() -> None:
 @asynccontextmanager
 async def criando(dados: dict):
     em = browser_mgr.emprestimo
-    if not em.ligado():
+    if not em.ligado() or dados.get("titular_pessoal"):
         yield
         return
     perfil_id = db.new_profile_id()
@@ -80,7 +84,7 @@ async def com_trava(perfil_id: str, *, enviar: bool = True):
 @asynccontextmanager
 async def duplicando(origem_id: str, copia_id: str):
     em = browser_mgr.emprestimo
-    if not em.ligado():
+    if not em.ligado() or pasta_pessoal.privado(origem_id):
         yield
         return
     segura_origem = not browser_mgr.is_active(origem_id)

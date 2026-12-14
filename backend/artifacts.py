@@ -30,6 +30,14 @@ MAX_ARTIFACTS_PER_PROFILE = _env_int("ARTIFACT_MAX_COUNT", 200)
 MAX_PROFILE_ARTIFACT_BYTES = _env_int("ARTIFACT_MAX_TOTAL_BYTES", 2 * 1024 * 1024 * 1024)
 
 _INCOMING_PREFIX = ".incoming-"
+PASTAS_PADRAO = ("Perfil", "Logins", "User", "Loja", "Contestação")
+
+
+def pastas_padrao(profile_id: str) -> dict[str, str]:
+    return {
+        str(uuid.uuid5(uuid.NAMESPACE_URL, f"cloakbrowser:profile-files:{profile_id}:{name}")): name
+        for name in PASTAS_PADRAO
+    }
 
 
 class ArtifactTooLarge(Exception):
@@ -139,10 +147,13 @@ def check_quota(profile_id: str, incoming: int = 0, *, replacing: str | None = N
     because that slot was claimed when the transfer began.
     """
     rows = [row for row in db.list_artifacts(profile_id) if row["id"] != replacing]
-    if replacing is None and len(rows) >= MAX_ARTIFACTS_PER_PROFILE:
-        raise ArtifactQuotaExceeded(
-            f"profile already holds {len(rows)} artifacts (max {MAX_ARTIFACTS_PER_PROFILE})"
-        )
+    if replacing is None:
+        reserved = pastas_padrao(profile_id)
+        count = sum(row["id"] not in reserved for row in rows)
+        if count >= MAX_ARTIFACTS_PER_PROFILE:
+            raise ArtifactQuotaExceeded(
+                f"profile already holds {count} artifacts (max {MAX_ARTIFACTS_PER_PROFILE})"
+            )
     # Only published artifacts have bytes on disk. A pending row is zero, and a failed one
     # never landed, so counting either would charge a profile for storage it is not using.
     used = sum(int(row["size"] or 0) for row in rows if row["state"] == "ready")

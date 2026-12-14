@@ -121,8 +121,8 @@ if IS_MAC:
         icon=ICON_ICNS,
         bundle_identifier="dev.cloakbrowser.manager",
         info_plist={
-            "CFBundleName": APP_NAME,
-            "CFBundleDisplayName": APP_NAME,
+            "CFBundleName": "Clocap Browser",
+            "CFBundleDisplayName": "Clocap Browser",
             "NSHighResolutionCapable": True,
             "LSApplicationCategoryType": "public.app-category.utilities",
             # Single-instance: relaunching the app focuses the running instance

@@ -7,19 +7,19 @@ export default {
     extend: {
       colors: {
         surface: {
-          0: "#0a0a0a",
-          1: "#111111",
-          2: "#1a1a1a",
-          3: "#222222",
-          4: "#2a2a2a",
+          0: "#ffffff",
+          1: "#ffffff",
+          2: "#f6f7fa",
+          3: "#eff1f5",
+          4: "#e2e6ee",
         },
         border: {
-          DEFAULT: "#2a2a2a",
-          hover: "#3a3a3a",
+          DEFAULT: "#e4e7ed",
+          hover: "#d6dae2",
         },
         accent: {
-          DEFAULT: "#6366f1",
-          hover: "#818cf8",
+          DEFAULT: "#0672ea",
+          hover: "#0561c9",
         },
       },
     },

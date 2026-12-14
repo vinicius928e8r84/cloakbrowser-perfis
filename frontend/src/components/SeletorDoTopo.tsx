@@ -1,0 +1,43 @@
+import { ChevronDown, Layers } from "lucide-react";
+import { useEffect, useRef, useId, useState, type ReactNode } from "react";
+
+export function SeletorDoTopo({ rotulo, ativo = true, onAbrir, children }: {
+  rotulo: string; ativo?: boolean; onAbrir?: () => void; children: (fechar: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  const id = useId();
+  const lista = open && <div id={id} className="fixed inset-x-2 top-[60px] z-50 max-h-[calc(100dvh-76px)] overflow-y-auto rounded-xl border border-[#e4e7ed] bg-white shadow-lg md:absolute md:inset-x-auto md:left-0 md:top-full md:mt-1 md:w-96 [&_.corpo-modal]:p-3 [&_.rodape-modal]:p-3 [&_.linha-painel]:min-h-12">
+    {children(() => { setOpen(false); trigger.current?.focus(); })}
+  </div>;
+  return <div ref={root} className="relative min-w-0" onBlur={event => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }}>
+    <button ref={trigger} type="button" aria-current={ativo ? "location" : undefined} onClick={() => { if (!open) onAbrir?.(); setOpen(!open); }} aria-controls={open ? id : undefined} aria-expanded={open}
+      className="opcao-topo flex min-w-0 max-w-[45vw] items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-[#303643] hover:bg-[#f6f7fa]">
+      <Layers size={17} className="shrink-0 text-[#717885]" aria-hidden="true" />
+      <span className="truncate">{rotulo}</span>
+      <ChevronDown size={15} className={open ? "shrink-0 rotate-180" : "shrink-0"} />
+    </button>
+    {lista}
+  </div>;
+}

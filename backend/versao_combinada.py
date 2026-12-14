@@ -242,7 +242,7 @@ def texto_da_recusa(estado: dict) -> str:
     return f"O perfil não foi aberto. {estado['mensagem']} {' '.join(como)}"
 
 
-async def exigir_versao_combinada() -> None:
+async def exigir_versao_combinada(*, aquecimento: bool = False) -> None:
     if not ligado():
         return
     from . import atualizacao
@@ -251,6 +251,14 @@ async def exigir_versao_combinada() -> None:
         raise VersaoDiferente(atualizacao.RECUSA_DO_NOVO)
     estado = await asyncio.to_thread(conferir)
     if estado["estado"] == "difere":
+        if aquecimento and os.environ.get("CLOCAP_AQUECIMENTO_MANAGERS"):
+            local, grupo = estado["local"], estado["combinada"]
+            par = f"{local['manager']}:{grupo['manager']}"
+            if (os.environ["CLOCAP_AQUECIMENTO_MANAGERS"] == par
+                    and local["navegador"] and local["navegador"] == grupo["navegador"]
+                    and [p["peca"] for p in estado["pecas"]] == ["manager"]
+                    and tier_da_licenca() != "none"):
+                return
         raise VersaoDiferente(texto_da_recusa(estado))
 
 

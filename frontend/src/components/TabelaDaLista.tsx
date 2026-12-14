@@ -1,5 +1,6 @@
+import { ModalDoPainel } from "./ModalDoPainel";
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 import type { ItemDaLista, ListaDoPais } from "../lib/listasApi";
 import { TIPOS, chaveDoItem, type Aba } from "../lib/listasLogica";
 
@@ -26,6 +27,7 @@ function AvisoDeFalha({ falha }: { falha?: { falhas: number; de: number } }) {
 }
 
 export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: TabelaDaListaProps) {
+  const [editar, definir] = useState<{ indice: number; texto: string }>();
   const [aba, setAba] = useState<Aba>("sites");
   const [procura, setProcura] = useState("");
   const [tipo, setTipo] = useState("");
@@ -156,6 +158,18 @@ export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: 
         </p>
       )}
 
+      {editar && !somenteLeitura && <ModalDoPainel title="Endereço da lista" onClose={() => definir(undefined)}>
+        <div className="corpo-modal campos-modal"><label><span className="label">URL</span>
+          <input className="input" value={editar.texto} onChange={e => definir({ ...editar, texto: e.target.value })} />
+        </label></div>
+        <footer className="rodape-modal">
+          <button className="btn-secondary" onClick={() => definir(undefined)}>Cancelar</button>
+          <button className="btn-primary" disabled={!editar.texto.trim()} onClick={() => {
+            mudarItem(editar.indice, { texto: editar.texto.trim() });
+            definir(undefined);
+          }}>Salvar</button>
+        </footer>
+      </ModalDoPainel>}
       <table className="w-full text-sm">
         <tbody>
           {visiveis.map(({ item, indice }) => (
@@ -164,6 +178,10 @@ export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: 
               data-novo={conhecidos.has(chaveDoItem(item)) ? undefined : "sim"}
               className={conhecidos.has(chaveDoItem(item)) ? "" : "bg-green-500/10"}
             >
+              {aba === "sites" && !somenteLeitura && <td className="pr-2">
+                <button className="p-2" aria-label={"Editar endereço " + item.texto}
+                  onClick={() => definir({ indice, texto: item.texto })}><Pencil size={15} /></button>
+              </td>}
               <td className="w-full py-1 pr-2">
                 <input
                   className="input"

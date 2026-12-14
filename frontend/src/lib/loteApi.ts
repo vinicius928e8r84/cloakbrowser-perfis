@@ -11,7 +11,19 @@ export type EstadoDoItem =
   | "erro"
   | "pausado";
 
+export interface OpcoesLote {
+  total_urls: number;
+  profundidade: number;
+  segundos_por_url: number;
+  urls_padrao: boolean;
+  conferir_email?: boolean;
+  usar_email?: boolean;
+}
+
+export type IniciarLote = (perfis: string[], opcoes?: OpcoesLote) => Promise<void>;
+
 export interface ItemDoLote {
+  opcoes?: OpcoesLote;
   perfil_id: string;
   nome: string;
   estado: EstadoDoItem;
@@ -46,7 +58,11 @@ const JSON_POST = (corpo: unknown): RequestInit => ({ method: "POST", body: JSON
 export const loteApi = {
   ler: () => request<EstadoDoLote>("/api/aquecimento/lote"),
 
-  iniciar: (perfis: string[]) => request<EstadoDoLote>("/api/aquecimento/lote", JSON_POST({ perfis })),
+  contas: (perfis: string[], signal: AbortSignal) => request<{ perfis: string[] }>(
+    "/api/aquecimento/lote/contas", { ...JSON_POST({ perfis }), signal },
+  ),
+
+  iniciar: (perfis: string[], opcoes?: OpcoesLote) => request<EstadoDoLote>("/api/aquecimento/lote", JSON_POST({ perfis, opcoes })),
 
   pararDepois: () => request<EstadoDoLote>("/api/aquecimento/lote/parar-depois", { method: "POST" }),
 
@@ -80,7 +96,8 @@ export function rotuloDoBotao(estado: EstadoDoLote): string {
   const partes = [`🔥 ${Math.min(feitos + 1, total)} de ${total}`];
   if (atual) {
     partes.push(atual.nome);
-    if (atual.estado === "esperando_vaga") partes.push("esperando vaga");
+    if (atual.andamento?.fase === "login_email") partes.push("aguardando login de e-mail");
+    else if (atual.estado === "esperando_vaga") partes.push("esperando vaga");
     else if (atual.andamento?.fase === "aquecendo") {
       partes.push(`site ${Math.min(atual.andamento.site, atual.andamento.de)} de ${atual.andamento.de}`);
     }

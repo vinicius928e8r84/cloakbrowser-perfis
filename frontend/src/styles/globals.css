@@ -17,7 +17,7 @@
 
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter",
+    font-family: Inter, -apple-system, BlinkMacSystemFont,
       system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -31,11 +31,11 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #333;
+    background: #d6dae2;
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #444;
+    background: #b6bdc8;
   }
 
   /* Hide number input spinners */
@@ -54,13 +54,13 @@
     @apply btn bg-accent text-white hover:bg-accent-hover;
   }
   .btn-secondary {
-    @apply btn bg-surface-3 text-gray-200 hover:bg-surface-4;
+    @apply btn bg-surface-3 text-[#303643] hover:bg-surface-4;
   }
   .btn-danger {
     @apply btn bg-red-600/20 text-red-400 hover:bg-red-600/30;
   }
   .input {
-    @apply w-full h-9 bg-surface-2 border border-border rounded-md px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent/50;
+    @apply w-full h-9 rounded-[10px] border border-[#e4e7ed] bg-white px-3 py-2 text-sm text-[#191d26] placeholder-[#818895] focus:outline-hidden focus:border-[#0672ea] focus:ring-1 focus:ring-[#0672ea]/40;
   }
   select.input:disabled {
     opacity: 0.7;
@@ -69,6 +69,154 @@
     @apply h-auto;
   }
   .label {
-    @apply block text-xs font-medium text-gray-400 mb-1;
+    @apply mb-1 block text-[13px] font-medium text-[#303643];
+  }
+  .profile-edit-sections > section,
+  .profile-edit-sections > details,
+  .profile-edit-sections > div > details {
+    @apply min-w-0 rounded-[15px] border border-[#eaecf0] bg-white p-4;
+  }
+  .profile-edit-sections h3,
+  .profile-edit-sections summary {
+    @apply text-sm font-semibold normal-case tracking-normal text-[#191d26];
+  }
+  .profile-edit-form .label {
+    @apply mb-1.5 text-[#303643];
+  }
+  .profile-edit-form .input {
+    @apply min-w-0 rounded-[10px] border-[#e4e7ed] bg-white text-[#191d26] placeholder-[#818895] focus:border-[#0672ea] focus:ring-[#0672ea]/35;
+  }
+  .profile-edit-form :is(input, select).input {
+    @apply h-10;
+  }
+  .profile-edit-form input[type="checkbox"] {
+    @apply accent-[#0672ea];
+  }
+  .profile-edit-form :is(.btn-primary, .btn-secondary) {
+    @apply min-h-10;
+  }
+  .profile-edit-form .btn-secondary {
+    @apply shrink-0 border border-[#e4e7ed] bg-white text-[#303643] hover:bg-[#f6f7fa];
+  }
+  .profile-edit-form .btn-primary {
+    @apply bg-[#0672ea] font-semibold text-white hover:bg-[#0561c9];
+  }
+
+  @media (max-width: 639px) {
+    .profile-edit-sections .grid-cols-2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .profile-edit-sections .col-span-2 {
+      grid-column: 1 / -1;
+    }
   }
 }
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+}
+
+.text-gray-100,
+.text-gray-200,
+.text-gray-300,
+.text-slate-100,
+.text-slate-200,
+.text-slate-300 {
+  color: #303643;
+}
+
+.text-gray-400,
+.text-gray-500,
+.text-gray-600,
+.text-slate-400,
+.text-slate-500 {
+  color: #717885;
+}
+
+.text-red-200,
+.text-red-300,
+.text-red-400 {
+  color: #bf3854;
+}
+
+.text-amber-200,
+.text-amber-300,
+.text-amber-400 {
+  color: #ad5b04;
+}
+
+.text-teal-200,
+.text-teal-300,
+.text-teal-400 {
+  color: #0672ea;
+}
+
+.bg-slate-700,
+.bg-slate-800,
+.bg-slate-900,
+.bg-slate-950,
+[class~="bg-slate-950/50"],
+[class~="bg-slate-900/60"],
+[class~="bg-[#141c29]"],
+[class~="bg-[#101827]"],
+[class~="bg-[#0d1520]"],
+[class~="bg-[#1a2333]"] {
+  background-color: #ffffff;
+}
+
+.bg-teal-950,
+[class~="bg-teal-950"],
+[class~="bg-teal-400/15"] {
+  background-color: #eaf3ff;
+}
+
+.bg-teal-300,
+.bg-teal-400 {
+  background-color: #0672ea;
+  color: #ffffff;
+}
+
+.bg-teal-300:hover,
+.bg-teal-400:hover {
+  background-color: #0561c9;
+}
+
+[class~="bg-red-500/10"],
+[class~="bg-red-600/20"] {
+  background-color: #ffe9ee;
+}
+
+[class~="bg-amber-500/10"],
+[class~="bg-amber-500/20"] {
+  background-color: #fff0dd;
+}
+
+.border-slate-600,
+.border-slate-700,
+[class~="border-slate-700/70"],
+[class~="border-slate-700/80"],
+.border-slate-800 {
+  border-color: #e4e7ed;
+}
+
+.divide-slate-700 > :not([hidden]) ~ :not([hidden]),
+.divide-border > :not([hidden]) ~ :not([hidden]) {
+  border-color: #eaecf0;
+}
+
+[class~="aria-pressed:bg-teal-950"][aria-pressed="true"] {
+  background-color: #eaf3ff;
+}
+
+[class~="aria-pressed:text-teal-200"][aria-pressed="true"] {
+  color: #0672ea;
+}
+
+[class~="hover:bg-slate-800"]:hover,
+.bg-slate-800:hover {
+  background-color: #eff1f5;
+}
+
+:root[data-tema="dark"] { color-scheme: dark; }

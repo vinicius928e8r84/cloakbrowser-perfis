@@ -26,25 +26,25 @@ describe("LaunchButton", () => {
     const cancelar = vi.spyOn(aberturaApi, "cancelar").mockResolvedValue({ cancelado: true });
     let terminar: () => void = () => {};
     const onLaunch = () => new Promise<void>((resolve) => (terminar = resolve));
-    render(<LaunchButton profileId="p1" status="stopped" onLaunch={onLaunch} onStop={async () => {}} />);
+    render(<LaunchButton profileId="p1" status="stopped" onLaunch={onLaunch} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Launch/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Abrir/ }));
 
     expect(await screen.findByText("Baixando (12 de 30 MB)…")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
     expect(cancelar).toHaveBeenCalledWith("p1");
     await act(async () => terminar());
-    await waitFor(() => expect(screen.getByRole("button", { name: /Launch/ })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: /Abrir/ })).toBeTruthy());
   });
 
   it("sem etapa (compartilhamento desligado) mostra o rótulo de sempre e nenhum Cancelar", async () => {
     vi.spyOn(aberturaApi, "ler").mockResolvedValue({ etapa: null, baixado: 0, total: 0 });
     const onLaunch = () => new Promise<void>(() => {});
-    render(<LaunchButton profileId="p1" status="stopped" onLaunch={onLaunch} onStop={async () => {}} />);
+    render(<LaunchButton profileId="p1" status="stopped" onLaunch={onLaunch} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Launch/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Abrir/ }));
 
-    expect(await screen.findByText("Launching...")).toBeTruthy();
+    expect(await screen.findByText("Abrindo…")).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 700));
     expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
   });

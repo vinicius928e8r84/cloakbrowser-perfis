@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+from fastapi import Request
+
+from . import acesso_perfis, database, sessoes
+
+def cookie_sessao() -> str:
+    from . import main
+
+    return "crm_session" if main.AUTH_TOKEN else "auth_token"
+
+
+def pessoa_aberta() -> dict:
+    return {
+        "id": acesso_perfis.ID_ABERTO,
+        "nome": "Acesso local",
+        "email": "",
+        "papel": "admin",
+        "ativo": True,
+        "deve_trocar_senha": False,
+        "virtual": True,
+    }
+
+
+def pessoa_da_maquina() -> dict:
+    return {
+        "id": acesso_perfis.ID_DA_MAQUINA,
+        "nome": "Token da máquina",
+        "email": "",
+        "papel": "admin",
+        "ativo": True,
+        "deve_trocar_senha": False,
+        "virtual": True,
+    }
+
+
+def token_do_pedido(request: Request) -> str | None:
+    token = request.cookies.get(cookie_sessao())
+    if token:
+        return token
+    cabecalho = request.headers.get("authorization") or ""
+    if cabecalho.lower().startswith("bearer "):
+        return cabecalho[7:].strip() or None
+    return None
+
+
+def pessoa_atual(request: Request) -> dict:
+    token = token_do_pedido(request)
+    if token:
+        with database.get_db() as conn:
+            pessoa = sessoes.procurar(conn, token)
+        if pessoa:
+            pessoa["virtual"] = False
+            return pessoa
+    from . import main as servidor
+
+    if servidor.AUTH_TOKEN is None:
+        return pessoa_aberta()
+    return pessoa_da_maquina()
+
+
+def modo_atual(request: Request) -> str:
+    pessoa = pessoa_atual(request)
+    if pessoa.get("virtual"):
+        return "aberto" if pessoa["id"] == acesso_perfis.ID_ABERTO else "token_maquina"
+    return "sessao"

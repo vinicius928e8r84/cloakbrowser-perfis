@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { ProfileFile } from "../lib/api";
-import { ProfileFilesButton, formatSize } from "./ProfileFiles";
+import { api, type ProfileFile } from "../lib/api";
+import { ProfileFilesButton, ProfileFilesSection, formatSize } from "./ProfileFiles";
 
 const file = (over: Partial<ProfileFile> = {}): ProfileFile => ({
   id: "a1", profile_id: "p1", name: "weekly report.csv", size: 2048,
@@ -150,4 +150,34 @@ describe("panel steadiness", () => {
     expect(document.activeElement).toBe(trigger);
   });
 });
+});
+
+it("anexa dois arquivos e duas pastas numa única soltura em Arquivos", async () => {
+  const listar = vi.spyOn(api, "listProfileFiles").mockResolvedValue([]);
+  const consultarPasta = vi.spyOn(api, "getProfileFileFolder").mockResolvedValue({ name: "Perfil" });
+  const enviar = vi.spyOn(api, "uploadProfileFile").mockImplementation(async (_id, anexo, kind) => file({
+    id: anexo.name, name: anexo.name, kind: kind ?? "upload", content_type: anexo.type,
+  }));
+  try {
+    render(<ProfileFilesSection profileId="p1" profileName="Perfil" nativePicker={false} />);
+    await screen.findByText("Nenhum arquivo salvo neste perfil.");
+    const pastas = ["A", "B"].map((nome) => ({
+      kind: "file", webkitGetAsEntry: () => ({
+        name: nome, fullPath: `/${nome}`, isFile: false, isDirectory: true,
+        createReader: () => ({ readEntries: (callback: (entries: unknown[]) => void) => callback([]) }),
+      }),
+    }));
+    const arquivos = ["c.txt", "d.txt"].map((nome) => ({
+      kind: "file", getAsFile: () => new File(["texto"], nome),
+    }));
+    fireEvent.drop(screen.getByRole("region", { name: "Arquivos" }), { dataTransfer: { items: [...pastas, ...arquivos] } });
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(4));
+    expect(enviar.mock.calls.map(([, arquivo, kind]) => [arquivo.name, kind])).toEqual([
+      ["A.zip", "folder"], ["B.zip", "folder"], ["c.txt", undefined], ["d.txt", undefined],
+    ]);
+  } finally {
+    listar.mockRestore();
+    consultarPasta.mockRestore();
+    enviar.mockRestore();
+  }
 });

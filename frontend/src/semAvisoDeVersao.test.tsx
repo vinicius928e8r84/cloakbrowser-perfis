@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { SettingsPanel } from "./components/SettingsPanel";
@@ -64,8 +64,9 @@ describe("navegador parado", () => {
     render(<SettingsPanel onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await waitFor(() => expect(chamadas).toContain("/api/settings"));
+    fireEvent.click(screen.getByRole("button", { name: "Este Mac" }));
     expect(await screen.findByDisplayValue("Mac de teste")).toBeTruthy();
-    expect(screen.getByLabelText("Chave de licença do CloakBrowser")).toBeTruthy();
+    expect(screen.getByLabelText("Licença do CloakBrowser")).toBeTruthy();
     expect(screen.queryByText(/canal/i)).toBeNull();
     expect(screen.queryByText(/prévia|preview/i)).toBeNull();
   });

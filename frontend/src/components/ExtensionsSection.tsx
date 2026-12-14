@@ -1,3 +1,5 @@
+import { ModalDoPainel } from "./ModalDoPainel";
+import { useConfirmacao } from "./useConfirmacao";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../lib/api";
@@ -127,9 +129,10 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
       if (target && typedPath.trim()) return applyFolder(target, typedPath.trim());
     });
 
-  const remove = (item: ExtensionItem) => {
+  const { confirmar, dialogo } = useConfirmacao();
+  const remove = async (item: ExtensionItem) => {
     const text = `Tirar ${item.name} deste perfil? A cópia dentro do perfil sai. O que a extensão guardou fica, e a pasta original não é tocada.`;
-    if (!profile || !confirm(text)) return;
+    if (!profile || !await confirmar("Tirar extensão?", text, "Tirar extensão")) return;
     run(async () => {
       await api.removeExtension(profile.id, item.entry);
       return `${item.name} saiu deste perfil.`;
@@ -176,6 +179,7 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
 
   return (
     <section>
+      {dialogo}
       <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Extensões</h3>
       {profile?.status === "running" && (
         <p className="text-xs text-amber-400 mb-2">Vale na próxima vez que você abrir este perfil.</p>
@@ -247,7 +251,8 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
         </div>
       )}
       {profile && lote && (
-        <EscolhaDePerfisDaExtensao
+        <ModalDoPainel title="Aplicar extensão" onClose={() => { if (!busy) setLote(null); }}>
+        <div className="corpo-modal"><EscolhaDePerfisDaExtensao
           key={`${lote.tipo}:${lote.entry ?? ""}:${lote.folder ?? ""}`}
           titulo={TITULO_DO_LOTE[lote.tipo]}
           perfis={candidatos(lote)}
@@ -256,17 +261,18 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
           rotuloDoBotao={(n) => `${BOTAO_DO_LOTE[lote.tipo]} ${n} ${n === 1 ? "perfil" : "perfis"}`}
           onAplicar={aplicar}
           onCancelar={() => setLote(null)}
-        />
+        /></div></ModalDoPainel>
       )}
       {profile && ultimo && verResultado && (
-        <ResultadoDaExtensaoPorPerfil
+        <ModalDoPainel title="Resultado da extensão" onClose={() => { if (!busy) setVerResultado(false); }}>
+        <div className="corpo-modal"><ResultadoDaExtensaoPorPerfil
           rotulo={ultimo.rotulo}
           resultados={ultimo.resultados}
           perfis={profile ? [profile, ...others] : others}
           ocupado={busy}
           onTentarDeNovo={tentarDeNovo}
           onFechar={() => setVerResultado(false)}
-        />
+        /></div></ModalDoPainel>
       )}
       {!profile && (
         <label className="block text-xs text-gray-400 mb-2">

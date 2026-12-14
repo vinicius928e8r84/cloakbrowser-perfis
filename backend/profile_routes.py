@@ -2,23 +2,26 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import mimetypes
 import shutil
 from pathlib import Path
-from urllib.parse import unquote_to_bytes
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
-from starlette.requests import ClientDisconnect
 
-from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes
-from . import lote_routes
+from . import pastas_acesso, crm_identidade, acesso_perfis, crm_erros, subdivisoes_perfis, pasta_pessoal
+
+from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes, contingencia, crm_routes
+from . import lixeira, lote_routes
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
 from . import compartilhamento_routes, emprestimo_routes, entrada_routes, liberacao_routes, subida_routes
+from . import informacoes_usuario_routes, ip_de_origem
 from . import ia_routes, listas_routes, servidor_routes, versao_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
+from . import profile_file_routes
+from . import conexoes_shopify
+from .profile_file_helpers import _not_archived
 from .browser_instance import browser_mgr
 from .browser_manager import (
     ProfileBusyError,
@@ -28,7 +31,6 @@ from .browser_manager import (
     test_proxy,
 )
 from .models import (
-    ArtifactResponse,
     LaunchResponse,
     ProfileCreate,
     ProfileDuplicateRequest,
@@ -58,6 +60,10 @@ router.include_router(subida_routes.router)
 router.include_router(aquecimento_routes.router)
 router.include_router(lote_routes.router)
 router.include_router(ia_routes.router)
+router.include_router(informacoes_usuario_routes.router)
+router.include_router(profile_file_routes.router)
+router.include_router(conexoes_shopify.router)
+router.include_router(crm_routes.router)
 
 
 def _profile_response(profile: dict, extras: dict | None = None) -> ProfileResponse:
@@ -68,10 +74,15 @@ def _profile_response(profile: dict, extras: dict | None = None) -> ProfileRespo
 
 
 @router.get("/api/profiles", response_model=list[ProfileResponse])
-async def list_profiles():
-    perfis = db.list_profiles()
+async def list_profiles(request: Request):
+    perfis = pastas_acesso.visiveis(request, db.list_profiles())
     extras = catalogo.extras_de(perfis)
     return [_profile_response(profile, extras[profile["id"]]) for profile in perfis]
+
+
+@router.get("/api/profiles/ip-direto")
+async def ip_direto():
+    return {"ip": await ip_de_origem.ip_publico()}
 
 
 @router.post("/api/profiles/test-proxy", response_model=ProxyTestResponse)
@@ -82,29 +93,61 @@ async def test_proxy_endpoint(req: ProxyTestRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+@router.get("/api/profiles/contingencia/{categoria}/nome")
+async def sugerir_nome_contingencia(categoria: contingencia.Categoria):
+    await catalogo_fluxo.antes_de_criar()
+    return {"nome": db.sugerir_nome_contingencia(categoria)}
+
+
 @router.post("/api/profiles", response_model=ProfileResponse, status_code=201)
-async def create_profile(req: ProfileCreate):
+async def create_profile(req: ProfileCreate, request: Request):
+    pessoa = crm_identidade.pessoa_atual(request)
+    pessoal = not req.grupo
+    with db.get_db() as conn, crm_erros.traduzindo():
+        if pessoal:
+            if req.subdivisao:
+                raise crm_erros.Invalido("Selecione um grupo para a subdivisão.")
+        elif not acesso_perfis.e_admin(pessoa):
+            pastas = acesso_perfis.pastas_da_pessoa(conn, pessoa["id"])
+            if not acesso_perfis.permite_pasta(pastas, req.grupo, req.subdivisao):
+                raise crm_erros.Proibido("Você não tem acesso a esta subdivisão.")
+        if not pessoal:
+            subdivisoes_perfis.obter_destino(conn, req.grupo, req.subdivisao)
     data = req.model_dump()
+    if pessoal:
+        data["titular_pessoal"] = pessoa["id"]
+    if not req.contingencia_categoria:
+        data.pop("contingencia_categoria", None)
     copy_from = data.pop("extension_copy_from")
+    if copy_from:
+        pastas_acesso.conferir_perfis(request, [copy_from])
     folders = data.pop("extension_folders")
     tags = data.pop("tags", None)
     if tags:
         data["tags"] = [t.model_dump() if hasattr(t, "model_dump") else t for t in tags]
     else:
         data["tags"] = []
-    await catalogo_fluxo.antes_de_criar()
-    if refusal := _name_taken(req.name):
+    if not pessoal:
+        await catalogo_fluxo.antes_de_criar()
+    if not req.contingencia_categoria and (refusal := _name_taken(req.name, pessoa)):
         raise refusal
-    async with catalogo_fluxo.criando(data):
-        if copy_from or folders:
-            created = await extension_routes.create_with_extensions(data, copy_from, folders)
-        else:
-            created = db.create_profile(**data)
+    if not req.proxy:
+        data["creator_ip"] = await ip_de_origem.ip_publico()
+    with crm_erros.traduzindo():
+        async with catalogo_fluxo.criando(data):
+            if copy_from or folders:
+                created = await extension_routes.create_with_extensions(data, copy_from, folders)
+            else:
+                created = db.create_profile(**data)
+    if not pessoa.get("virtual"):
+        with db.get_db() as conn, conn:
+            conn.execute("UPDATE profiles SET owner_person_id=? WHERE id=?", (pessoa["id"], created["id"]))
     return _profile_response(created)
 
 
 @router.post("/api/profiles/reorder")
-async def reorder_profiles(req: ReorderRequest):
+async def reorder_profiles(req: ReorderRequest, request: Request):
+    pastas_acesso.conferir_perfis(request, req.ordered_ids, "usar")
     db.reorder_profiles(req.ordered_ids)
     return {"ok": True}
 
@@ -118,14 +161,14 @@ async def get_profile(profile_id: str):
 
 
 @router.put("/api/profiles/{profile_id}", response_model=ProfileResponse)
-async def update_profile(profile_id: str, req: ProfileUpdate):
+async def update_profile(profile_id: str, req: ProfileUpdate, request: Request):
     current = db.get_profile(profile_id)
     if not current:
         raise HTTPException(status_code=404, detail="Profile not found")
     _not_archived(current)
     data = req.model_dump(exclude_unset=True)
     if data.get("name") not in (None, current["name"]) and (
-        refusal := _name_taken(data["name"], profile_id)
+        refusal := _name_taken(data["name"], crm_identidade.pessoa_atual(request), profile_id)
     ):
         raise refusal
     tags = data.pop("tags", None)
@@ -140,22 +183,17 @@ async def update_profile(profile_id: str, req: ProfileUpdate):
     return _profile_response(profile)
 
 
-def _name_taken(name: str, exclude_id: str | None = None) -> HTTPException | None:
+def _name_taken(name: str, pessoa: dict, exclude_id: str | None = None) -> HTTPException | None:
     other = db.name_conflict(name, exclude_id=exclude_id)
     if other is None:
         return None
+    with db.get_db() as conn:
+        if not acesso_perfis.pode_ver_perfil(conn, pessoa, other["id"]):
+            return HTTPException(status_code=409, detail="Escolha outro nome para o perfil.")
     archived = other["archived_at"] is not None
     message = f"Já existe um perfil {'arquivado ' if archived else ''}chamado {other['name']}."
     detail = {"message": message, "archived_profile": {"id": other["id"], "name": other["name"]} if archived else None}
     return HTTPException(status_code=409, detail=detail)
-
-
-def _not_archived(profile: dict) -> dict:
-    if profile["archived_at"]:
-        raise HTTPException(
-            status_code=409, detail="Este perfil está arquivado. Desarquive para usar."
-        )
-    return profile
 
 
 @router.post("/api/profiles/{profile_id}/archive", response_model=ProfileResponse)
@@ -176,12 +214,20 @@ async def archive_profile(profile_id: str):
     return _profile_response(archived)
 
 
+@router.delete("/api/profiles/{profile_id}/trash")
+async def excluir_da_lixeira(profile_id: str):
+    await lixeira.apagar(profile_id)
+    return {"ok": True}
+
+
 @router.post("/api/profiles/{profile_id}/unarchive", response_model=ProfileResponse)
 async def unarchive_profile(profile_id: str):
     if not db.get_profile(profile_id):
         raise HTTPException(status_code=404, detail="Profile not found")
     async with catalogo_fluxo.com_trava(profile_id, enviar=False):
         unarchived = db.unarchive_profile(profile_id)
+    if unarchived is None:
+        raise HTTPException(404, "Perfil não encontrado.")
     return _profile_response(unarchived)
 
 
@@ -273,18 +319,19 @@ async def _copy_browser_state_to_completion(src_dir: Path, dst_dir: Path) -> Non
 
 
 @router.post("/api/profiles/{profile_id}/duplicate", response_model=ProfileResponse, status_code=201)
-async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None = None):
+async def duplicate_profile(profile_id: str, request: Request, req: ProfileDuplicateRequest | None = None):
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
     _not_archived(profile)
     include_state = bool(req and req.include_browser_state)
     clone_id = db.new_profile_id()
+    creator_ip = None if profile.get("proxy") else await ip_de_origem.ip_publico()
 
     if not include_state:
         async with catalogo_fluxo.duplicando(profile_id, clone_id):
             profile = db.get_profile(profile_id)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip, autor_copia=crm_identidade.pessoa_atual(request)["id"])
             if not clone:
                 raise HTTPException(status_code=500, detail="Failed to duplicate profile")
             extensions.copy_all(profile, clone)
@@ -301,7 +348,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
         async with catalogo_fluxo.duplicando(profile_id, clone_id), browser_mgr.hold_stopped(profile_id):
             if src_dir.is_dir():
                 await _copy_browser_state_to_completion(src_dir, dst_dir)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip, autor_copia=crm_identidade.pessoa_atual(request)["id"])
     except HTTPException:
         raise
     except ProfileBusyError as exc:
@@ -325,135 +372,8 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
     return _profile_response(clone)
 
 
-def _artifact_response(row: dict) -> ArtifactResponse:
-    return ArtifactResponse(
-        **row,
-        container_path=str(artifacts.artifact_path(row["profile_id"], row["id"], row["name"])),
-    )
-
-
-def _require_profile(profile_id: str, *, writable: bool = False) -> dict:
-    profile = db.get_profile(profile_id)
-    if not profile:
-        raise HTTPException(status_code=404, detail="Profile not found")
-    return _not_archived(profile) if writable else profile
-
-
-@router.get("/api/profiles/{profile_id}/files", response_model=list[ArtifactResponse])
-async def list_profile_files(profile_id: str):
-    _require_profile(profile_id)
-    return [_artifact_response(row) for row in db.list_artifacts(profile_id)]
-
-
-def _content_length(request: Request) -> int | None:
-    try:
-        return int(request.headers["content-length"])
-    except (KeyError, ValueError):
-        return None
-
-
-_GENERIC_BODY_TYPES = {"application/octet-stream", "application/x-www-form-urlencoded"}
-
-
-def _upload_content_type(request: Request, name: str) -> str | None:
-    declared = (request.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
-    if declared and declared not in _GENERIC_BODY_TYPES:
-        return declared
-    return mimetypes.guess_type(name)[0] or declared or None
-
-
-@router.post("/api/profiles/{profile_id}/files", response_model=ArtifactResponse, status_code=201)
-async def upload_profile_file(profile_id: str, request: Request):
-    _require_profile(profile_id, writable=True)
-    encoded_name = request.headers.get("x-file-name")
-    if encoded_name is None:
-        raise HTTPException(
-            status_code=400, detail="X-File-Name header (the URL-encoded file name) is required"
-        )
-    name = artifacts.safe_filename(
-        unquote_to_bytes(encoded_name.encode("latin-1")).decode("utf-8", "replace")
-    )
-    stop_sending = {"Connection": "close"}
-    declared = _content_length(request)
-    if declared is not None and declared > artifacts.MAX_ARTIFACT_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail=f"upload exceeds {artifacts.MAX_ARTIFACT_BYTES} bytes",
-            headers=stop_sending,
-        )
-    artifact_id = db.new_artifact_id()
-    try:
-        artifacts.check_quota(profile_id, declared or 0)
-    except artifacts.ArtifactQuotaExceeded as exc:
-        raise HTTPException(status_code=507, detail=str(exc), headers=stop_sending) from exc
-    try:
-        size = await artifacts.save_stream(profile_id, artifact_id, name, request.stream())
-    except artifacts.ArtifactTooLarge as exc:
-        raise HTTPException(status_code=413, detail=str(exc), headers=stop_sending) from exc
-    except ClientDisconnect as exc:
-        raise HTTPException(status_code=400, detail="client disconnected during upload") from exc
-    except OSError as exc:
-        logger.exception("Failed to store upload for profile %s", profile_id)
-        raise HTTPException(status_code=500, detail=f"Failed to store upload: {exc}") from exc
-
-    try:
-        artifacts.check_quota(profile_id, size)
-    except artifacts.ArtifactQuotaExceeded as exc:
-        artifacts.delete_file(profile_id, artifact_id)
-        raise HTTPException(status_code=507, detail=str(exc)) from exc
-
-    try:
-        row = db.create_artifact(
-            artifact_id, profile_id, name, size, kind="upload",
-            content_type=_upload_content_type(request, name),
-            picker_name=artifacts.reserve_picker_name(profile_id, name),
-        )
-    except Exception as exc:
-        artifacts.delete_file(profile_id, artifact_id)
-        logger.exception("Failed to record upload for profile %s", profile_id)
-        raise HTTPException(status_code=500, detail=f"Failed to record upload: {exc}") from exc
-    artifacts.sync_picker_view(profile_id)
-    return _artifact_response(row)
-
-
-@router.get("/api/profiles/{profile_id}/files/{artifact_id}")
-async def download_profile_file(profile_id: str, artifact_id: str):
-    _require_profile(profile_id)
-    row = db.get_artifact(profile_id, artifact_id)
-    if not row:
-        raise HTTPException(status_code=404, detail="Artifact not found")
-    if row["state"] == "pending":
-        raise HTTPException(status_code=409, detail="Download is still in progress")
-    path = artifacts.artifact_path(profile_id, artifact_id, row["name"])
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="Artifact bytes are missing")
-    return FileResponse(
-        path,
-        filename=row["name"],
-        media_type="application/octet-stream",
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
-    )
-
-
-@router.delete("/api/profiles/{profile_id}/files/{artifact_id}")
-async def delete_profile_file(profile_id: str, artifact_id: str):
-    _require_profile(profile_id, writable=True)
-    row = db.get_artifact(profile_id, artifact_id)
-    if row is None:
-        raise HTTPException(status_code=404, detail="Artifact not found")
-    if row["state"] == "pending" and browser_mgr.is_active(profile_id):
-        raise HTTPException(
-            status_code=409, detail="Download is still in progress; it cannot be removed yet"
-        )
-    if not db.delete_artifact(profile_id, artifact_id):
-        raise HTTPException(status_code=404, detail="Artifact not found")
-    artifacts.delete_file(profile_id, artifact_id)
-    artifacts.sync_picker_view(profile_id)
-    return {"ok": True}
-
-
 @router.post("/api/profiles/{profile_id}/launch", response_model=LaunchResponse)
-async def launch_profile(profile_id: str):
+async def launch_profile(profile_id: str, origem: Literal["painel", "api"] = "api"):
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
@@ -463,6 +383,7 @@ async def launch_profile(profile_id: str):
 
     try:
         running = await browser_mgr.launch(profile)
+        running.aberta_por_automacao = origem == "api"
     except HTTPException:
         raise
     except CloakBrowserLicenseError as exc:

@@ -1,7 +1,8 @@
+import { ModalDoPainel } from "./ModalDoPainel";
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Cloud, GitBranch, Loader2, Plus } from "lucide-react";
 import { servidorApi, type ResultadoDoTeste } from "../lib/servidorApi";
-import { EVENTO_DA_ENTRADA } from "../lib/entradaApi";
+import { ABRIR_ENTRADA, EVENTO_DA_ENTRADA, entradaApi } from "../lib/entradaApi";
 import { versaoCombinadaApi } from "../lib/versaoCombinadaApi";
 import { AtualizacaoAutomatica } from "./AtualizacaoAutomatica";
 import { PainelDoCompartilhamento } from "./PainelDoCompartilhamento";
@@ -14,6 +15,10 @@ const COR_DO_ESTADO: Record<ResultadoDoTeste["estado"], string> = {
 };
 
 export function Compartilhamento() {
+  const [mensagemVersao, informar] = useState("");
+  const [versao, verVersao] = useState(false);
+  const [podeEntrar, permitirEntrada] = useState(false);
+  const [servidor, verServidor] = useState(false);
   const [endereco, setEndereco] = useState("");
   const [conta, setConta] = useState("");
   const [carregou, setCarregou] = useState(false);
@@ -28,6 +33,25 @@ export function Compartilhamento() {
       .then((opcao) => setLigado(opcao.ligado))
       .catch(() => setLigado(false));
   }, []);
+
+  useEffect(() => {
+    if (!ligado) return;
+    let ativo = true;
+    const ler = () => entradaApi.ler().then(info => {
+      if (ativo) permitirEntrada(info.ligado && info.estado !== "concluida");
+    }).catch(() => { if (ativo) permitirEntrada(false); });
+    ler();
+    window.addEventListener(EVENTO_DA_ENTRADA, ler);
+    return () => { ativo = false; window.removeEventListener(EVENTO_DA_ENTRADA, ler); };
+  }, [ligado]);
+
+  useEffect(() => {
+    let ativo = true;
+    versaoCombinadaApi.conferir().then(info => {
+      if (ativo) informar(info.mensagem);
+    }).catch(() => { if (ativo) informar("Não foi possível conferir a versão."); });
+    return () => { ativo = false; };
+  }, [ligado, versao]);
 
   const mudarOpcao = async (valor: boolean) => {
     setErro(null);
@@ -70,23 +94,34 @@ export function Compartilhamento() {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold">Compartilhamento</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-base font-semibold">Compartilhamento</h3>
+        {ligado && podeEntrar && <button className="btn-secondary flex items-center gap-2"
+          onClick={() => window.dispatchEvent(new Event(ABRIR_ENTRADA))}><Plus size={15} />Adicionar Mac</button>}
+      </div>
 
-      <div>
-        <label className="flex items-center gap-2 text-sm" htmlFor="compartilhamento-ligado">
+      <div className="linha-painel">
+        <span className="icone-tile"><Cloud size={19} /></span>
+        <label className="flex flex-1 items-center gap-3" htmlFor="compartilhamento-ligado">
+          <span className="flex-1">Usar o compartilhamento neste Mac<small>{ligado ? "Ativado" : "Desativado"}</small></span>
           <input
             id="compartilhamento-ligado"
+            aria-label="Usar o compartilhamento neste Mac" className="chave-membro"
             type="checkbox"
             checked={ligado}
             onChange={(e) => mudarOpcao(e.target.checked)}
           />
-          <span>Usar o compartilhamento neste Mac</span>
         </label>
-        <p className="mt-1 text-xs text-gray-500">
-          Desligado, o Manager funciona como sempre e não fala com o servidor. Ligue só para o teste com os
-          dois Macs.
-        </p>
       </div>
+      <div className="linha-painel">
+        <span className="icone-tile"><Cloud size={19} /></span>
+        <span className="flex-1">Servidor privado<small>{endereco || "Configurar conexão"}</small></span>
+        <button className="btn-secondary" aria-expanded={servidor} onClick={() => verServidor(!servidor)}>
+          {servidor ? "Recolher" : "Configurar"}
+        </button>
+      </div>
+      <div hidden={!servidor} className="space-y-3">
+      <div className="dupla-campos">
 
       <div>
         <label className="label" htmlFor="servidor-endereco">
@@ -124,6 +159,7 @@ export function Compartilhamento() {
         </p>
       </div>
 
+      </div>
       <div className="flex items-center gap-3">
         <button
           onClick={testar}
@@ -144,15 +180,24 @@ export function Compartilhamento() {
           {resultado.mensagem}
         </p>
       )}
+      </div>
       {erro && (
         <p role="alert" className="text-xs text-red-400">
           {erro}
         </p>
       )}
 
-      {ligado && <PainelDoCompartilhamento />}
-
-      <VersaoCombinada key={ligado ? "ligado" : "desligado"} />
+      {ligado && <>
+        <div className="linha-painel">
+          <span className="icone-tile" data-cor="1"><GitBranch size={19} /></span>
+          <span className="flex-1">Versão combinada<small>{mensagemVersao || "Conferir a versão dos dispositivos"}</small></span>
+          <button className="btn-secondary" aria-label="Conferir versão combinada" onClick={() => verVersao(true)}>Conferir</button>
+        </div>
+        {versao && <ModalDoPainel title="Versão combinada" onClose={() => verVersao(false)}>
+          <div className="corpo-modal"><VersaoCombinada /></div>
+        </ModalDoPainel>}
+        <PainelDoCompartilhamento />
+      </>}
 
       {ligado && <AtualizacaoAutomatica />}
     </div>

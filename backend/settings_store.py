@@ -11,6 +11,8 @@ profiles DB lives in — see runtime.default_data_dir). Written atomically.
 from __future__ import annotations
 
 import json
+import logging
+import re
 import os
 import tempfile
 from pathlib import Path
@@ -46,3 +48,17 @@ def save_settings(data: dict) -> None:
         except OSError:
             pass
         raise
+
+
+DEFAULT_SIDEBAR_WIDTH = "16rem"
+_SIDEBAR_WIDTH_RE = re.compile(r"^\d+(?:\.\d+)?(?:px|rem|em|vw)$")
+
+
+def get_sidebar_width() -> str:
+    value = os.environ.get("SIDEBAR_WIDTH", "").strip()
+    if not value:
+        return DEFAULT_SIDEBAR_WIDTH
+    if _SIDEBAR_WIDTH_RE.fullmatch(value):
+        return value
+    logging.getLogger(__name__).warning("Ignoring invalid SIDEBAR_WIDTH=%r", value)
+    return DEFAULT_SIDEBAR_WIDTH

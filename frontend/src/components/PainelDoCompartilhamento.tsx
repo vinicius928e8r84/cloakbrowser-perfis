@@ -1,5 +1,6 @@
+import { ModalDoPainel } from "./ModalDoPainel";
 import { useCallback, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Laptop, Loader2, KeyRound } from "lucide-react";
 import {
   compartilhamentoApi,
   type MacTirado,
@@ -20,6 +21,7 @@ function dia(iso: string): string {
 export function PainelDoCompartilhamento() {
   const [situacao, setSituacao] = useState<SituacaoDoCompartilhamento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, ocupar] = useState(false);
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [tirado, setTirado] = useState<MacTirado | null>(null);
   const [pedindoSenha, setPedindoSenha] = useState(false);
@@ -39,6 +41,7 @@ export function PainelDoCompartilhamento() {
   }, [conferir]);
 
   const tirar = async (id: string) => {
+    ocupar(true);
     setErro(null);
     try {
       setTirado(await compartilhamentoApi.tirar(id));
@@ -46,10 +49,11 @@ export function PainelDoCompartilhamento() {
       await conferir();
     } catch (err) {
       setErro(mensagemDoErro(err, "Não consegui tirar esse Mac."));
-    }
+    } finally { ocupar(false); }
   };
 
   const imprimir = async () => {
+    ocupar(true);
     setErro(null);
     try {
       setFolha(await compartilhamentoApi.folha(senhaDoMac));
@@ -58,6 +62,7 @@ export function PainelDoCompartilhamento() {
     } catch (err) {
       setErro(mensagemDoErro(err, "Não consegui montar a folha."));
     } finally {
+      ocupar(false);
       setSenhaDoMac("");
     }
   };
@@ -112,8 +117,9 @@ export function PainelDoCompartilhamento() {
         )}
         <ul className="mt-2 space-y-2">
           {(situacao.macs ?? []).map((mac) => (
-            <li key={mac.id} className="rounded border border-border p-2 text-xs">
+            <li key={mac.id} className="border-b border-border py-3 text-sm last:border-0">
               <div className="flex items-center gap-3">
+                <span className="icone-tile"><Laptop size={18} /></span>
                 <span className="font-medium text-gray-200">{mac.nome}</span>
                 {mac.este && <span className="text-gray-500">este Mac</span>}
                 <span className="text-gray-500">entrou em {dia(mac.desde)}</span>
@@ -128,25 +134,27 @@ export function PainelDoCompartilhamento() {
                     className="btn-secondary ml-auto"
                     aria-label={`Tirar um Mac: ${mac.nome}`}
                   >
-                    Tirar um Mac
+                    Remover
                   </button>
                 )}
               </div>
               {confirmando === mac.id && (
-                <div className="mt-2 space-y-2">
+                <ModalDoPainel title={"Remover " + mac.nome + "?"} onClose={() => { if (!ocupado) setConfirmando(null); }}>
+                <div className="corpo-modal space-y-4 text-sm">
                   <p>
-                    Marcar {mac.nome} como fora? O Manager só marca; quem tira o aparelho da rede privada é você.
+                    Marcar {mac.nome} como fora? Remova o aparelho da rede privada separadamente.
                     Nenhum perfil é apagado.
                   </p>
                   <div className="flex gap-3">
-                    <button onClick={() => tirar(mac.id)} className="btn-primary">
+                    <button disabled={ocupado} onClick={() => tirar(mac.id)} className="btn-primary">
                       Marcar como fora
                     </button>
-                    <button onClick={() => setConfirmando(null)} className="btn-secondary">
+                    <button disabled={ocupado} onClick={() => setConfirmando(null)} className="btn-secondary">
                       Cancelar
                     </button>
                   </div>
-                </div>
+                {erro && <p role="alert">{erro}</p>}
+                </div></ModalDoPainel>
               )}
             </li>
           ))}
@@ -160,18 +168,26 @@ export function PainelDoCompartilhamento() {
 
       <div className="space-y-2">
         {!pedindoSenha && (
-          <button onClick={() => setPedindoSenha(true)} className="btn-secondary">
-            Imprimir a folha
-          </button>
+          <div className="linha-painel">
+            <span className="icone-tile" data-cor="3"><KeyRound size={18} /></span>
+            <span className="flex-1">Folha de recuperação<small>Dados de acesso ao backup</small></span>
+            <button onClick={() => { setErro(null); setPedindoSenha(true); }} className="btn-secondary" aria-label="Imprimir a folha">Ver folha</button>
+          </div>
         )}
         {pedindoSenha && (
-          <form
-            className="space-y-2"
+          <ModalDoPainel title="Folha de recuperação" onClose={() => {
+            if (!ocupado) { setPedindoSenha(false); setSenhaDoMac(""); }
+          }}>
+          <form className="corpo-modal campos-modal"
             onSubmit={(e) => {
               e.preventDefault();
               imprimir();
             }}
           >
+            <div className="info-painel flex gap-3">
+              <KeyRound size={20} className="shrink-0" />
+              <p>A folha de recuperação contém os dados de acesso ao backup. Guarde a cópia impressa em um local seguro.</p>
+            </div>
             <label className="label" htmlFor="senha-do-mac">
               Senha deste Mac
             </label>
@@ -187,11 +203,11 @@ export function PainelDoCompartilhamento() {
               A folha leva a senha do restic. Por isso o Manager pede a senha que você usa para entrar neste Mac.
             </p>
             <div className="flex gap-3">
-              <button type="submit" disabled={!senhaDoMac} className="btn-primary">
+              <button type="submit" disabled={ocupado || !senhaDoMac} className="btn-primary">
                 Continuar
               </button>
               <button
-                type="button"
+                type="button" disabled={ocupado}
                 onClick={() => {
                   setPedindoSenha(false);
                   setSenhaDoMac("");
@@ -201,12 +217,13 @@ export function PainelDoCompartilhamento() {
                 Cancelar
               </button>
             </div>
-          </form>
+          {erro && <p role="alert">{erro}</p>}
+          </form></ModalDoPainel>
         )}
       </div>
 
       {folha && <FolhaParaImprimir folha={folha} />}
-      {erro && (
+      {erro && !pedindoSenha && !confirmando && (
         <p role="alert" className="text-xs text-red-400">
           {erro}
         </p>

@@ -362,3 +362,25 @@ def test_duplicate_profile_honours_new_id(tmp_db: Path):
     assert clone["id"] == pid
     assert clone["fingerprint_seed"] == 7
     assert clone["user_data_dir"] == db.user_data_dir_for(pid)
+
+
+def test_rebuild_preserves_profile_owner_and_related_records(tmp_db: Path):
+    profile = db.create_profile("Exemplo", tags=[{"tag": "Loja", "color": None}])
+    profile_id = profile["id"]
+    db.create_artifact("anexo", profile_id, "documento.txt", 7)
+    with db.get_db() as conn:
+        conn.execute("UPDATE profiles SET owner_person_id = ? WHERE id = ?", ("pessoa", profile_id))
+        conn.execute("ALTER TABLE profiles ADD COLUMN legacy_field TEXT")
+        conn.commit()
+
+    db.init_db()
+    db.init_db()
+
+    restored = db.get_profile(profile_id)
+    assert restored is not None
+    assert restored["owner_person_id"] == "pessoa"
+    assert restored["tags"] == profile["tags"]
+    assert "legacy_field" not in restored
+    assert db.get_artifact(profile_id, "anexo")["name"] == "documento.txt"
+    with db.get_db() as conn:
+        assert not conn.execute("PRAGMA foreign_key_check").fetchall()

@@ -26,7 +26,8 @@ def test_profile_create_minimal():
     assert p.screen_width == 1920
     assert p.screen_height == 1080
     assert p.gpu_family == "auto"
-    assert p.humanize is False
+    assert p.humanize is True
+    assert p.portable_cookies is True
     assert p.geoip is True
     assert p.human_preset == "default"
     assert p.extension_paths == []

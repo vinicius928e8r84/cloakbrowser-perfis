@@ -29,6 +29,7 @@ export function ProfileViewer({
   // would hide every sign that a file is being uploaded.
   const stageRef = useRef<HTMLDivElement>(null);
   const rfbRef = useRef<any>(null);
+  const [tentativa, repetir] = useState(0);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -98,16 +99,16 @@ export function ProfileViewer({
         rfb.addEventListener("disconnect", () => {
           if (!cancelled) {
             setConnected(false);
-            onDisconnect();
+            setError("A conexão com o navegador foi interrompida.");
           }
         });
 
         rfb.addEventListener("securityfailure", (e: any) => {
-          setError(`Security failure: ${e.detail.reason}`);
+          setError(`Falha de segurança · ${e.detail.reason}`);
         });
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to connect");
+          setError(err instanceof Error ? err.message : "Não foi possível conectar");
         }
       }
     }
@@ -125,7 +126,7 @@ export function ProfileViewer({
       }
       rfbRef.current = null;
     };
-  }, [profileId, onDisconnect]);
+  }, [profileId, tentativa]);
 
   // Host→VNC: intercept Ctrl+V/Cmd+V at keydown (capture phase)
   // Must fire BEFORE noVNC's canvas listener to prevent the race condition
@@ -291,8 +292,12 @@ export function ProfileViewer({
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <p className="text-red-400 text-sm mb-2">Connection failed</p>
+          <p className="text-red-400 text-sm mb-2">Sessão remota indisponível</p>
           <p className="text-gray-500 text-xs">{error}</p>
+          <div className="mt-4 flex justify-center gap-2">
+            <button className="btn-secondary" onClick={onDisconnect}>Editar perfil</button>
+            <button className="btn-primary" onClick={() => { setError(""); repetir(n => n + 1); }}>Tentar de novo</button>
+          </div>
         </div>
       </div>
     );
@@ -305,7 +310,7 @@ export function ProfileViewer({
         <div className="flex items-center gap-2">
           <span className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-yellow-400 animate-pulse"}`} />
           <span className="text-xs text-gray-400">
-            {connected ? "Connected" : "Connecting..."}
+            {connected ? "Conectado" : "Conectando…"}
           </span>
         </div>
         <div className="flex items-center gap-1">
@@ -324,14 +329,14 @@ export function ProfileViewer({
           <button
             onClick={toggleClipboardSync}
             className={`p-1 ${clipboardSync ? "text-accent" : "text-gray-500 hover:text-gray-300"}`}
-            title={clipboardSync ? "Disable clipboard sync" : "Enable clipboard sync"}
+            title={clipboardSync ? "Desativar sincronização da área de transferência" : "Ativar sincronização da área de transferência"}
           >
             <ClipboardCopy className="h-3.5 w-3.5" />
           </button>
           <button
             onClick={toggleFullscreen}
             className="text-gray-500 hover:text-gray-300 p-1"
-            title={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+            title={fullscreen ? "Sair da tela cheia" : "Tela cheia"}
           >
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
