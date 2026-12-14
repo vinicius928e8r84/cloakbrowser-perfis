@@ -99,7 +99,7 @@ def ler(cliente, numero):
 
 
 def como_dado(texto):
-    linhas = (texto or "").replace("\r\n", "\n").split("\n")
+    linhas = re.split(r"\r\n|\r|\n", texto or "")
     return "\n".join(f"> {linha}" if linha.strip() else ">" for linha in linhas) if (texto or "").strip() else "> (vazio)"
 
 
