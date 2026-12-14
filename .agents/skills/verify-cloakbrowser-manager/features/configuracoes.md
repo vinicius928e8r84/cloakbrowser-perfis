@@ -1,0 +1,28 @@
+# Configurações
+
+The gear in the header opens the **Configurações** window, with three sections on the left (`Seções das configurações`): **Este Mac** (the Mac's name, the CloakBrowser license key, the data folder and the Manager's version), **Compartilhamento** (whether this Mac uses profile sharing, the server address and the files account, Testar conexão) and **Aquecimento** (the Chave da IA and the warm-up lists). **Salvar** saves and closes, **Cancelar** and the `Fechar` cross close without saving.
+
+## Sub-features
+
+- `config-open` the gear titled `Configurações` opens the dialog `Configurações`; `Fechar` closes it.
+- `config-este-mac` `Nome deste Mac` saved with Salvar: it comes back on reopening and is in the data folder's `settings.json`; the data folder shown is the one in use; the field `Chave de licença do CloakBrowser` is present.
+- `config-compartilhamento` the section opens with `Usar o compartilhamento neste Mac` (off on a new data folder), `Endereço do servidor`, `Conta de arquivos`, `Testar conexão`. Turning it on needs the server and two Macs: [`compartilhamento-entre-macs.md`](./compartilhamento-entre-macs.md).
+- `config-aquecimento` the section shows `Chave da IA` and the `Aquecimento` lists (`País da lista nova`).
+- `config-license-key` **(no journey; licensed engine only)** typing a license key and seeing the tier change.
+- `config-data-folder` **(no journey)** moving the data folder (`PastaDeDados`).
+
+## How to get to it (user POV)
+
+- Header › gear (`Configurações`) › pick a section on the left.
+
+## Driving it with verificar.py and Playwright
+
+Preconditions: `doctor <run-id>` green.
+
+- **The three sections and saving the name (`config-open`, `config-este-mac`, `config-compartilhamento`, `config-aquecimento`).** `verificar.py dirigir <run-id> configuracoes`. Observable: the dialog opens; Este Mac shows `Nome deste Mac`, the key field and the run's data folder; typing `Mac de verificação` and Salvar closes the dialog, `/api/settings` and `settings.json` have it, reopening shows it; Compartilhamento and Aquecimento open with their headings; Fechar closes. Evidence: `configuracoes/01-este-mac.png`, `02-compartilhamento.png`, `03-aquecimento.png`; `efeitos.json` › `mac_name`.
+
+## Gotchas
+
+- Never type a real license key into the panel in a journey: it would be saved in the run's `settings.json` and in the screenshots. The licensed engine takes its key from the environment ([`../motores.md`](../motores.md)).
+- Never tick `Usar o compartilhamento neste Mac` or press Testar conexão in a journey: it talks to the sharing server.
+- The secrets that the Manager keeps in the macOS Keychain (the files password, the Chave da IA) go to the run's `chaveiro.json` instead; the journey does not save any.
