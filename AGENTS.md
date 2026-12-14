@@ -55,6 +55,8 @@ No GitHub, quem decide é o código da `main`, nunca o da PR. O workflow "Freios
 
 Para rodar na sua máquina: `python -m pip install -r backend/requirements.txt -r scripts/porteiro/requirements.txt` e `python -m scripts.baixar_restic build_restic` para o backend; `npm ci` em `frontend/` e `npm ci --ignore-scripts --no-audit --no-fund --legacy-peer-deps --prefix scripts/porteiro/stryker` para a tela. Os testes do próprio arnês rodam com `python -m unittest discover -s scripts/porteiro -t .`, pedem só o `scripts/porteiro/requirements.txt` instalado e não entram no `freios.py --tudo`.
 
+No GitHub, o workflow "Qualidade dos testes" roda a medida em toda PR contra a `main`, do mesmo jeito que os freios: a `main` vai para `porta/`, a PR para `pr/`, e quem mede é `python -E -s -m scripts.porteiro.qualidade` da `main`, com os pisos da `main`. As dependências da PR são instaladas antes e as ferramentas do arnês (as versões travadas em `scripts/porteiro/requirements.txt` e em `scripts/porteiro/stryker/`) por último. O backend e a tela são medidos em jobs separados, e os relatórios ficam como artefatos `qualidade-backend` e `qualidade-tela`. O job "Testes do arnês" roda os testes de `scripts/porteiro` da PR. O check que conta é o job "Qualidade dos testes", que só fica verde quando as duas medidas e os testes do arnês chegam ao fim.
+
 Limite conhecido: os testes são código da PR e rodam na mesma máquina que o arnês, então um teste escrito para enganar o arnês engana a medida. Quem pega isso é a revisão e a auditoria depois do merge, não o arnês.
 
 ## Verificação
