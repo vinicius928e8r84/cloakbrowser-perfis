@@ -35,10 +35,17 @@ def dominio_app(valor: str) -> str:
     return dominio
 
 
+class CredencialLojaRecusada(ErroLoja):
+    pass
+
+
 class LojaShopify:
-    def __init__(self, cliente: httpx.Client, app: ShopifyApp):
+    def __init__(self, cliente: httpx.Client, app: ShopifyApp, *, token: str = ""):
         self.cliente = cliente
         self.host = f"https://{dominio_app(app.domain)}"
+        if token:
+            self.token = token
+            return
         resposta = self._post(self.host + "/admin/oauth/access_token", data={
             "grant_type": "client_credentials",
             "client_id": app.client_id.strip(),
@@ -46,10 +53,10 @@ class LojaShopify:
         })
         try:
             self.token = resposta.json()["access_token"]
-            if not isinstance(self.token, str) or not self.token:
+            if not isinstance(self.token, str) or not self.token.strip():
                 raise ValueError
         except (ValueError, KeyError, TypeError):
-            raise ErroLoja("A Shopify não devolveu um token válido para o app Online Store.") from None
+            raise CredencialLojaRecusada("A Shopify não devolveu um token válido para o app Online Store.") from None
 
     def _post(self, url: str, **opcoes) -> httpx.Response:
         try:
@@ -57,6 +64,8 @@ class LojaShopify:
             resposta.raise_for_status()
             return resposta
         except httpx.HTTPStatusError as erro:
+            if erro.response.status_code in (400, 401, 403, 404):
+                raise CredencialLojaRecusada("A Shopify recusou as credenciais ou o acesso à loja.") from None
             raise ErroLoja(f"A Shopify recusou a operação (HTTP {erro.response.status_code}).") from None
         except httpx.HTTPError:
             raise ErroLoja("Não foi possível concluir a conexão com a Shopify.") from None

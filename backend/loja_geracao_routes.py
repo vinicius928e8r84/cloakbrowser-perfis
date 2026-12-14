@@ -11,12 +11,28 @@ import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
-from . import branding_imagens, catalogo, database, loja_infoprodutos as info, loja_vitrine, modelos_da_ia
+from . import (
+    branding_imagens,
+    catalogo,
+    database,
+    loja_vitrine,
+    modelos_da_ia,
+    preparacao_shopify,
+    preparacao_shopify_automatica,
+)
+from . import loja_infoprodutos as info
 from .branding_geracao import gerar_png
-from .informacoes_usuario_routes import InformacoesUsuario, StoreInfo, carregar, conta_local
-from .loja_shopify import LojaShopify
+from .informacoes_usuario_routes import (
+    InformacoesUsuario,
+    StoreInfo,
+    carregar,
+    conta_local,
+)
+from .loja_shopify import CredencialLojaRecusada, LojaShopify, dominio_app
 
 router = APIRouter(prefix="/api/profiles/{profile_id}/store-generation")
+router.include_router(preparacao_shopify.router)
+router.include_router(preparacao_shopify_automatica.router)
 logger = logging.getLogger(__name__)
 
 _TRAVA = Lock()
@@ -54,6 +70,32 @@ def _publico(raiz: Path, estado: dict) -> dict:
 def _aplicativo(dados: InformacoesUsuario):
     shopify = dados.logins.shopify
     return shopify.apps.online_store if shopify and shopify.apps else None
+
+
+def _sem_token(mensagem: str) -> HTTPException:
+    return HTTPException(409, {"reason": "token_loja_online", "message": mensagem})
+
+
+def _validar_token(app) -> str:
+    if not app or not app.domain.strip() or not (
+        app.access_token.strip() or (app.client_id.strip() and app.client_secret.strip())
+    ):
+        raise _sem_token("Falta o token do aplicativo Loja online da Shopify.")
+    try:
+        dominio_app(app.domain)
+    except info.ErroLoja as erro:
+        raise _sem_token(str(erro)) from None
+    try:
+        with httpx.Client(timeout=12, follow_redirects=False) as cliente:
+            loja = LojaShopify(cliente, app, token=app.access_token.strip())
+            dados = loja.consulta("{shop{id}}", "shop")
+            if not isinstance(dados, dict) or not dados.get("id"):
+                raise CredencialLojaRecusada("O token do aplicativo Loja online não deu acesso à loja.")
+            return loja.token
+    except CredencialLojaRecusada as erro:
+        raise _sem_token(str(erro)) from None
+    except info.ErroLoja as erro:
+        raise HTTPException(502, str(erro)) from None
 
 
 def _empresa(dados: InformacoesUsuario, configuracao: StoreInfo) -> dict:
@@ -119,7 +161,7 @@ def _visuais(pasta: Path, plano, itens, arquivos, chave, modelo, limpar) -> None
         )
 
 
-def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave, texto, imagem, app) -> None:
+def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave, texto, imagem, app, token) -> None:
     pasta = raiz / referencia
     estado = _estado(raiz)
 
@@ -157,13 +199,9 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave, texto, ima
             etapa("Pacote pronto", marca=catalogo["marca"], produtos=[
                 {"titulo": p["titulo"], "handle": p["handle"]} for p in catalogo["produtos"]
             ])
-            if not app or not all(c.strip() for c in (app.domain, app.client_id, app.client_secret)):
-                etapa("Pacote pronto", etapa="ready", shopify="sem_conexao")
-                return
-
             etapa("Preparando rascunhos na Shopify")
             with httpx.Client(timeout=80, follow_redirects=False) as cliente:
-                shop = LojaShopify(cliente, app)
+                shop = LojaShopify(cliente, app, token=token)
                 conta = shop.consulta("{shop{currencyCode}}", "shop")
                 if conta["currencyCode"] != regional["currency"]:
                     raise info.ErroLoja(
@@ -212,6 +250,11 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks):
         raise HTTPException(409, "O perfil está arquivado ou em uso por outro Mac.")
     raiz = _raiz(perfil)
     with _TRAVA:
+        if perfil in _ATIVOS:
+            return _publico(raiz, _estado(raiz))
+    app = _aplicativo(dados)
+    token = _validar_token(app)
+    with _TRAVA:
         anterior = _estado(raiz)
         if perfil in _ATIVOS:
             return _publico(raiz, anterior)
@@ -226,11 +269,9 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks):
             "loja": loja.model_dump(mode="json"), "empresa": empresa, "imagens": imagens, "versao": 1,
         }
         referencia = sha256(json.dumps(impressao, sort_keys=True).encode()).hexdigest()[:24]
-        app = _aplicativo(dados)
-        destino = app.domain.strip().lower() if app else ""
-        conectavel = app and all(c.strip() for c in (app.domain, app.client_id, app.client_secret))
+        destino = dominio_app(app.domain)
         if (anterior.get("referencia") == referencia and anterior["etapa"] == "ready"
-            and (not conectavel or (anterior.get("shopify") == "pronto" and anterior.get("destino") == destino))):
+            and anterior.get("shopify") == "pronto" and anterior.get("destino") == destino):
             return _publico(raiz, anterior)
         chave = modelos_da_ia.chave_do_provedor("openai")
         if not chave and not (raiz / referencia / "loja-infoprodutos.zip").is_file():
@@ -243,7 +284,7 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks):
         estado = {"referencia": referencia, "destino": destino, "etapa": "running", "fase": "Na fila"}
         info.gravar_json(raiz / "estado.json", estado)
         _ATIVOS.add(perfil)
-        tarefas.add_task(_gerar, raiz, referencia, loja, pedidos, empresa, arquivos, chave, texto, imagem, app)
+        tarefas.add_task(_gerar, raiz, referencia, loja, pedidos, empresa, arquivos, chave, texto, imagem, app, token)
         return _publico(raiz, estado)
 
 

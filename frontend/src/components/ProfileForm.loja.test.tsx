@@ -8,7 +8,8 @@ import { ProfileForm } from "./ProfileForm";
 import { profile } from "./ProfileForm.fixture";
 
 it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados do perfil", async () => {
-  const atual = { first_name: "Nome do perfil", address: "Endereço do perfil", number: "+12025550100", drive_link: "https://example.com" };
+  const atual = { first_name: "Nome do perfil", address: "Endereço do perfil", number: "+12025550100", drive_link: "https://example.com",
+    logins: { shopify: { apps: { online_store: { domain: "loja-teste.myshopify.com", access_token: "token-ficticio" } } } } };
   const leitura = vi.spyOn(api, "getUserInfo").mockResolvedValue(atual);
   const gravacao = vi.spyOn(api, "saveUserInfo").mockResolvedValue({ ok: true });
   const status = vi.spyOn(api, "statusGeracaoLoja").mockResolvedValue({ etapa: "idle" });
@@ -211,5 +212,67 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     status.mockRestore();
     iniciar.mockRestore();
     gravacao.mockRestore();
+  }
+});
+
+it("bloqueia a geração sem token e abre os dados do aplicativo Loja online", async () => {
+  const ler = vi.spyOn(api, "getUserInfo").mockResolvedValue({
+    logins: { outlook: { email: "teste@example.test", password: "ficticia" } },
+  });
+  const status = vi.spyOn(api, "statusGeracaoLoja").mockResolvedValue({ etapa: "idle" });
+  const statusConta = vi.spyOn(api, "statusPreparacaoShopify").mockResolvedValue({
+    etapa: "idle", mensagem: "Nada em andamento.",
+  });
+  const iniciarConta = vi.spyOn(api, "iniciarPreparacaoShopify").mockResolvedValue({
+    etapa: "running", mensagem: "Abrindo o perfil",
+  });
+  const gerar = vi.spyOn(api, "gerarLoja");
+  const salvar = vi.fn();
+  try {
+    render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" abrirLoja
+      onSave={salvar} onCancel={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Gerar loja" }));
+    const aviso = screen.getByRole("dialog", { name: "Token da Loja online" });
+    expect(aviso).toHaveTextContent("Falta o token");
+    expect(within(aviso).getByRole("button", { name: "Gerar automaticamente" })).toBeEnabled();
+    fireEvent.click(within(aviso).getByRole("button", { name: "Configurar manualmente" }));
+    expect(screen.getByLabelText("Aplicativo")).toHaveValue("online_store");
+    expect(screen.getByLabelText("Token de acesso")).toHaveAttribute("type", "password");
+    expect(salvar).not.toHaveBeenCalled();
+    expect(gerar).not.toHaveBeenCalled();
+    expect(iniciarConta).not.toHaveBeenCalled();
+  } finally {
+    ler.mockRestore();
+    status.mockRestore();
+    statusConta.mockRestore();
+    iniciarConta.mockRestore();
+    gerar.mockRestore();
+  }
+});
+
+it("gera as credenciais automaticamente a partir do pop-up", async () => {
+  const ler = vi.spyOn(api, "getUserInfo").mockResolvedValue({
+    logins: { outlook: { email: "teste@example.test", password: "ficticia" } },
+  });
+  const status = vi.spyOn(api, "statusGeracaoLoja").mockResolvedValue({ etapa: "idle" });
+  const statusConta = vi.spyOn(api, "statusPreparacaoShopify").mockResolvedValue({
+    etapa: "idle", mensagem: "Nada em andamento.",
+  });
+  const iniciarConta = vi.spyOn(api, "iniciarPreparacaoShopify").mockResolvedValue({
+    etapa: "running", mensagem: "Abrindo o perfil",
+  });
+  try {
+    render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" abrirLoja
+      onSave={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Gerar loja" }));
+    const aviso = screen.getByRole("dialog", { name: "Token da Loja online" });
+    fireEvent.click(within(aviso).getByRole("button", { name: "Gerar automaticamente" }));
+    await waitFor(() => expect(iniciarConta).toHaveBeenCalledWith("p1"));
+    expect(aviso).toHaveTextContent("Abrindo o perfil");
+  } finally {
+    ler.mockRestore();
+    status.mockRestore();
+    statusConta.mockRestore();
+    iniciarConta.mockRestore();
   }
 });

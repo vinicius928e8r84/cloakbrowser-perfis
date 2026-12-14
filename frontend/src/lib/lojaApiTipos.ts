@@ -34,7 +34,7 @@ export const loginFields = [
 ] as const;
 
 type Service = typeof loginServices[number][0];
-type Login = Partial<Record<typeof loginFields[number][0], string>>;
+type Login = Partial<Record<typeof loginFields[number][0], string>> & { recovery_codes?: string };
 
 export const shopifyApps = [
   ["online_store", "Loja online"],
@@ -45,6 +45,7 @@ export const shopifyAppFields = [
   ["domain", "Domínio", "text"],
   ["client_id", "Client ID", "text"],
   ["client_secret", "Client Secret", "password"],
+  ["access_token", "Token de acesso", "password"],
 ] as const;
 
 type ShopifyApps = Partial<Record<
@@ -217,6 +218,14 @@ export type GeracaoLoja = {
   produtos?: { titulo: string; handle: string }[];
   shopify?: "sem_conexao" | "rascunhos" | "pronto";
   tema_url?: string;
+};
+
+export type PreparacaoShopify = {
+  etapa: "idle" | "running" | "ready" | "error";
+  mensagem: string;
+  erro?: string | null;
+  manual?: boolean;
+  dominio?: string | null;
 };
 
 export function urlGeracaoLoja(id: string, sufixo = "") {

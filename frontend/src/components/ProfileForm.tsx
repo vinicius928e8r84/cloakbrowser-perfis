@@ -8,13 +8,14 @@ import { ProfileNetworkFields } from "./ProfileNetworkFields";
 import { Check, Dice5, Save } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
-import { api, categoriasContingencia, type GeracaoLoja, type ImagemBranding, type StoreGeneration, type UserInfo } from "../lib/api";
+import { api, ApiError, categoriasContingencia, type GeracaoLoja, type ImagemBranding, type StoreGeneration, type UserInfo } from "../lib/api";
 import { useGeoDoProxy } from "../hooks/useGeoDoProxy";
 import { camposEndereco, paisEndereco } from "../lib/endereco";
 import { CamposDeLogin, type Servico } from "./CamposDeLogin";
 import { CamposInformacoes } from "./CamposInformacoes";
 import { AgendaDoPerfil } from "./AgendaDoPerfil";
 import { ConfiguracaoLoja } from "./ConfiguracaoLoja";
+import { AvisoTokenLoja } from "./AvisoTokenLoja";
 import { ProfileFilesDraft, ProfileFilesSection, type DraftAttachment } from "./ProfileFiles";
 import type { ImagemPendente } from "./ImagensDeBranding";
 import type {
@@ -50,6 +51,8 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
   const sections = ["Perfil", "Logins", "Usuário", "Loja", "Contestação", "Arquivos"] as const;
   const [secaoAtiva, setActiveSection] = useState<typeof sections[number]>(abrirLoja ? "Loja" : abrirArquivos ? "Arquivos" : "Perfil");
   const activeSection = essencial && secaoAtiva !== "Logins" ? "Perfil" : secaoAtiva;
+  const [avisoToken, setAvisoToken] = useState("");
+  const [abrirLojaOnline, setAbrirLojaOnline] = useState(false);
   const [geracao, setGeracao] = useState<GeracaoLoja | null>(null);
   const geracaoPendente = useRef(false);
   const consultaGeracao = useRef<AbortController | null>(null);
@@ -78,7 +81,12 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
       geracaoPendente.current = false;
       return true;
     } catch (erro) {
-      setUserInfoError(erro instanceof Error ? erro.message : "Não consegui iniciar a geração da loja.");
+      if (erro instanceof ApiError && erro.reason === "token_loja_online") {
+        geracaoPendente.current = false;
+        setAvisoToken(erro.message);
+      } else {
+        setUserInfoError(erro instanceof Error ? erro.message : "Não consegui iniciar a geração da loja.");
+      }
       return false;
     }
   };
@@ -204,6 +212,17 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
     return userInfoRequest.current;
   };
 
+  const atualizarCredenciais = async () => {
+    if (!profile) return;
+    try {
+      const info = await api.getUserInfo(profile.id);
+      setUserInfo((anterior) => ({ ...anterior, logins: { ...anterior.logins, shopify: info.logins?.shopify } }));
+      setUserInfoError("");
+    } catch {
+      setUserInfoError("Não consegui atualizar as credenciais do perfil.");
+    }
+  };
+
   const pushProxy = async () => {
     setPushingProxy(true);
     setPushFeedback(null);
@@ -326,6 +345,13 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
   const nameInput = useRef<HTMLInputElement>(null);
   const submit = (loja?: StoreGeneration) => {
     if (rascunhoLoja && !userInfoLoaded) return;
+    if (loja) {
+      const app = userInfo.logins?.shopify?.apps?.online_store;
+      if (!app?.domain?.trim() || !(app.access_token?.trim() || (app.client_id?.trim() && app.client_secret?.trim()))) {
+        setAvisoToken("Falta o token do aplicativo Loja online da Shopify.");
+        return;
+      }
+    }
     if (!form.name.trim()) {
       setSecao("Geral");
       setCreateError("Dê um nome ao perfil.");
@@ -374,6 +400,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
           <button key={section} type="button" aria-pressed={activeSection === section}
             className="rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 aria-pressed:bg-teal-950 aria-pressed:text-teal-200"
             onClick={() => {
+              if (section !== "Logins") setAbrirLojaOnline(false);
               setActiveSection(section);
               if (section === "Logins" || section === "Usuário" || section === "Loja") void loadUserInfo();
             }}>
@@ -382,12 +409,21 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
         ))}
       </nav>
 
+      {avisoToken && <AvisoTokenLoja mensagem={avisoToken} perfil={profile?.id} logins={userInfo.logins}
+        aoAtualizar={atualizarCredenciais}
+        fechar={() => setAvisoToken("")} abrirLogins={aplicativo => {
+          setAvisoToken("");
+          selecionarServico("shopify");
+          setAbrirLojaOnline(aplicativo);
+          setActiveSection("Logins");
+        }} />}
+
       {(activeSection === "Logins" || activeSection === "Usuário") && (
         <section className="dados-privados" aria-label={activeSection}>
           {userInfoLoading && <p role="status" className="text-sm text-slate-500">Carregando…</p>}
           {userInfoError && <p role="alert" className="text-sm text-red-600">{userInfoError}</p>}
           {userInfoLoaded && (activeSection === "Logins"
-            ? <CamposDeLogin logins={userInfo.logins} disabled={saving}
+            ? <CamposDeLogin abrirLojaOnline={abrirLojaOnline} logins={userInfo.logins} disabled={saving}
                 servico={servico} selecionar={selecionarServico} onChange={alterarDados} />
             : <CamposInformacoes userInfo={userInfo} disabled={saving} onChange={alterarDados} driveLink={driveLink} />
           )}

@@ -24,14 +24,15 @@ const sugestoes = {
 
 interface Props {
   servico: Servico;
+  abrirLojaOnline?: boolean;
   selecionar: (servico: Servico) => void;
   logins: UserInfo["logins"];
   disabled: boolean;
   onChange: (dados: UserInfo) => void;
 }
 
-export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange }: Props) {
-  const [apps, mostrarApps] = useState(false);
+export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange, abrirLojaOnline = false }: Props) {
+  const [apps, mostrarApps] = useState(abrirLojaOnline);
   const [aplicativo, selecionarApp] = useState<Aplicativo>("online_store");
   const shopify = logins?.shopify;
   const { plano } = usePlano();
@@ -57,7 +58,7 @@ export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange 
                 {shopifyApps.map(([id, titulo]) => <option key={id} value={id}>{titulo}</option>)}
               </select>
             </label>
-            {shopifyAppFields.map(([campo, rotulo, tipo]) => (
+            {shopifyAppFields.filter(([campo]) => campo !== "access_token" || aplicativo === "online_store").map(([campo, rotulo, tipo]) => (
               <EntradaComAcoes key={aplicativo + campo} rotulo={rotulo} className="input" type={tipo}
                 autoComplete={tipo === "password" ? "new-password" : "off"} disabled={disabled}
                 placeholder={campo === "domain" ? "loja.myshopify.com" : "Não informado"}
@@ -67,6 +68,9 @@ export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange 
                   [aplicativo]: { ...shopify?.apps?.[aplicativo], [campo]: e.target.value },
                 } } } })} />
             ))}
+            {aplicativo === "online_store" && <p className="text-sm sm:col-span-2">
+              Informe o domínio e o token. Com Client ID e Client Secret, o sistema solicita o token à Shopify automaticamente.
+            </p>}
             {aplicativo === "redirect" && <DadosDoRedirect />}
           </div>
         ) : (
@@ -80,6 +84,12 @@ export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange 
                   ...logins?.[servico], [campo]: e.target.value,
                 } } })} />
             ))}
+            {loja && <EntradaComAcoes rotulo="Códigos de recuperação" className="input" type="password"
+              autoComplete="off" disabled={disabled} placeholder="Não configurados"
+              value={shopify?.recovery_codes ?? ""}
+              onChange={e => onChange({ logins: { ...logins, shopify: {
+                ...shopify, recovery_codes: e.target.value,
+              } } })} />}
           </div>
         )}
         <div className="aviso-chaveiro">

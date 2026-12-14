@@ -11,8 +11,15 @@ from zipfile import ZipFile
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend import loja_geracao_routes as rotas, loja_infoprodutos as info, loja_vitrine
-from backend.informacoes_usuario_routes import InformacoesUsuario, StoreGeneration, StoreInfo, StoreProduct
+from backend import loja_geracao_routes as rotas
+from backend import loja_infoprodutos as info
+from backend import loja_vitrine
+from backend.informacoes_usuario_routes import (
+    InformacoesUsuario,
+    StoreGeneration,
+    StoreInfo,
+    StoreProduct,
+)
 
 PERFIL = "9d75ffa9-283d-42a5-821f-d1afb5f77730"
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+tO2kAAAAASUVORK5CYII=")
@@ -68,7 +75,7 @@ class GeracaoDeLojaTest(TestCase):
         with self.assertRaisesRegex(info.ErroLoja, "soma"):
             info.especificar(personalizado)
 
-    def test_botao_gera_pacote_reaproveitavel_sem_enviar_dados_pessoais(self):
+    def test_token_e_obrigatorio_e_pacote_nao_envia_dados_pessoais(self):
         app = FastAPI()
         app.include_router(rotas.router)
         dados = InformacoesUsuario(
@@ -96,6 +103,7 @@ class GeracaoDeLojaTest(TestCase):
             patch.object(rotas.database, "get_profile", return_value={"id": PERFIL, "name": "Perfil teste"}),
             patch.object(rotas.catalogo, "extras_de", return_value={PERFIL: {}}),
             patch.object(rotas, "carregar", return_value=dados),
+            patch.object(rotas, "LojaShopify") as loja_shopify,
             patch.object(rotas.modelos_da_ia, "chave_do_provedor", return_value="chave-ficticia"),
             patch.object(rotas.modelos_da_ia, "escolhas", return_value={}),
             patch.object(info.gostos_ia, "responder", side_effect=responder),
@@ -120,10 +128,24 @@ class GeracaoDeLojaTest(TestCase):
                 cliente = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 50001))
                 rota = f"/api/profiles/{PERFIL}/store-generation"
                 self.assertEqual(cliente.get(rota).json()["etapa"], "idle")
+                recusado = cliente.post(rota)
+                self.assertEqual(recusado.status_code, 409)
+                self.assertEqual(recusado.json()["detail"]["reason"], "token_loja_online")
+                loja_shopify.assert_not_called()
+                imagens.assert_not_called()
+                dados.logins = rotas.InformacoesUsuario.model_validate({"logins": {"shopify": {"apps": {
+                    "online_store": {"domain": "teste.myshopify.com", "access_token": "ficticio"}
+                }}}}).logins
+                loja_shopify.return_value.consulta.side_effect = lambda query, campo: (
+                    {"id": "loja"} if query == "{shop{id}}" else {"currencyCode": "GBP"}
+                )
+                loja_shopify.return_value.token = "ficticio"
+                loja_shopify.return_value.host = "https://teste.myshopify.com"
+                loja_shopify.return_value.tema.return_value = "gid://shopify/OnlineStoreTheme/1"
                 self.assertEqual(cliente.post(rota).status_code, 202)
             estado = cliente.get(rota).json()
             self.assertEqual(estado["etapa"], "ready", estado)
-            self.assertEqual(estado["shopify"], "sem_conexao")
+            self.assertEqual(estado["shopify"], "pronto")
             self.assertEqual(len(estado["produtos"]), 8)
             self.assertEqual(imagens.call_count, 17)
             self.assertEqual(cliente.post(rota).json()["etapa"], "ready")
@@ -148,6 +170,7 @@ class GeracaoDeLojaTest(TestCase):
 
     def test_shopify_mantem_nova_variante_digital_em_rascunho_e_reusa_o_handle(self):
         import httpx
+
         from backend.informacoes_usuario_routes import ShopifyApp
         from backend.loja_shopify import LojaShopify
 

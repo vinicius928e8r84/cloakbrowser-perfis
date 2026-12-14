@@ -74,7 +74,7 @@ function lerUser(texto: string, origem: string): PerfilImportado {
       if (servico === "shopify" && dadosLogin.apps != null) {
         const apps = objeto(dadosLogin.apps);
         user.logins.shopify = { ...login, apps: Object.fromEntries(shopifyApps.flatMap(([app]) =>
-          apps[app] == null ? [] : [[app, textos(objeto(apps[app]), shopifyAppFields.map(([campo]) => campo))]]
+          apps[app] == null ? [] : [[app, textos(objeto(apps[app]), shopifyAppFields.filter(([campo]) => campo !== "access_token" || app === "online_store").map(([campo]) => campo))]]
         )) };
       } else {
         user.logins[servico] = login;

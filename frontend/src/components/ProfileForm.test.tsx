@@ -173,6 +173,11 @@ it("inicia a loja de um perfil novo depois de gravar os dados", async () => {
     fireEvent.click(screen.getByRole("button", { name: "Loja" }));
     expect(gerar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Criar perfil e gerar loja" }));
+    fireEvent.click(screen.getByRole("button", { name: "Configurar manualmente" }));
+    fireEvent.change(screen.getByLabelText("Domínio"), { target: { value: "teste.myshopify.com" } });
+    fireEvent.change(screen.getByLabelText("Token de acesso"), { target: { value: "token-ficticio" } });
+    fireEvent.click(screen.getByRole("button", { name: "Loja" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar perfil e gerar loja" }));
     await waitFor(() => expect(gerar).toHaveBeenCalledExactlyOnceWith("novo"));
     expect(criar).toHaveBeenCalledWith(expect.objectContaining({ name: "Loja de teste" }), expect.any(Function), true);
     expect(gravar).toHaveBeenCalledBefore(gerar);

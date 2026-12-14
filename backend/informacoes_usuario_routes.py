@@ -28,12 +28,17 @@ class ShopifyApp(BaseModel):
     client_secret: str = ""
 
 
+class AppLojaOnline(ShopifyApp):
+    access_token: str = ""
+
+
 class ShopifyApps(BaseModel):
-    online_store: ShopifyApp | None = None
+    online_store: AppLojaOnline | None = None
     redirect: ShopifyApp | None = None
 
 
 class ShopifyLogin(Login):
+    recovery_codes: str = ""
     apps: ShopifyApps | None = None
 
 

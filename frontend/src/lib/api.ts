@@ -1,4 +1,4 @@
-import { type CampoGeravelBranding, type StoreBranding, type GeracaoLoja, type VersoesImagemBranding, type ImagemBranding, type IdentidadeVisual, urlImagemBranding, urlGeracaoLoja, type UserInfo } from "./lojaApiTipos";
+import { type CampoGeravelBranding, type StoreBranding, type GeracaoLoja, type VersoesImagemBranding, type ImagemBranding, type IdentidadeVisual, type PreparacaoShopify, urlImagemBranding, urlGeracaoLoja, type UserInfo } from "./lojaApiTipos";
 export * from "./lojaApiTipos";
 /**
  * API client for CloakBrowser Manager backend.
@@ -284,6 +284,14 @@ function urlVisualizacaoDoAnexo(id: string, fileId: string, action: "open" | "pr
 
 export const api = {
   statusGeracaoLoja: (id: string, signal?: AbortSignal) => request<GeracaoLoja>(urlGeracaoLoja(id), { signal, cache: "no-store" }),
+  abrirPreparacaoShopify: (id: string, destino: "login" | "cadastro" | "gmail" | "outlook", email?: "gmail" | "outlook") =>
+    request<{ ok: boolean }>(urlGeracaoLoja(id) + "/preparar", {
+      method: "POST", body: JSON.stringify({ destino, email }),
+    }),
+  statusPreparacaoShopify: (id: string, signal?: AbortSignal) =>
+    request<PreparacaoShopify>(urlGeracaoLoja(id) + "/conta-shopify", { signal, cache: "no-store" }),
+  iniciarPreparacaoShopify: (id: string) =>
+    request<PreparacaoShopify>(urlGeracaoLoja(id) + "/conta-shopify", { method: "POST" }),
   gerarLoja: (id: string) => request<GeracaoLoja>(urlGeracaoLoja(id), { method: "POST" }),
   listarImagensBranding: (id: string, signal?: AbortSignal) =>
     request<VersoesImagemBranding>(`/api/profiles/${encodeURIComponent(id)}/branding-images`, { signal, cache: "no-store" }),
