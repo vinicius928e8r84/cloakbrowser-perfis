@@ -8,7 +8,8 @@ ID = "autoria"
 TITULO = "Os commits da branch têm o e-mail do dono como autor e nenhum Co-authored-by"
 CONSERTO = (
     "Refaça a autoria da branch com o e-mail do dono e tire os Co-authored-by das mensagens "
-    "(só o Dependabot de ações, em ramo dependabot/github_actions/, é aceito como autor): "
+    "(além do dono, só são aceitos o Dependabot de ações, em ramo dependabot/github_actions/, "
+    "e os colaboradores de limites.json, cada um com seu e-mail na PR aberta por ele): "
     "git config user.email <e-mail do dono>, depois "
     "git rebase --exec 'git commit --amend --no-edit --reset-author' <base> "
     "(e edite a mensagem dos commits com Co-authored-by)."
@@ -25,6 +26,9 @@ def _emails_do_robo(config):
     for regra in config.get("por_ramo", []):
         if ramo.startswith(regra["prefixo"]) and autor_da_pr == regra["autor_da_pr"]:
             emails |= {e.lower() for e in regra["emails"]}
+    for colaborador in config.get("colaboradores", []):
+        if autor_da_pr == colaborador["login"]:
+            emails |= {e.lower() for e in colaborador["emails"]}
     return emails
 
 
