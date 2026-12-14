@@ -1,7 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { emailKey, readGroups, saveGroups } from "../lib/localGroups";
 
-export function GestaoDeGrupos() {
+import type { PessoaDoCrm } from "../lib/crmApi";
+import type { LocalUser } from "../lib/localGroups";
+
+export function GestaoDeGrupos({ pessoas }: { pessoas: PessoaDoCrm[] }) {
+  function usuarios(locais: LocalUser[]) {
+    const porEmail = new Map(locais.map(user => [emailKey(user.email), user]));
+    for (const pessoa of pessoas) {
+      if (!pessoa.ativo || !pessoa.email || porEmail.has(emailKey(pessoa.email))) continue;
+      porEmail.set(emailKey(pessoa.email), { name: pessoa.nome, email: pessoa.email, id: pessoa.id });
+    }
+    return [...porEmail.values()];
+  }
   const [data, setData] = useState(readGroups);
   const [group, setGroup] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -19,32 +30,36 @@ export function GestaoDeGrupos() {
     setStatus("");
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const target = group || name.trim();
     if (!target) return;
+    if (Object.hasOwn(Object.prototype, target)) return setError("Escolha outro nome.");
+    const primeira = String(new FormData(event.currentTarget).get("primeira") ?? "").trim();
+    if (!group && !primeira) return setError("Informe a primeira subdivisão.");
     const latest = readGroups();
     if (!group && latest.groups.some((item) => item.toLowerCase() === target.toLowerCase())) {
       setError("Já existe um grupo com esse nome.");
       return;
     }
     const existing = Object.hasOwn(latest.members, target) ? (latest.members[target] ?? []) : [];
-    const members = latest.users.filter((user) => selected.includes(emailKey(user.email))).map((user) =>
+    const members = usuarios(latest.users).filter((user) => selected.includes(emailKey(user.email))).map((user) =>
       existing.find((member) => emailKey(member.email) === emailKey(user.email)) ??
       { email: user.email, role: "Membro", addedAt: new Date().toISOString() },
     );
     const next = {
       ...latest,
+      subdivisions: group ? latest.subdivisions : { ...latest.subdivisions, [target]: [primeira] },
       groups: group ? latest.groups : [...latest.groups, target],
       members: { ...latest.members, [target]: members },
     };
     try {
-      saveGroups(next);
-      setData(next);
+      await saveGroups(next);
+      setData(readGroups());
       setGroup(null);
       setStatus(group ? "Membros atualizados." : "Grupo criado.");
     } catch {
-      setError("Não consegui salvar o grupo neste navegador.");
+      setError("Não consegui salvar o grupo no servidor.");
     }
   }
 
@@ -58,14 +73,16 @@ export function GestaoDeGrupos() {
       {group !== null && (
         <form className="space-y-3 rounded border border-border p-3" onSubmit={submit}>
           {group ? <h4 className="text-sm font-medium">Membros de {group}</h4> : (
-            <label className="label">Nome do grupo
+            <><label className="label">Nome do grupo
               <input className="input mt-1" value={name} required maxLength={60} onChange={(event) => setName(event.target.value)} />
-            </label>
+            </label><label className="label">Nome da primeira subdivisão
+              <input name="primeira" className="input mt-1" required maxLength={60} />
+            </label></>
           )}
           <fieldset className="space-y-2">
             <legend className="label">Usuários do grupo</legend>
-            {data.users.length === 0 && <p className="text-sm text-gray-400">Cadastre usuários na aba Usuário.</p>}
-            {data.users.map((user) => {
+            {usuarios(data.users).length === 0 && <p className="text-sm text-gray-400">Cadastre um usuário abaixo ou uma pessoa com e-mail.</p>}
+            {usuarios(data.users).map((user) => {
               const key = emailKey(user.email);
               return (
                 <label key={user.id} className="flex items-center gap-2 break-all text-sm">

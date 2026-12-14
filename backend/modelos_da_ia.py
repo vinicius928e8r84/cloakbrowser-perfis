@@ -18,13 +18,11 @@ CATALOGO = {
 }
 IMAGEM = ("gpt-image-2.6-flare", "gpt-image-2.6-sunburst")
 TEXTO = tuple(modelo for modelo in CATALOGO if modelo not in IMAGEM)
-PERFIL = tuple(modelo for modelo in TEXTO if modelo != "deepseek-v4-pro")
 
 FUNCOES = {
     "aquecimento": ("Análise para aquecimento", TEXTO),
-    "respostas": ("Respostas do assistente", TEXTO),
+    "respostas": ("Textos da loja", TEXTO),
     "imagem": ("Geração de imagem", IMAGEM),
-    "perfil": ("Assistente dentro do perfil", PERFIL),
 }
 
 

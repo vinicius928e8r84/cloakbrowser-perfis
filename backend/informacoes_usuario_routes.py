@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field, ValidationError
 
-from . import chaveiro, database
+from . import chaveiro, crm_identidade, database, planos
 from .runtime import default_data_dir
 
 router = APIRouter()
@@ -149,6 +149,8 @@ class StoreGeneration(BaseModel):
 
 
 class InformacoesUsuario(DadosUsuario):
+    nome_conexao: str | None = None
+    formato_conexao: Literal["vitrine", "checkout"] | None = None
     store_generation: StoreGeneration | None = None
     logins: Logins = Field(default_factory=Logins)
 
@@ -167,7 +169,12 @@ def conta_local(profile_id: str, request: Request) -> str:
 @router.get("/api/profiles/{profile_id}/user-info")
 def ler(profile_id: str, request: Request, response: Response) -> InformacoesUsuario:
     response.headers["Cache-Control"] = "no-store"
-    return carregar(profile_id, request)
+    dados = carregar(profile_id, request)
+    if planos.da_conta(crm_identidade.pessoa_atual(request)) != "essencial":
+        return dados
+    if dados.logins.shopify:
+        dados.logins.shopify.apps = None
+    return InformacoesUsuario(logins=dados.logins)
 
 
 def carregar(profile_id: str, request: Request) -> InformacoesUsuario:
@@ -182,6 +189,14 @@ def carregar(profile_id: str, request: Request) -> InformacoesUsuario:
 @router.put("/api/profiles/{profile_id}/user-info")
 def gravar(profile_id: str, dados: InformacoesUsuario, request: Request) -> dict[str, bool]:
     conta = conta_local(profile_id, request)
+    if planos.da_conta(crm_identidade.pessoa_atual(request)) == "essencial":
+        anterior = carregar(profile_id, request)
+        apps = anterior.logins.shopify.apps if anterior.logins.shopify else None
+        if dados.logins.shopify or apps:
+            dados.logins.shopify = dados.logins.shopify or ShopifyLogin()
+            dados.logins.shopify.apps = apps
+        anterior.logins = dados.logins
+        dados = anterior
     try:
         chaveiro.gravar_segredo(SERVICO, conta, dados.model_dump_json(exclude_none=True), DESCRICAO)
     except chaveiro.SemChaveiro:

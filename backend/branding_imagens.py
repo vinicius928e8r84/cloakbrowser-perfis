@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from . import database
-from .assistente_routes import gerar_png
+from .branding_geracao import gerar_png
 from .informacoes_usuario_routes import conta_local
 
 router = APIRouter(prefix="/api/profiles/{profile_id}/branding-images")

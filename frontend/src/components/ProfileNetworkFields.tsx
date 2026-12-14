@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { opcoesFuso } from "../lib/catalogoLoja";
 import { Loader2 } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { ProfileCreateData, ProxyTestResult } from "../lib/api";
@@ -16,9 +18,11 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
   proxyTest: ProxyTestResult | null;
   consultarProxy: (proxy: string, options?: { atraso?: number; apenasVazios?: boolean }) => void;
 }) {
+  const [fusos] = useState(opcoesFuso);
+  const fuso = form.timezone ?? (form.geoip ? proxyTest?.timezone : null) ?? "";
   return <>
     <section>
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Network</h3>
+      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Conexão</h3>
       <div className="space-y-3">
         <div>
           <label className="label" htmlFor={`${formId}-proxy`}>Proxy</label>
@@ -43,11 +47,11 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
               disabled={!form.proxy || testingProxy || pushingProxy}
             >
               {testingProxy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Test
+              Testar
             </button>
             <button type="button" onClick={() => void pushProxy()} disabled={pushingProxy || testingProxy}
               className="btn-secondary text-xs whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed">
-              {pushingProxy ? "Puxando…" : "Push"}
+              {pushingProxy ? "Puxando…" : "Puxar"}
             </button>
           </div>
           {pushFeedback?.erro && <p role="alert" className="mt-1 text-xs text-red-400">{pushFeedback.erro}</p>}
@@ -63,7 +67,7 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
                     ? ` · ${[proxyTest.city, proxyTest.country].filter(Boolean).join(", ")}`
                     : "") +
                   (proxyTest.latency_ms != null ? ` · ${proxyTest.latency_ms}ms` : "")
-                : proxyTest.error || "Proxy test failed"}
+                : proxyTest.error || "Falha no teste da conexão"}
             </p>
           )}
           {proxyTest?.ok && (!proxyTest.timezone || !proxyTest.locale) && (
@@ -71,17 +75,6 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
           )}
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label" htmlFor={`${formId}-timezone`}>Timezone</label>
-            <input
-              className="input"
-              id={`${formId}-timezone`}
-              value={form.timezone ?? (form.geoip ? proxyTest?.timezone : null) ?? ""}
-              disabled={testingProxy || pushingProxy}
-              onChange={(e) => set("timezone", e.target.value || null)}
-              placeholder="Fuso horário"
-            />
-          </div>
           <IdiomaDoNavegador valor={form.locale ?? null} detectado={proxyTest?.locale ?? null}
             bloqueado={pushingProxy} onChange={(locale) => {
               set("locale", locale);
@@ -89,9 +82,20 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
                 consultarProxy(form.proxy, { apenasVazios: true });
               }
             }} />
+          <div>
+            <label className="label" htmlFor={`${formId}-timezone`}>Fuso horário</label>
+            <select className="input" id={`${formId}-timezone`} value={fuso} disabled={testingProxy || pushingProxy}
+              onChange={e => set("timezone", e.target.value || null)}>
+              <option value="">Automático</option>
+              {fuso && !fusos.some(([id]) => id === fuso) && <option value={fuso}>{fuso}</option>}
+              {fusos.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+            </select>
+          </div>
+
         </div>
-        <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-          <input
+        <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+          <span>Localização automática<small className="block text-xs text-[#717885]">Usar a localização da conexão</small></span>
+          <input aria-label="Usar o fuso horário e o idioma da conexão automaticamente"
             type="checkbox"
             checked={form.geoip ?? false}
             disabled={testingProxy}
@@ -101,9 +105,8 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
                 consultarProxy(form.proxy, { apenasVazios: true });
               }
             }}
-            className="rounded border-border bg-surface-2"
+            className="alternar-localizacao"
           />
-          Auto-detect timezone/locale from the proxy exit, or host public IP without a proxy (GeoIP)
         </label>
       </div>
     </section>

@@ -4,11 +4,14 @@ import asyncio
 import logging
 import shutil
 from pathlib import Path
+from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
-from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes, contingencia
-from . import lote_routes
+from . import pastas_acesso, crm_identidade, acesso_perfis, crm_erros, subdivisoes_perfis, pasta_pessoal
+
+from . import aquecimento_routes, artifacts, catalogo, catalogo_fluxo, catalogo_routes, contingencia, crm_routes
+from . import lixeira, lote_routes
 from . import extension_routes, extensions, pasta_de_dados_routes
 from . import database as db
 from . import compartilhamento_routes, emprestimo_routes, entrada_routes, liberacao_routes, subida_routes
@@ -17,6 +20,8 @@ from . import ia_routes, listas_routes, servidor_routes, versao_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
 from . import profile_file_routes
+from . import conexoes_shopify
+from . import faturamento_routes, planos
 from .profile_file_helpers import _not_archived
 from .browser_instance import browser_mgr
 from .browser_manager import (
@@ -58,6 +63,9 @@ router.include_router(lote_routes.router)
 router.include_router(ia_routes.router)
 router.include_router(informacoes_usuario_routes.router)
 router.include_router(profile_file_routes.router)
+router.include_router(conexoes_shopify.router)
+router.include_router(faturamento_routes.router)
+router.include_router(crm_routes.router)
 
 
 def _profile_response(profile: dict, extras: dict | None = None) -> ProfileResponse:
@@ -68,8 +76,8 @@ def _profile_response(profile: dict, extras: dict | None = None) -> ProfileRespo
 
 
 @router.get("/api/profiles", response_model=list[ProfileResponse])
-async def list_profiles():
-    perfis = db.list_profiles()
+async def list_profiles(request: Request):
+    perfis = pastas_acesso.visiveis(request, db.list_profiles())
     extras = catalogo.extras_de(perfis)
     return [_profile_response(profile, extras[profile["id"]]) for profile in perfis]
 
@@ -94,32 +102,62 @@ async def sugerir_nome_contingencia(categoria: contingencia.Categoria):
 
 
 @router.post("/api/profiles", response_model=ProfileResponse, status_code=201)
-async def create_profile(req: ProfileCreate):
+async def create_profile(req: ProfileCreate, request: Request):
+    pessoa = crm_identidade.pessoa_atual(request)
+    plano = planos.da_conta(pessoa)
+    pessoal = not req.grupo
+    with db.get_db() as conn, crm_erros.traduzindo():
+        if plano == "essencial" and (req.modo_criacao != "manual" or req.extension_copy_from or req.extension_folders):
+            raise crm_erros.Proibido("O plano Essencial permite apenas a criação manual de perfis.")
+        if not acesso_perfis.e_admin(pessoa) and not (
+            acesso_perfis.papel_de(pessoa) == "essencial" and pessoal
+            or acesso_perfis.gerencia_grupo(conn, pessoa, req.grupo)
+        ):
+            raise crm_erros.Proibido("A sua conta não pode criar perfis nesta pasta.")
+        if pessoal:
+            if req.subdivisao:
+                raise crm_erros.Invalido("Selecione um grupo para a subdivisão.")
+        elif not acesso_perfis.e_admin(pessoa):
+            pastas = acesso_perfis.pastas_da_pessoa(conn, pessoa["id"])
+            if not acesso_perfis.permite_pasta(pastas, req.grupo, req.subdivisao):
+                raise crm_erros.Proibido("Você não tem acesso a esta subdivisão.")
+        if not pessoal:
+            subdivisoes_perfis.obter_destino(conn, req.grupo, req.subdivisao)
     data = req.model_dump()
+    data.pop("modo_criacao")
+    if not pessoa.get("virtual"):
+        data.update(autor_perfil=pessoa["id"], plano_perfil=plano)
+    if pessoal:
+        data["titular_pessoal"] = pessoa["id"]
     if not req.contingencia_categoria:
         data.pop("contingencia_categoria", None)
     copy_from = data.pop("extension_copy_from")
+    if copy_from:
+        pastas_acesso.conferir_perfis(request, [copy_from])
     folders = data.pop("extension_folders")
     tags = data.pop("tags", None)
     if tags:
         data["tags"] = [t.model_dump() if hasattr(t, "model_dump") else t for t in tags]
     else:
         data["tags"] = []
-    await catalogo_fluxo.antes_de_criar()
-    if not req.contingencia_categoria and (refusal := _name_taken(req.name)):
+    if not pessoal:
+        await catalogo_fluxo.antes_de_criar()
+    if not req.contingencia_categoria and (refusal := _name_taken(req.name, pessoa)):
         raise refusal
     if not req.proxy:
         data["creator_ip"] = await ip_de_origem.ip_publico()
-    async with catalogo_fluxo.criando(data):
-        if copy_from or folders:
-            created = await extension_routes.create_with_extensions(data, copy_from, folders)
-        else:
-            created = db.create_profile(**data)
+    with crm_erros.traduzindo():
+        async with catalogo_fluxo.criando(data):
+            if copy_from or folders:
+                created = await extension_routes.create_with_extensions(data, copy_from, folders)
+            else:
+                created = db.create_profile(**data)
     return _profile_response(created)
 
 
 @router.post("/api/profiles/reorder")
-async def reorder_profiles(req: ReorderRequest):
+async def reorder_profiles(req: ReorderRequest, request: Request):
+    pastas_acesso.conferir_edicao(request, req.ordered_ids)
     db.reorder_profiles(req.ordered_ids)
     return {"ok": True}
 
@@ -133,14 +171,14 @@ async def get_profile(profile_id: str):
 
 
 @router.put("/api/profiles/{profile_id}", response_model=ProfileResponse)
-async def update_profile(profile_id: str, req: ProfileUpdate):
+async def update_profile(profile_id: str, req: ProfileUpdate, request: Request):
     current = db.get_profile(profile_id)
     if not current:
         raise HTTPException(status_code=404, detail="Profile not found")
     _not_archived(current)
     data = req.model_dump(exclude_unset=True)
     if data.get("name") not in (None, current["name"]) and (
-        refusal := _name_taken(data["name"], profile_id)
+        refusal := _name_taken(data["name"], crm_identidade.pessoa_atual(request), profile_id)
     ):
         raise refusal
     tags = data.pop("tags", None)
@@ -155,10 +193,13 @@ async def update_profile(profile_id: str, req: ProfileUpdate):
     return _profile_response(profile)
 
 
-def _name_taken(name: str, exclude_id: str | None = None) -> HTTPException | None:
+def _name_taken(name: str, pessoa: dict, exclude_id: str | None = None) -> HTTPException | None:
     other = db.name_conflict(name, exclude_id=exclude_id)
     if other is None:
         return None
+    with db.get_db() as conn:
+        if not acesso_perfis.pode_ver_perfil(conn, pessoa, other["id"]):
+            return HTTPException(status_code=409, detail="Escolha outro nome para o perfil.")
     archived = other["archived_at"] is not None
     message = f"Já existe um perfil {'arquivado ' if archived else ''}chamado {other['name']}."
     detail = {"message": message, "archived_profile": {"id": other["id"], "name": other["name"]} if archived else None}
@@ -183,12 +224,20 @@ async def archive_profile(profile_id: str):
     return _profile_response(archived)
 
 
+@router.delete("/api/profiles/{profile_id}/trash")
+async def excluir_da_lixeira(profile_id: str):
+    await lixeira.apagar(profile_id)
+    return {"ok": True}
+
+
 @router.post("/api/profiles/{profile_id}/unarchive", response_model=ProfileResponse)
 async def unarchive_profile(profile_id: str):
     if not db.get_profile(profile_id):
         raise HTTPException(status_code=404, detail="Profile not found")
     async with catalogo_fluxo.com_trava(profile_id, enviar=False):
         unarchived = db.unarchive_profile(profile_id)
+    if unarchived is None:
+        raise HTTPException(404, "Perfil não encontrado.")
     return _profile_response(unarchived)
 
 
@@ -280,7 +329,12 @@ async def _copy_browser_state_to_completion(src_dir: Path, dst_dir: Path) -> Non
 
 
 @router.post("/api/profiles/{profile_id}/duplicate", response_model=ProfileResponse, status_code=201)
-async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None = None):
+async def duplicate_profile(profile_id: str, request: Request, req: ProfileDuplicateRequest | None = None):
+    pessoa = crm_identidade.pessoa_atual(request)
+    plano = planos.da_conta(pessoa)
+    with crm_erros.traduzindo():
+        if plano == "essencial":
+            raise crm_erros.Proibido("O plano Essencial permite apenas a criação manual de perfis.")
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
@@ -290,12 +344,13 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
     creator_ip = None if profile.get("proxy") else await ip_de_origem.ip_publico()
 
     if not include_state:
-        async with catalogo_fluxo.duplicando(profile_id, clone_id):
-            profile = db.get_profile(profile_id)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip)
-            if not clone:
-                raise HTTPException(status_code=500, detail="Failed to duplicate profile")
-            extensions.copy_all(profile, clone)
+        with crm_erros.traduzindo():
+            async with catalogo_fluxo.duplicando(profile_id, clone_id):
+                profile = db.get_profile(profile_id)
+                clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip, autor_copia=pessoa["id"], plano_perfil=plano)
+                if not clone:
+                    raise HTTPException(status_code=500, detail="Failed to duplicate profile")
+                extensions.copy_all(profile, clone)
         return _profile_response(clone)
 
     if browser_mgr.is_active(profile_id):
@@ -309,7 +364,10 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
         async with catalogo_fluxo.duplicando(profile_id, clone_id), browser_mgr.hold_stopped(profile_id):
             if src_dir.is_dir():
                 await _copy_browser_state_to_completion(src_dir, dst_dir)
-            clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip)
+            clone = db.duplicate_profile(profile_id, new_id=clone_id, creator_ip=creator_ip, autor_copia=pessoa["id"], plano_perfil=plano)
+    except crm_erros.Conflito as exc:
+        shutil.rmtree(dst_dir, ignore_errors=True)
+        raise HTTPException(409, str(exc)) from exc
     except HTTPException:
         raise
     except ProfileBusyError as exc:
@@ -334,7 +392,7 @@ async def duplicate_profile(profile_id: str, req: ProfileDuplicateRequest | None
 
 
 @router.post("/api/profiles/{profile_id}/launch", response_model=LaunchResponse)
-async def launch_profile(profile_id: str):
+async def launch_profile(profile_id: str, origem: Literal["painel", "api"] = "api"):
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
@@ -344,6 +402,7 @@ async def launch_profile(profile_id: str):
 
     try:
         running = await browser_mgr.launch(profile)
+        running.aberta_por_automacao = origem == "api"
     except HTTPException:
         raise
     except CloakBrowserLicenseError as exc:

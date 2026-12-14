@@ -169,7 +169,7 @@ describe("api.launchProfile", () => {
     mockFetch.mockResolvedValueOnce(jsonResponse(result));
     const data = await api.launchProfile("1");
     expect(data.vnc_ws_port).toBe(6100);
-    expect(mockFetch.mock.calls[0][0]).toBe("/api/profiles/1/launch");
+    expect(mockFetch.mock.calls[0][0]).toBe("/api/profiles/1/launch?origem=painel");
   });
 });
 

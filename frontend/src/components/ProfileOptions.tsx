@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { HostOS, ProfileCreateData, ViewerMode } from "../lib/api";
 
 const RESOLUTION_PRESETS: Record<string, { width: number; height: number }> = {
@@ -9,7 +10,8 @@ const RESOLUTION_PRESETS: Record<string, { width: number; height: number }> = {
   "1280 × 720 (720p)": { width: 1280, height: 720 },
 };
 
-export function ProfileOptions({ form, set, hostOs, viewerMode }: {
+export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }: {
+  identificador?: ReactNode;
   form: ProfileCreateData;
   set: <K extends keyof ProfileCreateData>(key: K, value: ProfileCreateData[K]) => void;
   hostOs: HostOS | null;
@@ -22,11 +24,11 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
   return <>
     <section>
       <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Hardware</h3>
-      <div className="space-y-3">
+      <div className="grade-hardware">
         <div>
-          <label className="label">Screen Resolution</label>
+          <label className="label">Resolução</label>
           <select
-            className="input"
+            aria-label="Resolução" className="input"
             value={currentResolution}
             onChange={(e) => {
               const preset = RESOLUTION_PRESETS[e.target.value];
@@ -39,24 +41,24 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
             {Object.keys(RESOLUTION_PRESETS).map((name) => (
               <option key={name} value={name}>{name}</option>
             ))}
-            <option value="custom">Custom</option>
+            <option value="custom">Personalizada</option>
           </select>
         </div>
         {currentResolution === "custom" && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">Width</label>
+              <label className="label">Largura</label>
               <input
-                className="input"
+                aria-label="Largura" className="input"
                 type="number"
                 value={form.screen_width ?? 1920}
                 onChange={(e) => set("screen_width", Number(e.target.value))}
               />
             </div>
             <div>
-              <label className="label">Height</label>
+              <label className="label">Altura</label>
               <input
-                className="input"
+                aria-label="Altura" className="input"
                 type="number"
                 value={form.screen_height ?? 1080}
                 onChange={(e) => set("screen_height", Number(e.target.value))}
@@ -64,38 +66,47 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
             </div>
           </div>
         )}
+        {identificador}
+        <label className="label block">Modo de cor
+          <select className="input mt-1" value={form.color_scheme ?? ""} onChange={e => set("color_scheme", e.target.value || null)}>
+            <option value="">Sistema</option>
+            <option value="light">Claro</option>
+            <option value="dark">Escuro</option>
+            <option value="no-preference">Sem preferência</option>
+          </select>
+        </label>
         <div>
-          <label className="label">GPU Family</label>
+          <label className="label">GPU</label>
           {hostOs === "macos" ? (
-            <select className="input" value="auto" disabled>
-              <option value="auto">Apple Silicon (automatic)</option>
+            <select aria-label="GPU" className="input" value="auto" disabled>
+              <option value="auto">Apple Silicon (automática)</option>
             </select>
           ) : hostOs === null ? (
-            <select className="input" value="auto" disabled>
-              <option value="auto">Automatic (detecting runtime…)</option>
+            <select aria-label="GPU" className="input" value="auto" disabled>
+              <option value="auto">Automática (detectando sistema…)</option>
             </select>
           ) : (
             <select
-              className="input"
+              aria-label="GPU" className="input"
               value={form.gpu_family ?? "auto"}
               onChange={(e) => set("gpu_family", e.target.value as "auto" | "nvidia" | "intel")}
             >
-              <option value="auto">Auto (from seed)</option>
+              <option value="auto">Automática</option>
               <option value="nvidia">NVIDIA</option>
               <option value="intel">Intel</option>
             </select>
           )}
           <p className="text-xs text-gray-500 mt-1">
             {hostOs === "macos"
-              ? "The seed selects a coherent Apple Silicon model and matching hardware profile."
-              : "The seed selects a coherent GPU model, CPU, memory, and screen profile within the family."}
+              ? "Modelo de hardware definido pelo sistema."
+              : "Configuração de hardware definida pelo sistema."}
           </p>
         </div>
       </div>
     </section>
 
     <section>
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Behavior</h3>
+      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Comportamento</h3>
       <div className="space-y-3">
         <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
           <input
@@ -104,13 +115,13 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
             onChange={(e) => set("humanize", e.target.checked)}
             className="rounded border-border bg-surface-2"
           />
-          Human-like mouse, keyboard, and scroll behavior
+          Movimentos do mouse, teclado e rolagem
         </label>
         {form.humanize && (
           <div>
-            <label className="label">Human Preset</label>
+            <label className="label">Predefinição</label>
             <select
-              className="input"
+              aria-label="Predefinição" className="input"
               value={form.human_preset}
               onChange={(e) => set("human_preset", e.target.value)}
             >
@@ -127,7 +138,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
               onChange={(e) => set("clipboard_sync", e.target.checked)}
               className="rounded border-border bg-surface-2"
             />
-            Enable clipboard sync by default in VNC viewer
+            Sincronizar área de transferência na sessão remota
           </label>
         )}
         <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
@@ -137,7 +148,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
             onChange={(e) => set("auto_launch", e.target.checked)}
             className="rounded border-border bg-surface-2"
           />
-          Launch automatically when Manager starts
+          Abrir ao iniciar o Clocap
         </label>
         <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer">
           <input
@@ -147,9 +158,9 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
             className="rounded border-border bg-surface-2 mt-0.5"
           />
           <span>
-            Save a preview screenshot of the browser
+            Salvar a última prévia
             <span className="block text-xs text-gray-500">
-              Captures the page periodically while running, shown here after the profile stops.
+              A prévia é atualizada periodicamente enquanto o perfil está aberto.
             </span>
           </span>
         </label>
@@ -161,9 +172,9 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
             className="rounded border-border bg-surface-2 mt-0.5"
           />
           <span>
-            Restore previous tabs on launch
+            Restaurar a sessão anterior
             <span className="block text-xs text-gray-500">
-              Reopens the tabs that were open when this profile was last stopped.
+              Reabre as abas usadas pela última vez.
             </span>
           </span>
         </label>
@@ -171,7 +182,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
     </section>
 
     <section>
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Compatibility</h3>
+      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Compatibilidade</h3>
       <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
         <input
           type="checkbox"
@@ -179,7 +190,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
           onChange={(e) => set("allow_3p_cookies", e.target.checked)}
           className="rounded border-border bg-surface-2"
         />
-        Allow third-party cookies for login, SSO, and challenge flows
+        Permitir cookies de terceiros
       </label>
       <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer mt-3">
         <input
@@ -189,9 +200,9 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
           className="rounded border-border bg-surface-2 mt-0.5"
         />
         <span>
-          Transparent proxy connection
+          Conexão transparente
           <span className="block text-xs text-gray-500">
-            Stronger proxy connection mode. Requires an HTTP proxy with a username and password.
+            Requer um proxy HTTP com usuário e senha.
           </span>
         </span>
       </label>
@@ -203,26 +214,26 @@ export function ProfileOptions({ form, set, hostOs, viewerMode }: {
           className="rounded border-border bg-surface-2 mt-0.5"
         />
         <span>
-          Portable cookies
+          Cookies portáteis
           <span className="block text-xs text-gray-500">
-            Lets this profile move to another machine with its logins. Only cookies saved while this is on are portable, so turn it on before logging in.
+            Somente os cookies salvos com esta opção ativa podem acompanhar o perfil em outro computador.
           </span>
         </span>
       </label>
       <div className="mt-3">
-        <label className="label">Default search engine</label>
+        <label className="label">Mecanismo de busca</label>
         <select
-          className="input"
+          aria-label="Mecanismo de busca" className="input"
           value={form.search_engine ?? "google"}
           onChange={(e) => set("search_engine", e.target.value as "google" | "bing" | "duckduckgo" | "none")}
         >
           <option value="google">Google</option>
           <option value="bing">Bing</option>
           <option value="duckduckgo">DuckDuckGo</option>
-          <option value="none">None</option>
+          <option value="none">Nenhum</option>
         </select>
         <p className="text-xs text-gray-500 mt-1">
-          The browser's default. An engine you pick in the browser's own settings takes priority.
+          O mecanismo selecionado no próprio navegador tem preferência.
         </p>
       </div>
     </section>

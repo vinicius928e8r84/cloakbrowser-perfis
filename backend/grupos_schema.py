@@ -1,0 +1,31 @@
+from pydantic import BaseModel, Field
+
+
+class Contato(BaseModel):
+    id: str = Field(min_length=1, max_length=270)
+    name: str = Field(max_length=120)
+    email: str
+
+
+class Membro(BaseModel):
+    email: str
+
+
+class Tag(BaseModel):
+    tag: str = Field(min_length=1, max_length=60)
+    color: str | None = Field(default=None, max_length=40)
+
+
+class Grupos(BaseModel):
+    groups: list[str]
+    subdivisions: dict[str, list[str]]
+    tags: dict[str, list[Tag]]
+    users: list[Contato]
+    members: dict[str, list[Membro]]
+    membership: dict[str, str]
+    subdivisionMembership: dict[str, str | None]
+
+
+class Alteracao(BaseModel):
+    versao: str
+    dados: Grupos

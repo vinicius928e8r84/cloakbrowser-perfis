@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ModalDoPainel } from "./ModalDoPainel";
 import { useState } from "react";
 import { porcentagemDoLote, type EstadoDoLote, type ItemDoLote } from "../lib/loteApi";
 import { EstadoNaLista } from "./EstadoNaLista";
@@ -46,23 +46,8 @@ export function PainelDoLote({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-label="Lote de aquecimento"
-      className="absolute right-4 top-12 z-30 flex max-h-[70vh] w-[28rem] max-w-[calc(100%-2rem)] flex-col rounded-lg border border-border bg-surface-1 shadow-xl"
-    >
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold">Lote de aquecimento</h2>
-          <p className="text-xs text-gray-400">
-            {estado.feitos ?? 0} de {total} feitos
-          </p>
-        </div>
-        <button type="button" aria-label="Fechar o painel" onClick={onFechar} className="text-gray-500 hover:text-gray-300">
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
+    <ModalDoPainel title="Lote de aquecimento" wide onClose={onFechar} className="modal-lote">
+      <p className="px-6 pt-4 text-sm text-[#717885]">{estado.feitos ?? 0} de {total} feitos</p>
       <div className="px-4 pt-3">
         <div className="h-1.5 overflow-hidden rounded-full bg-surface-4">
           <div className="h-full bg-accent" style={{ width: `${porcentagemDoLote(estado)}%` }} />
@@ -159,6 +144,6 @@ export function PainelDoLote({
           </button>
         </div>
       )}
-    </div>
+    </ModalDoPainel>
   );
 }

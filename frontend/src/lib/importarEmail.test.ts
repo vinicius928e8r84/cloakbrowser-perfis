@@ -1,0 +1,22 @@
+import { expect, it } from "vitest";
+import { lerLoteDePerfis } from "./importarPerfis";
+
+function importar(email: string, chave: string) {
+  const dados = { user: { email }, logins: { [chave]: { email, password: "teste" } } };
+  const file = new File([JSON.stringify(dados)], "user.txt");
+  return lerLoteDePerfis([{ kind: "file", file }]);
+}
+
+it.each([
+  ["teste@GMAIL.COM", "email", "gmail"],
+  ["teste@hotmail.com", "gmail", "outlook"],
+  ["teste@outlook.com", "email", "outlook"],
+  ["teste@example.org", "outlook", "outlook"],
+])("classifica %s em %s pelo domínio ou pela indicação explícita", async (email, chave, destino) => {
+  const { perfis } = await importar(email, chave);
+  expect(perfis[0]?.user.logins).toEqual({ [destino]: { email, password: "teste" } });
+});
+
+it("pede o provedor de um domínio desconhecido", async () => {
+  await expect(importar("teste@gmail.com.example.org", "email")).rejects.toThrow("identificar o provedor");
+});

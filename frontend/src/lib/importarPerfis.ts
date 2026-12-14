@@ -36,6 +36,24 @@ function textos<F extends string>(dados: Record<string, unknown>, campos: readon
   return resultado;
 }
 
+function organizarLogins(dados: Record<string, unknown>, emailDoPerfil?: string) {
+  const logins = { ...dados };
+  for (const chave of ["email", "gmail", "outlook"]) delete logins[chave];
+  for (const chave of ["email", "gmail", "outlook"]) {
+    if (dados[chave] == null) continue;
+    const conta = objeto(dados[chave]);
+    const email = conta.email ?? (chave === "email" ? emailDoPerfil : undefined);
+    const dominio = typeof email === "string" ? /^[^@\s]+@([^@\s]+)$/.exec(email.trim().toLowerCase())?.[1] : undefined;
+    let destino = chave;
+    if (dominio === "gmail.com" || dominio === "googlemail.com") destino = "gmail";
+    else if (dominio && ["outlook.com", "hotmail.com", "live.com", "msn.com", "outlook.com.br", "hotmail.com.br"].includes(dominio)) destino = "outlook";
+    if (destino === "email") throw new Error("Não foi possível identificar o provedor. Informe gmail ou outlook em logins para este domínio.");
+    if (logins[destino] != null) throw new Error(`Há duas entradas para ${destino} em logins. Mantenha apenas uma.`);
+    logins[destino] = { ...conta, email: typeof email === "string" ? email.trim() : email };
+  }
+  return logins;
+}
+
 function lerUser(texto: string, origem: string): PerfilImportado {
   try {
     const dados = objeto(JSON.parse(texto.replace(/^\uFEFF/, "")) as unknown);
@@ -47,7 +65,7 @@ function lerUser(texto: string, origem: string): PerfilImportado {
       if (!/^[A-Z]{2}$/.test(user.address_country)) throw new Error("Use o código do país com duas letras.");
     }
 
-    const logins = objeto(dados.logins ?? {});
+    const logins = organizarLogins(objeto(dados.logins ?? {}), user.email);
     user.logins = {};
     for (const [servico] of loginServices) {
       if (logins[servico] == null) continue;

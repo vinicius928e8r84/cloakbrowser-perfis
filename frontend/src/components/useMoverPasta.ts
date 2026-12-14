@@ -11,7 +11,7 @@ export function useMoverPasta() {
     api
       .getDataFolder()
       .then(setFolder)
-      .catch(() => setFolder(null));
+      .catch(() => setError("Não consegui carregar os dados da pasta."));
   }, []);
 
   const move = useCallback(async (destination?: string) => {

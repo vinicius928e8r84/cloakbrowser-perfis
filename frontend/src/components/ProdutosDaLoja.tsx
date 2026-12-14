@@ -1,4 +1,5 @@
-import { Plus, Trash2 } from "lucide-react";
+import { EditorDeProduto } from "./EditorDeProduto";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { StoreInfo, StoreProduct } from "../lib/api";
 import { PainelSeletorLoja } from "./SeletorLoja";
@@ -30,6 +31,7 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
   const [adicionar, setAdicionar] = useState<"menu" | "tipo" | null>(null);
   const [nomeTipo, setNomeTipo] = useState("");
   const [sync, setSync] = useState(false);
+  const [edicao, editarProduto] = useState<StoreProduct>();
   const padrao = dados?.use_default_products ?? true;
   const catalogo = dados?.product_catalog;
   const itens = padrao ? produtosPadrao : catalogo ?? produtosPadrao;
@@ -54,7 +56,7 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
   }
 
   return (
-    <PainelSeletorLoja campo="Produtos" resumo={`${itens.length} ${itens.length === 1 ? "item" : "itens"}`}
+    <PainelSeletorLoja expandido campo="Produtos" resumo={`${itens.length} ${itens.length === 1 ? "item" : "itens"}`}
       bloqueado={disabled} pesquisavel={false} rolagem={false}>
       {() => (
         <div className="p-1.5">
@@ -77,7 +79,7 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
                   <th scope="col" className="px-2.5 py-2">Tipo</th>
                   <th scope="col" className="px-2.5 py-2 text-right">Preço ({moeda})</th>
                   <th scope="col" className="px-2.5 py-2 text-right">Produtos neste preço</th>
-                  {!padrao && <th scope="col" className="sr-only">Ações</th>}
+                  <th scope="col" className="sr-only">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -111,18 +113,23 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
                           onChange={(event) => editar(item.id, { quantity: event.target.value ? event.target.valueAsNumber : null })} />
                       )}
                     </td>
-                    {!padrao && (
-                      <td className="px-2.5 py-2">
-                        <button type="button" aria-label={`Remover produto ${indice + 1}`} className="btn-secondary"
+                    <td className="whitespace-nowrap px-2.5 py-2">
+                      <button type="button" aria-label={"Editar produto " + (indice + 1)} className="btn-secondary"
+                        disabled={disabled} onClick={() => editarProduto(item)}><Pencil size={15} /></button>
+                      {!padrao && <button type="button" aria-label={`Remover produto ${indice + 1}`} className="btn-secondary"
                           onClick={() => onChange({ product_catalog: itens.filter(({ id }) => id !== item.id) })}>
                           <Trash2 aria-hidden="true" className="h-4 w-4" />
-                        </button>
-                      </td>
-                    )}
+                        </button>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {edicao && <EditorDeProduto produto={edicao} tipos={opcoesTipo} moeda={moeda}
+              fechar={() => editarProduto(undefined)} salvar={novo => onChange({
+                use_default_products: false,
+                product_catalog: itens.map(item => item.id === novo.id ? novo : item),
+              })} />}
             {!itens.length && <p className="px-2.5 py-3 text-sm text-gray-400">Nenhum produto adicionado.</p>}
           </div>
           {!padrao && (

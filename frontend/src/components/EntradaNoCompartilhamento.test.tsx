@@ -92,7 +92,8 @@ describe("Entrada no compartilhamento", () => {
   it("na primeira vez abre sozinho no passo do nome", async () => {
     preparar(primeiraVez);
     expect(await screen.findByRole("dialog", { name: "Entrada no compartilhamento" })).toBeTruthy();
-    expect(screen.getByText(/Passo 1 de 7: Nome do Mac/)).toBeTruthy();
+    expect(screen.getByText("Etapa 1 de 7")).toBeTruthy();
+    expect(screen.getByText("Nome do Mac")).toBeTruthy();
     expect((screen.getByLabelText("Nome deste Mac") as HTMLInputElement).value).toBe("Mac de casa");
   });
 

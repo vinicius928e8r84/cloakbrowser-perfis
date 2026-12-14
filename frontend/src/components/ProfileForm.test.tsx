@@ -21,10 +21,10 @@ describe("ProfileForm refused save", () => {
       <ProfileForm profile={profile("stopped")} hostOs="linux" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText("Saved")).toBeNull();
+    expect(screen.queryByText("Salvo")).toBeNull();
   });
 });
 
@@ -36,8 +36,8 @@ describe("ProfileForm extensões", () => {
     render(
       <ProfileForm profile={profile("stopped")} hostOs="linux" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />,
     );
-    expect(screen.getByText("Extensões")).toBeTruthy();
-    fireEvent.submit(screen.getByText("Extensões").closest("form") as HTMLFormElement);
+    expect(screen.getByRole("button", { name: "Extensões" })).toBeTruthy();
+    fireEvent.submit(screen.getByRole("button", { name: "Extensões" }).closest("form") as HTMLFormElement);
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0]).not.toHaveProperty("extension_paths");
   });
@@ -54,27 +54,31 @@ it("revela e copia dados do usuário e de logins sem salvar o formulário", asyn
   const onSave = vi.fn();
   try {
     render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "User" }));
+    fireEvent.click(screen.getByRole("button", { name: "Usuário" }));
     const ssn = await screen.findByLabelText("SSN");
     expect(ssn).toHaveAttribute("type", "password");
     fireEvent.click(screen.getByRole("button", { name: "Mostrar SSN" }));
     expect(ssn).toHaveAttribute("type", "text");
     fireEvent.click(screen.getByRole("button", { name: "Ocultar SSN" }));
     expect(ssn).toHaveAttribute("type", "password");
-    fireEvent.click(screen.getByRole("button", { name: "Copiar First Name" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copiar Nome" }));
     await waitFor(() => expect(escrever).toHaveBeenCalledWith("Nome teste"));
 
     fireEvent.click(screen.getByRole("button", { name: "Logins" }));
-    const outlook = screen.getByText("Outlook").closest("details");
-    if (!outlook) throw new Error("Seção do Outlook ausente.");
-    outlook.open = true;
-    const grupo = within(outlook);
+    fireEvent.click(screen.getByRole("button", { name: "Outlook" }));
+    const grupo = within(screen.getByRole("region", { name: "Logins" }));
     const senha = grupo.getByLabelText("Senha");
     fireEvent.click(grupo.getByRole("button", { name: "Copiar Senha" }));
     await waitFor(() => expect(escrever).toHaveBeenCalledWith("senha-teste"));
     expect(senha).toHaveAttribute("type", "password");
     fireEvent.click(grupo.getByRole("button", { name: "Mostrar Senha" }));
     expect(senha).toHaveAttribute("type", "text");
+    fireEvent.click(grupo.getByRole("button", { name: "Stripe" }));
+    expect(grupo.getByLabelText("Senha")).toHaveAttribute("type", "password");
+    expect(grupo.getByLabelText("Senha")).toHaveValue("");
+    fireEvent.click(grupo.getByRole("button", { name: "Outlook" }));
+    expect(grupo.getByLabelText("Senha")).toHaveAttribute("type", "password");
+    expect(grupo.getByLabelText("Senha")).toHaveValue("senha-teste");
     expect(onSave).not.toHaveBeenCalled();
   } finally {
     leitura.mockRestore();
@@ -92,7 +96,7 @@ it("permite escolher o modo de cada campo de Branding", async () => {
   try {
     render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={vi.fn()} onCancel={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Loja" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Branding:/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Marca" }));
     expect(screen.queryByRole("button", { name: "Gerar branding" })).toBeNull();
     const modo = screen.getByLabelText("Modo de Slogan principal");
     const slogan = screen.getByLabelText("Slogan principal");
@@ -122,7 +126,7 @@ it("permite gerar ou enviar cada imagem de Branding e mantém a escolha de modo 
     const onSave = vi.fn().mockResolvedValue(true);
     render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Loja" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Branding:/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Imagens" }));
     const modoLogo = screen.getByLabelText("Modo de Logo principal");
     const modoBanner = screen.getByLabelText("Modo de Banner principal · desktop");
     expect(modoLogo).toHaveValue("auto");
@@ -144,7 +148,7 @@ it("permite gerar ou enviar cada imagem de Branding e mantém a escolha de modo 
     expect(enviar).toHaveBeenCalledWith("p1", "logo", arquivo);
     expect(modoBanner).toHaveValue("auto");
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(gravar).toHaveBeenCalledWith("p1", expect.objectContaining({
       store_generation: expect.objectContaining({
         store_info: expect.objectContaining({ branding_image_modes: { logo: "manual" } }),
@@ -165,7 +169,7 @@ it("inicia a loja de um perfil novo depois de gravar os dados", async () => {
   const criar = vi.fn<Parameters<typeof ProfileForm>[0]["onSave"]>(async (_dados, concluir) => concluir?.("novo"));
   try {
     render(<ProfileForm profile={null} hostOs="macos" viewerMode="vnc" onSave={criar} onCancel={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Profile Name"), { target: { value: "Loja de teste" } });
+    fireEvent.change(screen.getByLabelText("Nome do perfil"), { target: { value: "Loja de teste" } });
     fireEvent.click(screen.getByRole("button", { name: "Loja" }));
     expect(gerar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Criar perfil e gerar loja" }));
@@ -189,11 +193,11 @@ it("Push carrega a localização da aba User e preenche o proxy sem salvar o per
   });
   try {
     render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Push" }));
+    fireEvent.click(screen.getByRole("button", { name: "Puxar" }));
     expect(await screen.findByText("Proxy SOCKS5 preenchido. Salve o perfil para aplicar.")).toBeInTheDocument();
     expect(puxar).toHaveBeenCalledExactlyOnceWith({ country: "US", city: "Miami", region: "Florida" });
     expect(screen.getByLabelText("Proxy")).toHaveValue("socks5://proxy.example.com:1002:teste:senha-ficticia");
-    await waitFor(() => expect(screen.getByLabelText("Timezone")).toHaveValue("America/New_York"));
+    await waitFor(() => expect(screen.getByLabelText("Fuso horário")).toHaveValue("America/New_York"));
     expect(screen.getByRole("button", { name: /^Idioma do navegador: Automático.*en-US/ })).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   } finally {
@@ -210,13 +214,13 @@ it("detecta o idioma no proxy e mantém o modo automático ao salvar o perfil no
   });
   try {
     render(<ProfileForm profile={null} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Profile Name"), { target: { value: "Proxy de teste" } });
+    fireEvent.change(screen.getByLabelText("Nome do perfil"), { target: { value: "Proxy de teste" } });
     const proxy = "http://proxy.example.com:8080";
     fireEvent.change(screen.getByLabelText("Proxy"), { target: { value: proxy } });
-    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
-    await waitFor(() => expect(screen.getByLabelText("Timezone")).toHaveValue("America/Fortaleza"));
+    expect(screen.getByRole("button", { name: "Criar perfil" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByLabelText("Fuso horário")).toHaveValue("America/Fortaleza"));
     expect(screen.getByRole("button", { name: /^Idioma do navegador: Automático.*pt-BR/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar perfil" }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       proxy, timezone: "America/Fortaleza",
     }), expect.any(Function), false);
@@ -233,7 +237,7 @@ it("preenche o fuso de um proxy já salvo ao abrir o editor e preserva o locale 
   try {
     const salvo = { ...profile("stopped"), proxy: "socks5://proxy.example.com:1002", locale: "pt-BR" };
     render(<ProfileForm profile={salvo} hostOs="macos" viewerMode="vnc" onSave={vi.fn()} onCancel={vi.fn()} />);
-    await waitFor(() => expect(screen.getByLabelText("Timezone")).toHaveValue("America/New_York"));
+    await waitFor(() => expect(screen.getByLabelText("Fuso horário")).toHaveValue("America/New_York"));
     expect(screen.getByRole("button", { name: "Idioma do navegador: Português (Brasil) (pt-BR)" })).toBeInTheDocument();
     expect(testar).toHaveBeenCalledTimes(1);
   } finally {
@@ -254,7 +258,7 @@ it("oferece português brasileiro em primeiro lugar e salva só a escolha de idi
   fireEvent.change(busca, { target: { value: "japones" } });
   expect(opcoes.getByRole("button", { name: "japonês" })).toBeInTheDocument();
   fireEvent.click(opcoes.getByRole("button", { name: "Português (Brasil) (pt-BR)" }));
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
     proxy: salvo.proxy, timezone: salvo.timezone, locale: "pt-BR", geoip: true,
   })));
@@ -265,14 +269,12 @@ it("sugere o nome da contingência no fluxo manual e envia a categoria ao criar"
   const onSave = vi.fn().mockResolvedValue(true);
   try {
     render(<ProfileForm profile={null} hostOs="macos" viewerMode="vnc" onSave={onSave} onCancel={vi.fn()} />);
-    const painel = screen.getByText("Contingência", { selector: "summary" }).closest("details");
-    expect(painel).not.toHaveAttribute("open");
-    fireEvent.click(screen.getByText("Contingência", { selector: "summary" }));
-    expect(screen.getByLabelText("Shopify")).not.toBeChecked();
-    fireEvent.click(screen.getByLabelText("Shopify"));
-    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
-    await waitFor(() => expect(screen.getByLabelText("Profile Name")).toHaveValue("[SHOPIFY] - [11/12] - #02"));
-    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    const painel = screen.getByRole("combobox", { name: "Contingência" });
+    expect(painel).toHaveValue("");
+    fireEvent.change(painel, { target: { value: "shopify" } });
+    expect(screen.getByRole("button", { name: "Criar perfil" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByLabelText("Nome do perfil")).toHaveValue("[SHOPIFY] - [11/12] - #02"));
+    fireEvent.click(screen.getByRole("button", { name: "Criar perfil" }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       name: "[SHOPIFY] - [11/12] - #02", contingencia_categoria: "shopify",
     }), expect.any(Function), false);

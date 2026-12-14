@@ -26,7 +26,7 @@ describe("UsoDoPerfil", () => {
     expect(await screen.findByText("Em uso")).toBeTruthy();
     expect(screen.getByText("Com Mac de casa desde 9:10 (há 3 h)")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mais opções do perfil em uso" }));
-    expect(screen.getByRole("menuitem", { name: "Forçar liberação" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Forçar liberação" })).toBeTruthy();
   });
 
   it("a confirmação diz com quem e desde quando, e só força depois de confirmar", async () => {
@@ -34,7 +34,7 @@ describe("UsoDoPerfil", () => {
     const forcar = vi.spyOn(usoApi, "forcar").mockResolvedValue({ ok: true });
     fireEvent.click(await screen.findByRole("button", { name: "Mais opções do perfil em uso" }));
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Forçar liberação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Forçar liberação" }));
 
     const confirmacao = screen.getByRole("alertdialog");
     expect(confirmacao.textContent).toContain("Com Mac de casa desde 9:10 (há 3 h).");
@@ -48,7 +48,7 @@ describe("UsoDoPerfil", () => {
     montar({ ...LIVRE, trava: TRAVA });
     const forcar = vi.spyOn(usoApi, "forcar").mockResolvedValue({ ok: true });
     fireEvent.click(await screen.findByRole("button", { name: "Mais opções do perfil em uso" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Forçar liberação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Forçar liberação" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
@@ -60,7 +60,7 @@ describe("UsoDoPerfil", () => {
     montar({ ...LIVRE, trava: TRAVA });
     vi.spyOn(usoApi, "forcar").mockRejectedValue(new Error("A trava deste perfil mudou enquanto você decidia."));
     fireEvent.click(await screen.findByRole("button", { name: "Mais opções do perfil em uso" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Forçar liberação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Forçar liberação" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Forçar liberação" }));
 

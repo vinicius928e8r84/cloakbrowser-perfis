@@ -36,7 +36,7 @@ const initialAccess: Access = {
   allSubdivisions: true,
   subdivisions: [],
 };
-export type Membro = { email: string; role: string; addedAt: string; access?: Access };
+export type Membro = { email: string; role: string; addedAt: string; raiz?: boolean; subgrupos?: string[]; access?: Access };
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return <input type="checkbox" role="switch" aria-label={label} checked={checked} onChange={(event) => onChange(event.target.checked)}

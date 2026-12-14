@@ -20,7 +20,7 @@ from cloakbrowser.license import (
     read_denial_file,
 )
 
-from . import abrir_sozinho, downloads, emprestimo, extensions, rotinas
+from . import abrir_sozinho, database as db, downloads, emprestimo, extensions, rotinas
 from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import fingerprint_platform, pode_abrir
@@ -164,6 +164,8 @@ class RunningProfile:
     # context_async on the returned context). Read on close to tell a seat/
     # license denial apart from a real crash or a user-initiated close.
     denial_path: str | None = None
+    aberta_por_automacao: bool = False
+    clientes_cdp: int = 0
 
 
 class BrowserManager:
@@ -469,6 +471,7 @@ class BrowserManager:
                 lambda *_: asyncio.ensure_future(self._on_browser_closed(running)),
             )
 
+            db.update_profile(profile_id, last_opened_at=db._now())
             async with self._lock:
                 self.running[profile_id] = running
                 self._launching.discard(profile_id)
@@ -738,6 +741,7 @@ class BrowserManager:
         state = "running" if running else "stopped"
         status = {
             "status": state,
+            "em_automacao": bool(running and (running.aberta_por_automacao or running.clientes_cdp)),
             "runtime_mode": self.runtime.runtime_mode,
             "viewer_mode": self.runtime.viewer_mode,
             "vnc_ws_port": running.ws_port if running else None,

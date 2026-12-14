@@ -4,7 +4,8 @@ import asyncio
 import sys
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from . import pastas_acesso
+from fastapi import Request, APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
 from . import database as db
@@ -101,9 +102,9 @@ async def pick_folder():
 
 
 @router.get("/api/profiles/{profile_id}/extensions")
-async def list_extensions(profile_id: str):
+async def list_extensions(profile_id: str, request: Request):
     profile = _profile(profile_id)
-    return await asyncio.to_thread(extensions.list_for, profile, db.list_profiles())
+    return await asyncio.to_thread(extensions.list_for, profile, pastas_acesso.visiveis(request, db.list_profiles()))
 
 
 async def _locked(profile_id: str, func, *args):
@@ -129,7 +130,8 @@ async def remove_extension(profile_id: str, req: EntryRequest):
 
 
 @router.post("/api/extensions/add", response_model=list[extension_lote.ResultadoNoPerfil])
-async def add_to_profiles(req: LoteRequest):
+async def add_to_profiles(req: LoteRequest, request: Request):
+    pastas_acesso.conferir_edicao(request, req.profile_ids)
     await _run(extensions.read_manifest, Path(req.folder).expanduser())
     return await extension_lote.aplicar(
         req.profile_ids, lambda profile: ("adicionada", _added(extensions.add(profile, req.folder)).model_dump())
@@ -137,7 +139,8 @@ async def add_to_profiles(req: LoteRequest):
 
 
 @router.post("/api/extensions/update", response_model=list[extension_lote.ResultadoNoPerfil])
-async def update_in_profiles(req: LoteUpdateRequest):
+async def update_in_profiles(req: LoteUpdateRequest, request: Request):
+    pastas_acesso.conferir_edicao(request, req.profile_ids)
     await _run(extensions.read_manifest, Path(req.folder).expanduser())
     return await extension_lote.aplicar(
         req.profile_ids,
@@ -146,7 +149,8 @@ async def update_in_profiles(req: LoteUpdateRequest):
 
 
 @router.post("/api/profiles/{profile_id}/extensions/copy", response_model=list[extension_lote.ResultadoNoPerfil])
-async def copy_extension(profile_id: str, req: CopyRequest):
+async def copy_extension(profile_id: str, req: CopyRequest, request: Request):
+    pastas_acesso.conferir_edicao(request, req.profile_ids)
     source = _profile(profile_id)
     return await extension_lote.aplicar(
         req.profile_ids, lambda target: (extensions.copy_to(source, req.entry, target), None)

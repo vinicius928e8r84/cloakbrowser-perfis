@@ -1,15 +1,19 @@
+import { ModalDoPainel } from "./ModalDoPainel";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useMoverPasta } from "./useMoverPasta";
 
-export function PastaDeDados() {
+export function PastaDeDados({ fechar }: { fechar?: () => void }) {
   const { folder, busy, error, moved, move } = useMoverPasta();
   const [other, setOther] = useState("");
 
-  if (!folder) return null;
+  if (!folder) return fechar ? <ModalDoPainel title="Pasta de dados" onClose={fechar}>
+    <p className="corpo-modal" role="status">{error || "Carregando pasta…"}</p>
+  </ModalDoPainel> : null;
 
-  return (
-    <div className="space-y-2">
+  const conteudo = (
+    <div className="space-y-3">
+      {fechar && <p className="text-sm">Pasta atual<small className="block break-all">{folder.path}</small></p>}
       {folder.blocked && <p className="text-xs text-red-400">{folder.message}</p>}
       {folder.next_path && !moved && (
         <p className="text-xs text-gray-400">
@@ -27,7 +31,7 @@ export function PastaDeDados() {
           <label className="label" htmlFor="outra-pasta">
             Escolher outra pasta
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               id="outra-pasta"
               className="input font-mono text-xs"
@@ -40,7 +44,7 @@ export function PastaDeDados() {
             <button
               onClick={() => move(other.trim() || undefined)}
               disabled={busy || folder.pinned_by_env}
-              className="btn-secondary flex shrink-0 items-center gap-1.5 disabled:opacity-50"
+              className="btn-primary ml-auto flex shrink-0 items-center gap-1.5 disabled:opacity-50"
             >
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>{other.trim() ? "Mover para esta pasta" : "Mover a pasta de dados"}</span>
@@ -62,4 +66,14 @@ export function PastaDeDados() {
       {error && <p className="text-xs text-red-400">{error}</p>}
     </div>
   );
+  if (!fechar) return conteudo;
+  return <ModalDoPainel title={busy ? "Movendo pasta" : "Pasta de dados"} onClose={() => { if (!busy) fechar(); }}>
+    <div className="corpo-modal">
+      {busy ? <div role="status" className="space-y-4">
+        <p>Copiando e conferindo arquivos…</p>
+        <progress className="w-full" aria-label="Transferência dos arquivos" />
+        <p>Mantenha este Mac ligado até o fim da transferência.</p>
+      </div> : conteudo}
+    </div>
+  </ModalDoPainel>;
 }

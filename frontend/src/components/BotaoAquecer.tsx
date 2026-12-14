@@ -1,4 +1,4 @@
-import { Flame, Hand, Loader2, Square } from "lucide-react";
+import { ExternalLink, Flame, Hand, Loader2, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aquecimentoApi, rotuloDoAquecimento, type EstadoDoAquecimento } from "../lib/aquecimentoApi";
 import { CronogramaDoPerfil } from "./CronogramaDoPerfil";
@@ -6,13 +6,14 @@ import { CronogramaDoPerfil } from "./CronogramaDoPerfil";
 interface BotaoAquecerProps {
   profileId: string;
   rodando: boolean;
+  naBarra?: boolean;
   onErro: (mensagem: string | null) => void;
   onResultado: (mensagem: string) => void;
 }
 
 const INTERVALO_MS = 2000;
 
-export function BotaoAquecer({ profileId, rodando, onErro, onResultado }: BotaoAquecerProps) {
+export function BotaoAquecer({ profileId, rodando, naBarra = false, onErro, onResultado }: BotaoAquecerProps) {
   const [estado, setEstado] = useState<EstadoDoAquecimento | null>(null);
   const [pedindo, setPedindo] = useState(false);
   const aquecendo = pedindo || estado?.andamento != null;
@@ -57,9 +58,15 @@ export function BotaoAquecer({ profileId, rodando, onErro, onResultado }: BotaoA
     }
   };
 
-  if (rodando && !estado?.andamento) return null;
+  const pararAgente = naBarra && <button disabled={!estado?.andamento}
+    onClick={() => aquecimentoApi.parar(profileId).catch(erro => onErro(erro instanceof Error ? erro.message : "Não consegui parar o agente."))}
+    className="btn-danger flex items-center gap-1.5 disabled:opacity-50">
+    <Square size={15} />Parar agente
+  </button>;
 
-  const marca = estado?.marca.texto;
+  if (rodando && !estado?.andamento) return <>{pararAgente}{naBarra && estado && <span className="text-xs">{estado.marca?.texto || "Sem aquecimento em andamento"}</span>}</>;
+
+  const marca = estado?.marca?.texto;
   const marcaNaTela = marca && (
     <span className={estado?.marca.aquecido ? "text-xs text-green-400" : "text-xs text-gray-400"}>{marca}</span>
   );
@@ -67,10 +74,19 @@ export function BotaoAquecer({ profileId, rodando, onErro, onResultado }: BotaoA
   if (estado?.andamento) {
     return (
       <>
+        {pararAgente}
         <button disabled className="btn-secondary opacity-60 cursor-not-allowed flex items-center gap-1.5">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           <span>{rotuloDoAquecimento(estado.andamento)}</span>
         </button>
+        {!naBarra && estado.andamento.pode_mostrar_janela && (
+          <button className="btn-secondary flex items-center gap-1.5" onClick={() =>
+            aquecimentoApi.mostrar(profileId).catch(erro => onErro(erro instanceof Error ? erro.message : "Não consegui abrir a janela."))
+          }>
+            <ExternalLink className="h-3.5 w-3.5" />
+            Abrir perfil
+          </button>
+        )}
         {estado.andamento.fase === "pausado" && (
           <button
             onClick={() => aquecimentoApi.assumir(profileId).catch(() => {})}
@@ -81,16 +97,17 @@ export function BotaoAquecer({ profileId, rodando, onErro, onResultado }: BotaoA
             <span>Assumir esta janela</span>
           </button>
         )}
-        <button onClick={() => aquecimentoApi.parar(profileId).catch(() => {})} className="btn-danger flex items-center gap-1.5">
+        {!naBarra && <button onClick={() => aquecimentoApi.parar(profileId).catch(() => {})} className="btn-danger flex items-center gap-1.5">
           <Square className="h-3.5 w-3.5" />
           <span>Parar agora</span>
-        </button>
+        </button>}
       </>
     );
   }
 
   return (
     <>
+      {pararAgente}
       {marcaNaTela}
       <CronogramaDoPerfil
         profileId={profileId}

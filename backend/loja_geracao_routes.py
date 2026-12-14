@@ -12,7 +12,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
 from . import branding_imagens, catalogo, database, loja_infoprodutos as info, loja_vitrine, modelos_da_ia
-from .assistente_routes import gerar_png
+from .branding_geracao import gerar_png
 from .informacoes_usuario_routes import InformacoesUsuario, StoreInfo, carregar, conta_local
 from .loja_shopify import LojaShopify
 

@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { unzipSync, zipSync } from "fflate";
+import { simularGrupos } from "./lib/gruposDeTeste";
 import App from "./App";
 import { api } from "./lib/api";
 import { PERGUNTA_DE_SAIR } from "./lib/emprestimoApi";
@@ -34,7 +35,8 @@ const mockApi = api as typeof api & {
 };
 const mockUseProfiles = useProfiles as ReturnType<typeof vi.fn>;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await simularGrupos({ ownedPersonalProfiles: ["running"] });
   mockApi.authStatus.mockResolvedValue({ auth_required: false, authenticated: false });
   mockApi.getConfig.mockResolvedValue({ sidebar_width: "20rem" });
   mockApi.getStatus.mockRejectedValue(new Error("not available in unit test"));
@@ -56,18 +58,21 @@ beforeEach(() => {
 });
 
 describe("App", () => {
-  it("applies the configured sidebar width when viewing a running profile", async () => {
+  it("volta da sessão para a lista de perfis pela seta Voltar", async () => {
     mockUseProfiles.mockReturnValue({
       ...mockUseProfiles(),
       profiles: [{ id: "running", name: "Perfil de teste", status: "running", tags: [] }],
     });
     render(<App />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Ver sessão" }));
-    const sidebar = await screen.findByLabelText("Profile sidebar");
-
-    await waitFor(() => expect(mockApi.getConfig).toHaveBeenCalled());
-    await waitFor(() => expect(sidebar.getAttribute("style")).toContain("width: 20rem"));
+    const nome = await screen.findByRole("button", { name: "Perfil de teste" });
+    expect(screen.queryByRole("button", { name: "Ver agente" })).toBeNull();
+    fireEvent.click(nome);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver agente" }));
+    const voltar = await screen.findByRole("button", { name: "Voltar" });
+    expect(screen.queryByRole("button", { name: "Trocar perfil" })).toBeNull();
+    fireEvent.click(voltar);
+    expect(await screen.findByRole("button", { name: "Perfil de teste" })).toBeTruthy();
   });
 
   it("cria um perfil automático com a contingência e todo o lote selecionado", async () => {
@@ -76,7 +81,9 @@ describe("App", () => {
     const anexar = vi.spyOn(api, "uploadProfileFile").mockResolvedValue({} as Awaited<ReturnType<typeof api.uploadProfileFile>>);
     try {
       render(<App />);
-      fireEvent.click(await screen.findByRole("button", { name: "Novo perfil" }));
+      const novoPerfil = await screen.findByRole("button", { name: "Novo perfil" });
+      expect(screen.queryByRole("button", { name: "Importar" })).toBeNull();
+      fireEvent.click(novoPerfil);
       fireEvent.click(screen.getByRole("button", { name: "Automático" }));
       const modal = within(screen.getByRole("dialog", { name: "Novo perfil · Automático" }));
       fireEvent.change(modal.getByLabelText("Tipo de contingência"), { target: { value: "shopify" } });
@@ -95,7 +102,7 @@ describe("App", () => {
       await waitFor(() => expect(modal.getByRole("button", { name: "Criar perfil" })).toBeEnabled());
       fireEvent.click(modal.getByRole("button", { name: "Criar perfil" }));
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Novo perfil · Automático" })).toBeNull());
-      expect(create).toHaveBeenCalledExactlyOnceWith({ name: "", contingencia_categoria: "shopify" });
+      expect(create).toHaveBeenCalledExactlyOnceWith({ name: "", contingencia_categoria: "shopify", grupo: "", subdivisao: undefined });
       expect(anexar.mock.calls.map(([id, file, kind]) => [id, file.name, kind])).toEqual([
         ["novo", "Documentos.zip", "folder"], ["novo", "anexo.txt", undefined],
       ]);
@@ -226,14 +233,39 @@ describe("App", () => {
       expect(create).not.toHaveBeenCalled();
       fireEvent.click(automatico.getByRole("button", { name: "Voltar" }));
       fireEvent.click(within(screen.getByRole("dialog", { name: "Novo perfil" })).getByRole("button", { name: "Manual" }));
-      const form = within(screen.getByRole("dialog", { name: "Novo perfil" }));
+      const form = within(screen.getByRole("region", { name: "Novo perfil" }));
       const tabs = within(form.getByRole("navigation", { name: "Seções do perfil" }));
       expect(tabs.getAllByRole("button").map((button) => button.textContent))
-        .toEqual(["Perfil", "Logins", "User", "Loja", "Contestação", "Arquivos"]);
-      expect(form.getByRole("button", { name: "Create" }).closest("header")).not.toBeNull();
-      fireEvent.change(form.getByLabelText("Profile Name"), { target: { value: "Perfil novo" } });
-      fireEvent.click(tabs.getByRole("button", { name: "User" }));
-      fireEvent.change(form.getByLabelText("Drive Link"), { target: { value: "https://example.com/drive" } });
+        .toEqual(["Perfil", "Logins", "Usuário", "Loja", "Contestação", "Arquivos"]);
+      expect(form.getByRole("button", { name: "Criar perfil" }).closest("header")).not.toBeNull();
+      fireEvent.change(form.getByLabelText("Nome do perfil"), { target: { value: "Perfil novo" } });
+      expect(screen.queryByLabelText("Pesquisar perfis")).toBeNull();
+      const preencher = (campo: string, value: string) => {
+        const input = form.getByLabelText(campo);
+        expect(input).toBeVisible();
+        expect(input).toBeEnabled();
+        fireEvent.change(input, { target: { value } });
+      };
+      fireEvent.click(tabs.getByRole("button", { name: "Logins" }));
+      expect(form.getByRole("button", { name: "Shopify", pressed: true })).toBeVisible();
+      preencher("E-mail", "loja@example.test");
+      fireEvent.click(form.getByRole("button", { name: "Aplicativos" }));
+      preencher("Domínio", "loja.example.test");
+      fireEvent.click(form.getByRole("button", { name: "Gmail" }));
+      expect(form.getByLabelText("E-mail")).toHaveValue("");
+      preencher("E-mail", "contato@example.test");
+      fireEvent.click(tabs.getByRole("button", { name: "Usuário" }));
+      preencher("Nome", "Exemplo");
+      preencher("Cidade", "Fortaleza");
+      preencher("Nome da empresa", "Loja de exemplo");
+      preencher("Link do Drive", "https://example.com/drive");
+      fireEvent.click(tabs.getByRole("button", { name: "Logins" }));
+      expect(form.getByLabelText("E-mail")).toHaveValue("contato@example.test");
+      fireEvent.click(form.getByRole("button", { name: "Shopify" }));
+      expect(form.getByLabelText("E-mail")).toHaveValue("loja@example.test");
+      fireEvent.click(tabs.getByRole("button", { name: "Usuário" }));
+      expect(form.getByLabelText("Cidade")).toHaveValue("Fortaleza");
+      expect(gravar).not.toHaveBeenCalled();
       fireEvent.click(tabs.getByRole("button", { name: "Loja" }));
       fireEvent.change(form.getByLabelText("Formato"), { target: { value: "vitrine" } });
       fireEvent.click(tabs.getByRole("button", { name: "Arquivos" }));
@@ -244,16 +276,21 @@ describe("App", () => {
       expect(create).not.toHaveBeenCalled();
       expect(anexar).not.toHaveBeenCalled();
 
-      await waitFor(() => expect(form.getByRole("button", { name: "Create" })).toBeEnabled());
-      fireEvent.click(form.getByRole("button", { name: "Create" }));
+      await waitFor(() => expect(form.getByRole("button", { name: "Criar perfil" })).toBeEnabled());
+      fireEvent.click(form.getByRole("button", { name: "Criar perfil" }));
       expect(await form.findByRole("alert")).toHaveTextContent("Ainda falta salvar pendente.txt");
       expect(form.queryByText("pronto.txt")).toBeNull();
       expect(form.getByText("pendente.txt")).toBeTruthy();
       fireEvent.click(form.getByRole("button", { name: "Tentar novamente" }));
-      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Novo perfil" })).toBeNull());
+      await waitFor(() => expect(screen.queryByRole("region", { name: "Novo perfil" })).toBeNull());
       expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "Perfil novo" }));
       expect(gravar).toHaveBeenCalledExactlyOnceWith("novo", expect.objectContaining({
         drive_link: "https://example.com/drive",
+        first_name: "Exemplo", city: "Fortaleza", company_name: "Loja de exemplo",
+        logins: {
+          shopify: { email: "loja@example.test", apps: { online_store: { domain: "loja.example.test" } } },
+          gmail: { email: "contato@example.test" },
+        },
         store_generation: expect.objectContaining({ format: "vitrine" }),
       }));
       expect(anexar.mock.calls).toEqual([["novo", pronto, undefined], ["novo", pendente, undefined], ["novo", pendente, undefined]]);
@@ -264,13 +301,16 @@ describe("App", () => {
   });
 
   it("pergunta em português antes de sair e não para o servidor se o dono desiste", async () => {
-    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
     const parar = vi.spyOn(api, "shutdown");
     render(<App />);
 
+    fireEvent.click(await screen.findByRole("button", { name: /^Configurações,/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Minha conta" }));
     fireEvent.click(await screen.findByTitle("Sair do Manager (para o servidor)"));
 
-    expect(confirmar).toHaveBeenCalledWith(PERGUNTA_DE_SAIR);
+    expect(screen.getByText(PERGUNTA_DE_SAIR)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByText(PERGUNTA_DE_SAIR)).toBeNull();
     expect(PERGUNTA_DE_SAIR.startsWith("Sair do CloakBrowser Manager?")).toBe(true);
     expect(parar).not.toHaveBeenCalled();
   });

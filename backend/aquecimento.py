@@ -14,6 +14,7 @@ from . import (
     aquecimento_busca,
     aquecimento_cronograma,
     aquecimento_falhas,
+    aquecimento_email,
     aquecimento_janela,
     aquecimento_mao,
     aquecimento_marca,
@@ -25,7 +26,8 @@ from . import (
 )
 from . import database as db
 from .browser_instance import browser_mgr
-from .profile_os import pode_abrir
+from .opcoes_lote import OpcoesLote
+from .profile_os import PerfilParaAquecimento, pode_abrir
 
 logger = logging.getLogger("cloakbrowser.manager.aquecimento")
 
@@ -36,12 +38,6 @@ MARGEM_EM_SEGUNDOS = 0.001
 PROXY_FORA = "O proxy não respondeu, então o perfil não foi aquecido. Confira o proxy e tente de novo."
 JA_ABERTO = "Este perfil já está aberto ou aquecendo. Feche-o antes de aquecer."
 ARQUIVADO = "Este perfil está arquivado, então não pode ser aquecido."
-
-
-class PerfilQueAbreComHumano(dict):
-    def update(self, *args, **campos) -> None:
-        super().update(*args, **campos)
-        self["humanize"] = True
 
 
 @dataclass
@@ -55,11 +51,15 @@ class Aquecimento:
     mao: aquecimento_mao.Mao = field(default_factory=lambda: aquecimento_mao.Mao(lambda: _relogio()))
     aba: object | None = None
     frente: str | None = None
+    aplicativo: object | None = None
+    janela_aberta: bool = False
     visitas: list[str] = field(default_factory=list)
     tarefa: asyncio.Task | None = None
     buscas: aquecimento_busca.Plano = field(default_factory=aquecimento_busca.Plano)
     avisos: list[str] = field(default_factory=list)
     notas: dict = field(default_factory=dict)
+    opcoes: OpcoesLote | None = None
+    email: aquecimento_email.EmailDoPerfil | None = field(default=None, repr=False)
 
     async def liberar(self) -> None:
         await _liberar(self)
@@ -88,12 +88,32 @@ def estado(perfil_id: str) -> dict:
     if ativo is not None:
         fase = "pausado" if ativo.mao.pausada() else ativo.fase
         andamento = {"fase": fase, "site": ativo.site, "de": ativo.sorteados, "visitados": ativo.visitados}
+        if ativo.aplicativo is not None and ativo.fase != "enviando":
+            andamento["pode_mostrar_janela"] = True
     return {
         "marca": aquecimento_marca.marca(perfil_id),
         "andamento": andamento,
         "ultimo": _ultimos.get(perfil_id),
         "cronograma": aquecimento_cronograma.tipo(perfil_id),
     }
+
+
+async def mostrar_janela(perfil_id: str) -> None:
+    ativo = _ativos.get(perfil_id)
+    rodando = browser_mgr.running.get(perfil_id)
+    if not rodando or (ativo and ativo.fase == "enviando"):
+        raise HTTPException(409, "A sessão deste perfil já está encerrando ou foi fechada.")
+    app = ativo.aplicativo if ativo else None
+    if app is None:
+        app = await aquecimento_janela.aplicativo_do_perfil(rodando.cdp_port)
+    if app is None or browser_mgr.running.get(perfil_id) is not rodando:
+        raise HTTPException(409, "A janela deste perfil não está disponível.")
+    app.unhide()
+    if not app.activateWithOptions_(2):
+        raise HTTPException(409, "Não consegui trazer a janela do perfil para a frente.")
+    if ativo:
+        ativo.janela_aberta = True
+        ativo.frente = None
 
 
 def parar(perfil_id: str) -> bool:
@@ -140,7 +160,7 @@ async def _conferir_proxy(perfil: dict) -> dict:
 
 async def _abrir(perfil: dict):
     try:
-        return await browser_mgr.launch(PerfilQueAbreComHumano({**perfil, "humanize": True}))
+        return await browser_mgr.launch(PerfilParaAquecimento({**perfil, "humanize": True}))
     except HTTPException:
         raise
     except CloakBrowserLicenseError as erro:
@@ -156,7 +176,8 @@ async def _abrir(perfil: dict):
         raise HTTPException(500, "Não consegui abrir o perfil para aquecer.") from erro
 
 
-async def iniciar(perfil_id: str) -> dict:
+async def iniciar(perfil_id: str, *, opcoes: OpcoesLote | None = None,
+                  email: aquecimento_email.EmailDoPerfil | None = None) -> dict:
     perfil = db.get_profile(perfil_id)
     if perfil is None:
         raise HTTPException(404, "Perfil não encontrado.")
@@ -165,24 +186,42 @@ async def iniciar(perfil_id: str) -> dict:
     if perfil_id in _ativos or browser_mgr.is_active(perfil_id):
         raise HTTPException(409, JA_ABERTO)
     try:
-        await pode_abrir(perfil, browser_mgr.runtime.host_os)
+        await pode_abrir(PerfilParaAquecimento(perfil), browser_mgr.runtime.host_os)
     except ValueError as erro:
         raise HTTPException(400, str(erro)) from erro
     saida = await _conferir_proxy(perfil)
     resposta = await asyncio.to_thread(listas_comuns.conferir)
-    itens = aquecimento_sorteio.escolher_lista(resposta.get("listas"), saida.get("country"))
+    padrao = opcoes and opcoes.urls_padrao
+    itens = aquecimento_sorteio.escolher_lista(resposta.get("listas"), None if padrao else saida.get("country"))
     if not itens:
         raise HTTPException(409, aquecimento_sorteio.LISTA_VAZIA)
     preparo = await asyncio.to_thread(gostos_aquecimento.preparar, perfil, saida)
-    escolhidos, reservas = aquecimento_sorteio.sortear(itens, _sorteio(), preparo.gostos)
-    ativo = Aquecimento(perfil_id, len(escolhidos), notas=preparo.notas())
-    ativo.buscas = aquecimento_busca.planejar(resposta.get("listas"), preparo.saida, len(escolhidos), _sorteio())
+    if padrao:
+        destinos = [site["texto"] for site in itens]
+    else:
+        escolhidos, reservas = aquecimento_sorteio.sortear(itens, _sorteio(), preparo.gostos)
+        destinos = escolhidos + reservas
+    if opcoes:
+        escolhidos = destinos[:opcoes.total_urls]
+        reservas = []
+    ativo = Aquecimento(perfil_id, len(escolhidos), notas=preparo.notas(), opcoes=opcoes, email=email)
+    if opcoes is None:
+        ativo.buscas = aquecimento_busca.planejar(resposta.get("listas"), preparo.saida, len(escolhidos), _sorteio())
     _ativos[perfil_id] = ativo
     _ultimos.pop(perfil_id, None)
     _notas.pop(perfil_id, None)
     try:
         ativo.frente = await aquecimento_janela.guardar_frente()
         rodando = await _abrir(perfil)
+        rodando.aberta_por_automacao = True
+        ativo.aplicativo = await aquecimento_janela.aplicativo_do_perfil(rodando.cdp_port)
+        if ativo.aplicativo is not None:
+            def ocultar_ate_abrir(_pagina=None):
+                if not ativo.janela_aberta:
+                    ativo.aplicativo.hide()
+
+            ocultar_ate_abrir()
+            rodando.context.on("page", ocultar_ate_abrir)
         await aquecimento_janela.devolver_frente(ativo.frente)
     except BaseException:
         _ativos.pop(perfil_id, None)
@@ -196,14 +235,21 @@ async def _rodar(ativo: Aquecimento, rodando, escolhidos: list[str], reservas: l
     assumiu = False
     resultado = {"contou": False, "mensagem": "O aquecimento foi interrompido e não contou."}
     try:
+        if ativo.email and ativo.email.contas:
+            ativo.fase = "login_email"
+            await aquecimento_email.entrar(rodando.context, ativo.email, ativo.parar,
+                                          mostrar=ativo.aplicativo is None or ativo.janela_aberta)
         ativo.fase = "aquecendo"
         aba = ativo.aba = await aquecimento_aba.abrir_aba(rodando.context, ativo.mao)
         await aquecimento_janela.devolver_frente(ativo.frente)
         await _roteiro(ativo, aba, escolhidos, reservas)
         await _liberar(ativo)
         resultado = aquecimento_busca.com_avisos(_resultado(ativo), ativo.avisos)
+    except aquecimento_email.LoginInterrompido as erro:
+        resultado = {"contou": False, "mensagem": str(erro)}
     except aquecimento_mao.UsoNormal:
         assumiu = True
+        rodando.aberta_por_automacao = False
         resultado = {"contou": False, "mensagem": aquecimento_mao.USADO_A_MAO, "usado_a_mao": True}
     except aquecimento_mao.JanelaFechada:
         resultado = {"contou": False, "mensagem": aquecimento_mao.JANELA_FECHADA, "janela_fechada": True}
@@ -262,7 +308,7 @@ async def _liberar(ativo: Aquecimento) -> None:
         if situacao == aquecimento_mao.ASSUMIDA:
             raise aquecimento_mao.UsoNormal()
         if situacao == aquecimento_mao.LIVRE:
-            if mao.retomada() and ativo.aba is not None:
+            if mao.retomada() and ativo.aba is not None and (ativo.aplicativo is None or ativo.janela_aberta):
                 await ativo.aba.trazer_para_frente()
             return
         await _esperar(PASSO_MAXIMO)
@@ -277,10 +323,12 @@ async def _pausa(ativo: Aquecimento, segundos: float) -> None:
         restante -= passo
 
 
-async def _ler_pagina(ativo: Aquecimento, aba, segundos: float, sorteio: random.Random) -> None:
+async def _ler_pagina(ativo: Aquecimento, aba, segundos: float, sorteio: random.Random, destino: str = "") -> None:
     fim = _agora(ativo) + segundos
     await _liberar(ativo)
     await aba.aceitar_avisos()
+    if ativo.opcoes and ativo.opcoes.usar_email and ativo.email and destino and not ativo.parar.is_set():
+        await aquecimento_email.preencher(aba.pagina, ativo.email.contato, destino)
     while fim - _agora(ativo) > MARGEM_EM_SEGUNDOS and not ativo.parar.is_set():
         await _liberar(ativo)
         await aba.rolar(sorteio.randint(150, 700))
@@ -292,15 +340,15 @@ async def _visitar(ativo: Aquecimento, aba, url: str, orcamento: float, sorteio:
     chegou = await aba.ir(url)
     if chegou is None:
         return False
-    await _paginas(ativo, aba, chegou, orcamento, sorteio)
+    await _paginas(ativo, aba, chegou, orcamento, sorteio, destino=url)
     return True
 
 
-async def _paginas(ativo: Aquecimento, aba, chegou: str, orcamento: float, sorteio: random.Random) -> None:
+async def _paginas(ativo: Aquecimento, aba, chegou: str, orcamento: float, sorteio: random.Random, destino: str = "") -> None:
     ativo.visitas.append(chegou)
-    paginas = sorteio.randint(*PAGINAS_POR_SITE)
+    paginas = ativo.opcoes.profundidade if ativo.opcoes else sorteio.randint(*PAGINAS_POR_SITE)
     for numero in range(paginas):
-        await _ler_pagina(ativo, aba, orcamento / paginas, sorteio)
+        await _ler_pagina(ativo, aba, orcamento / paginas, sorteio, destino)
         if numero == paginas - 1 or ativo.parar.is_set():
             break
         links = await aba.links_do_site()
@@ -323,7 +371,10 @@ async def _roteiro(ativo: Aquecimento, aba, escolhidos: list[str], reservas: lis
         await _liberar(ativo)
         ativo.site = sites_feitos + 1
         restante = max(DURACAO_EM_SEGUNDOS - (_agora(ativo) - inicio), 0)
-        orcamento = restante / (len(fila) + ativo.buscas.restantes())
+        if ativo.opcoes:
+            orcamento = ativo.opcoes.segundos_por_url * ativo.opcoes.profundidade
+        else:
+            orcamento = restante / (len(fila) + ativo.buscas.restantes())
         await aquecimento_busca.no_google(ativo, aba, sites_feitos, orcamento, sorteio, _paginas)
         site = fila.pop(0)
         url = aquecimento_sorteio.url_do_site(site)

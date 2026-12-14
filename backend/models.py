@@ -14,6 +14,9 @@ class ProfileCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
+    modo_criacao: Literal["manual", "automatico"] = "manual"
+    grupo: str | None = None
+    subdivisao: str | None = None
     contingencia_categoria: Categoria | None = None
     fingerprint_seed: int | None = None
     proxy: str | None = None
@@ -22,7 +25,7 @@ class ProfileCreate(BaseModel):
     screen_width: int = 1920
     screen_height: int = 1080
     gpu_family: Literal["auto", "nvidia", "intel"] = "auto"
-    humanize: bool = False
+    humanize: bool = True
     human_preset: Literal["default", "careful"] = "default"
     geoip: bool = True
     clipboard_sync: bool = True
@@ -35,7 +38,7 @@ class ProfileCreate(BaseModel):
     capture_preview: bool = True
     restore_session: bool = True
     transparent_proxy: bool = False
-    portable_cookies: bool = False
+    portable_cookies: bool = True
     notes: str | None = None
     tags: list[TagCreate] | None = None
     extension_copy_from: str | None = None
@@ -151,11 +154,13 @@ class ProfileResponse(BaseModel):
     user_data_dir: str
     created_at: str
     updated_at: str
+    last_opened_at: str | None = None
     creator_ip: str | None = None
     sort_order: int = 0
     archived_at: str | None = None
     tags: list[TagResponse] = Field(default_factory=list)
     status: str = "stopped"
+    em_automacao: bool = False
     runtime_mode: RuntimeMode = "docker"
     viewer_mode: ViewerMode = "vnc"
     vnc_ws_port: int | None = None

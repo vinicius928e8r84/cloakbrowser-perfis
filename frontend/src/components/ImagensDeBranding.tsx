@@ -75,7 +75,7 @@ export function ImagensDeBranding({ profileId, modos, identidade, logoAnterior, 
       {!podeGerar && <p className="mb-3 text-sm text-gray-400">Defina o nome da marca e o nicho para gerar imagens.</p>}
       {erro && <p role="alert" className="mb-3 text-sm text-red-400">{erro}</p>}
       <p role="status" className="sr-only">{status}</p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-[18px] sm:grid-cols-2 xl:grid-cols-3">
         {imagensDeBranding.map(([imagem, rotulo]) => {
           const anterior = imagem === "logo" && /^https?:\/\//i.test(logoAnterior ?? "") ? logoAnterior : undefined;
           const modo = modos?.[imagem] ?? (anterior ? "manual" : "auto");
@@ -83,7 +83,7 @@ export function ImagensDeBranding({ profileId, modos, identidade, logoAnterior, 
           const pendente = pendentes[imagem];
           const previa = versao && profileId ? `${urlImagemBranding(profileId, imagem, modo)}?v=${versao}` : modo === "manual" ? anterior : undefined;
           return (
-            <div key={imagem} className="min-w-0 space-y-2 rounded-lg border border-slate-700/70 bg-surface-1 p-3">
+            <div key={imagem} className="min-w-0 space-y-3 rounded-[15px] border border-border bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium text-slate-200">{rotulo}</span>
                 <select className="input h-8 w-auto py-1 text-xs" aria-label={`Modo de ${rotulo}`}

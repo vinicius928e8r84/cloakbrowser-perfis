@@ -20,7 +20,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     fireEvent.click(screen.getByRole("button", { name: "Loja" }));
     const gerar = await screen.findByRole("button", { name: "Gerar loja" });
     expect(screen.queryByRole("checkbox", { name: "Gerar loja" })).toBeNull();
-    expect(within(screen.getByRole("region", { name: "Loja" })).getAllByRole("button").at(-1)).toBe(gerar);
+    expect(within(screen.getByRole("group", { name: "Ações da loja" })).getByRole("button", { name: "Gerar loja" })).toBe(gerar);
     expect(screen.getByLabelText("Plataforma")).toHaveValue("shopify");
     expect(screen.getByLabelText("Categoria")).toHaveValue("info");
     expect(screen.getByLabelText("Formato")).toHaveValue("checkout");
@@ -52,11 +52,6 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     expect(moeda).toHaveTextContent("USD");
     fireEvent.click(padrao);
     expect(moeda).toBeEnabled();
-    for (const [campo, valor] of Object.entries({
-      Instagram: "@marca",
-    })) {
-      fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } });
-    }
     for (const [titulo, rotulo, valor] of [
       ["Nicho", "Nome do nicho", "Educação"],
       ["Nome da marca", "Nome da marca", "Example"],
@@ -73,6 +68,12 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
       expect(grupo.queryByLabelText(rotulo)).toBeNull();
       fireEvent.click(digitar);
       expect(grupo.getByLabelText(rotulo)).toHaveValue(valor);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
+    for (const [campo, valor] of Object.entries({
+      Instagram: "@marca",
+    })) {
+      fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } });
     }
     const dadosDaLoja = screen.getByRole("checkbox", { name: "Dados da loja" });
     const dominio = screen.getByLabelText("Domínio");
@@ -91,13 +92,16 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     fireEvent.change(email, { target: { value: "nomedamarca@example.net" } });
     expect(screen.getByText("example.net")).toBeTruthy();
     expect(screen.getByText("example@example.net")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Conta" }));
     fireEvent.click(moeda);
     fireEvent.change(screen.getByRole("searchbox", { name: "Pesquisar moeda" }), { target: { value: "GBP" } });
     fireEvent.click(screen.getByRole("button", { name: /^GBP —/ }));
     fireEvent.click(padrao);
     expect(moeda).toHaveTextContent("USD");
     expect(screen.getByRole("button", { name: /^Fuso horário: America\/New_York/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
     expect(screen.getByLabelText("Instagram")).toHaveValue("@marca");
+    fireEvent.click(screen.getByRole("button", { name: "Conta" }));
     expect(onSave).not.toHaveBeenCalled();
     fireEvent.click(padrao);
     expect(moeda).toHaveTextContent("GBP");
@@ -127,7 +131,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     expect(screen.getByRole("button", { name: "Mercado: Brasil" })).toBeTruthy();
     expect(screen.queryByRole("table", { name: "Produtos da loja" })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "Padrão de produtos" })).toBeNull();
-    const painelProdutos = screen.getByRole("button", { name: /^Produtos:/ });
+    const painelProdutos = screen.getByRole("button", { name: "Produtos" });
     fireEvent.click(painelProdutos);
     const sync = screen.getByRole("checkbox", { name: "Sync" });
     expect(sync).not.toBeChecked();
@@ -160,7 +164,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     fireEvent.click(produtosPadrao);
     expect(tabela.getByLabelText("Nome do produto 1")).toHaveValue("Meu guia");
     expect(screen.queryByLabelText("Slogan principal")).toBeNull();
-    const branding = screen.getByRole("button", { name: /^Branding:/ });
+    const branding = screen.getByRole("button", { name: "Marca" });
     fireEvent.click(branding);
     expect(screen.getByLabelText("Slogan principal")).toBeDisabled();
     for (const campo of ["Slogan principal", "Fundo", "Texto", "Cores secundárias"]) {
@@ -172,7 +176,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     expect(screen.getByText("Contraste texto/fundo: 21.00:1")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Adicionar cor secundária" }));
     fireEvent.change(screen.getByLabelText("Secundária 1"), { target: { value: "#136F63" } });
-    fireEvent.click(branding);
+    fireEvent.click(screen.getByRole("button", { name: "Conta" }));
     expect(screen.queryByLabelText("Slogan principal")).toBeNull();
     expect(gravacao).not.toHaveBeenCalled();
     fireEvent.click(gerar);

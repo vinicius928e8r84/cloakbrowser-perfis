@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { api, type ProfileFile } from "../lib/api";
 import { ProfileFilesButton, ProfileFilesSection, formatSize } from "./ProfileFiles";
@@ -179,5 +179,34 @@ it("anexa dois arquivos e duas pastas numa única soltura em Arquivos", async ()
     listar.mockRestore();
     consultarPasta.mockRestore();
     enviar.mockRestore();
+  }
+});
+
+it("mantém o download direto e oferece a prévia como primeira ação dos arquivos editáveis", async () => {
+  const listar = vi.spyOn(api, "listProfileFiles").mockResolvedValue([
+    file({ name: "exemplo.txt" }),
+    file({ id: "padrao", name: "Contestação", kind: "folder", default_folder: true }),
+  ]);
+  const pasta = vi.spyOn(api, "getProfileFileFolder").mockResolvedValue({ name: "Perfil" });
+  const abrir = vi.spyOn(api, "openProfileFile").mockResolvedValue({ opened: false });
+  const visualizar = vi.spyOn(api, "previewProfileFile").mockResolvedValue(
+    new Response("Conteúdo do anexo", { headers: { "Content-Type": "text/plain" } }),
+  );
+  try {
+    render(<ProfileFilesSection profileId="p1" profileName="Perfil" nativePicker />);
+    expect(await screen.findByRole("link", { name: "Baixar Contestação" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ações de Contestação" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ações de exemplo.txt" }));
+    const menu = screen.getByRole("group", { name: "Ações de exemplo.txt" });
+    const opcoes = within(menu).getAllByRole("button");
+    expect(opcoes.map((opcao) => opcao.textContent)).toEqual(["Abrir arquivo", "Editar nome", "Baixar", "Excluir"]);
+    fireEvent.click(opcoes[0]);
+    expect(await screen.findByText("Conteúdo do anexo")).toBeTruthy();
+    expect(abrir).toHaveBeenCalledWith("p1", "a1", undefined);
+  } finally {
+    listar.mockRestore();
+    pasta.mockRestore();
+    abrir.mockRestore();
+    visualizar.mockRestore();
   }
 });

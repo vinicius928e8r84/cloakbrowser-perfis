@@ -1,0 +1,86 @@
+.grade-comercio,.tres-campos,.divisao-painel {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; align-items:start;
+}
+.tres-campos {gap:12px}
+.divisao-painel {grid-template-columns:minmax(0,1.75fr) minmax(268px,1fr); gap:22px}
+.divisao-painel > *, .divisao-painel label {min-width:0}
+.divisao-painel .campos-modal {gap:20px}
+.cartao-loja {
+  border:1px solid #e4e7ed; border-radius:15px; overflow:hidden; background:white;
+  transition:box-shadow .16s ease;
+}
+.cartao-loja:hover {box-shadow:0 5px 15px #10182809}
+.cartao-loja > img {display:block; object-fit:cover; height:143px; width:100%}
+.cartao-loja > div {padding:18px 20px}
+.cartao-loja .linha-painel {min-height:0; font-size:16px; font-weight:600; letter-spacing:-.02em}
+.cartao-loja small {letter-spacing:normal; font-size:13px; color:#717885}
+.cartao-loja .linha-painel + .linha-painel {margin-top:17px; padding-top:13px; flex-wrap:wrap; letter-spacing:normal}
+.cartao-loja .linha-painel button {height:32px; padding-inline:10px; font-size:13px; border-radius:9px}
+.estado-loja {display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:500; color:#687080}
+.estado-loja::before {content:""; width:7px; height:7px; border-radius:50%; background:#aeb6c2}
+.estado-loja[data-etapa=ready]::before {background:#13b578}
+.estado-loja[data-etapa=running]::before {background:#0672ea}
+.estado-loja[data-etapa=error]::before {background:#dc3f47}
+.pastas-documentos {max-height:287px; overflow-y:auto; gap:14px}
+.pastas-documentos button.linha-painel,.opcoes-perfil button.linha-painel {
+  padding:18px; min-height:84px; border:1px solid #e4e7ed; border-radius:14px; background:white;
+}
+.pastas-documentos button:hover,.opcoes-perfil button.linha-painel:hover {border-color:#90c1ff}
+.pastas-documentos button[aria-pressed=true] {background:#f5f9ff; border-color:#0672ea; color:#0672ea}
+.documentos .barra-painel {margin-bottom:10px}
+.documentos .busca-painel {margin-left:auto}
+.texto-vazio {font-size:14px; color:#687080; padding:40px 12px; text-align:center}
+.abas-loja {width:fit-content; max-width:100%; flex-wrap:wrap}
+.abas-loja button:disabled {opacity:.55}
+dialog.modal-painel.max-w-md[open]:not(.modal-tarefa) {max-width:min(100% - 24px,470px)}
+dialog.modal-painel[open] {overflow-wrap:anywhere}
+dialog.modal-painel[open] > header {border-bottom:0}
+dialog.modal-painel[open] > header button[aria-label=Fechar] {background:#f2f4f7; border-radius:50%}
+@media (max-width:1110px) {
+  .grade-comercio {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tres-campos {grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px) {
+  .divisao-painel {grid-template-columns:minmax(0,1fr)}
+  .pagina-painel .segmentos {max-width:100%; flex-wrap:wrap}
+}
+@media (max-width:650px) {
+  .grade-comercio {grid-template-columns:minmax(0,1fr)}
+  .pagina-painel .segmentos button {padding-inline:8px}
+  .documentos .busca-painel {width:100%}
+  .documentos .linha-painel {gap:9px}
+  .documentos .linha-painel .etiqueta-painel {display:none}
+}
+.profile-edit-form fieldset, .profile-edit-form section {min-inline-size:0}
+.editor-perfil .profile-edit-form .abas-loja button {display:block}
+.sessao-painel h1 {font-size:27px}
+.sessao-painel .titulo-painel > div {min-width:0}
+.sessao-painel .titulo-painel h1 {display:block; overflow-wrap:anywhere; min-width:0}
+.sessao-painel .acoes-painel {gap:10px}
+.janela-perfil {border:1px solid #e4e7ed; border-radius:16px; overflow:hidden}
+.cabecalho-janela {display:flex; align-items:center; height:53px; gap:18px; padding:0 14px 0 20px; background:#f6f7fa; border-bottom:1px solid #e4e7ed}
+.cabecalho-janela > span {display:block; width:10px; height:10px; margin-right:34px; flex:none; border-radius:50%; background:#ff655b; box-shadow:17px 0 #ffbe45,34px 0 #36c951}
+.cabecalho-janela > div {display:flex; gap:6px; min-width:0; width:60%; margin-inline:auto; align-items:center; justify-content:center; padding:5px 12px; background:white; font-size:12px; color:#697180; border-radius:8px}
+.conteudo-janela {min-height:290px; height:clamp(300px,44vh,620px); overflow:auto}
+.sessao-painel > div:not(.divisao-painel) .conteudo-janela {height:calc(100dvh - 275px)}
+.estado-janela {display:grid; align-content:center; justify-items:center; text-align:center; height:100%; padding:20px; gap:7px; color:#717885}
+.estado-janela h2 {font-size:18px; color:#191d26; font-weight:600; margin-top:7px}
+.estado-janela p {max-width:320px}
+.uso-sessao:not(:empty) {margin-top:18px; border-radius:14px; border:1px solid #e4e7ed}
+.lista-sessao {max-width:100%; height:min(65dvh,580px); margin:10px auto}
+.sessao-painel .linha-painel {min-height:58px}
+.sessao-painel .linha-painel.justify-between > span {font-size:13px; color:#697180}
+.sessao-painel .btn-danger {color:#cf3039; background:#ffefef; border:0; border-radius:10px; height:40px; padding-inline:14px}
+.opcoes-do-perfil .linha-painel {min-height:44px; padding:0 6px; font-weight:450}
+.opcoes-do-perfil .linha-painel:last-child {color:#ce303e}
+.opcoes-do-perfil .linha-painel:hover {background:#f6f8fa; border-radius:8px}
+.rodape-modal {flex-wrap:wrap}
+.cartao-loja .estado-loja[data-etapa=ready] {color:#0b885e}
+.status-painel:hover {color:#0672ea}
+
+@media (max-width:900px) {
+  .barra-superior button.status-painel {
+    display:flex; font-size:0; width:24px; height:32px; padding:0; border:0; gap:0; margin:0; justify-content:center;
+  }
+  .barra-superior button.status-painel i {box-shadow:0 0 0 4px #17b67c15}
+}

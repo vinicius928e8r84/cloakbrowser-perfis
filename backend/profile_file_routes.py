@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +24,69 @@ from .profile_file_helpers import _artifact_response, _attachment_folder, _requi
 
 router = APIRouter()
 router.include_router(profile_file_upload.router)
+
+_IMAGE_PREVIEWS = {
+    ".avif": "image/avif", ".gif": "image/gif", ".jpeg": "image/jpeg", ".jpg": "image/jpeg",
+    ".png": "image/png", ".webp": "image/webp", ".bmp": "image/bmp",
+}
+_TEXT_PREVIEWS = {".txt", ".csv", ".tsv", ".md", ".log", ".json", ".xml", ".html", ".htm"}
+
+
+def _file_for_preview(profile_id: str, artifact_id: str, path: str | None) -> Path:
+    if path is None:
+        _require_profile(profile_id)
+        row = db.get_artifact(profile_id, artifact_id)
+        if row and row["kind"] != "folder" and row["state"] == "ready":
+            item = artifacts.artifact_path(profile_id, artifact_id, row["name"])
+            if not item.is_symlink() and item.is_file():
+                return item
+    else:
+        root = _attachment_folder(profile_id, artifact_id)
+        try:
+            item = pasta_anexos.dentro_da_pasta(root, path)
+            if item.is_file():
+                return item
+        except FileNotFoundError:
+            pass
+    raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+
+
+@router.post("/api/profiles/{profile_id}/files/{artifact_id}/open")
+def open_profile_file(profile_id: str, artifact_id: str, request: Request, path: str | None = None):
+    origin = f"{request.url.scheme}://{request.url.netloc}"
+    if (sys.platform != "darwin" or getattr(sys, "frozen", False)
+            or not relatorios_perfil.acesso_local(request) or request.headers.get("origin") != origin):
+        return {"opened": False}
+    item = _file_for_preview(profile_id, artifact_id, path)
+    extension = item.suffix.lower()
+    if extension in _IMAGE_PREVIEWS or extension in {".pdf", ".tif", ".tiff", ".heic"}:
+        app = "/System/Applications/Preview.app"
+    elif extension in {".txt", ".rtf", ".csv", ".tsv", ".md", ".log"}:
+        app = "/System/Applications/TextEdit.app"
+    else:
+        return {"opened": False}
+    try:
+        subprocess.run(["/usr/bin/open", "-a", app, str(item.absolute())], check=True, timeout=5, capture_output=True)
+    except (OSError, subprocess.SubprocessError):
+        return {"opened": False}
+    return {"opened": True}
+
+
+@router.get("/api/profiles/{profile_id}/files/{artifact_id}/preview")
+def preview_profile_file(profile_id: str, artifact_id: str, path: str | None = None):
+    item = _file_for_preview(profile_id, artifact_id, path)
+    extension = item.suffix.lower()
+    media_type = _IMAGE_PREVIEWS.get(extension)
+    if extension == ".pdf":
+        media_type = "application/pdf"
+    if extension in _TEXT_PREVIEWS:
+        media_type = "text/plain"
+    if media_type is None:
+        raise HTTPException(status_code=415, detail="Este formato não tem prévia no painel.")
+    return FileResponse(
+        item, media_type=media_type,
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+    )
 
 
 @router.get("/api/profiles/{profile_id}/files", response_model=list[ArtifactResponse])

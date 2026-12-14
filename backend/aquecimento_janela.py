@@ -42,3 +42,15 @@ async def guardar_frente() -> str | None:
 async def devolver_frente(programa: str | None) -> None:
     if programa:
         await _executar("open", "-b", programa)
+
+
+async def aplicativo_do_perfil(porta: int):
+    if sys.platform != "darwin":
+        return None
+    saida = await _executar("/usr/sbin/lsof", "-nP", "-a", f"-iTCP:{porta}", "-sTCP:LISTEN", "-t")
+    pid = (saida or "").strip()
+    if not pid.isdecimal():
+        return None
+    from AppKit import NSRunningApplication
+
+    return NSRunningApplication.runningApplicationWithProcessIdentifier_(int(pid))

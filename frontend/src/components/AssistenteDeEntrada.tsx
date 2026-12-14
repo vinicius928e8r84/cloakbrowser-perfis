@@ -1,5 +1,6 @@
+import { ModalDoPainel } from "./ModalDoPainel";
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { entradaApi, type ResumoDaEntrada, type SituacaoDaEntrada } from "../lib/entradaApi";
 import {
   PassoNome,
@@ -77,25 +78,17 @@ export function AssistenteDeEntrada({ situacao, onAgoraNao, onConcluida }: Props
   const propsDoPasso = { situacao, onPronto: marcarPronto };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
-      <div
-        role="dialog"
-        aria-label="Entrada no compartilhamento"
-        className="flex max-h-full w-full max-w-xl flex-col rounded-lg border border-border bg-surface-1 shadow-xl"
-      >
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div>
-            <h2 className="text-sm font-semibold">Entrada no compartilhamento</h2>
-            <p className="text-xs text-gray-500">
-              Passo {indice + 1} de {PASSOS.length}: {passo.titulo}
-            </p>
+    <ModalDoPainel title="Entrada no compartilhamento" className="entrada-mac" wide
+      onClose={() => { if (!ocupado) onAgoraNao(); }}>
+        <div className="corpo-modal space-y-4">
+          <div className="flex gap-2" aria-hidden="true">
+            {PASSOS.map((item, posicao) => <span key={item.id}
+              className={"h-1.5 flex-1 rounded-full " + (posicao <= indice ? "bg-[#0672ea]" : "bg-[#e9edf3]")} />)}
           </div>
-          <button onClick={onAgoraNao} className="text-gray-500 hover:text-gray-300" aria-label="Fechar" title="Agora não">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="flex justify-between gap-2">
+            <h3 className="text-base font-semibold">{passo.titulo}</h3>
+            <span className="text-xs text-[#717885]">Etapa {indice + 1} de {PASSOS.length}</span>
+          </div>
           {passo.id === "nome" && <PassoNome {...propsDoPasso} nome={nome} onNome={setNome} />}
           {passo.id === "pasta" && <PassoPasta {...propsDoPasso} />}
           {passo.id === "servidor" && <PassoServidor {...propsDoPasso} />}
@@ -110,8 +103,8 @@ export function AssistenteDeEntrada({ situacao, onAgoraNao, onConcluida }: Props
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
-          <button onClick={onAgoraNao} className="text-xs text-gray-500 hover:text-gray-300">
+        <footer className="rodape-modal">
+          <button disabled={ocupado} onClick={onAgoraNao} className="btn-secondary mr-auto">
             Agora não
           </button>
           <div className="flex gap-2">
@@ -135,8 +128,7 @@ export function AssistenteDeEntrada({ situacao, onAgoraNao, onConcluida }: Props
               </button>
             )}
           </div>
-        </div>
-      </div>
-    </div>
+        </footer>
+    </ModalDoPainel>
   );
 }

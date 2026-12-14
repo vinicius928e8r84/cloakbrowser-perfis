@@ -199,6 +199,8 @@ export type StoreGeneration = {
 };
 
 export type UserInfo = DadosUsuario & {
+  nome_conexao?: string | null;
+  formato_conexao?: StoreGeneration["format"] | null;
   store_generation?: StoreGeneration | null;
   logins?: Partial<Record<Exclude<Service, "shopify">, Login | null>> & {
     shopify?: (Login & { apps?: ShopifyApps | null }) | null;

@@ -29,13 +29,14 @@ export function DescricaoDoPerfil({ profile, onSave, onClose }: {
   }
 
   return (
-    <ModalDoPainel wide title={`${readOnly ? "Descrição" : "Editando descrição"} · ${profile.name}`} onClose={() => { if (!saving) onClose(); }}>
-      <form className="space-y-4 bg-[#101827] p-5" onSubmit={submit}>
+    <ModalDoPainel title="Descrição do perfil" onClose={() => { if (!saving) onClose(); }}>
+      <form className="corpo-modal campos-modal" onSubmit={submit}>
+        <strong>{profile.name}</strong>
         <label className="grid gap-2 text-sm font-medium text-slate-300">
           <span className="flex items-center gap-2"><FileText size={16} className="text-teal-300" /> Descrição</span>
-          <textarea autoFocus rows={9} value={draft} readOnly={readOnly || saving}
+          <textarea autoFocus rows={4} value={draft} readOnly={readOnly || saving}
             onChange={(event) => setDraft(event.target.value)} placeholder="Escreva uma descrição para este perfil"
-            className="input min-h-40 resize-y rounded-lg bg-slate-950/50 leading-relaxed" />
+            className="input min-h-[114px] resize-y rounded-lg bg-slate-950/50 leading-relaxed" />
         </label>
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-slate-700 pt-4">

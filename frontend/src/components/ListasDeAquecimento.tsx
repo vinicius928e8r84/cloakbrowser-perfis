@@ -1,3 +1,4 @@
+import { ModalDoPainel } from "./ModalDoPainel";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { ApiError } from "../lib/api";
@@ -38,6 +39,7 @@ export function ListasDeAquecimento() {
   const [pais, setPais] = useState("geral");
   const [salvando, setSalvando] = useState(false);
   const [escolhendoPais, setEscolhendoPais] = useState(false);
+  const [enderecos, definirEnderecos] = useState("");
   const [paisNovo, setPaisNovo] = useState("");
   const [tirando, setTirando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -138,7 +140,9 @@ export function ListasDeAquecimento() {
 
   const criarPais = () => {
     if (!tela || !paisNovo) return;
-    setTela({ ...tela, [paisNovo]: listaVazia() });
+    const unicos = new Set(enderecos.split(/\r?\n/).map(texto => texto.trim()).filter(Boolean));
+    const sites = [...unicos].map(texto => ({ texto, tipo: "notícias" }));
+    setTela({ ...tela, [paisNovo]: { ...listaVazia(), sites } });
     setPais(paisNovo);
     setEscolhendoPais(false);
     setPaisNovo("");
@@ -194,8 +198,8 @@ export function ListasDeAquecimento() {
         )}
 
         {tela && (
-          <div className="flex gap-4">
-            <div className="w-44 shrink-0 space-y-1">
+          <div className="grade-listas">
+            <div className="paises-listas">
               {Object.keys(tela).map((codigo) => (
                 <button
                   key={codigo}
@@ -217,16 +221,19 @@ export function ListasDeAquecimento() {
                 <button
                   className="btn-secondary w-full"
                   onClick={() => {
+                    definirEnderecos("");
                     setEscolhendoPais(true);
                     setPaisNovo(livres[0] ?? "");
                   }}
                   disabled={livres.length === 0}
                 >
-                  + País
+                  <span aria-hidden="true">Nova lista</span><span className="sr-only">+ País</span>
                 </button>
               )}
               {escolhendoPais && (
-                <div className="space-y-1">
+                <ModalDoPainel title="Nova lista" onClose={() => setEscolhendoPais(false)}>
+                <div className="corpo-modal campos-modal">
+                  <label><span className="label">País</span>
                   <select
                     className="input"
                     aria-label="País da lista nova"
@@ -238,16 +245,21 @@ export function ListasDeAquecimento() {
                         {nomeDoPais(codigo)}
                       </option>
                     ))}
-                  </select>
-                  <div className="flex gap-1">
+                  </select></label>
+                  <label><span className="label">Endereços</span>
+                    <textarea className="input" rows={4} value={enderecos} placeholder="Um endereço por linha"
+                      onChange={e => definirEnderecos(e.target.value)} />
+                  </label>
+                </div>
+                  <footer className="rodape-modal">
                     <button className="btn-secondary" onClick={() => setEscolhendoPais(false)}>
                       Cancelar
                     </button>
                     <button className="btn-primary" onClick={criarPais}>
                       Criar a lista
                     </button>
-                  </div>
-                </div>
+                  </footer>
+                </ModalDoPainel>
               )}
             </div>
 

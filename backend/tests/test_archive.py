@@ -230,3 +230,59 @@ def test_an_archived_profile_does_not_gain_or_lose_extensions(app_client: TestCl
     assert [(r["profile_id"], r["result"]) for r in copy.json()] == [(pid, "falhou")]
     assert "arquivado" in copy.json()[0]["mensagem"]
     assert app_client.get(f"/api/profiles/{pid}").json()["extension_paths"] == []
+
+
+def test_exclusao_permanente_exige_lixeira_e_remove_arquivos(app_client, tmp_db):
+    perfil = _new(app_client)
+    pid = perfil["id"]
+    rota = f"/api/profiles/{pid}/trash"
+    assert app_client.delete(rota).status_code == 409
+    anexo = Path(_upload(app_client, pid)["container_path"])
+    pasta = Path(perfil["user_data_dir"])
+    pasta.mkdir(exist_ok=True, parents=True)
+    (pasta / "sessao").write_text("teste")
+    assert app_client.post(f"/api/profiles/{pid}/archive").status_code == 200
+    assert app_client.delete(rota).status_code == 200
+    assert db.get_profile(pid) is None
+    assert not pasta.exists() and not anexo.exists()
+
+
+@pytest.mark.asyncio
+async def test_expiracao_conta_apenas_a_estadia_atual(tmp_db):
+    from datetime import datetime, timedelta, timezone
+    from backend import lixeira
+
+    agora = datetime.now(timezone.utc)
+    perfis = [db.create_profile(str(n), 123)["id"] for n in range(4)]
+    with db.get_db() as conn:
+        for pid, dias in zip(perfis, (61, 60, 59, 90)):
+            conn.execute("UPDATE profiles SET archived_at=? WHERE id=?", ((agora-timedelta(days=dias)).isoformat(), pid))
+        conn.commit()
+    db.unarchive_profile(perfis[3])
+    await lixeira.verificar(agora)
+    assert db.get_profile(perfis[0]) is None
+    assert set(perfis[1:]) == {p["id"] for p in db.list_profiles()}
+
+
+@pytest.mark.asyncio
+async def test_exclusao_respeita_restauracao_em_outro_mac(tmp_db, monkeypatch):
+    from backend import catalogo, lixeira, servidor_routes
+    from backend.pasta_servidor import PastaServidor
+    from backend.servidor_transporte import TransporteLocal
+    from fastapi import HTTPException
+
+    pasta = PastaServidor(TransporteLocal(tmp_db / "compartilhado"), None)
+    monkeypatch.setattr(catalogo, "ligado", lambda: True)
+    monkeypatch.setattr(servidor_routes, "criar_pasta_servidor", lambda: pasta)
+    monkeypatch.setattr(servidor_routes, "nome_deste_mac", lambda: "Mac teste")
+    pid = db.create_profile("Compartilhado", 123)["id"]
+    catalogo.publicar(pasta, pid, "Outro Mac")
+    db.archive_profile(pid)
+    with pytest.raises(HTTPException) as erro:
+        await lixeira.apagar(pid)
+    assert erro.value.status_code == 409
+    catalogo.publicar(pasta, pid, "Outro Mac")
+    await lixeira.apagar(pid)
+    catalogo.conferir(pasta, lambda _: False)
+    assert catalogo.entrada_do_servidor(pasta, pid)["excluido"]
+    assert db.get_profile(pid) is None

@@ -8,10 +8,11 @@ export interface MarcaDeAquecimento {
 }
 
 export interface AndamentoDoAquecimento {
-  fase: "abrindo" | "aquecendo" | "pausado" | "enviando";
+  fase: "login_email" | "abrindo" | "aquecendo" | "pausado" | "enviando";
   site: number;
   de: number;
   visitados: number;
+  pode_mostrar_janela?: boolean;
 }
 
 export type TipoDeCronograma = "novo" | "manter";
@@ -28,6 +29,8 @@ export const aquecimentoApi = {
 
   aquecer: (id: string) => request<EstadoDoAquecimento>(`/api/profiles/${id}/aquecer`, { method: "POST" }),
 
+  mostrar: (id: string) => request(`/api/profiles/${id}/aquecimento/mostrar`, { method: "POST" }),
+
   assumir: (id: string) =>
     request<{ assumido: boolean }>(`/api/profiles/${id}/aquecimento/assumir`, { method: "POST" }),
 
@@ -42,6 +45,7 @@ export const aquecimentoApi = {
 };
 
 export function rotuloDoAquecimento(andamento: AndamentoDoAquecimento): string {
+  if (andamento.fase === "login_email") return "Aguardando login de e-mail na janela do perfil…";
   if (andamento.fase === "abrindo") return "Abrindo para aquecer…";
   if (andamento.fase === "pausado") return "Pausado: você mexeu na janela. Volta sozinho depois de 1 minuto sem mexer.";
   if (andamento.fase === "enviando") return "Fechando e guardando…";

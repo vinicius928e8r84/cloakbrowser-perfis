@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import { storeBrandingColors, storeBrandingGroups, type CampoGeravelBranding, type StoreBranding } from "../lib/api";
 import { PainelSeletorLoja } from "./SeletorLoja";
 
@@ -40,14 +40,13 @@ function CampoCor({ rotulo, valor, automatico, onChange }: CorProps) {
 
 interface Props {
   dados?: StoreBranding | null;
-  children: ReactNode;
   disabled: boolean;
   manuais: readonly CampoGeravelBranding[];
   onModo: (manuais: CampoGeravelBranding[]) => void;
   onChange: (dados: StoreBranding) => void;
 }
 
-export function BrandingDaLoja({ dados, disabled, manuais, onModo, onChange, children }: Props) {
+export function BrandingDaLoja({ dados, disabled, manuais, onModo, onChange }: Props) {
   const branding = dados ?? {};
   const secundarias = branding.secondary_colors ?? [];
   const fundo = branding.background_color ?? "";
@@ -73,7 +72,7 @@ export function BrandingDaLoja({ dados, disabled, manuais, onModo, onChange, chi
   }
 
   return (
-    <PainelSeletorLoja campo="Branding" resumo={preenchido ? "Ver identidade da marca" : "Configurar identidade da marca"}
+    <PainelSeletorLoja expandido campo="Branding" resumo={preenchido ? "Ver identidade da marca" : "Configurar identidade da marca"}
       bloqueado={disabled} pesquisavel={false} rolagem={false}>
       {() => (
         <div className="space-y-4 p-2">
@@ -152,7 +151,6 @@ export function BrandingDaLoja({ dados, disabled, manuais, onModo, onChange, chi
               })}
             </fieldset>
           ))}
-          {children}
         </div>
       )}
     </PainelSeletorLoja>

@@ -177,6 +177,7 @@ def test_aquecimento_conta_um_dia_visita_de_5_a_8_sites_e_fecha_a_aba(ambiente: 
 
 def test_o_perfil_abre_com_o_comportamento_humano_sem_gravar_na_opcao_do_perfil(ambiente: Ambiente):
     ambiente.preparar("Mac A", SITES)
+    db.update_profile(PERFIL, humanize=False)
 
     ambiente.aquecer_e_esperar()
 
@@ -186,6 +187,7 @@ def test_o_perfil_abre_com_o_comportamento_humano_sem_gravar_na_opcao_do_perfil(
 
 def test_o_comportamento_humano_continua_ligado_depois_de_baixar_o_perfil_do_outro_mac(ambiente: Ambiente):
     ambiente.preparar("Mac A", SITES)
+    db.update_profile(PERFIL, humanize=False)
     ambiente.aquecer_e_esperar()
     ambiente.macs.entrar("Mac B")
 

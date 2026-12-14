@@ -10,14 +10,23 @@ import uuid
 from contextlib import contextmanager
 from typing import Any
 
-from . import contingencia
+from . import contingencia, crm_banco, subdivisoes_perfis, pasta_pessoal, planos
 from .profile_os import add_origin_os_column
-from .profile_schema import _NEVER_UPDATED, _PROFILE_COLUMNS, _PROFILE_SCHEMA
+from .profile_schema import (
+    _NEVER_UPDATED,
+    _hydrate_profile,
+    ensure_profile_columns,
+    _PROFILE_COLUMNS,
+    _PROFILE_SCHEMA,
+    create_artifacts_table,
+    create_tags_table,
+)
 from .runtime import resolve_runtime
 
 RUNTIME = resolve_runtime()
 DATA_DIR = RUNTIME.data_dir
 DB_PATH = DATA_DIR / "profiles.db"
+
 
 @contextmanager
 def get_db():
@@ -29,35 +38,6 @@ def get_db():
         yield conn
     finally:
         conn.close()
-
-
-def _create_tags_table(conn: sqlite3.Connection) -> None:
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS profile_tags (
-            profile_id TEXT REFERENCES profiles(id) ON DELETE CASCADE,
-            tag TEXT NOT NULL,
-            color TEXT,
-            PRIMARY KEY (profile_id, tag)
-        )
-    """)
-
-
-def _create_artifacts_table(conn: sqlite3.Connection) -> None:
-    """Files attached to a profile. Rows are metadata; the bytes live under DATA_DIR/artifacts."""
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS artifacts (
-            id TEXT PRIMARY KEY,
-            profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-            name TEXT NOT NULL,
-            size INTEGER NOT NULL DEFAULT 0,
-            kind TEXT NOT NULL DEFAULT 'upload',
-            state TEXT NOT NULL DEFAULT 'ready',
-            content_type TEXT,
-            created_at TEXT NOT NULL,
-            picker_name TEXT
-        )
-    """)
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_artifacts_profile ON artifacts(profile_id)")
 
 
 def _rebuild_profiles(conn: sqlite3.Connection, old_columns: set[str]) -> None:
@@ -78,7 +58,7 @@ def _rebuild_profiles(conn: sqlite3.Connection, old_columns: set[str]) -> None:
             conn.execute("CREATE TEMP TABLE _profile_tags_backup AS SELECT * FROM profile_tags")
         conn.execute("DROP TABLE IF EXISTS profile_tags")
         conn.execute(_PROFILE_SCHEMA.replace("CREATE TABLE profiles", "CREATE TABLE profiles_new"))
-        copied = [column for column in _PROFILE_COLUMNS if column in old_columns]
+        copied = [column for column in (*_PROFILE_COLUMNS, "owner_person_id") if column in old_columns]
         if copied:
             cols = ", ".join(copied)
             conn.execute(f"INSERT INTO profiles_new ({cols}) SELECT {cols} FROM profiles")
@@ -107,7 +87,7 @@ def _rebuild_profiles(conn: sqlite3.Connection, old_columns: set[str]) -> None:
                 )
         conn.execute("DROP TABLE profiles")
         conn.execute("ALTER TABLE profiles_new RENAME TO profiles")
-        _create_tags_table(conn)
+        create_tags_table(conn)
         if has_tags:
             conn.execute("""
                 INSERT OR IGNORE INTO profile_tags (profile_id, tag, color)
@@ -136,36 +116,30 @@ def init_db():
         exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='profiles'").fetchone()
         if not exists:
             conn.execute(_PROFILE_SCHEMA)
-            _create_tags_table(conn)
-            _create_artifacts_table(conn)
+            create_tags_table(conn)
+            create_artifacts_table(conn)
+            crm_banco.garantir_dono_do_perfil(conn)
+            crm_banco.criar_tabelas_crm(conn)
+            conn.execute("PRAGMA user_version = 1")
             conn.commit()
             return
         add_origin_os_column(conn, RUNTIME.host_os)
-        old_columns = {row[1] for row in conn.execute("PRAGMA table_info(profiles)").fetchall()}
-        if "archived_at" not in old_columns:
-            conn.execute("ALTER TABLE profiles ADD COLUMN archived_at TEXT")
-            old_columns.add("archived_at")
-        if "creator_ip" not in old_columns:
-            conn.execute("ALTER TABLE profiles ADD COLUMN creator_ip TEXT")
-            old_columns.add("creator_ip")
-        if old_columns != set(_PROFILE_COLUMNS):
+        old_columns = ensure_profile_columns(conn)
+        if old_columns - {"owner_person_id"} != set(_PROFILE_COLUMNS):
             _rebuild_profiles(conn, old_columns)
         else:
-            _create_tags_table(conn)
-        _create_artifacts_table(conn)
+            create_tags_table(conn)
+        create_artifacts_table(conn)
+        crm_banco.garantir_dono_do_perfil(conn)
+        crm_banco.criar_tabelas_crm(conn)
+        if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+            subdivisoes_perfis.migrar(conn, _now())
+            conn.execute("PRAGMA user_version = 1")
         conn.commit()
 
 
 def _now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
-
-
-def _json_list(value: Any) -> list[str]:
-    try:
-        parsed = json.loads(value or "[]") if isinstance(value, str) else value or []
-    except (TypeError, json.JSONDecodeError):
-        return []
-    return parsed if isinstance(parsed, list) else []
 
 
 def new_profile_id() -> str:
@@ -217,7 +191,7 @@ def create_profile(
         "id": profile_id, "name": name, "fingerprint_seed": seed,
         "proxy": fields.get("proxy"), "timezone": fields.get("timezone"), "locale": fields.get("locale"),
         "screen_width": fields.get("screen_width", 1920), "screen_height": fields.get("screen_height", 1080),
-        "gpu_family": fields.get("gpu_family", "auto"), "humanize": fields.get("humanize", False),
+        "gpu_family": fields.get("gpu_family", "auto"), "humanize": fields.get("humanize", True),
         "human_preset": fields.get("human_preset", "default"), "geoip": fields.get("geoip", True),
         "clipboard_sync": fields.get("clipboard_sync", True), "auto_launch": fields.get("auto_launch", False),
         "color_scheme": fields.get("color_scheme"), "launch_args": json.dumps(fields.get("launch_args") or []),
@@ -227,15 +201,20 @@ def create_profile(
         "capture_preview": fields.get("capture_preview", True),
         "restore_session": fields.get("restore_session", True),
         "transparent_proxy": fields.get("transparent_proxy", False),
-        "portable_cookies": fields.get("portable_cookies", False), "notes": fields.get("notes"),
-        "user_data_dir": user_data_dir, "created_at": now, "updated_at": now,
+        "portable_cookies": fields.get("portable_cookies", True), "notes": fields.get("notes"),
+        "user_data_dir": user_data_dir, "created_at": now, "updated_at": now, "last_opened_at": None,
         "origin_os": fields.get("origin_os") or RUNTIME.host_os,
         "archived_at": None,
         "creator_ip": fields.get("creator_ip"),
     }
     with get_db() as conn:
-        if contingencia_categoria:
+        autor = fields.get("autor_perfil")
+        plano = fields.get("plano_perfil")
+        if contingencia_categoria or (autor and plano):
             conn.execute("BEGIN IMMEDIATE")
+        if autor and plano:
+            planos.conferir_cota(plano, "perfis", planos.contar_perfis(conn, autor))
+        if contingencia_categoria:
             criado_em = _now()
             values["name"] = _nome_contingencia(conn, contingencia_categoria, criado_em, reservar=True)
             values["created_at"] = values["updated_at"] = criado_em
@@ -248,6 +227,26 @@ def create_profile(
             f"INSERT INTO profiles ({cols}) VALUES ({placeholders})",
             [values[column] for column in _PROFILE_COLUMNS],
         )
+        if autor:
+            conn.execute("UPDATE profiles SET owner_person_id=? WHERE id=?", (autor, profile_id))
+        pessoal = fields.get("titular_pessoal")
+        if fields.get("copiar_destino") and (titular := pasta_pessoal.dono(conn, fields["copiar_destino"])):
+            pessoal = fields.get("autor_copia") or titular
+        if pessoal:
+            pasta_pessoal.colocar(conn, profile_id, pessoal)
+            destino = None
+        elif fields.get("copiar_destino"):
+            origem = conn.execute("SELECT equipe_id, subdivisao FROM profile_groups WHERE profile_id=?",
+                                  (fields["copiar_destino"],)).fetchone()
+            if not origem:
+                raise ValueError("O grupo do perfil de origem não foi encontrado.")
+            destino = tuple(origem)
+        elif "grupo" in fields or "subdivisao" in fields:
+            destino = subdivisoes_perfis.obter_destino(conn, fields.get("grupo"), fields.get("subdivisao"))
+        else:
+            destino = subdivisoes_perfis.pasta_local(conn, "Geral", now)
+        if destino:
+            conn.execute("INSERT INTO profile_groups (profile_id,equipe_id,subdivisao) VALUES (?,?,?)", (profile_id, *destino))
         for tag in tags:
             conn.execute(
                 "INSERT INTO profile_tags (profile_id, tag, color) VALUES (?, ?, ?)",
@@ -258,18 +257,6 @@ def create_profile(
     profile = get_profile(profile_id)
     if profile is None:
         raise RuntimeError(f"Created profile {profile_id} could not be reloaded")
-    return profile
-
-
-def _hydrate_profile(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
-    profile = dict(row)
-    profile["launch_args"] = _json_list(profile.get("launch_args"))
-    profile["extension_paths"] = _json_list(profile.get("extension_paths"))
-    tags = conn.execute(
-        "SELECT tag, color FROM profile_tags WHERE profile_id = ?",
-        (profile["id"],),
-    ).fetchall()
-    profile["tags"] = [dict(tag) for tag in tags]
     return profile
 
 
@@ -383,7 +370,7 @@ def reset_profile(profile_id: str) -> dict[str, Any] | None:
     return get_profile(profile_id)
 
 
-def duplicate_profile(profile_id: str, *, new_id: str | None = None, creator_ip: str | None = None) -> dict[str, Any] | None:
+def duplicate_profile(profile_id: str, *, autor_copia: str | None = None, new_id: str | None = None, creator_ip: str | None = None, plano_perfil: str | None = None) -> dict[str, Any] | None:
     """Clone a profile's config into a brand-new profile. Returns it or None.
 
     Config-only clone: every setting, the tags, notes, and the SAME
@@ -399,9 +386,12 @@ def duplicate_profile(profile_id: str, *, new_id: str | None = None, creator_ip:
         key: value
         for key, value in src.items()
         if key not in {"id", "name", "fingerprint_seed", "tags",
-                       "user_data_dir", "created_at", "updated_at", "sort_order", "archived_at", "creator_ip"}
+                       "user_data_dir", "created_at", "updated_at", "last_opened_at", "sort_order", "archived_at", "creator_ip"}
     }
     return create_profile(
+        copiar_destino=profile_id, autor_copia=autor_copia,
+        autor_perfil=autor_copia if plano_perfil and autor_copia not in ("aberto", "maquina") else None,
+        plano_perfil=plano_perfil,
         name=_unique_copy_name(src["name"]),
         fingerprint_seed=src["fingerprint_seed"],
         profile_id=new_id,

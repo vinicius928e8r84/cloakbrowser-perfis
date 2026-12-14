@@ -19,7 +19,7 @@ function cartao(painel: HTMLElement, numero: number) {
 }
 
 function pedirParaVoltar(painel: HTMLElement, numero: number) {
-  fireEvent.click(within(cartao(painel, numero)).getByRole("button", { name: "Voltar a esta" }));
+  fireEvent.click(within(cartao(painel, numero)).getByRole("button", { name: "Restaurar" }));
 }
 
 describe("Versões anteriores", () => {
@@ -44,7 +44,7 @@ describe("Versões anteriores", () => {
   it("a atual não tem Voltar a esta; as outras têm", async () => {
     const { painel } = await abrirOPainel();
 
-    expect(within(painel).getAllByRole("button", { name: "Voltar a esta" })).toHaveLength(2);
+    expect(within(painel).getAllByRole("button", { name: "Restaurar" })).toHaveLength(2);
     expect(within(cartao(painel, 3)).queryByRole("button")).toBeNull();
   });
 
@@ -61,7 +61,7 @@ describe("Versões anteriores", () => {
     expect(confirmacao.textContent).toContain("A versão de agora continua guardada");
     expect(voltar).not.toHaveBeenCalled();
 
-    fireEvent.click(within(confirmacao).getByRole("button", { name: "Voltar a esta" }));
+    fireEvent.click(within(confirmacao).getByRole("button", { name: "Restaurar" }));
 
     await waitFor(() => expect(screen.getByDisplayValue("uol.com.br")).toBeTruthy());
     expect(voltar).toHaveBeenCalledWith(2, 3);
@@ -99,7 +99,7 @@ describe("Versões anteriores", () => {
     voltar.mockRejectedValue(new ApiError(409, "Mac do escritório mudou as listas às 10:05 enquanto você editava."));
     pedirParaVoltar(painel, 2);
 
-    fireEvent.click(within(within(painel).getByRole("alertdialog")).getByRole("button", { name: "Voltar a esta" }));
+    fireEvent.click(within(within(painel).getByRole("alertdialog")).getByRole("button", { name: "Restaurar" }));
 
     expect((await within(painel).findByRole("alert")).textContent).toContain(
       "Mac do escritório mudou as listas às 10:05",
@@ -124,7 +124,7 @@ describe("Versões anteriores", () => {
   it("fecha o painel pelo X", async () => {
     const { painel } = await abrirOPainel();
 
-    fireEvent.click(within(painel).getByRole("button", { name: "Fechar versões anteriores" }));
+    fireEvent.click(within(painel.parentElement!).getByRole("button", { name: "Fechar" }));
 
     expect(screen.queryByRole("complementary")).toBeNull();
   });

@@ -1,10 +1,13 @@
-import { Download, FileUp, Folder, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ModalDoPainel } from "./ModalDoPainel";
+import { useConfirmacao } from "./useConfirmacao";
+import { Download, FileUp, Folder, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useProfileFiles } from "../hooks/useProfileFiles";
 import { api, type ProfileFile, type ProfileFolderEntry } from "../lib/api";
 import { capturarAnexos, processarAnexos, type SelecaoAnexo } from "../lib/anexosDoPerfil";
 import { formatSize } from "../lib/profileFileSize";
 import { SeletorDeAnexos } from "./SeletorDeAnexos";
+import { AcoesDoAnexo } from "./AcoesDoAnexo";
 
 function FolderContents({ profileId, fileId, path = "", nativePicker }: {
   profileId: string; fileId: string; path?: string; nativePicker: boolean;
@@ -12,6 +15,7 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
   const [entries, setEntries] = useState<ProfileFolderEntry[]>();
   const [error, setError] = useState(false);
   const [actionError, setActionError] = useState("");
+  const { confirmar, dialogo } = useConfirmacao();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let current = true;
@@ -41,7 +45,7 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
 
   const trashEntry = async (entry: ProfileFolderEntry) => {
     const contents = entry.directory ? " e todo o seu conteúdo" : "";
-    if (!window.confirm(`Mover “${entry.name}”${contents} para a Lixeira?`)) return;
+    if (!await confirmar("Mover para a Lixeira?", `Mover “${entry.name}”${contents} para a Lixeira?`, "Mover")) return;
     setBusy(true);
     setActionError("");
     try {
@@ -91,6 +95,7 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
       event.stopPropagation();
       void attachHere(capturarAnexos(event.dataTransfer));
     }}>
+      {dialogo}
       <div className="my-1 flex flex-wrap gap-2">
         {nativePicker ? (
           <button type="button" className="btn-secondary inline-flex items-center gap-2"
@@ -121,18 +126,9 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
             )}
           </div>
           <div className="flex shrink-0 gap-1">
-            <button type="button" className="btn-secondary p-2" title="Renomear"
-              aria-label={`Renomear ${entry.name}`} disabled={busy} onClick={() => void editEntry(entry)}>
-              <Pencil className="size-4" />
-            </button>
-            <a className="btn-secondary p-2" href={api.attachmentEntryUrl(profileId, fileId, entry.path)}
-              title={entry.directory ? "Baixar ZIP" : "Baixar arquivo"} aria-label={`Baixar ${entry.name}`}>
-              <Download className="size-4" />
-            </a>
-            <button type="button" className="btn-secondary p-2" title="Mover para a Lixeira"
-              aria-label={`Apagar ${entry.name}`} disabled={busy} onClick={() => void trashEntry(entry)}>
-              <Trash2 className="size-4" />
-            </button>
+            <AcoesDoAnexo profileId={profileId} fileId={fileId} path={entry.path} name={entry.name}
+              pasta={entry.directory} nativePicker={nativePicker} disabled={busy}
+              onEdit={() => editEntry(entry)} onTrash={() => trashEntry(entry)} />
           </div>
         </li>
       ))}
@@ -165,10 +161,12 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
   profileId: string; profileName: string; nativePicker: boolean;
 }) {
   const { files, loaded, transfers, uploading, error, uploadFiles, rename, remove, pickNative } = useProfileFiles(profileId, true);
+  const { confirmar, dialogo } = useConfirmacao();
   const [busy, setBusy] = useState(false);
   const [folderError, setFolderError] = useState("");
   const [folderName, setFolderName] = useState<string>();
 
+  const [anexando, abrirAnexo] = useState(false);
   const attach = async () => {
     setBusy(true);
     setFolderError("");
@@ -231,7 +229,7 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
   };
 
   const trashFile = async (file: ProfileFile) => {
-    if (!window.confirm(`Mover “${attachmentName(file)}” (${formatSize(file.size)}) para a Lixeira?`)) return;
+    if (!await confirmar("Mover para a Lixeira?", `Mover “${attachmentName(file)}” (${formatSize(file.size)}) para a Lixeira?`, "Mover")) return;
     setBusy(true);
     try {
       await remove(file.id, true);
@@ -245,6 +243,7 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("Files")) event.preventDefault();
       }}>
+      {dialogo}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <Folder className="size-4 shrink-0" />
@@ -261,13 +260,25 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-slate-600 p-3">
-        {nativePicker ? (
-          <button type="button" className="btn-secondary inline-flex items-center gap-2"
-            disabled={busy || uploading} onClick={() => void attach()}>
-            {busy || uploading ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}
-            {busy || uploading ? "Anexando…" : "Anexar"}
-          </button>
-        ) : <SeletorDeAnexos disabled={busy || uploading} onSelect={(itens) => void anexarLote(itens)} />}
+        <button type="button" className="btn-secondary inline-flex items-center gap-2" disabled={busy || uploading}
+          onClick={() => abrirAnexo(true)}><FileUp size={16} /> Adicionar arquivo</button>
+        {anexando && <ModalDoPainel title="Adicionar arquivo" onClose={() => abrirAnexo(false)}>
+          <div className="corpo-modal" onDrop={e => {
+            e.preventDefault();
+            e.stopPropagation();
+            const itens = capturarAnexos(e.dataTransfer);
+            if (itens.length) { abrirAnexo(false); void anexarLote(itens); }
+          }}>
+            <div className="flex min-h-52 flex-col items-center justify-center gap-4 rounded-[14px] border border-dashed border-border">
+              <FileUp size={26} aria-hidden="true" />
+              <p>Arraste um arquivo aqui</p>
+              {nativePicker ? <button type="button" className="btn-secondary"
+                onClick={() => { abrirAnexo(false); void attach(); }}>Escolher arquivos ou pastas</button> :
+                <SeletorDeAnexos disabled={busy || uploading} onSelect={itens => { abrirAnexo(false); void anexarLote(itens); }} />}
+            </div>
+          </div>
+          <footer className="rodape-modal"><button type="button" className="btn-secondary" onClick={() => abrirAnexo(false)}>Cancelar</button></footer>
+        </ModalDoPainel>}
         <span className="text-xs text-gray-400">Arraste vários arquivos e pastas juntos para cá.</span>
       </div>
 
@@ -298,21 +309,15 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
               </div>
               {file.state === "ready" && (
                 <div className="flex shrink-0 gap-1">
-                  {!file.default_folder && (
-                    <button type="button" className="btn-secondary p-2" title="Renomear"
-                      aria-label={`Renomear ${file.name}`} disabled={busy || uploading} onClick={() => void editFile(file)}>
-                      <Pencil className="size-4" />
-                    </button>
-                  )}
-                  <a className="btn-secondary p-2" href={api.profileFileUrl(profileId, file.id)}
-                    title="Baixar" aria-label={`Baixar ${file.name}`}>
-                    <Download className="size-4" />
-                  </a>
-                  {!file.default_folder && (
-                    <button type="button" className="btn-secondary p-2" title="Mover para a Lixeira"
-                      aria-label={`Apagar ${file.name}`} disabled={busy || uploading} onClick={() => void trashFile(file)}>
-                      <Trash2 className="size-4" />
-                    </button>
+                  {file.default_folder ? (
+                    <a className="btn-secondary p-2" href={api.profileFileUrl(profileId, file.id)}
+                      title="Baixar" aria-label={`Baixar ${file.name}`}>
+                      <Download className="size-4" />
+                    </a>
+                  ) : (
+                    <AcoesDoAnexo profileId={profileId} fileId={file.id} name={attachmentName(file)}
+                      pasta={file.kind === "folder"} nativePicker={nativePicker} disabled={busy || uploading}
+                      onEdit={() => editFile(file)} onTrash={() => trashFile(file)} />
                   )}
                 </div>
               )}

@@ -59,10 +59,12 @@ export interface Profile {
   created_at: string;
   creator_ip?: string | null;
   updated_at: string;
+  last_opened_at?: string | null;
   sort_order: number;
   archived_at: string | null;
   tags: { tag: string; color: string | null }[];
   status: "running" | "stopped";
+  em_automacao?: boolean;
   runtime_mode: RuntimeMode;
   viewer_mode: ViewerMode;
   vnc_ws_port: number | null;
@@ -90,6 +92,9 @@ export const categoriasContingencia = [
 export type CategoriaContingencia = typeof categoriasContingencia[number][0];
 
 export interface ProfileCreateData {
+  modo_criacao?: "manual" | "automatico";
+  grupo?: string;
+  subdivisao?: string;
   contingencia_categoria?: CategoriaContingencia;
   name: string;
   fingerprint_seed?: number | null;
@@ -246,7 +251,7 @@ async function checkedResponse(
     ...options,
   });
   if (!res.ok) {
-    if (res.status === 401 && _onUnauthorized) {
+    if (res.status === 401 && _onUnauthorized && !(path === "/api/sessao" && options?.method === "POST")) {
       _onUnauthorized();
       throw new ApiError(401, "Unauthorized");
     }
@@ -272,6 +277,11 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   return (await checkedResponse(path, options)).json();
 }
 
+function urlVisualizacaoDoAnexo(id: string, fileId: string, action: "open" | "preview", path?: string) {
+  const query = path === undefined ? "" : `?path=${encodeURIComponent(path)}`;
+  return `/api/profiles/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}/${action}${query}`;
+}
+
 export const api = {
   statusGeracaoLoja: (id: string, signal?: AbortSignal) => request<GeracaoLoja>(urlGeracaoLoja(id), { signal, cache: "no-store" }),
   gerarLoja: (id: string) => request<GeracaoLoja>(urlGeracaoLoja(id), { method: "POST" }),
@@ -293,7 +303,7 @@ export const api = {
       manual_fields?: Partial<Record<CampoGeravelBranding, string | string[]>>;
     },
     signal?: AbortSignal,
-  ) => request<{ branding: StoreBranding }>(`/api/assistente/branding/${encodeURIComponent(id)}`, {
+  ) => request<{ branding: StoreBranding }>(`/api/profiles/${encodeURIComponent(id)}/branding/gerar`, {
     method: "POST",
     signal,
     body: JSON.stringify(contexto),
@@ -309,7 +319,7 @@ export const api = {
     }),
 
   authStatus: () =>
-    request<{ auth_required: boolean; authenticated: boolean }>("/api/auth/status"),
+    request<{ auth_required: boolean; authenticated: boolean; conta_obrigatoria?: boolean }>("/api/auth/status"),
 
   login: (token: string) =>
     request<{ ok: boolean }>("/api/auth/login", {
@@ -361,6 +371,7 @@ export const api = {
   archiveProfile: (id: string) =>
     request<Profile>(`/api/profiles/${id}/archive`, { method: "POST" }),
 
+  purgeProfile: (id: string) => request<{ ok: boolean }>(`/api/profiles/${id}/trash`, { method: "DELETE" }),
   unarchiveProfile: (id: string) =>
     request<Profile>(`/api/profiles/${id}/unarchive`, { method: "POST" }),
 
@@ -489,6 +500,12 @@ export const api = {
 
   profileFileUrl: (id: string, fileId: string) => `/api/profiles/${id}/files/${fileId}`,
 
+  openProfileFile: (id: string, fileId: string, path?: string) =>
+    request<{ opened: boolean }>(urlVisualizacaoDoAnexo(id, fileId, "open", path), { method: "POST" }),
+
+  previewProfileFile: (id: string, fileId: string, path: string | undefined, signal: AbortSignal) =>
+    checkedResponse(urlVisualizacaoDoAnexo(id, fileId, "preview", path), { signal }),
+
   listAttachmentFolder: (id: string, fileId: string, path: string) =>
     request<ProfileFolderEntry[]>(`/api/profiles/${id}/files/${fileId}/contents?path=${encodeURIComponent(path)}`),
 
@@ -509,7 +526,7 @@ export const api = {
     }),
 
   launchProfile: (id: string) =>
-    request<LaunchResult>(`/api/profiles/${id}/launch`, { method: "POST" }),
+    request<LaunchResult>(`/api/profiles/${id}/launch?origem=painel`, { method: "POST" }),
 
   stopProfile: (id: string) =>
     request<{ ok: boolean }>(`/api/profiles/${id}/stop`, { method: "POST" }),

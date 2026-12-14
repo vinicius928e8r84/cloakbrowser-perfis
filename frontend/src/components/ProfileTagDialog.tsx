@@ -1,87 +1,144 @@
-import { Check } from "lucide-react";
-import type { FormEvent } from "react";
+import { Check, Pencil, Trash2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import type { Profile } from "../lib/api";
-import { estiloDaEtiqueta, Etiqueta } from "./LinhaDaHome";
+import { general, readGroups, saveGroups, type LocalGroups } from "../lib/localGroups";
+import { tema, coresDeTag } from "../lib/temaClocap";
+import { Etiqueta } from "./LinhaDaHome";
 import { ModalDoPainel } from "./ModalDoPainel";
+import { useConfirmacao } from "./useConfirmacao";
 
-const tagColors = [
-  ["Azul", "#38a9e2"],
-  ["Roxo", "#9b79f0"],
-  ["Laranja", "#d96a30"],
-  ["Verde", "#79b875"],
-  ["Amarelo", "#efbd28"],
-  ["Turquesa", "#36b9a7"],
-  ["Lima", "#c0dd54"],
-  ["Rosa", "#ce388c"],
-  ["Cinza", "#94a3b8"],
-] as const;
-export function ProfileTagDialog({
-  tagProfile, tags, name, color, busy, message, setName, setColor, setBusy, setMessage, createTag, toggleTag, onClose,
-}: {
-  tagProfile?: Profile;
-  tags: Profile["tags"];
-  name: string;
-  color: string;
-  busy: boolean;
-  message: string;
-  setName: (name: string) => void;
-  setColor: (color: string) => void;
-  setBusy: (busy: boolean) => void;
-  setMessage: (message: string) => void;
-  createTag: (event: FormEvent<HTMLFormElement>) => Promise<void>;
-  toggleTag: (label: Profile["tags"][number]) => Promise<boolean>;
+type Tag = Profile["tags"][number];
+
+
+interface Props {
+  perfil?: Profile;
+  grupo: string;
+  local: LocalGroups;
+  ativos: Profile[];
+  salvar: (id: string, dados: Pick<Profile, "tags">) => Promise<Profile | undefined>;
   onClose: () => void;
-}) {
-  return (
-      <ModalDoPainel title={tagProfile ? `Tags de ${tagProfile.name}` : "Adicionar tag"} wide onClose={() => { if (!busy) onClose(); }}>
-        <form className="space-y-5 p-5" onSubmit={createTag}>
-          <div className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-700 bg-slate-900/65 p-4">
-            <label className="grid min-w-44 flex-1 gap-1.5 text-sm text-slate-200">
-              Nome da tag
-              <span className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
-                <input className="input" value={name} maxLength={60} required onChange={(event) => setName(event.target.value)} />
-              </span>
-            </label>
-            <fieldset>
-              <legend className="mb-1.5 text-sm text-slate-200">Cor</legend>
-              <div className="flex flex-wrap gap-2.5">
-                {tagColors.map(([label, value]) => (
-                  <button key={value} type="button" aria-label={label} aria-pressed={color === value} title={label}
-                    onClick={() => setColor(value)} style={{ backgroundColor: value }}
-                    className="grid size-7 place-items-center rounded-md text-slate-950 ring-offset-2 ring-offset-slate-900 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:ring-2 aria-pressed:ring-teal-200">
-                    {color === value && <Check size={16} aria-hidden="true" />}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium text-slate-300">Tags existentes</legend>
-            {tags.length ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {tags.map((label) => tagProfile ? (
-                  <button key={label.tag} type="button" disabled={busy} style={estiloDaEtiqueta(label.color)}
-                    aria-pressed={tagProfile.tags.some(({ tag }) => tag === label.tag)}
-                    className="inline-flex items-center rounded-full border px-2.5 py-1 hover:brightness-125 aria-pressed:ring-1 aria-pressed:ring-teal-300"
-                    onClick={async () => {
-                      setBusy(true);
-                      try {
-                        if (!(await toggleTag(label))) setMessage("Não foi possível alterar as tags do perfil.");
-                      } finally { setBusy(false); }
-                    }}>
-                    <Etiqueta {...label} insideChip />
-                  </button>
-                ) : <Etiqueta key={label.tag} {...label} />)}
-              </div>
-            ) : <p className="text-sm text-slate-400">Nenhuma tag neste grupo.</p>}
-          </fieldset>
-          {message && <p role="alert" className="text-sm text-amber-200">{message}</p>}
-          <div className="flex justify-end gap-2 border-t border-slate-700 pt-4">
-            <button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn-primary" disabled={busy}>Criar tag</button>
-          </div>
-        </form>
-      </ModalDoPainel>
-  );
+  onAlterar: (anterior: string, proxima: string | null) => void;
+}
+
+export function ProfileTagDialog({ perfil, grupo, local, ativos, salvar, onClose, onAlterar }: Props) {
+  const [destino, setDestino] = useState(perfil ? local.membership[perfil.id] ?? general : grupo || local.groups[0] || general);
+  const [selecionadas, selecionar] = useState(perfil?.tags ?? []);
+  const [editando, editar] = useState<Tag>();
+  const [nome, setNome] = useState("");
+  const [cor, setCor] = useState("#0672ea");
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const { confirmar, dialogo } = useConfirmacao();
+  const integrantes = ativos.filter(p => (local.membership[p.id] ?? general) === destino);
+  const disponiveis = perfil && !grupo
+    ? [...Object.values(local.tags).flat(), ...ativos.flatMap(p => p.tags)]
+    : [...(local.tags[destino] ?? []), ...integrantes.flatMap(p => p.tags)];
+  const tags = Array.from(new Map(disponiveis.map(item => [item.tag, item])).values());
+
+  function iniciar(item?: Tag) {
+    editar(item);
+    setNome(item?.tag ?? "");
+    setCor(item?.color ?? "#0672ea");
+    setErro("");
+  }
+
+  function alternar(item: Tag) {
+    if (!perfil) { iniciar(item); return; }
+    selecionar(atual => atual.some(t => t.tag === item.tag)
+      ? atual.filter(t => t.tag !== item.tag) : [...atual, item]);
+  }
+
+  async function aplicar(excluir: boolean) {
+    const tag = nome.trim();
+    if (ocupado || (!excluir && !tag && !perfil)) return;
+    if (!excluir && tag && tags.some(t => t.tag !== editando?.tag &&
+      t.tag.toLocaleLowerCase("pt-BR") === tag.toLocaleLowerCase("pt-BR"))) {
+      setErro("Já existe uma tag com esse nome neste grupo.");
+      return;
+    }
+    const alvos = editando ? integrantes.filter(p => p.tags.some(t => t.tag === editando.tag)) : [];
+    if (perfil?.trava || alvos.some(p => p.trava)) {
+      setErro("Feche os perfis em uso antes de alterar as tags.");
+      return;
+    }
+    if (excluir && (!editando || !await confirmar("Excluir tag?",
+      "Remover “" + editando.tag + "” dos perfis ativos do grupo " + destino + "?", "Excluir"))) return;
+
+    setErro("");
+    setOcupado(true);
+    const nova = { tag, color: cor };
+    try {
+      if (perfil) {
+        const novas = tag ? [...selecionadas, nova] : selecionadas;
+        if (!await salvar(perfil.id, { tags: novas })) { setErro("Não foi possível salvar as tags."); return; }
+      }
+      for (const alvo of alvos) {
+        const alteradas = alvo.tags.flatMap(t => t.tag !== editando?.tag ? [t] : excluir ? [] : [nova]);
+        if (!await salvar(alvo.id, { tags: alteradas })) {
+          setErro("Não foi possível concluir. Confira as tags dos perfis antes de tentar de novo.");
+          return;
+        }
+      }
+      if (tag || excluir) {
+        const dados = readGroups();
+        const outras = (dados.tags[destino] ?? []).filter(t => t.tag !== editando?.tag);
+        dados.tags[destino] = excluir ? outras : [...outras, nova];
+        await saveGroups(dados);
+      }
+      if (editando) onAlterar(editando.tag, excluir ? null : tag);
+      onClose();
+    } catch {
+      setErro("A alteração pode ter ficado incompleta. Confira as tags deste grupo.");
+    } finally { setOcupado(false); }
+  }
+
+  function enviar(event: FormEvent) {
+    event.preventDefault();
+    void aplicar(false);
+  }
+
+  const titulo = perfil ? "Tags de " + perfil.name : editando ? "Editar tag" : "Gerenciar tags";
+  return <ModalDoPainel title={titulo} onClose={() => { if (!ocupado) onClose(); }}>
+    <form onSubmit={enviar}>
+      <fieldset disabled={ocupado} className="corpo-modal campos-modal min-w-0">
+        {!grupo && !perfil && !editando && <label><span className="label">Grupo</span>
+          <select className="input" value={destino} onChange={e => { setDestino(e.target.value); iniciar(); }}>
+            {local.groups.map(item => <option key={item}>{item}</option>)}
+          </select>
+        </label>}
+        {!editando && !!tags.length && <div className="flex flex-wrap gap-2">
+          {tags.map(item => {
+            const ativa = selecionadas.some(t => t.tag === item.tag);
+            return <button type="button" key={item.tag} onClick={() => alternar(item)}
+              aria-pressed={perfil ? ativa : undefined} aria-label={perfil ? item.tag : "Editar tag " + item.tag}
+              className="flex min-w-0 items-center gap-1.5 rounded-[9px] border border-[#e4e7ed] py-1 pl-1 pr-2 text-[#697180] hover:bg-[#f6f7fa] aria-pressed:border-[#0672ea]">
+              <Etiqueta {...item} />{perfil ? ativa && <Check size={14} color="#0672ea" /> : <Pencil size={12} />}
+            </button>;
+          })}
+        </div>}
+        <label><span className="label">{editando ? "Nome" : "Nova tag"}</span>
+          <input className="input" value={nome} maxLength={60} required={!perfil} placeholder="Nome da tag"
+            onChange={event => { setNome(event.target.value); setErro(""); }} />
+        </label>
+        <fieldset className="flex min-w-0 flex-wrap gap-3">
+          <legend className="label">Cor</legend>
+          {coresDeTag.map(([rotulo, valor]) => <button type="button" aria-label={rotulo} title={rotulo}
+            className="grid size-7 place-items-center rounded-full text-white ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-[#0672ea]"
+            key={valor} style={{ backgroundColor: valor }} aria-pressed={cor === valor} onClick={() => setCor(valor)}>
+            {cor === valor && <Check size={15} />}
+          </button>)}
+        </fieldset>
+        {erro && <p role="alert" className="text-red-700">{erro}</p>}
+      </fieldset>
+      <footer className="rodape-modal">
+        {editando && <button type="button" className={tema.botaoIcone + " mr-auto"} aria-label="Excluir tag"
+          disabled={ocupado} onClick={() => void aplicar(true)}><Trash2 size={17} color="#d73541" /></button>}
+        <button type="button" className={tema.botaoSecundario} disabled={ocupado} onClick={() => editando ? iniciar() : onClose()}>Cancelar</button>
+        <button type="submit" className={tema.botaoPrimario} disabled={ocupado || (!perfil && !nome.trim())}>
+          {perfil || editando ? "Salvar" : "Adicionar tag"}
+        </button>
+      </footer>
+    </form>
+    {dialogo}
+  </ModalDoPainel>;
 }

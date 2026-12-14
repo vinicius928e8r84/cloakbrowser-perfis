@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BrainCircuit, Flame, Image, MessageSquare, PanelsTopLeft, Store } from "lucide-react";
 import { request } from "../lib/api";
 
 interface Funcao {
@@ -41,9 +42,14 @@ export function ModelosDaIa() {
     <section className="space-y-4">
       <h3 className="text-sm font-semibold">Modelos</h3>
       {!funcoes && !erro && <p role="status" className="text-sm text-gray-400">Carregando modelos…</p>}
-      {funcoes?.map((funcao) => (
-        <div key={funcao.id} className="space-y-2 rounded border border-border p-3">
-          <label className="label" htmlFor={`modelo-${funcao.id}`}>{funcao.nome}</label>
+      {funcoes?.map((funcao, i) => {
+        const Icon = [MessageSquare, PanelsTopLeft, Image, Store, Flame][i] ?? BrainCircuit;
+        return <div key={funcao.id} className="linha-painel escolha-modelo">
+          <span className="icone-tile" data-cor={i % 5}><Icon size={19} /></span>
+          <label className="min-w-0 flex-1" htmlFor={"modelo-" + funcao.id}>
+            {funcao.nome}
+            <small>{funcao.id === "aquecimento" ? "Interesses e cidade do perfil" : "Configure a chave do provedor em APIs."}</small>
+          </label>
           <select id={`modelo-${funcao.id}`} className="input" value={funcao.selecionado ?? ""}
             disabled={salvando !== null} onChange={(e) => void escolher(funcao, e.target.value)}>
             {funcao.id !== "aquecimento" && <option value="">Escolher modelo</option>}
@@ -56,13 +62,8 @@ export function ModelosDaIa() {
               );
             })}
           </select>
-          <p className="text-xs text-gray-400">
-            {funcao.id === "aquecimento"
-              ? "Usado para identificar interesses e cidade quando o perfil ainda não tem essa análise. Cadastre a chave do provedor em APIs."
-              : "Cadastre a chave do provedor escolhido em APIs."}
-          </p>
-        </div>
-      ))}
+        </div>;
+      })}
       {aviso && <p role="status" className="text-sm text-gray-300">{aviso}</p>}
       {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}
     </section>

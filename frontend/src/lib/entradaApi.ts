@@ -1,6 +1,7 @@
 import { request } from "./api";
 import type { ConferenciaDeVersao } from "./versaoCombinadaApi";
 
+export const ABRIR_ENTRADA = "entrada:abrir";
 export const EVENTO_DA_ENTRADA = "entrada:mudou";
 
 export interface SituacaoDaEntrada {

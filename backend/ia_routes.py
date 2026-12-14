@@ -6,10 +6,10 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from . import assistente_routes, branding_imagens, chave_da_ia, chaveiro, evomi_routes, loja_geracao_routes, modelos_da_ia, settings_store
+from . import branding_geracao, branding_imagens, chave_da_ia, chaveiro, evomi_routes, loja_geracao_routes, modelos_da_ia, settings_store
 
 router = APIRouter()
-router.include_router(assistente_routes.router)
+router.include_router(branding_geracao.router)
 router.include_router(branding_imagens.router)
 router.include_router(loja_geracao_routes.router)
 router.include_router(evomi_routes.router)

@@ -16,8 +16,8 @@ describe("NativeWindowStatus", () => {
 
   it("shows that the profile runs in a native window", () => {
     render(<NativeWindowStatus profileName="Work" cdpUrl={null} />);
-    expect(screen.getByText("Opened in a native window")).toBeTruthy();
-    expect(screen.getByText(/Work is running directly/)).toBeTruthy();
+    expect(screen.getByText("Perfil aberto neste computador")).toBeTruthy();
+    expect(screen.getByText(/Work está em execução/)).toBeTruthy();
   });
 
   it("copies the Manager CDP endpoint", async () => {

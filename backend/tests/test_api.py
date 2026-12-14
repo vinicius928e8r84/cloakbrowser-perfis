@@ -203,45 +203,6 @@ def test_stop_not_running(app_client: TestClient):
     assert resp.status_code == 404
 
 
-# ── Runtime UI Config ────────────────────────────────────────────────────────
-
-
-def test_runtime_config_default_sidebar_width(
-    app_client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
-):
-    monkeypatch.delenv("SIDEBAR_WIDTH", raising=False)
-
-    resp = app_client.get("/api/config")
-
-    assert resp.status_code == 200
-    assert resp.json() == {"sidebar_width": "16rem"}
-
-
-def test_runtime_config_sidebar_width_from_env(
-    app_client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
-):
-    monkeypatch.setenv("SIDEBAR_WIDTH", "20rem")
-
-    resp = app_client.get("/api/config")
-
-    assert resp.status_code == 200
-    assert resp.json() == {"sidebar_width": "20rem"}
-
-
-def test_runtime_config_invalid_sidebar_width_falls_back(
-    app_client: TestClient,
-    monkeypatch: pytest.MonkeyPatch,
-):
-    monkeypatch.setenv("SIDEBAR_WIDTH", "calc(100vw - 1rem)")
-
-    resp = app_client.get("/api/config")
-
-    assert resp.status_code == 200
-    assert resp.json() == {"sidebar_width": "16rem"}
-
-
 # ── System Status ────────────────────────────────────────────────────────────
 
 
@@ -311,7 +272,8 @@ def test_profile_extensions_and_3p_cookie_setting(app_client: TestClient):
 def test_profile_transparent_proxy_and_portable_cookies(app_client: TestClient):
     resp = app_client.post("/api/profiles", json={"name": "Defaults"})
     assert resp.json()["transparent_proxy"] is False
-    assert resp.json()["portable_cookies"] is False
+    assert resp.json()["portable_cookies"] is True
+    assert resp.json()["humanize"] is True
 
     resp = app_client.post("/api/profiles", json={
         "name": "ProxyCookies",
@@ -1085,7 +1047,7 @@ async def test_duplicate_state_refuses_a_launching_source(tmp_db: Path):
     src = _seeded_source()
     main.browser_mgr._launching.add(src["id"])
     try:
-        assert await _status_of(pr.duplicate_profile(src["id"], _WITH_STATE)) == 409
+        assert await _status_of(pr.duplicate_profile(src["id"], _fake_request({}), _WITH_STATE)) == 409
     finally:
         main.browser_mgr._launching.discard(src["id"])
     assert [p["id"] for p in db.list_profiles()] == [src["id"]]
@@ -1108,12 +1070,12 @@ async def test_duplicate_state_refuses_a_source_still_closing(tmp_db: Path, real
     try:
         assert not stop.done()
         assert src["id"] not in main.browser_mgr.running  # the reviewer's exact window
-        assert await _status_of(pr.duplicate_profile(src["id"], _WITH_STATE)) == 409
+        assert await _status_of(pr.duplicate_profile(src["id"], _fake_request({}), _WITH_STATE)) == 409
     finally:
         finish.set()
         await stop
     # Once the close has really finished, the copy is allowed
-    clone = await pr.duplicate_profile(src["id"], _WITH_STATE)
+    clone = await pr.duplicate_profile(src["id"], _fake_request({}), _WITH_STATE)
     assert (Path(clone.user_data_dir) / "Default" / "Cookies").read_text() == "session=abc"
 
 
@@ -1123,15 +1085,15 @@ async def test_duplicate_state_clone_is_unlisted_until_the_copy_completes(
     src = _seeded_source()
     copy = _PausableCopy()
     monkeypatch.setattr(pr, "_copy_browser_state", copy)
-    task = asyncio.create_task(pr.duplicate_profile(src["id"], _WITH_STATE))
+    task = asyncio.create_task(pr.duplicate_profile(src["id"], _fake_request({}), _WITH_STATE))
     assert await asyncio.to_thread(copy.started.wait, 2)
     try:
         # Mid-copy: the clone does not exist for anyone — not listed, not addressable
-        assert [p.id for p in await pr.list_profiles()] == [src["id"]]
+        assert [p.id for p in await pr.list_profiles(_fake_request({}))] == [src["id"]]
     finally:
         copy.release.set()
     clone = await task
-    assert [p.id for p in await pr.list_profiles()] == [clone.id, src["id"]]
+    assert [p.id for p in await pr.list_profiles(_fake_request({}))] == [clone.id, src["id"]]
     assert (Path(clone.user_data_dir) / "Default" / "Cookies").read_text() == "session=abc"
 
 
@@ -1142,15 +1104,15 @@ async def test_duplicate_state_holds_the_source_for_the_whole_copy(
     src = _seeded_source()
     copy = _PausableCopy()
     monkeypatch.setattr(pr, "_copy_browser_state", copy)
-    task = asyncio.create_task(pr.duplicate_profile(src["id"], _WITH_STATE))
+    task = asyncio.create_task(pr.duplicate_profile(src["id"], _fake_request({}), _WITH_STATE))
     assert await asyncio.to_thread(copy.started.wait, 2)
     try:
         assert await _status_of(pr.reset_profile(src["id"])) == 409
         assert await _status_of(pr.archive_profile(src["id"])) == 409
         assert await _status_of(pr.launch_profile(src["id"])) == 409
-        assert await _status_of(pr.duplicate_profile(src["id"], _WITH_STATE)) == 409
+        assert await _status_of(pr.duplicate_profile(src["id"], _fake_request({}), _WITH_STATE)) == 409
         # ...while a config-only duplicate never touches the directory and is fine
-        assert (await pr.duplicate_profile(src["id"], None)).name == "Src (copy)"
+        assert (await pr.duplicate_profile(src["id"], _fake_request({}), None)).name == "Src (copy)"
     finally:
         copy.release.set()
     clone = await task
@@ -1170,7 +1132,7 @@ async def test_duplicate_state_cancellation_waits_for_the_worker_and_cleans_up(
     src = _seeded_source()
     copy = _PausableCopy()
     monkeypatch.setattr(pr, "_copy_browser_state", copy)
-    task = asyncio.create_task(pr.duplicate_profile(src["id"], _WITH_STATE))
+    task = asyncio.create_task(pr.duplicate_profile(src["id"], _fake_request({}), _WITH_STATE))
     assert await asyncio.to_thread(copy.started.wait, 2)
 
     task.cancel()
@@ -1203,7 +1165,7 @@ async def test_duplicate_state_cancellation_wins_over_a_late_worker_error(
     copy = _PausableCopy()
     copy.fail_with = OSError("disk full")
     monkeypatch.setattr(pr, "_copy_browser_state", copy)
-    task = asyncio.create_task(pr.duplicate_profile(src["id"], _WITH_STATE))
+    task = asyncio.create_task(pr.duplicate_profile(src["id"], _fake_request({}), _WITH_STATE))
     assert await asyncio.to_thread(copy.started.wait, 2)
     task.cancel()
     await asyncio.sleep(0.05)

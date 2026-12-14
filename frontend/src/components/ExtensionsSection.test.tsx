@@ -163,13 +163,13 @@ describe("ExtensionsSection", () => {
   it("tirar pede confirmação e só manda tirar se a pessoa confirmar", async () => {
     mocks.removeExtension.mockResolvedValue({ ok: true });
     renderSection();
-    const confirmFn = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-    vi.stubGlobal("confirm", confirmFn);
     fireEvent.click(await screen.findByText("Tirar"));
+    expect(screen.getByText(/a pasta original não é tocada/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(mocks.removeExtension).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("Tirar"));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar extensão" }));
     await waitFor(() => expect(mocks.removeExtension).toHaveBeenCalledWith("p1", "extensions/abc"));
-    expect(confirmFn.mock.calls[0][0]).toContain("a pasta original não é tocada");
   });
 
   it("usar também em… mostra o resultado por perfil e deixa tentar de novo só nos que faltaram", async () => {

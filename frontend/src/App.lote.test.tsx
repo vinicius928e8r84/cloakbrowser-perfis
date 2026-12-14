@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { useProfiles } from "./hooks/useProfiles";
@@ -72,26 +72,27 @@ describe("App com lote de aquecimento", () => {
 
   it("avisa ao fechar o Manager no meio do lote", async () => {
     vi.spyOn(loteApi, "ler").mockResolvedValue(ANDANDO);
-    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
 
     render(<App />);
     await screen.findByRole("button", { name: /🔥 1 de 2/ });
+    fireEvent.click(screen.getByRole("button", { name: /^Configurações,/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Minha conta" }));
     fireEvent.click(screen.getByTitle("Sair do Manager (para o servidor)"));
 
-    await waitFor(() => expect(confirmar).toHaveBeenCalled());
-    expect(confirmar.mock.calls[0][0]).toContain("lote de aquecimento andando");
-    expect(confirmar.mock.calls[0][0]).toContain("Parar agora");
+    expect(screen.getByRole("dialog", { name: "Encerrar o Clocap?" }).textContent).toContain("lote de aquecimento andando");
+    expect(screen.getByRole("dialog", { name: "Encerrar o Clocap?" }).textContent).toContain("Parar agora");
     expect(mockApi.shutdown).not.toHaveBeenCalled();
   });
 
   it("não fala de lote ao fechar o Manager quando não há lote", async () => {
     vi.spyOn(loteApi, "ler").mockResolvedValue({ existe: false, ativo: false, itens: [] });
-    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
 
     render(<App />);
     await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: /^Configurações,/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Minha conta" }));
     fireEvent.click(screen.getByTitle("Sair do Manager (para o servidor)"));
 
-    expect(confirmar.mock.calls[0][0]).not.toContain("lote");
+    expect(screen.getByRole("dialog", { name: "Encerrar o Clocap?" }).textContent).not.toContain("lote");
   });
 });
