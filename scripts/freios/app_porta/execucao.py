@@ -20,6 +20,7 @@ def ambiente_limpo(casa, pastas_do_path=(), extras=None):
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_TERMINAL_PROMPT": "0",
         "NO_COLOR": "1",
+        "CI": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
     }
     ambiente.update(extras or {})

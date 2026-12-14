@@ -19,15 +19,16 @@ class Estado:
         self.registros = {}
         self.tentativas = {}
 
-    def registro_em_dia(self, pr):
+    def registro_em_dia(self, pr, outras=()):
         visto = self.registros.get(pr["number"])
         if not visto:
             return False
-        head, atualizada, quando = visto
-        return head == pr["head"]["sha"] and atualizada == pr["updated_at"] and self.relogio() - quando < REVALIDAR_REGISTRO
+        head, atualizada, quando, com_o_mesmo_head = visto
+        mesma_leitura = head == pr["head"]["sha"] and atualizada == pr["updated_at"] and com_o_mesmo_head == tuple(outras)
+        return mesma_leitura and self.relogio() - quando < REVALIDAR_REGISTRO
 
-    def anotar_registro(self, pr):
-        self.registros[pr["number"]] = (pr["head"]["sha"], pr["updated_at"], self.relogio())
+    def anotar_registro(self, pr, outras=()):
+        self.registros[pr["number"]] = (pr["head"]["sha"], pr["updated_at"], self.relogio(), tuple(outras))
 
     def pode_tentar(self, sha, nome):
         ultima = self.tentativas.get((sha, nome))
@@ -54,22 +55,35 @@ class Cumprimento:
         todas = self.cliente.todas(f"pulls?state=open&base={BASE}")
         return [pr for pr in todas if self.vale_para_a_porta(pr)]
 
-    def publicar(self, pr, nome, resultado, run):
-        sha = pr["head"]["sha"]
-        if checks.esta_pronta(run, resultado):
-            return
-        checks.concluir(self.cliente, sha, nome, run["id"] if run else None, resultado)
-        diario.info("PR %s %s: %s", pr["number"], nome, resultado.titulo)
+    def registro_de(self, pr, outras):
+        if outras:
+            lista = ", ".join(f"#{numero}" for numero in outras)
+            return Resultado(
+                False,
+                "Registro da PR: o mesmo head está em mais de uma PR aberta",
+                f"A PR #{pr['number']} tem o mesmo head que {lista}. Os checks valem por commit e não dizem de qual PR são: "
+                "feche as PRs repetidas e deixe só uma aberta para este head.",
+            )
+        try:
+            return self.operacoes.rodar_registro(pr)
+        except (ErroDeGit, OSError) as erro:
+            return Resultado(False, "Erro do serviço ao rodar o registro", str(erro), retentar=True)
+        except Exception as erro:
+            diario.exception("PR %s: erro inesperado no registro", pr["number"])
+            return Resultado(False, "Erro inesperado do serviço ao rodar o registro", f"{type(erro).__name__}: {erro}", retentar=True)
 
-    def conferir_registro(self, pr, run):
-        if self.estado.registro_em_dia(pr) and checks.esta_pronta(run):
+    def conferir_registro(self, pr, run, outras=()):
+        if self.estado.registro_em_dia(pr, outras) and checks.esta_pronta(run):
             return
-        resultado = self.operacoes.rodar_registro(pr)
+        sha = pr["head"]["sha"]
+        run_id = checks.comecar(self.cliente, sha, REGISTRO, run)
+        resultado = self.registro_de(pr, outras)
         if resultado.retentar:
-            diario.warning("PR %s %s: erro ao ler a PR, tento de novo no próximo ciclo", pr["number"], REGISTRO)
-            return
-        self.publicar(pr, REGISTRO, resultado, run)
-        self.estado.anotar_registro(pr)
+            diario.warning("PR %s %s: erro ao ler a PR, o check fica failure e o próximo ciclo tenta de novo", pr["number"], REGISTRO)
+        checks.concluir(self.cliente, sha, REGISTRO, run_id, resultado)
+        diario.info("PR %s %s: %s", pr["number"], REGISTRO, resultado.titulo)
+        if not resultado.retentar:
+            self.estado.anotar_registro(pr, outras)
 
     def renovar(self, pr):
         atual = self.cliente.pedir("GET", f"pulls/{pr['number']}")
@@ -97,20 +111,45 @@ class Cumprimento:
         checks.concluir(self.cliente, sha, FREIOS, run_id, resultado)
         diario.info("PR %s %s: %s", pr["number"], FREIOS, resultado.titulo)
 
-    def um_ciclo(self):
-        prs = self.prs_abertas()
-        pendentes = []
+    def conferir_registros(self, prs):
+        por_head = {}
+        for pr in prs:
+            por_head.setdefault(pr["head"]["sha"], []).append(pr["number"])
+        pendentes = {}
         for pr in prs:
             sha = pr["head"]["sha"]
-            corridas = checks.corridas_do_commit(self.cliente, sha)
-            self.conferir_registro(pr, checks.corrida_nossa(self.cliente, corridas, REGISTRO))
-            run = checks.corrida_nossa(self.cliente, corridas, FREIOS)
-            if not checks.esta_pronta(run) and self.estado.pode_tentar(sha, FREIOS):
-                pendentes.append((pr, run))
-        for pr, run in pendentes:
-            atual = self.renovar(pr)
-            if atual:
-                self.conferir_freios(atual, run)
+            outras = tuple(sorted(numero for numero in por_head[sha] if numero != pr["number"]))
+            try:
+                corridas = checks.corridas_do_commit(self.cliente, sha)
+                self.conferir_registro(pr, checks.corrida_nossa(self.cliente, corridas, REGISTRO), outras)
+                run = checks.corrida_nossa(self.cliente, corridas, FREIOS)
+            except ErroDaApi as erro:
+                diario.warning("PR %s: a API do GitHub falhou, as outras PRs seguem e esta é refeita no próximo ciclo: %s", pr["number"], erro)
+                continue
+            if sha not in pendentes and not checks.esta_pronta(run) and self.estado.pode_tentar(sha, FREIOS):
+                pendentes[sha] = (pr, run)
+        return list(pendentes.values())
+
+    def reavaliar_registros(self):
+        try:
+            self.conferir_registros(self.prs_abertas())
+        except ErroDaApi as erro:
+            diario.warning("não consegui reavaliar os registros entre dois freios, o próximo ciclo refaz: %s", erro)
+
+    def rodar_pendentes(self, pendentes):
+        for posicao, (pr, run) in enumerate(pendentes):
+            if posicao:
+                self.reavaliar_registros()
+            try:
+                atual = self.renovar(pr)
+                if atual:
+                    self.conferir_freios(atual, run)
+            except ErroDaApi as erro:
+                diario.warning("PR %s: a API do GitHub falhou nos freios, o próximo ciclo tenta de novo: %s", pr["number"], erro)
+
+    def um_ciclo(self):
+        prs = self.prs_abertas()
+        self.rodar_pendentes(self.conferir_registros(prs))
         return len(prs)
 
 

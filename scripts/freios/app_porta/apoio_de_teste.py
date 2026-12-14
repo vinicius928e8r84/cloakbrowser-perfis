@@ -150,6 +150,7 @@ class GitHubDeMentira(ThreadingHTTPServer):
         self.permissoes_do_app = {"checks": "write", "pull_requests": "read", "contents": "read", "metadata": "read"}
         self.eventos = []
         self.selecao = "selected"
+        self.recusar_head = set()
         self.validade = timedelta(hours=1)
         self.rotas = [
             (r"/app", ("GET", rota_app)),
@@ -238,6 +239,8 @@ def rota_corridas(h, achado, consulta, corpo, quem, permissoes):
 def rota_criar(h, achado, consulta, corpo, quem, permissoes):
     if not exige(permissoes, "checks", "write"):
         return h.enviar(403)
+    if corpo["head_sha"] in h.server.recusar_head:
+        return h.enviar(422, {"message": "Validation Failed"})
     run = h.server.corrida(corpo["name"], corpo["head_sha"], status=corpo["status"], conclusion=corpo.get("conclusion"),
                            external_id=corpo.get("external_id", ""), output=corpo.get("output", {}))
     h.enviar(201, run)
@@ -249,6 +252,8 @@ def rota_atualizar(h, achado, consulta, corpo, quem, permissoes):
     run = next((r for r in h.server.corridas if r["id"] == int(achado.group(1))), None)
     if run is None or run["app"]["id"] != APP_ID:
         return h.enviar(404)
+    if run["head_sha"] in h.server.recusar_head:
+        return h.enviar(422, {"message": "Validation Failed"})
     run.update({chave: valor for chave, valor in corpo.items() if chave in ("status", "conclusion", "external_id", "output")})
     h.enviar(200, run)
 

@@ -93,11 +93,12 @@ class Conclusoes(ComCiclo):
         self.assertEqual(self.nossas(REGISTRO)[0]["conclusion"], "failure")
         self.assertEqual(self.nossas(FREIOS)[0]["conclusion"], "success")
 
-    def test_erro_ao_ler_a_pr_no_registro_nao_publica_nada(self):
+    def test_erro_ao_ler_a_pr_no_registro_publica_failure_marcado_para_tentar_de_novo(self):
         self.abrir()
         self.operacoes.registro = Resultado(False, "erro", "x", retentar=True)
         self.cumprimento.um_ciclo()
-        self.assertEqual(self.nossas(REGISTRO), [])
+        run = self.nossas(REGISTRO)[0]
+        self.assertEqual((run["status"], run["conclusion"], run["external_id"]), ("completed", "failure", "retentar"))
 
     def test_check_verde_forjado_por_outro_app_nao_dispensa_os_nossos(self):
         self.abrir()
@@ -143,10 +144,10 @@ class Repeticao(ComCiclo):
     def test_registro_igual_ao_publicado_nao_escreve_de_novo(self):
         self.abrir()
         self.cumprimento.um_ciclo()
-        antes = len(self.servidor.chamadas("PATCH", "/repos"))
+        antes = [dict(run) for run in self.nossas(REGISTRO)]
         self.abrir(updated_at="2026-12-14T10:30:00Z")
         self.cumprimento.um_ciclo()
-        self.assertEqual(len(self.servidor.chamadas("PATCH", "/repos")), antes)
+        self.assertEqual(self.nossas(REGISTRO), antes)
 
     def test_revalida_o_registro_de_tempos_em_tempos_mesmo_sem_mudanca(self):
         self.abrir()
@@ -209,6 +210,107 @@ class Falhas(ComCiclo):
         self.servidor.shutdown()
         self.servidor.server_close()
         self.assertEqual(cumprir(self.cumprimento), 0)
+
+
+class RegistroNaoFicaVerdeVelho(ComCiclo):
+    def test_erro_de_leitura_depois_de_um_verde_derruba_o_check_e_a_proxima_leitura_o_refaz(self):
+        self.abrir()
+        self.cumprimento.um_ciclo()
+        self.assertEqual([r["conclusion"] for r in self.nossas(REGISTRO)], ["success"])
+        self.abrir(updated_at="2026-12-14T10:30:00Z")
+        self.operacoes.registro = Resultado(False, "Registro da PR: erro ao ler a PR", "HTTP 502", retentar=True)
+        for _ in range(5):
+            self.cumprimento.um_ciclo()
+            self.assertEqual([r["conclusion"] for r in self.nossas(REGISTRO)], ["failure"])
+        self.operacoes.registro = Resultado(False, "Registro da PR: reprovou", "FINDINGS no head")
+        self.cumprimento.um_ciclo()
+        self.assertEqual([(r["conclusion"], r["external_id"]) for r in self.nossas(REGISTRO)], [("failure", "")])
+
+    def test_excecao_ao_rodar_o_registro_nao_deixa_o_check_em_andamento_nem_verde(self):
+        self.abrir()
+        self.cumprimento.um_ciclo()
+        self.abrir(updated_at="2026-12-14T10:30:00Z")
+        self.operacoes.rodar_registro = lambda pr: (_ for _ in ()).throw(OSError("disco cheio"))
+        self.cumprimento.um_ciclo()
+        run = self.nossas(REGISTRO)[0]
+        self.assertEqual((run["status"], run["conclusion"], run["external_id"]), ("completed", "failure", "retentar"))
+        self.assertIn("disco cheio", run["output"]["summary"])
+
+    def test_registro_vira_em_andamento_antes_de_ser_reavaliado(self):
+        self.abrir()
+        self.cumprimento.um_ciclo()
+        vistos = []
+        self.abrir(updated_at="2026-12-14T10:30:00Z")
+        self.operacoes.rodar_registro = lambda pr: vistos.append([r["status"] for r in self.nossas(REGISTRO)]) or Resultado(True, "ok", "ok")
+        self.cumprimento.um_ciclo()
+        self.assertEqual(vistos, [["in_progress"]])
+        self.assertEqual(self.nossas(REGISTRO)[0]["status"], "completed")
+
+    def test_erro_da_api_numa_pr_nao_impede_as_outras_de_serem_reavaliadas(self):
+        self.abrir(2, head=OUTRO)
+        self.abrir(1)
+        self.cumprimento.um_ciclo()
+        self.assertEqual({r["head_sha"]: r["conclusion"] for r in self.nossas(REGISTRO)}, {HEAD: "success", OUTRO: "success"})
+        self.abrir(2, head=OUTRO, updated_at="2026-12-14T10:30:00Z")
+        self.abrir(1, updated_at="2026-12-14T10:30:00Z")
+        self.servidor.recusar_head.add(OUTRO)
+        self.operacoes.registro = Resultado(False, "Registro da PR: reprovou", "FINDINGS")
+        for _ in range(3):
+            self.cumprimento.um_ciclo()
+            self.assertEqual([r["conclusion"] for r in self.nossas(REGISTRO) if r["head_sha"] == HEAD], ["failure"])
+
+    def test_registro_de_outra_pr_e_reavaliado_entre_dois_freios_demorados(self):
+        self.abrir(1)
+        self.abrir(2, head=OUTRO)
+        self.abrir(3)
+        self.cumprimento.um_ciclo()
+        self.abrir(1, head="c" * 40, updated_at="2026-12-14T10:30:00Z")
+        self.abrir(3, head="d" * 40, updated_at="2026-12-14T10:30:00Z")
+        conferidos = []
+
+        def chegou_a_revisao_ruim():
+            conferidos.append([r["conclusion"] for r in self.nossas(REGISTRO) if r["head_sha"] == OUTRO])
+            self.abrir(2, head=OUTRO, updated_at="2026-12-14T10:45:00Z")
+            self.operacoes.registro = Resultado(False, "Registro da PR: reprovou", "FINDINGS")
+
+        self.operacoes.ao_rodar = chegou_a_revisao_ruim
+        self.cumprimento.um_ciclo()
+        self.assertEqual(conferidos, [["success"], ["failure"]])
+
+    def test_serie_de_erros_da_api_nos_freios_de_uma_pr_nao_para_as_outras(self):
+        self.abrir(2, head=OUTRO)
+        self.abrir(1)
+        self.servidor.recusar_head.add(OUTRO)
+        self.cumprimento.um_ciclo()
+        self.assertEqual([r["conclusion"] for r in self.nossas(FREIOS) if r["head_sha"] == HEAD], ["success"])
+
+
+class MesmoHeadEmDuasPrs(ComCiclo):
+    def test_duas_prs_abertas_com_o_mesmo_head_reprovam_o_registro_das_duas_e_rodam_os_freios_uma_vez(self):
+        self.abrir(1)
+        self.abrir(2)
+        for _ in range(4):
+            self.cumprimento.um_ciclo()
+            self.assertEqual([r["conclusion"] for r in self.nossas(REGISTRO)], ["failure"])
+        self.assertIn("mais de uma PR", self.nossas(REGISTRO)[0]["output"]["title"])
+        self.assertEqual(self.operacoes.quantas("freios"), 1)
+        self.assertEqual(self.operacoes.quantas("registro"), 0)
+        self.assertEqual(len(self.nossas(FREIOS)), 1)
+
+    def test_fechada_a_repetida_o_registro_volta_a_ser_conferido(self):
+        self.abrir(1)
+        self.abrir(2)
+        self.cumprimento.um_ciclo()
+        self.servidor.prs[2]["state"] = "closed"
+        self.cumprimento.um_ciclo()
+        self.assertEqual(self.operacoes.quantas("registro"), 1)
+        self.assertEqual([r["conclusion"] for r in self.nossas(REGISTRO)], ["success"])
+
+    def test_pr_de_estranho_com_o_mesmo_head_nao_reprova_a_pr_de_quem_escreve(self):
+        self.abrir(1)
+        self.abrir(2, user={"login": "estranho"}, author_association="NONE")
+        self.cumprimento.um_ciclo()
+        self.assertEqual([r["conclusion"] for r in self.nossas(REGISTRO)], ["success"])
 
 
 if __name__ == "__main__":

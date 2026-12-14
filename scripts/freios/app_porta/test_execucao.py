@@ -17,6 +17,9 @@ class AmbienteLimpo(unittest.TestCase):
         self.assertEqual(env["HOME"], "/casa")
         self.assertEqual(env["GIT_CONFIG_GLOBAL"], os.devnull)
 
+    def test_diz_que_e_ci_para_a_autoria_reprovar_em_vez_de_so_avisar(self):
+        self.assertEqual(ambiente_limpo("/casa")["CI"], "1")
+
     def test_pastas_das_ferramentas_vem_antes_do_path_fixo(self):
         env = ambiente_limpo("/casa", ["/venv/bin"])
         self.assertTrue(env["PATH"].startswith("/venv/bin:"))
