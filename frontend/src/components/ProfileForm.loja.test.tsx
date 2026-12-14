@@ -2,10 +2,53 @@ import "@testing-library/jest-dom/vitest";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { api } from "../lib/api";
+import { api, type UserInfo } from "../lib/api";
 import { ProfileForm } from "./ProfileForm";
 
 import { profile } from "./ProfileForm.fixture";
+
+it("salva a contagem manual de verificações da loja e a exibe ao reabrir", async () => {
+  let dados: UserInfo = { store_generation: {
+    enabled: false, platform: "shopify", category: "info", format: "checkout",
+    store_info: { brand: "Example" },
+  } };
+  const leitura = vi.spyOn(api, "getUserInfo").mockImplementation(async () => dados);
+  const gravacao = vi.spyOn(api, "saveUserInfo").mockImplementation(async (_id, valor) => {
+    dados = valor;
+    return { ok: true };
+  });
+  const status = vi.spyOn(api, "statusGeracaoLoja").mockResolvedValue({ etapa: "idle" });
+  const formulario = <ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" abrirLoja
+    onSave={vi.fn().mockResolvedValue(true)} onCancel={vi.fn()} />;
+  try {
+    const { unmount } = render(formulario);
+    const contador = await screen.findByLabelText("Número de verificações");
+    const verificada = screen.getByRole("radio", { name: "Verificada" });
+    const naoVerificada = screen.getByRole("radio", { name: "Não verificada" });
+    expect(contador).toHaveValue("0");
+    expect(naoVerificada).toBeChecked();
+    fireEvent.click(verificada);
+    expect(contador).toHaveValue("1");
+    fireEvent.change(contador, { target: { value: "4" } });
+    fireEvent.click(naoVerificada);
+    expect(contador).toHaveValue("0");
+    fireEvent.change(contador, { target: { value: "3" } });
+    expect(verificada).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(dados.store_generation?.store_info).toEqual({
+      brand: "Example", verification_count: 3,
+    }));
+
+    unmount();
+    render(formulario);
+    expect(await screen.findByLabelText("Número de verificações")).toHaveValue("3");
+    expect(screen.getByRole("radio", { name: "Verificada" })).toBeChecked();
+  } finally {
+    leitura.mockRestore();
+    gravacao.mockRestore();
+    status.mockRestore();
+  }
+});
 
 it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados do perfil", async () => {
   const atual = { first_name: "Nome do perfil", address: "Endereço do perfil", number: "+12025550100", drive_link: "https://example.com",
