@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 
+from .grupos_layout import gravar_layout, validar_nomes
 from .grupos_leitura import ler_grupos
 from .grupos_schema import Grupos, Alteracao
 
@@ -19,41 +20,6 @@ from . import acesso_perfis, crm_erros, crm_identidade, database, pessoas, pasta
 router = APIRouter(prefix="/api/grupos")
 GERAL = "Geral"
 Pessoa = Annotated[dict, Depends(crm_identidade.pessoa_atual)]
-
-
-def _validar(nomes: list[str]) -> None:
-    if len({n.casefold() for n in nomes}) != len(nomes):
-        raise crm_erros.Invalido("Já existe um grupo ou subdivisão com esse nome.")
-    for nome in nomes:
-        if not nome or nome.strip() != nome or len(nome) > 80 or nome in {"__proto__", "constructor", "prototype"}:
-            raise crm_erros.Invalido("Escolha um nome válido de até 80 caracteres.")
-
-
-def _grupos(conn: sqlite3.Connection, dados: Grupos, agora: str) -> dict[str, str]:
-    ids = dict(conn.execute("SELECT nome, id FROM teams"))
-    _validar(dados.groups)
-    nomes = set(dados.groups)
-    usados = set(ids) | dados.members.keys() | dados.subdivisions.keys() | dados.tags.keys()
-    if not usados <= nomes or not set(dados.membership.values()) <= nomes:
-        raise crm_erros.Invalido("Grupo ausente. Atualize a lista antes de tentar novamente.")
-    for nome in dados.groups:
-        divisoes = dados.subdivisions.get(nome, [])
-        if nome not in ids and not divisoes:
-            raise crm_erros.Invalido("Informe a primeira subdivisão do grupo.")
-        _validar(divisoes)
-        tags = [t.model_dump() for t in dados.tags.get(nome, [])]
-        if nome not in ids:
-            ids[nome] = str(uuid.uuid4())
-            conn.execute("INSERT INTO teams (id, nome, criado_em) VALUES (?, ?, ?)", (ids[nome], nome, agora))
-        conn.execute("""
-            INSERT INTO team_layout (equipe_id, subdivisoes, tags) VALUES (?, ?, ?)
-            ON CONFLICT(equipe_id) DO UPDATE SET subdivisoes=excluded.subdivisoes, tags=excluded.tags
-        """, (ids[nome], json.dumps(divisoes), json.dumps(tags)))
-        conn.execute("""
-            DELETE FROM team_member_subdivisions WHERE equipe_id=?
-            AND subdivisao NOT IN (SELECT value FROM json_each(?))
-        """, (ids[nome], json.dumps(divisoes)))
-    return ids
 
 
 def _perfis(conn: sqlite3.Connection, dados: Grupos, ids: dict[str, str]) -> None:
@@ -156,7 +122,7 @@ def salvar(pedido: Alteracao, pessoa: Pessoa):
             agora = datetime.datetime.now(datetime.timezone.utc).isoformat()
             try:
                 pasta_pessoal.preparar_gravacao(conn, pedido.dados, pessoa["id"])
-                ids = _grupos(conn, pedido.dados, agora)
+                ids = gravar_layout(conn, pedido.dados, agora)
                 _perfis(conn, pedido.dados, ids)
                 if conn.execute("""
                     SELECT 1 FROM profile_groups g LEFT JOIN team_layout l ON l.equipe_id=g.equipe_id
@@ -296,7 +262,7 @@ def _alterar_pasta(conn, pedido, dados, equipe, ator):
     nome = pedido.nome.strip()
     if pedido.acao == "editar":
         nomes = dados["groups"] if sub is None else subs
-        _validar([nome if n == (sub or grupo) else n for n in nomes])
+        validar_nomes([nome if n == (sub or grupo) else n for n in nomes])
         if sub is None:
             conn.execute("UPDATE teams SET nome=? WHERE id=?", (nome, equipe))
         else:
@@ -369,8 +335,8 @@ def novo_grupo(pedido: NovoGrupo, pessoa: Pessoa):
     with crm_erros.traduzindo(), database.get_db() as conn, conn:
         acesso_perfis.exigir_admin(pessoa)
         nome, primeira = pedido.nome.strip(), pedido.primeira.strip()
-        _validar([nome])
-        _validar([primeira])
+        validar_nomes([nome])
+        validar_nomes([primeira])
         conn.execute("BEGIN IMMEDIATE")
         if nome.casefold() in {r[0].casefold() for r in conn.execute("SELECT nome FROM teams")}:
             raise crm_erros.Conflito("Já existe um grupo com esse nome.")

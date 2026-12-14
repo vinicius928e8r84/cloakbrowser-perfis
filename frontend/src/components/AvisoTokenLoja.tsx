@@ -50,7 +50,7 @@ export function AvisoTokenLoja({ mensagem, perfil, logins, fechar, abrirLogins, 
           atualizado.current = true;
           void atualizar.current?.();
         }
-      } catch { /* a próxima consulta tenta de novo */ }
+      } catch {}
     }, 2000);
     return () => clearInterval(timer);
   }, [perfil, status?.etapa]);

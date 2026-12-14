@@ -1,5 +1,7 @@
 import { type CampoGeravelBranding, type StoreBranding, type GeracaoLoja, type VersoesImagemBranding, type ImagemBranding, type IdentidadeVisual, type PreparacaoShopify, urlImagemBranding, urlGeracaoLoja, type UserInfo } from "./lojaApiTipos";
 export * from "./lojaApiTipos";
+export type { DataFolder, DataFolderMove, ManagerSettings, RuntimeConfig } from "./managerApiTipos";
+import type { DataFolder, DataFolderMove, ManagerSettings, RuntimeConfig } from "./managerApiTipos";
 /**
  * API client for CloakBrowser Manager backend.
  */
@@ -184,37 +186,6 @@ export interface SystemStatus {
   windows_fonts_present: number | null;
   windows_fonts_required: number | null;
   windows_fonts_complete: boolean | null;
-}
-
-export interface RuntimeConfig {
-  sidebar_width: string;
-}
-
-export interface ManagerSettings {
-  license_key_set: boolean;
-  license_key_masked: string | null;
-  mac_name: string;
-  mac_name_default: string;
-  data_dir: string;
-}
-
-export interface DataFolder {
-  path: string;
-  standard_path: string;
-  blocked: boolean;
-  reason: string | null;
-  message: string | null;
-  pinned_by_env: boolean;
-  next_path: string | null;
-  moving: boolean;
-}
-
-export interface DataFolderMove {
-  from_path: string;
-  to_path: string;
-  files: number;
-  needs_restart: boolean;
-  message: string;
 }
 
 export interface SettingsUpdate {

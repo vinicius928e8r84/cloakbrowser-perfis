@@ -60,21 +60,21 @@ def dados_base(**logins) -> InformacoesUsuario:
     return InformacoesUsuario.model_validate({
         "first_name": "Pessoa",
         "last_name": "Teste",
-        "logins": {"outlook": {"email": "pessoa@outlook.com", "password": "senha-outlook"}, **logins},
+        "logins": {"outlook": {"email": "pessoa@example.org", "password": "senha-outlook"}, **logins},
     })
 
 
 def test_dados_da_conta_usa_o_outlook_e_valida_o_perfil():
     dados = shopify_dados.dados_da_conta(dados_base(), "Loja teste")
-    assert dados.email == "pessoa@outlook.com"
+    assert dados.email == "pessoa@example.org"
     assert dados.senha == "senha-outlook"
     assert dados.totp == ""
     assert dados.nome_loja == "Loja teste"
 
     with pytest.raises(shopify_navegador.ErroShopify, match="mesmo e-mail"):
-        shopify_dados.dados_da_conta(dados_base(shopify={"email": "outro@outlook.com"}), "Loja")
+        shopify_dados.dados_da_conta(dados_base(shopify={"email": "outro@example.org"}), "Loja")
     sem_nome = InformacoesUsuario.model_validate({"logins": {
-        "outlook": {"email": "pessoa@outlook.com", "password": "senha"},
+        "outlook": {"email": "pessoa@example.org", "password": "senha"},
     }})
     with pytest.raises(shopify_navegador.ErroShopify, match="nome"):
         shopify_dados.dados_da_conta(sem_nome, "Loja")
@@ -82,7 +82,7 @@ def test_dados_da_conta_usa_o_outlook_e_valida_o_perfil():
 
 def test_salvar_shopify_mescla_os_dados_e_preserva_o_resto(monkeypatch):
     base = dados_base(
-        gmail={"email": "pessoa@gmail.com", "password": "senha-gmail"},
+        gmail={"email": "gmail@example.org", "password": "senha-gmail"},
         shopify={"apps": {"redirect": {"domain": "redireciona.myshopify.com"}}},
     )
     salvo = {}
@@ -93,11 +93,11 @@ def test_salvar_shopify_mescla_os_dados_e_preserva_o_resto(monkeypatch):
     monkeypatch.setattr(modulo.chaveiro, "gravar_segredo", gravar)
     app = AppLojaOnline(domain="loja.myshopify.com", client_id="id", client_secret="segredo")
     modulo._salvar_shopify(
-        "conta", base, email="pessoa@outlook.com", senha="senha-nova", two_factor="BASE32SECRET",
+        "conta", base, email="pessoa@example.org", senha="senha-nova", two_factor="BASE32SECRET",
         recovery_codes="AAAA-BBBB-CCCC", app=app,
     )
     atual = InformacoesUsuario.model_validate_json(salvo["json"])
-    assert atual.logins.shopify.email == "pessoa@outlook.com"
+    assert atual.logins.shopify.email == "pessoa@example.org"
     assert atual.logins.shopify.password == "senha-nova"
     assert atual.logins.shopify.two_factor == "BASE32SECRET"
     assert atual.logins.shopify.recovery_codes == "AAAA-BBBB-CCCC"
@@ -149,7 +149,7 @@ def test_rodar_salva_conta_2fa_recuperacao_e_app(monkeypatch):
     assert modulo._ESTADOS[perfil]["dominio"] == "loja.myshopify.com"
     assert recebidos["dados"].totp == "SEGREDO2FA"
     assert recebidos["dominio"] == "loja.myshopify.com"
-    assert salvos[0] == {"email": "pessoa@outlook.com", "senha": "senha-outlook"}
+    assert salvos[0] == {"email": "pessoa@example.org", "senha": "senha-outlook"}
     assert {"two_factor": "SEGREDO2FA"} in salvos
     assert {"recovery_codes": "AAAA-BBBB-CCCC DDDD-EEEE-FFFF"} in salvos
     assert any(campos.get("app") for campos in salvos)
