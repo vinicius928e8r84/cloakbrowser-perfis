@@ -1,12 +1,18 @@
 from __future__ import annotations
 
+import os
+
 from fastapi import Request
 
 from . import acesso_perfis, database, sessoes
 
 
-def exige_login_web() -> bool:
-    if not (database.DATA_DIR / "exigir-login-web").is_file():
+def app_nativo() -> bool:
+    return os.environ.get("CLOAKBROWSER_MANAGER_RUNTIME") == "native"
+
+
+def exige_login() -> bool:
+    if not app_nativo() and not (database.DATA_DIR / "exigir-login-web").is_file():
         return False
     with database.get_db() as conn:
         return conn.execute("SELECT 1 FROM people WHERE papel IN ('fundador', 'admin') LIMIT 1").fetchone() is not None
@@ -74,6 +80,6 @@ def modo_atual(request: Request) -> str:
 
 
 def estado_do_login_web(request: Request) -> dict[str, bool]:
-    if not exige_login_web():
+    if not exige_login():
         return {}
     return {"conta_obrigatoria": pessoa_atual(request).get("virtual", False)}

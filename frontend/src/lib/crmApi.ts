@@ -241,8 +241,8 @@ export const crmApi = {
   trocarSenha: (senhaAtual: string, senhaNova: string) => request("/api/sessao/senha", {
     method: "POST", body: JSON.stringify({ senha_atual: senhaAtual, senha_nova: senhaNova }),
   }),
-  entrar: (email: string, senha: string) => request<{ pessoa: { deve_trocar_senha?: boolean } }>("/api/sessao", {
-    method: "POST", body: JSON.stringify({ email, senha }),
+  entrar: (email: string, senha: string, manterConectado: boolean) => request<{ pessoa: { deve_trocar_senha?: boolean } }>("/api/sessao", {
+    method: "POST", body: JSON.stringify({ email, senha, manter_conectado: manterConectado }),
   }),
   primeiraConta: (nome: string, email: string, senha: string) => request("/api/pessoas/primeiro-admin", {
     method: "POST", body: JSON.stringify({ nome, email, senha }),

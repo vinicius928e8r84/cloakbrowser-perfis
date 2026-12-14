@@ -50,7 +50,7 @@ export function EntrarNaConta({ fechar, primeira = false, trocar = false, cadast
           });
           setConvite(false);
         }
-        await crmApi.entrar(email, senha);
+        await crmApi.entrar(email, senha, dados.has("manter_conectado"));
       }
       avisarTroca();
       if (fechar) window.location.reload();
@@ -92,6 +92,10 @@ export function EntrarNaConta({ fechar, primeira = false, trocar = false, cadast
           </label>
           {opcaoDeConvite}
         </>}
+        {!novaSenha && <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" role="switch" name="manter_conectado" disabled={ocupado} />
+          Manter conectado
+        </label>}
         {!fechar && <p className="text-sm text-[#535c6a]">
           {cadastro ? "Já tem uma conta? " : "Ainda não tem uma conta? "}
           <a className="font-medium text-[#075fc5] underline underline-offset-4" href={cadastro ? caminhoDoLogin : caminhoDoCadastro}>

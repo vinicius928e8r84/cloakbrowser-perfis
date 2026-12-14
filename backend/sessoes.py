@@ -9,6 +9,8 @@ import uuid
 DIAS_DE_VALIDADE = 30
 _RENOVAR_CADA = datetime.timedelta(minutes=5)
 _FOLGA = datetime.timedelta(days=1)
+_MARCA_TEMPORARIA = "."
+_CHAVE_DA_EXECUCAO = secrets.token_bytes(32)
 
 
 def agora() -> datetime.datetime:
@@ -16,7 +18,10 @@ def agora() -> datetime.datetime:
 
 
 def _hash_do_token(token: str) -> str:
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+    dados = token.encode("utf-8")
+    if token.startswith(_MARCA_TEMPORARIA):
+        dados = _CHAVE_DA_EXECUCAO + dados
+    return hashlib.sha256(dados).hexdigest()
 
 
 def _instante(valor: str | None) -> datetime.datetime | None:
@@ -31,8 +36,12 @@ def _instante(valor: str | None) -> datetime.datetime | None:
     return lido
 
 
-def criar(conn: sqlite3.Connection, pessoa_id: str, aparelho: str | None = None) -> str:
+def criar(
+    conn: sqlite3.Connection, pessoa_id: str, aparelho: str | None = None, *, so_nesta_execucao: bool = False
+) -> str:
     token = secrets.token_urlsafe(32)
+    if so_nesta_execucao:
+        token = _MARCA_TEMPORARIA + token
     instante = agora()
     conn.execute(
         """

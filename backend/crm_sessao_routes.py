@@ -17,6 +17,7 @@ _tentativas: dict[str, list[float]] = {}
 class LoginPedido(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     senha: str = Field(min_length=1, max_length=200)
+    manter_conectado: bool = False
 
 
 class RedefinicaoPedido(BaseModel):
@@ -53,10 +54,13 @@ def _registrar_tentativa(email: str) -> None:
 def _e_https(request: Request) -> bool:
     return "https" in (request.headers.get("x-forwarded-proto") or "")
 
-def _entrar(response: Response, request: Request, pessoa: dict) -> dict:
+def _entrar(response: Response, request: Request, pessoa: dict, manter_conectado: bool = False) -> dict:
     with database.get_db() as conn:
         atual = sessoes.procurar(conn, request.cookies.get(crm_identidade.cookie_sessao()))
-        token = sessoes.criar(conn, pessoa["id"], request.headers.get("user-agent"))
+        token = sessoes.criar(
+            conn, pessoa["id"], request.headers.get("user-agent"),
+            so_nesta_execucao=crm_identidade.app_nativo() and not manter_conectado,
+        )
         if atual:
             sessoes.revogar(conn, atual["sessao_id"])
         pessoas.registrar_login(conn, pessoa["id"])
@@ -67,7 +71,7 @@ def _entrar(response: Response, request: Request, pessoa: dict) -> dict:
         samesite="strict",
         secure=_e_https(request),
         path="/",
-        max_age=sessoes.DIAS_DE_VALIDADE * 24 * 3600,
+        max_age=sessoes.DIAS_DE_VALIDADE * 24 * 3600 if manter_conectado else None,
     )
     return {"pessoa": pessoas.publica(dict(pessoa)), "modo": "sessao"}
 
@@ -88,7 +92,7 @@ def entrar(pedido: LoginPedido, request: Request, response: Response):
                 _registrar_tentativa(pedido.email.strip().lower())
                 raise crm_erros.SemSessao("E-mail ou senha não conferem.")
             _tentativas.pop(pedido.email.strip().lower(), None)
-            return _entrar(response, request, pessoa)
+            return _entrar(response, request, pessoa, pedido.manter_conectado)
 
 
 @router.get("/api/sessao")

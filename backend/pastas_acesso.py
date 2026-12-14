@@ -33,7 +33,7 @@ def conferir_rota(conexao: HTTPConnection):
             "/api/sessao", "/api/convidados/privilegiados/aceitar", "/api/pessoas/primeiro-admin",
         }
     )
-    if caminho.startswith("/api/") and not entrada and crm_identidade.exige_login_web():
+    if caminho.startswith("/api/") and not entrada and crm_identidade.exige_login():
         if crm_identidade.pessoa_atual(conexao).get("virtual"):
             if conexao.scope["type"] == "websocket":
                 raise WebSocketException(1008, "Entre com sua conta.")
