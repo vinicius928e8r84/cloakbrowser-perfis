@@ -1,0 +1,32 @@
+[Unit]
+Description=Porteiro do GitHub App: publica os checks Freios e Registro da PR com o codigo da main
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=10
+
+[Service]
+Type=simple
+WorkingDirectory=%h/porteiro-app/porta
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+Environment=PORTEIRO_APP_CONFIG=%h/reservas-privadas/porteiro-app/config.json
+ExecStart=/usr/bin/python3 -m scripts.freios.app_porta rodar
+Restart=always
+RestartSec=10
+RestartPreventExitStatus=78
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/porteiro-app
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryMax=2G
+TasksMax=512
+
+[Install]
+WantedBy=default.target
