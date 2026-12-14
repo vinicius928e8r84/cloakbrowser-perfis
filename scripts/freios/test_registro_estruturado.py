@@ -147,6 +147,16 @@ class HeadBaseTextoEAtencao(RegistroEstruturado):
         texto = comentario(registro()) + "\n\nRisco: BAIXA\n"
         self.assertEqual(len(faltas(texto, fatos(), REGRAS)), 1)
 
+    def test_linha_certa_no_fim_e_errada_antes_tambem_reprova(self):
+        certa = comentario(registro())
+        for campo, errada, dita in (("Risco", "BAIXA", "MÉDIA"), ("Autor", "outra", "sessao-a")):
+            with self.subTest(campo=campo):
+                texto = certa.replace(f"{campo}: {dita}", f"{campo}: {errada}\n{campo}: {dita}", 1)
+                self.assertNotEqual(texto, certa)
+                self.assertEqual(
+                    faltas(texto, fatos(), REGRAS), [f"a linha \"{campo}:\" do comentário não diz o mesmo que o bloco estruturado"]
+                )
+
     def test_atencao_que_nao_existe(self):
         self.falha("a atenção do registro não é", registro(atencao="NENHUMA"))
 
