@@ -23,7 +23,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from .pastas_acesso import conferir_rota, visiveis
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import starlette.requests
@@ -37,7 +38,7 @@ load_env_file()
 
 from . import artifacts, encerramento, lote
 from . import database as db
-from . import profile_routes
+from . import lixeira, profile_routes
 from .browser_instance import browser_mgr
 from .browser_manager import SCREENSHOT_FILENAME
 from .models import (
@@ -51,7 +52,7 @@ from .models import (
 from .runtime import bundle_dir
 from .mac_settings import set_mac_name, settings_response
 from .origem_local import OrigemLocalMiddleware, _same_origin_request
-from .settings_store import load_settings, save_settings
+from .settings_store import get_sidebar_width, load_settings, save_settings
 
 logger = logging.getLogger("cloakbrowser.manager")
 
@@ -96,8 +97,6 @@ diagnostics.install_stderr_tee()
 # (except /api/auth/status, /api/auth/login and /api/health) require Bearer
 # token or cookie.
 AUTH_TOKEN: str | None = os.environ.get("AUTH_TOKEN") or None
-DEFAULT_SIDEBAR_WIDTH = "16rem"
-_SIDEBAR_WIDTH_RE = re.compile(r"^\d+(?:\.\d+)?(?:px|rem|em|vw)$")
 
 # Paths that bypass authentication even when AUTH_TOKEN is set
 _AUTH_EXEMPT = frozenset({"/api/auth/status", "/api/auth/login", "/api/health"})
@@ -228,17 +227,6 @@ class AuthMiddleware:
 # Frontend build directory (React production build). bundle_dir() resolves to
 # the PyInstaller extraction root when frozen, else the manager repo root.
 FRONTEND_DIR = bundle_dir() / "frontend" / "dist"
-
-
-def get_sidebar_width() -> str:
-    """Return a validated CSS length for the profile sidebar."""
-    value = os.environ.get("SIDEBAR_WIDTH", "").strip()
-    if not value:
-        return DEFAULT_SIDEBAR_WIDTH
-    if _SIDEBAR_WIDTH_RE.fullmatch(value):
-        return value
-    logger.warning("Ignoring invalid SIDEBAR_WIDTH=%r", value)
-    return DEFAULT_SIDEBAR_WIDTH
 
 
 # ---------------------------------------------------------------------------
@@ -517,7 +505,10 @@ async def lifespan(app: FastAPI):
     logger.info(diagnostics.startup_line(browser_mgr))
     browser_mgr._auto_launch_task = asyncio.create_task(browser_mgr.ao_iniciar())
     logger.info("CloakBrowser Manager started")
+    limpeza = asyncio.create_task(lixeira.manter())
     yield
+    limpeza.cancel()
+    await asyncio.gather(limpeza, return_exceptions=True)
     logger.info("Shutting down — stopping all browsers...")
     if browser_mgr._auto_launch_task and not browser_mgr._auto_launch_task.done():
         browser_mgr._auto_launch_task.cancel()
@@ -526,7 +517,7 @@ async def lifespan(app: FastAPI):
     await browser_mgr.cleanup_all()
 
 
-app = FastAPI(title="CloakBrowser Manager", lifespan=lifespan)
+app = FastAPI(title="CloakBrowser Manager", lifespan=lifespan, dependencies=[Depends(conferir_rota)])
 app.add_middleware(AuthMiddleware)
 app.add_middleware(OrigemLocalMiddleware)
 
@@ -615,16 +606,16 @@ def _windows_font_health() -> tuple[int | None, int | None, bool | None]:
 
 
 @app.get("/api/status", response_model=StatusResponse)
-async def get_system_status():
+async def get_system_status(request: Request):
     # Resolved at startup; empty until then, and with no key (no build to report).
     binary_version = browser_mgr.binary_version or ""
 
-    profiles = db.list_profiles()
+    profiles = visiveis(request, db.list_profiles())
     fonts_present, fonts_required, fonts_complete = await asyncio.to_thread(
         _windows_font_health
     )
     return StatusResponse(
-        running_count=len(browser_mgr.running),
+        running_count=sum(p["id"] in browser_mgr.running for p in profiles),
         binary_version=binary_version,
         license_tier=browser_mgr.license_tier,
         profiles_total=len(profiles),
@@ -691,7 +682,7 @@ async def get_settings():
 
 
 @app.put("/api/settings", response_model=StatusResponse)
-async def update_settings(payload: SettingsUpdate):
+async def update_settings(payload: SettingsUpdate, request: Request):
     """Persist the license key and Mac name and hot-apply without a restart.
 
     Returns the refreshed system status (tier + resolved binary version) so the
@@ -717,7 +708,7 @@ async def update_settings(payload: SettingsUpdate):
 
     save_settings(stored)
     await asyncio.to_thread(browser_mgr.resolve_binary_status)
-    return await get_system_status()
+    return await get_system_status(request)
 
 
 # ── Clipboard Relay ──────────────────────────────────────────────────────────
@@ -1133,7 +1124,7 @@ def _sets_download_behaviour(frame: str) -> bool:
 
 
 async def _proxy_cdp_websocket(
-    websocket: WebSocket, target_url: str, label: str,
+    websocket: WebSocket, target_url: str, label: str, running,
 ) -> bool:
     """Bidirectional WebSocket proxy between a FastAPI client and a CDP target.
 
@@ -1144,10 +1135,13 @@ async def _proxy_cdp_websocket(
     import websockets
 
     touched_downloads = False
+    conectado = False
     try:
         async with websockets.connect(
             target_url, max_size=None, ping_interval=None, ping_timeout=None
         ) as cdp_ws:
+            running.clientes_cdp += 1
+            conectado = True
             logger.info("%s: connected to %s", label, target_url)
 
             async def client_to_cdp():
@@ -1192,6 +1186,8 @@ async def _proxy_cdp_websocket(
     except Exception as exc:
         logger.error("%s error: %s", label, exc)
     finally:
+        if conectado:
+            running.clientes_cdp -= 1
         try:
             await websocket.close()
         except Exception as exc:
@@ -1224,7 +1220,7 @@ async def cdp_proxy(websocket: WebSocket, profile_id: str):
         await websocket.close(code=4005, reason="CDP not available")
         return
 
-    if await _proxy_cdp_websocket(websocket, ws_url, f"CDP proxy [{profile_id}]"):
+    if await _proxy_cdp_websocket(websocket, ws_url, f"CDP proxy [{profile_id}]", running):
         # Only once the upstream socket is closed: Chromium has processed the detach by
         # then, and capture is reasserted after it.
         browser_mgr.cdp_client_detached(running)
@@ -1244,7 +1240,7 @@ async def cdp_page_proxy(websocket: WebSocket, profile_id: str, path: str):
     await websocket.accept()
 
     target_url = f"ws://127.0.0.1:{running.cdp_port}/devtools/{path}"
-    if await _proxy_cdp_websocket(websocket, target_url, f"CDP page proxy [{profile_id}]"):
+    if await _proxy_cdp_websocket(websocket, target_url, f"CDP page proxy [{profile_id}]", running):
         browser_mgr.cdp_client_detached(running)
 
 

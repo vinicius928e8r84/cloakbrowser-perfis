@@ -70,13 +70,13 @@ describe("ProfileList", () => {
       profile({ id: "plain", name: "Plain Account" }),
     ]);
 
-    fireEvent.change(screen.getByPlaceholderText("Search profiles..."), {
+    fireEvent.change(screen.getByPlaceholderText("Buscar perfis"), {
       target: { value: "claude" },
     });
 
     expect(screen.queryByText("Tagged Account")).toBeNull();
     expect(screen.queryByText("Plain Account")).toBeNull();
-    expect(screen.queryByText("No matches")).not.toBeNull();
+    expect(screen.queryByText("Nenhum perfil encontrado")).not.toBeNull();
   });
 
   it("defaults to Todos and toggles Todos and Ungrouped as mutually exclusive filters", () => {
@@ -95,15 +95,15 @@ describe("ProfileList", () => {
     ]);
 
     expect(pressed(/^Todos\s+3$/)).toBe("true");
-    expect(pressed(/^Ungrouped\s+1$/)).toBe("false");
+    expect(pressed(/^Sem tag\s+1$/)).toBe("false");
     expect(screen.queryByText("Plain Account")).not.toBeNull();
     expect(screen.queryByText("Claude Account")).not.toBeNull();
     expect(screen.queryByText("Team Account")).not.toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Ungrouped\s+1$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sem tag\s+1$/ }));
 
     expect(pressed(/^Todos\s+3$/)).toBe("false");
-    expect(pressed(/^Ungrouped\s+1$/)).toBe("true");
+    expect(pressed(/^Sem tag\s+1$/)).toBe("true");
     expect(screen.queryByText("Plain Account")).not.toBeNull();
     expect(screen.queryByText("Claude Account")).toBeNull();
     expect(screen.queryByText("Team Account")).toBeNull();
@@ -111,7 +111,7 @@ describe("ProfileList", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Todos\s+3$/ }));
 
     expect(pressed(/^Todos\s+3$/)).toBe("true");
-    expect(pressed(/^Ungrouped\s+1$/)).toBe("false");
+    expect(pressed(/^Sem tag\s+1$/)).toBe("false");
     expect(screen.queryByText("Claude Account")).not.toBeNull();
     expect(screen.queryByText("Team Account")).not.toBeNull();
   });
@@ -183,7 +183,7 @@ describe("ProfileList", () => {
 
     expect(screen.queryByText("billing appeal sent")).not.toBeNull();
 
-    fireEvent.change(screen.getByPlaceholderText("Search profiles..."), {
+    fireEvent.change(screen.getByPlaceholderText("Buscar perfis"), {
       target: { value: "appeal" },
     });
 
@@ -275,7 +275,7 @@ describe("ProfileList", () => {
       profile({ id: "b", name: "Loja BR 07", archived_at: "2026-11-26T12:00:00Z" }),
     ]);
 
-    fireEvent.change(screen.getByPlaceholderText("Search profiles..."), { target: { value: "br 07" } });
+    fireEvent.change(screen.getByPlaceholderText("Buscar perfis"), { target: { value: "br 07" } });
 
     expect(screen.queryByText(/1 perfil arquivado também tem esse nome/)).not.toBeNull();
     expect(screen.queryByText("Loja BR 07")).toBeNull();
@@ -292,7 +292,7 @@ describe("ProfileList", () => {
       profile({ id: "b", name: "Loja BR 07", archived_at: "2026-11-26T12:00:00Z" }),
     ]);
 
-    fireEvent.change(screen.getByPlaceholderText("Search profiles..."), { target: { value: "loja 01" } });
+    fireEvent.change(screen.getByPlaceholderText("Buscar perfis"), { target: { value: "loja 01" } });
 
     expect(screen.queryByText(/arquivado também tem esse nome/)).toBeNull();
   });

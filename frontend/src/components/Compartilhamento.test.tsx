@@ -28,6 +28,7 @@ function abrir(config = { endereco: "", conta: "" }, ligado = false) {
     url_do_manager: null,
   });
   render(<Compartilhamento />);
+  fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
   return { gravar, testar };
 }
 

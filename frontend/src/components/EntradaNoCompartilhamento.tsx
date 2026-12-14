@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { entradaApi, EVENTO_DA_ENTRADA, type SituacaoDaEntrada } from "../lib/entradaApi";
+import { ABRIR_ENTRADA, entradaApi, EVENTO_DA_ENTRADA, type SituacaoDaEntrada } from "../lib/entradaApi";
 import { AssistenteDeEntrada } from "./AssistenteDeEntrada";
 
 export function EntradaNoCompartilhamento() {
@@ -20,7 +20,12 @@ export function EntradaNoCompartilhamento() {
   useEffect(() => {
     carregar();
     window.addEventListener(EVENTO_DA_ENTRADA, carregar);
-    return () => window.removeEventListener(EVENTO_DA_ENTRADA, carregar);
+    const abrir = () => { carregar(); setAberto(true); };
+    window.addEventListener(ABRIR_ENTRADA, abrir);
+    return () => {
+      window.removeEventListener(EVENTO_DA_ENTRADA, carregar);
+      window.removeEventListener(ABRIR_ENTRADA, abrir);
+    };
   }, [carregar]);
 
   const agoraNao = async () => {
@@ -34,7 +39,7 @@ export function EntradaNoCompartilhamento() {
 
   const concluida = () => {
     setAberto(false);
-    carregar();
+    window.dispatchEvent(new Event(EVENTO_DA_ENTRADA));
   };
 
   if (!situacao?.ligado) return null;

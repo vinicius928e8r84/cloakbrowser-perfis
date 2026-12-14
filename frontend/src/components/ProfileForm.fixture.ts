@@ -1,0 +1,35 @@
+import type { Profile } from "../lib/api";
+
+export function profile(status: Profile["status"]): Profile {
+  return {
+    id: "p1",
+    name: "Work",
+    fingerprint_seed: 1,
+    proxy: null,
+    timezone: null,
+    locale: null,
+    screen_width: 1920,
+    screen_height: 1080,
+    gpu_family: "auto",
+    humanize: false,
+    human_preset: "default",
+    geoip: true,
+    clipboard_sync: true,
+    auto_launch: false,
+    color_scheme: null,
+    launch_args: [],
+    extension_paths: [],
+    allow_3p_cookies: true,
+    search_engine: "google",
+    capture_preview: true,
+    restore_session: true,
+    transparent_proxy: false,
+    portable_cookies: false,
+    notes: null,
+    tags: [],
+    user_data_dir: "/data/profiles/p1",
+    created_at: "",
+    updated_at: "",
+    status,
+  } as unknown as Profile;
+}

@@ -9,6 +9,12 @@ SYSTEM_NAMES = {"macos": "macOS", "windows": "Windows", "linux": "Linux"}
 OPENS_ONLY = {"macos": "num Mac", "windows": "num PC com Windows", "linux": "no Linux"}
 
 
+class PerfilParaAquecimento(dict):
+    def update(self, *args, **campos) -> None:
+        super().update(*args, **campos)
+        self["humanize"] = True
+
+
 class ProfileOsError(ValueError):
     pass
 
@@ -37,7 +43,7 @@ async def pode_abrir(profile: dict[str, Any], host_os: str) -> None:
     check_can_open(profile, host_os)
     from .versao_combinada import exigir_versao_combinada
 
-    await exigir_versao_combinada()
+    await exigir_versao_combinada(aquecimento=isinstance(profile, PerfilParaAquecimento) and host_os == "macos")
 
 
 def fingerprint_platform(profile: dict[str, Any], host_os: str) -> str:

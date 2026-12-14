@@ -18,7 +18,8 @@ async def abrir_perfis(gerente) -> None:
     logger.info("Auto-launching %d profile(s)...", len(perfis))
     for perfil in perfis:
         try:
-            await asyncio.wait_for(gerente.launch(perfil), timeout=60)
+            sessao = await asyncio.wait_for(gerente.launch(perfil), timeout=60)
+            sessao.aberta_por_automacao = True
             logger.info("Auto-launched profile %s (%s)", perfil["name"], perfil["id"])
         except EmUsoPorOutroMac as erro:
             gerente.emprestimo.avisos.append(f"Não abri {perfil['name']}: está com {erro.mac}.")

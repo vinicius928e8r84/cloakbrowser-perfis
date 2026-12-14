@@ -4,8 +4,9 @@ import json
 import logging
 from collections.abc import Callable
 from datetime import datetime, timezone
+from threading import Event
 
-from . import database as db
+from . import database as db, pasta_pessoal
 from . import entrada as assistente, servidor_routes, versao_combinada
 from .pasta_servidor import ID_DE_PERFIL, PastaServidor
 from .settings_store import load_settings
@@ -63,11 +64,13 @@ def _gravar_local(perfil_id: str, **campos) -> None:
 
 def sem_envio() -> list[dict]:
     locais = _locais()
-    return [perfil for perfil in db.list_profiles() if locais.get(perfil["id"], {}).get("revisao") is None]
+    with db.get_db() as conn:
+        privados = {r[0] for r in conn.execute("SELECT profile_id FROM personal_profiles")}
+    return [perfil for perfil in db.list_profiles() if perfil["id"] not in privados and locais.get(perfil["id"], {}).get("revisao") is None]
 
 
 def aguardando_envio(perfil_id: str) -> bool:
-    if not subida_ativa() or db.get_profile(perfil_id) is None:
+    if not subida_ativa() or pasta_pessoal.privado(perfil_id) or db.get_profile(perfil_id) is None:
         return False
     return (_ler_local(perfil_id) or {}).get("revisao") is None
 
@@ -88,8 +91,11 @@ def _agora() -> str:
 
 def publicar(pasta: PastaServidor, perfil_id: str, mac: str) -> None:
     linha = db.get_profile(perfil_id)
-    if linha is None:
+    if linha is None or pasta_pessoal.privado(perfil_id):
         return
+    existente = entrada_do_servidor(pasta, perfil_id)
+    if existente and existente.get("excluido"):
+        raise ValueError("Perfil excluído permanentemente.")
     local = _ler_local(perfil_id) or {}
     origem = local.get("criado_em_mac") or mac
     revisao = _agora()
@@ -121,9 +127,13 @@ def reconhecer(pasta: PastaServidor, perfil_id: str, mac: str) -> None:
     _gravar_local(perfil_id, criado_em_mac=entrada.get("criado_em_mac"), revisao=entrada.get("revisao"))
 
 
-def _entradas(pasta: PastaServidor) -> list[dict]:
+def _entradas(pasta: PastaServidor, parar: Event | None = None) -> list[dict]:
     achadas = []
+    if parar and parar.is_set():
+        return []
     for nome in pasta.listar_registros(PASTA):
+        if parar and parar.is_set():
+            return []
         if not nome.endswith(".json") or not ID_DE_PERFIL.match(nome[:-5]):
             continue
         dados = pasta.ler_registro(f"{PASTA}/{nome}")
@@ -131,7 +141,7 @@ def _entradas(pasta: PastaServidor) -> list[dict]:
             entrada = json.loads(dados) if dados else None
         except ValueError:
             continue
-        if isinstance(entrada, dict) and entrada.get("id") == nome[:-5] and isinstance(entrada.get("perfil"), dict):
+        if isinstance(entrada, dict) and entrada.get("id") == nome[:-5] and (entrada.get("excluido") is True or isinstance(entrada.get("perfil"), dict)):
             achadas.append(entrada)
     return achadas
 
@@ -155,6 +165,13 @@ def _atualizar_linha(entrada: dict) -> None:
 
 def _aplicar(entrada: dict, pendente: Callable[[str], bool]) -> None:
     perfil_id = entrada["id"]
+    if entrada.get("excluido") is True:
+        from .lixeira import registrar_exclusao
+        if db.get_profile(perfil_id) and not pendente(perfil_id):
+            with db.get_db() as conn:
+                registrar_exclusao(conn, perfil_id)
+                conn.commit()
+        return
     if db.get_profile(perfil_id) is None:
         _criar_linha(entrada)
         return
@@ -165,14 +182,18 @@ def _aplicar(entrada: dict, pendente: Callable[[str], bool]) -> None:
         _atualizar_linha(entrada)
 
 
-def conferir(pasta: PastaServidor, pendente: Callable[[str], bool]) -> None:
-    for entrada in _entradas(pasta):
+def conferir(pasta: PastaServidor, pendente: Callable[[str], bool], parar: Event | None = None) -> None:
+    for entrada in _entradas(pasta, parar):
+        if parar and parar.is_set():
+            return
         try:
             _aplicar(entrada, pendente)
         except (KeyError, TypeError, ValueError) as erro:
             logger.warning("Perfil %s: entrada do catálogo ignorada: %s", entrada.get("id"), erro)
     travas = {}
     for perfil_id, _nome in db.profile_names():
+        if parar and parar.is_set():
+            return
         trava = pasta.ler_trava(perfil_id)
         travas[perfil_id] = None if trava is None else {"mac": trava.mac, "desde": trava.desde}
     _travas.clear()

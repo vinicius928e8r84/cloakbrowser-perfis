@@ -5,6 +5,7 @@ import logging
 import os
 import shutil
 import signal
+import sys
 import time
 
 import httpx
@@ -340,6 +341,9 @@ async def ciclo(forcar: bool = False) -> None:
         if _parar_se_desligada():
             return
         await asyncio.to_thread(_vigiar_atraso, combinada)
+        if sys.platform == "darwin" and getattr(sys, "frozen", False):
+            # O software do app instalado é atualizado pelo fluxo de fechamento.
+            return
         local = versao_combinada.versao_do_manager()
         ultimo = await asyncio.to_thread(_ultimo_lancamento)
         if _parar_se_desligada():

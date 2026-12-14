@@ -1,33 +1,49 @@
-import { useEffect, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { Amigos } from "./Amigos";
+import { ModalDoPainel } from "./ModalDoPainel";
+import { useConfirmacao } from "./useConfirmacao";
+import { useEffect, useState, type ReactNode } from "react";
+import { BrainCircuit, Check, Flame, Folder, FolderInput, Folders, HardDrive, KeyRound, Laptop, Loader2, Power, Share2, ShieldCheck, ShieldAlert, UsersRound, UserRound, X } from "lucide-react";
 import { api, type ManagerSettings, type SystemStatus } from "../lib/api";
 import { VERSAO_DO_MANAGER } from "../lib/versao";
 import { PastaDeDados } from "./PastaDeDados";
 import { Compartilhamento } from "./Compartilhamento";
-import { ChaveDaIa } from "./ChaveDaIa";
+import { CredenciaisDasApis } from "./CredenciaisDasApis";
+import { GestaoDeUsuarios } from "./GestaoDeUsuarios";
+import { ModelosDaIa } from "./ModelosDaIa";
 import { ListasDeAquecimento } from "./ListasDeAquecimento";
+import { tema } from "../lib/temaClocap";
 
-interface SettingsPanelProps {
+export interface SettingsPanelProps {
+  inline?: boolean;
+  onMinhaConta?: () => void;
+  grupos?: ReactNode;
+  status?: SystemStatus | null;
+  totalPerfis?: number;
+  onQuit?: () => void;
   onClose: () => void;
   onSaved: (status: SystemStatus) => void;
 }
 
-type Section = "este-mac" | "compartilhamento" | "aquecimento";
-
-const SECTIONS: { id: Section; label: string }[] = [
-  { id: "este-mac", label: "Este Mac" },
-  { id: "compartilhamento", label: "Compartilhamento" },
-  { id: "aquecimento", label: "Aquecimento" },
-];
+const SECTIONS = [
+  { id: "usuario", label: "Usuário", Icon: UserRound },
+  { id: "este-mac", label: "Este Mac", Icon: Laptop },
+  { id: "grupos", label: "Grupos", Icon: Folders },
+  { id: "amigos", label: "Amigos", Icon: UsersRound },
+  { id: "apis", label: "APIs", Icon: KeyRound },
+  { id: "modelos", label: "Modelos", Icon: BrainCircuit },
+  { id: "compartilhamento", label: "Compartilhamento", Icon: Share2 },
+  { id: "aquecimento", label: "Aquecimento", Icon: Flame },
+] as const;
+type Section = typeof SECTIONS[number]["id"];
 
 const MAC_NAME_MAX = 60;
 
-/**
- * Janela de Configurações: menu à esquerda, uma seção por vez.
- * "Este Mac" tem nome, licença e pasta de dados; "Aquecimento" tem as listas comuns, que salvam sozinhas.
- */
-export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
-  const [section, setSection] = useState<Section>("este-mac");
+export function SettingsPanel({ onClose, onSaved, onMinhaConta, inline, grupos, status, onQuit, totalPerfis }: SettingsPanelProps) {
+  const { confirmar, dialogo } = useConfirmacao();
+  const [novaChave, setNovaChave] = useState("");
+  const [licenca, setLicenca] = useState(false);
+  const [pasta, setPasta] = useState(false);
+  const [section, setSection] = useState<Section>("usuario");
   const [current, setCurrent] = useState<ManagerSettings | null>(null);
   const [macName, setMacName] = useState("");
   const [licenseKey, setLicenseKey] = useState("");
@@ -55,8 +71,9 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
       // Só manda a licença se a pessoa digitou algo (vazio = deixa a atual) e
       // o nome só se mudou (assim, sem mudar, ele segue o nome do computador).
       const payload: { license_key?: string; mac_name?: string } = {};
-      if (licenseKey.trim()) payload.license_key = licenseKey.trim();
-      if (current && macName.trim() !== current.mac_name) {
+      const chave = licenca ? novaChave : licenseKey;
+      if (chave.trim()) payload.license_key = chave.trim();
+      if (!licenca && current && macName.trim() !== current.mac_name) {
         payload.mac_name = macName.trim();
       }
       const status = await api.updateSettings(payload);
@@ -72,6 +89,7 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
   };
 
   const handleClearKey = async () => {
+    if (!await confirmar("Remover licença?", "Será necessário configurar outra chave antes de iniciar perfis.", "Remover")) return;
     setSaving(true);
     setError(null);
     try {
@@ -85,180 +103,119 @@ export function SettingsPanel({ onClose, onSaved }: SettingsPanelProps) {
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-label="Configurações"
-        className="flex h-[40rem] max-h-full w-full max-w-5xl flex-col rounded-lg border border-border bg-surface-1 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold">Configurações</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-300"
-            title="Fechar"
-          >
-            <X className="h-4 w-4" />
+  const ativa = status?.license_tier === "pro" || status?.license_tier === "free";
+  const conteudo = <div className="pagina-painel ajustes-painel">
+    <header className="titulo-painel">
+      <h1>Configurações</h1>
+      <div className="acoes-painel">
+        {section === "usuario" && onMinhaConta && <button className={tema.botaoSecundario} onClick={onMinhaConta}><UserRound size={16} />Minha conta</button>}
+        {section === "este-mac" && <button onClick={handleSave} disabled={saving || !current} className={tema.botaoPrimario}>
+          {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={17} />}
+          {saving ? "Aplicando…" : "Salvar"}
+        </button>}
+        {!inline && <button className={tema.botaoIcone} title="Fechar" onClick={onClose}><X size={18} /></button>}
+      </div>
+    </header>
+    <div className="grade-ajustes">
+      <nav aria-label="Seções das configurações">
+        {SECTIONS.filter(item => item.id !== "grupos" || grupos).map(({ id, label, Icon }) => (
+          <button key={id} onClick={event => { setSection(id); event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }} aria-current={section === id ? "page" : undefined}>
+            <Icon size={17} />{label}
           </button>
-        </div>
-
-        <div className="flex min-h-0 flex-1">
-          <nav
-            aria-label="Seções das configurações"
-            className="w-48 shrink-0 space-y-1 border-r border-border p-2"
-          >
-            {SECTIONS.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => setSection(s.id)}
-                aria-current={section === s.id ? "page" : undefined}
-                className={`w-full rounded px-3 py-2 text-left text-sm ${
-                  section === s.id
-                    ? "bg-surface-2 text-gray-100"
-                    : "text-gray-500 hover:text-gray-300"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </nav>
-
-          <div className="min-w-0 flex-1 overflow-y-auto p-4">
-            {section === "este-mac" && (
-              <EsteMac
-                current={current}
-                macName={macName}
-                onMacName={setMacName}
-                licenseKey={licenseKey}
-                onLicenseKey={setLicenseKey}
-              />
-            )}
-            {section === "compartilhamento" && <Compartilhamento />}
-            {section === "aquecimento" && (
-              <>
-                <ChaveDaIa />
-                <ListasDeAquecimento />
-              </>
-            )}
-            {error && <p className="mt-4 text-xs text-red-400">{error}</p>}
-          </div>
-        </div>
-
-        {section !== "aquecimento" && (
-          <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
-            {current?.license_key_set ? (
-              <button
-                onClick={handleClearKey}
-                disabled={saving}
-                className="text-xs text-gray-500 hover:text-red-400 disabled:opacity-50"
-              >
-                Remover chave
-              </button>
-            ) : (
-              <span />
-            )}
-            <div className="flex items-center gap-2">
-              <button onClick={onClose} disabled={saving} className="btn-secondary">
-                Cancelar
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={saving}
-                className="btn-primary flex items-center gap-1.5"
-              >
-                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                <span>{saving ? "Aplicando…" : "Salvar"}</span>
-              </button>
+        ))}
+      </nav>
+      <div className="min-w-0 space-y-[18px]">
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {section === "usuario" && <div className="bloco-painel"><GestaoDeUsuarios /></div>}
+        {section === "grupos" && <section className="bloco-painel ajustes-grupos">{grupos}</section>}
+        {section === "amigos" && <Amigos />}
+        {section === "apis" && <CredenciaisDasApis />}
+        {section === "modelos" && <div className="bloco-painel"><ModelosDaIa /></div>}
+        {section === "compartilhamento" && <div className="bloco-painel"><Compartilhamento /></div>}
+        {section === "aquecimento" && <div className="bloco-painel"><ListasDeAquecimento /></div>}
+        {section === "este-mac" && <>
+          <section className="bloco-painel">
+            <h2>Este Mac</h2>
+            <div className="dupla-campos mt-5">
+              <label><span className="label">Nome do computador</span>
+                <input className="input" maxLength={MAC_NAME_MAX} autoComplete="off" disabled={!current || saving}
+                  value={macName} onChange={e => setMacName(e.target.value)} placeholder={current?.mac_name_default ?? ""} />
+              </label>
+              <label><span className="label">Licença do CloakBrowser</span>
+                <input id="license-key" className="input" type="password" autoComplete="off" spellCheck={false} disabled={!current || saving}
+                  value={licenseKey} onChange={e => setLicenseKey(e.target.value)}
+                  placeholder={current?.license_key_set ? current.license_key_masked ?? "Chave configurada" : "Informe a chave de licença"} />
+              </label>
             </div>
-          </div>
-        )}
+            <div className="linha-painel linha-licenca">
+              <span className="icone-tile" data-cor={ativa ? 2 : 3}>
+                {ativa ? <ShieldCheck size={19} /> : <ShieldAlert size={19} />}
+              </span>
+              <span className="flex-1">
+                {ativa ? "Licença ativa" : !current ? "Verificando licença…" : current.license_key_set ? "Chave configurada" : "Sem chave configurada"}
+                {status && <small>{status.running_count === 1 ? "1 sessão em uso" : status.running_count + " sessões em uso"}</small>}
+              </span>
+              <button className={tema.botaoSecundario} aria-expanded={licenca} onClick={() => { setNovaChave(""); setLicenca(true); }}>Gerenciar</button>
+            </div>
+            {licenca && <ModalDoPainel title="Licença do navegador" onClose={() => { if (!saving) setLicenca(false); }}>
+              <div className="corpo-modal campos-modal">
+                <div className="linha-painel">
+                  <KeyRound size={18} />
+                  <span>{ativa ? "Licença ativa" : "Licença do navegador"}<small>{status?.running_count ?? 0} sessões em uso</small></span>
+                </div>
+                <label><span className="label">Substituir licença</span>
+                  <input type="password" autoComplete="off" spellCheck={false} className="input" value={novaChave}
+                    disabled={saving} onChange={e => setNovaChave(e.target.value)} placeholder="Informe a chave de licença" />
+                </label>
+                <div className="flex justify-between">
+                  <a href="https://cloakbrowser.dev/free" target="_blank" rel="noreferrer" className="text-[#0672ea]">Pegar uma chave grátis</a>
+                  {current?.license_key_set && <button type="button" className="text-red-700" onClick={handleClearKey} disabled={saving}>Remover chave</button>}
+                </div>
+                {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+              </div>
+              <footer className="rodape-modal">
+                <button className={tema.botaoSecundario} disabled={saving} onClick={() => setLicenca(false)}>Cancelar</button>
+                <button className={tema.botaoPrimario} disabled={saving || !novaChave.trim()} onClick={handleSave}>Salvar</button>
+              </footer>
+              {dialogo}
+            </ModalDoPainel>}
+          </section>
+          <section className="bloco-painel linhas-ajustes">
+            <h2>Armazenamento</h2>
+            <div className="linha-painel">
+              <span className="icone-tile"><Folder size={20} /></span>
+              <span className="flex-1">Pasta de dados<small className="select-all">{current?.data_dir ?? "…"}</small></span>
+              <button className={tema.botaoSecundario} aria-expanded={pasta} onClick={() => setPasta(!pasta)}><FolderInput size={16} />Mover pasta</button>
+            </div>
+            {pasta && <PastaDeDados fechar={() => setPasta(false)} />}
+            <div className="linha-painel border-t border-[#ebedf1]">
+              <span className="icone-tile" data-cor="1"><HardDrive size={20} /></span>
+              <span>Dados locais<small>Perfis e anexos</small></span>
+              {totalPerfis !== undefined && <span className="ml-auto">{totalPerfis === 1 ? "1 perfil" : totalPerfis + " perfis"}</span>}
+            </div>
+          </section>
+          <section className="bloco-painel linhas-ajustes">
+            <h2>Sistema</h2>
+            <div className="linha-painel">
+              <img src="/clocap.svg" width="39" height="39" alt="" />
+              <span>Clocap Browser<small>Versão <span>{VERSAO_DO_MANAGER}</span></small></span>
+              {status && <span className="online-painel ml-auto">Online</span>}
+            </div>
+            {onQuit && <div className="linha-painel">
+              <span className="flex-1">Encerrar o aplicativo<small>Parar o servidor neste Mac.</small></span>
+              <button onClick={onQuit} className={tema.botaoSecundario}><Power size={16} />Encerrar</button>
+            </div>}
+          </section>
+        </>}
       </div>
     </div>
-  );
-}
+  </div>;
 
-interface EsteMacProps {
-  current: ManagerSettings | null;
-  macName: string;
-  onMacName: (value: string) => void;
-  licenseKey: string;
-  onLicenseKey: (value: string) => void;
-}
-
-function EsteMac(props: EsteMacProps) {
-  const { current } = props;
-  return (
-    <div className="space-y-4">
-      <div>
-        <label className="label" htmlFor="mac-name">
-          Nome deste Mac
-        </label>
-        <input
-          id="mac-name"
-          className="input"
-          maxLength={MAC_NAME_MAX}
-          autoComplete="off"
-          value={props.macName}
-          onChange={(e) => props.onMacName(e.target.value)}
-          placeholder={current?.mac_name_default ?? ""}
-        />
-        <p className="mt-1 text-xs text-gray-500">
-          É o nome que o outro Mac vai ver. Se apagar, volta o nome do computador.
-        </p>
-      </div>
-
-      <div>
-        <label className="label" htmlFor="license-key">
-          Chave de licença do CloakBrowser
-        </label>
-        <input
-          id="license-key"
-          className="input font-mono"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          value={props.licenseKey}
-          onChange={(e) => props.onLicenseKey(e.target.value)}
-          placeholder={
-            current?.license_key_set
-              ? `Atual: ${current.license_key_masked ?? "definida"} — digite para trocar`
-              : "cb_… (uma chave grátis funciona)"
-          }
-        />
-        <p className="mt-1 text-xs text-gray-500">
-          Uma chave por Manager — todos os perfis dividem as mesmas vagas.{" "}
-          <a
-            href="https://cloakbrowser.dev/free"
-            target="_blank"
-            rel="noreferrer"
-            className="text-accent hover:underline"
-          >
-            Pegar uma chave grátis
-          </a>
-          .
-        </p>
-      </div>
-
-      <div>
-        <span className="label">Pasta de dados</span>
-        <p className="input select-all break-all font-mono text-xs">
-          {current?.data_dir ?? "…"}
-        </p>
-        <p className="mt-1 text-xs text-gray-500">
-          Onde ficam os perfis, o banco e os anexos deste Mac.
-        </p>
-        <PastaDeDados />
-      </div>
-
-      <div>
-        <span className="label">Versão do Manager</span>
-        <p className="font-mono text-xs">{VERSAO_DO_MANAGER}</p>
-      </div>
+  if (inline) return conteudo;
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Configurações"
+      className="max-h-full w-full max-w-6xl overflow-y-auto rounded-[20px] bg-white shadow-xl" onClick={e => e.stopPropagation()}>
+      {conteudo}
     </div>
-  );
+  </div>;
 }

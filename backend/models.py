@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .contingencia import Categoria
 from .runtime import HostOS, RuntimeMode, ViewerMode
 
 
@@ -13,6 +14,9 @@ class ProfileCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
+    grupo: str | None = None
+    subdivisao: str | None = None
+    contingencia_categoria: Categoria | None = None
     fingerprint_seed: int | None = None
     proxy: str | None = None
     timezone: str | None = None
@@ -20,7 +24,7 @@ class ProfileCreate(BaseModel):
     screen_width: int = 1920
     screen_height: int = 1080
     gpu_family: Literal["auto", "nvidia", "intel"] = "auto"
-    humanize: bool = False
+    humanize: bool = True
     human_preset: Literal["default", "careful"] = "default"
     geoip: bool = True
     clipboard_sync: bool = True
@@ -33,7 +37,7 @@ class ProfileCreate(BaseModel):
     capture_preview: bool = True
     restore_session: bool = True
     transparent_proxy: bool = False
-    portable_cookies: bool = False
+    portable_cookies: bool = True
     notes: str | None = None
     tags: list[TagCreate] | None = None
     extension_copy_from: str | None = None
@@ -89,6 +93,7 @@ class ArtifactResponse(BaseModel):
     picker_name: str
     # Where the file is visible to the browser process, for CDP calls that take a path.
     container_path: str
+    default_folder: bool = False
 
 
 class ProfileDuplicateRequest(BaseModel):
@@ -148,10 +153,13 @@ class ProfileResponse(BaseModel):
     user_data_dir: str
     created_at: str
     updated_at: str
+    last_opened_at: str | None = None
+    creator_ip: str | None = None
     sort_order: int = 0
     archived_at: str | None = None
     tags: list[TagResponse] = Field(default_factory=list)
     status: str = "stopped"
+    em_automacao: bool = False
     runtime_mode: RuntimeMode = "docker"
     viewer_mode: ViewerMode = "vnc"
     vnc_ws_port: int | None = None
@@ -229,8 +237,10 @@ class ProxyTestResponse(BaseModel):
     ok: bool
     ip: str | None = None
     country: str | None = None
+    region: str | None = None
     city: str | None = None
     timezone: str | None = None
+    locale: str | None = None
     latency_ms: int | None = None
     error: str | None = None
 

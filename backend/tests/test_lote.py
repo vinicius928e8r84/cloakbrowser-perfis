@@ -492,3 +492,25 @@ def test_dois_managers_com_restic_de_verdade_pula_o_travado_pelo_b_e_tenta_no_fi
     assert app_client.get(f"/api/profiles/{ids[0]}/aquecimento").json()["marca"]["dias"] == 1
     app_client.post(f"/api/profiles/{ids[0]}/stop")
 
+
+
+def test_opcoes_da_janela_chegam_a_execucao_do_perfil(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    ids = criar(ambiente, 1)
+    opcoes = {"total_urls": 2, "profundidade": 2, "segundos_por_url": 4, "urls_padrao": True, "conferir_email": False}
+    resposta = ambiente.client.post(LOTE, json={"perfis": ids, "opcoes": opcoes})
+    assert resposta.status_code == 200
+    assert esperar_fim(ambiente)["itens"][0]["opcoes"] == opcoes
+    assert ambiente.agora == pytest.approx(16, abs=0.02)
+    visitas = [v["url"] for v in aquecimento_marca.visitas(ids[0])]
+    assert len(visitas) == 4
+    assert {v for v in visitas if "/materia" not in v} == {"https://" + s for s in SITES[:2]}
+
+
+def test_recusa_opcoes_invalidas_antes_de_enfileirar(ambiente: Ambiente):
+    ambiente.preparar("Mac A", SITES)
+    ids = criar(ambiente, 1)
+    for dados in [{"profundidade": 0}, {"segundos_por_url": -1}, {"total_urls": False}, {"total_urls": 0}]:
+        opcoes = {"total_urls": 2, "profundidade": 1, "segundos_por_url": 3, "urls_padrao": True, **dados}
+        assert ambiente.client.post(LOTE, json={"perfis": ids, "opcoes": opcoes}).status_code == 422
+    assert not ler(ambiente)["existe"]

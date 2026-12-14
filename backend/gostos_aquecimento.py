@@ -4,7 +4,7 @@ import logging
 import unicodedata
 from dataclasses import dataclass, field
 
-from . import chave_da_ia, gostos_entrada, gostos_ia, gostos_perfil
+from . import gostos_entrada, gostos_ia, gostos_perfil, modelos_da_ia
 from .listas_registro import TIPOS
 
 logger = logging.getLogger("cloakbrowser.manager.gostos")
@@ -35,11 +35,13 @@ def mesma_cidade(a: str, b: str) -> bool:
 
 
 def _descobrir(perfil: dict) -> tuple[dict | None, str | None]:
-    chave = chave_da_ia.obter()
+    modelo = modelos_da_ia.escolhas()["aquecimento"]
+    provedor, _ = modelos_da_ia.CATALOGO[modelo]
+    chave = modelos_da_ia.chave_do_provedor(provedor)
     if chave is None:
         return None, SEM_CHAVE
     try:
-        achados = gostos_ia.descobrir(chave, gostos_entrada.montar(perfil), TIPOS)
+        achados = gostos_ia.descobrir(chave, gostos_entrada.montar(perfil), TIPOS, modelo=modelo, provedor=provedor)
     except gostos_ia.ErroDaIA as erro:
         return None, erro.motivo
     try:

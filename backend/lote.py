@@ -10,6 +10,8 @@ from datetime import timedelta
 
 from fastapi import HTTPException
 
+from .aquecimento_email import EmailDoPerfil
+from .opcoes_lote import OpcoesLote
 from . import aquecimento, aquecimento_cronograma, aquecimento_marca, aquecimento_tentativas, lote_notas, servidor_routes
 from . import database as db
 from .browser_instance import browser_mgr
@@ -42,6 +44,8 @@ class Item:
     motivo: str | None = None
     tentativas: int = 0
     agendado: bool = False
+    opcoes: OpcoesLote | None = None
+    email: EmailDoPerfil | None = field(default=None, repr=False)
     notas: dict = field(default_factory=dict)
 
 
@@ -115,7 +119,13 @@ def _json_do_item(item: Item, lote: Lote) -> dict:
         "motivo": item.motivo,
         "tentativas": item.tentativas,
         "andamento": andamento,
+        **({"opcoes": item.opcoes.model_dump(exclude=set() if item.opcoes.usar_email else {"usar_email"})} if item.opcoes else {}),
     }
+
+
+def em_andamento() -> bool:
+    lote = _lote
+    return lote is not None and not lote.terminou
 
 
 def estado() -> dict:
@@ -168,7 +178,8 @@ def _validar(ids: list[str], tolerante: bool = False) -> list[dict]:
     return perfis
 
 
-def iniciar(ids: list[str], agendado: bool = False) -> dict:
+def iniciar(ids: list[str], agendado: bool = False, *, opcoes: OpcoesLote | None = None,
+            emails: dict[str, EmailDoPerfil] | None = None) -> dict:
     global _lote
     perfis = _validar(ids, tolerante=agendado)
     if not perfis:
@@ -179,7 +190,8 @@ def iniciar(ids: list[str], agendado: bool = False) -> dict:
     for perfil in perfis:
         item = lote.itens.get(perfil["id"])
         if item is None or item.estado in FINAIS:
-            lote.itens[perfil["id"]] = Item(perfil["id"], perfil["name"], agendado=agendado)
+            lote.itens[perfil["id"]] = Item(perfil["id"], perfil["name"], agendado=agendado, opcoes=opcoes,
+                                           email=(emails or {}).get(perfil["id"]))
     if lote.tarefa is None:
         lote.tarefa = asyncio.ensure_future(_rodar(lote))
     return estado()
@@ -292,7 +304,12 @@ async def _iniciar_o_aquecimento(lote: Lote, item: Item) -> bool:
     limite = time.monotonic() + ESPERA_DE_VAGA
     while True:
         try:
-            await aquecimento.iniciar(item.perfil_id)
+            if item.email:
+                await aquecimento.iniciar(item.perfil_id, opcoes=item.opcoes, email=item.email)
+            elif item.opcoes:
+                await aquecimento.iniciar(item.perfil_id, opcoes=item.opcoes)
+            else:
+                await aquecimento.iniciar(item.perfil_id)
             item.estado, item.mensagem = "aquecendo", ""
             return True
         except HTTPException as erro:

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { loteApi, type EstadoDoLote, type ItemDoLote } from "../lib/loteApi";
+import { loteApi, type EstadoDoLote, type ItemDoLote, type OpcoesLote } from "../lib/loteApi";
 
 const INTERVALO_MS = 2000;
 const SEM_LOTE: EstadoDoLote = { existe: false, ativo: false, itens: [] };
@@ -26,8 +26,8 @@ export function useLote() {
     return () => clearInterval(timer);
   }, [estado.ativo, olhar]);
 
-  const iniciar = useCallback(async (perfis: string[]) => {
-    const novo = await loteApi.iniciar(perfis);
+  const iniciar = useCallback(async (perfis: string[], opcoes?: OpcoesLote) => {
+    const novo = await loteApi.iniciar(perfis, opcoes);
     setDispensado(false);
     setEstado(novo);
   }, []);

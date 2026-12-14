@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileViewer } from "./ProfileViewer";
 
@@ -68,7 +68,17 @@ describe("ProfileViewer noVNC integration", () => {
     renderViewer();
     await waitFor(() => expect(created).toHaveBeenCalledOnce());
     act(() => created.mock.calls[0][0].dispatchEvent(new Event("connect")));
-    expect(screen.getByText("Connected")).toBeTruthy();
+    expect(screen.getByText("Conectado")).toBeTruthy();
+  });
+
+  it("permite tentar novamente na sessão após uma desconexão", async () => {
+    renderViewer();
+    await waitFor(() => expect(created).toHaveBeenCalledOnce());
+    act(() => created.mock.calls[0][0].dispatchEvent(new Event("disconnect")));
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await waitFor(() => expect(created).toHaveBeenCalledTimes(2));
+    act(() => created.mock.calls[1][0].dispatchEvent(new Event("connect")));
+    expect(screen.getByText("Conectado")).toBeTruthy();
   });
 
   it("test_disconnects_on_unmount", async () => {

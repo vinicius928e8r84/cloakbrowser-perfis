@@ -1,5 +1,6 @@
+import { MenuDeAcoes } from "./MenuDeAcoes";
 import { useCallback, useEffect, useState } from "react";
-import { MoreVertical } from "lucide-react";
+import { Unlock } from "lucide-react";
 import { usoApi, type TravaVista, type UsoDoPerfil as Uso } from "../lib/usoApi";
 
 const CONFERIR_A_CADA_MS = 15000;
@@ -39,7 +40,6 @@ function ConfirmarForcar({ trava, ocupado, onForcar, onVoltar }: {
 
 export function UsoDoPerfil({ profileId, status }: UsoDoPerfilProps) {
   const [uso, setUso] = useState<Uso | null>(null);
-  const [menuAberto, setMenuAberto] = useState(false);
   const [confirmando, setConfirmando] = useState<TravaVista | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -64,7 +64,6 @@ export function UsoDoPerfil({ profileId, status }: UsoDoPerfilProps) {
     try {
       await acao();
       setConfirmando(null);
-      setMenuAberto(false);
     } catch (e) {
       setErro(erroEmTexto(e));
     } finally {
@@ -89,28 +88,9 @@ export function UsoDoPerfil({ profileId, status }: UsoDoPerfilProps) {
         <div className="relative flex items-center gap-2 text-gray-300">
           <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-400">Em uso</span>
           <span>{trava.mensagem}</span>
-          <button
-            aria-label="Mais opções do perfil em uso"
-            aria-expanded={menuAberto}
-            onClick={() => setMenuAberto(!menuAberto)}
-            className="text-gray-500 hover:text-gray-300"
-          >
-            <MoreVertical className="h-3.5 w-3.5" />
-          </button>
-          {menuAberto && (
-            <div role="menu" className="absolute left-0 top-6 z-10 rounded border border-border bg-surface-1 py-1 shadow-xl">
-              <button
-                role="menuitem"
-                className="block w-full px-3 py-1 text-left hover:bg-surface-2"
-                onClick={() => {
-                  setConfirmando(trava);
-                  setMenuAberto(false);
-                }}
-              >
-                Forçar liberação
-              </button>
-            </div>
-          )}
+          <MenuDeAcoes rotulo="Mais opções do perfil em uso" itens={[
+            { title: "Forçar liberação", icon: Unlock, action: () => setConfirmando(trava) },
+          ]} />
         </div>
       )}
       {confirmando && (

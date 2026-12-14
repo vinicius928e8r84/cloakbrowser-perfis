@@ -28,12 +28,14 @@ import webbrowser
 SERVER_URL = "http://127.0.0.1:8080"
 HOST = "127.0.0.1"
 PORT = 8080
-WINDOW_TITLE = "CloakBrowser Manager"
+WINDOW_TITLE = "Clocap Browser"
 
 
 def _port_available() -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         try:
+            if os.name == "posix":
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind((HOST, PORT))
             return True
         except OSError:
@@ -94,7 +96,7 @@ def _load_window_geometry() -> dict:
     out = {}
     for key in ("x", "y", "width", "height"):
         value = data.get(key)
-        if isinstance(value, int) and value >= 0:
+        if isinstance(value, int) and (key in ("x", "y") or value > 0):
             out[key] = value
     return out
 
@@ -248,12 +250,13 @@ def _run_webview(server) -> int:
         return 1
 
     geometry = _load_window_geometry()
+    min_width, min_height = 1316, 784
     window_kwargs = {
-        "width": geometry.get("width", 1400),
-        "height": geometry.get("height", 900),
-        "min_size": (1000, 700),
+        "width": max(min_width, geometry.get("width", 1400)),
+        "height": max(min_height, geometry.get("height", 900)),
+        "min_size": (min_width, min_height),
     }
-    if "x" in geometry and "y" in geometry:
+    if sys.platform != "darwin" and "x" in geometry and "y" in geometry:
         window_kwargs["x"] = geometry["x"]
         window_kwargs["y"] = geometry["y"]
     window = webview.create_window(WINDOW_TITLE, SERVER_URL, **window_kwargs)
@@ -268,10 +271,96 @@ def _run_webview(server) -> int:
     def _on_moved(x, y):
         state["x"], state["y"] = int(x), int(y)
 
+    encerrando = threading.Event()
+
     def _on_closing():
+        if sys.platform == "darwin":
+            from AppKit import NSAlert, NSAlertFirstButtonReturn
+            from backend import catalogo_fluxo, lote
+
+            if encerrando.is_set():
+                return False
+            if lote.em_andamento():
+                alerta = NSAlert.alloc().init()
+                alerta.setMessageText_(FECHAR_COM_LOTE)
+                alerta.addButtonWithTitle_("Continuar aquecimento")
+                alerta.addButtonWithTitle_("Encerrar aplicativo")
+                if alerta.runModal() == NSAlertFirstButtonReturn:
+                    return False
+            from AppKit import NSScreen
+            frame = window.native.frame()
+            state.update(x=round(frame.origin.x),
+                         y=round(NSScreen.screens()[0].frame().size.height - frame.origin.y - frame.size.height))
+            encerrando.set()
+            catalogo_fluxo.parar_consultas_do_painel.set()
+            server.should_exit = True
+            if window.events.loaded.is_set():
+                window.load_html(
+                    '<html lang="pt-BR"><meta charset="utf-8"><body style="display:grid;'
+                    'place-content:center;height:100vh;margin:0;font:16px -apple-system,sans-serif">'
+                    'Encerrando o Clocap Browser…</body></html>'
+                )
+            return False
         if not lote_andando():
             return True
         return bool(window.create_confirmation_dialog(WINDOW_TITLE, FECHAR_COM_LOTE))
+
+    if sys.platform == "darwin":
+        def ajustar_barra_de_titulo():
+            from AppKit import (
+                NSAppearance, NSAppearanceNameAqua, NSColor,
+                NSWindowStyleMaskFullSizeContentView, NSWindowTitleHidden, NSScreen, NSMakeRect, NSIntersectsRect,
+            )
+
+            from AppKit import (
+                NSEvent, NSEventMaskLeftMouseDown, NSPointInRect,
+                NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton,
+                NSWindowStyleMaskFullScreen,
+            )
+
+            janela = window.native
+            janela.setAppearance_(NSAppearance.appearanceNamed_(NSAppearanceNameAqua))
+            janela.setBackgroundColor_(NSColor.whiteColor())
+            moldura = janela.frame()
+            janela.setTitleVisibility_(NSWindowTitleHidden)
+            janela.setStyleMask_(janela.styleMask() | NSWindowStyleMaskFullSizeContentView)
+            if "x" in geometry and "y" in geometry:
+                telas = NSScreen.screens()
+                topo = telas[0].frame().size.height - geometry["y"]
+                pega = NSMakeRect(geometry["x"] + 80, topo - 32, moldura.size.width - 80, 32)
+                if any(NSIntersectsRect(pega, tela.visibleFrame()) for tela in telas):
+                    moldura.origin.x = geometry["x"]
+                    moldura.origin.y = topo - moldura.size.height
+            janela.setFrame_display_(moldura, True)
+            janela.setTitlebarAppearsTransparent_(True)
+            # pywebview colore este contêiner ao criar a janela Cocoa.
+            barra = janela.contentView().superview().subviews().lastObject()
+            if barra.respondsToSelector_("setBackgroundColor:"):
+                barra.setBackgroundColor_(NSColor.clearColor())
+
+            def arrastar_pelo_topo(evento):
+                if evento.window() != janela or janela.styleMask() & NSWindowStyleMaskFullScreen:
+                    return evento
+                ponto = evento.locationInWindow()
+                if ponto.y < janela.frame().size.height - 32 or evento.clickCount() != 1:
+                    return evento
+                for tipo in (NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton):
+                    botao = janela.standardWindowButton_(tipo)
+                    if botao and NSPointInRect(botao.convertPoint_fromView_(ponto, None), botao.bounds()):
+                        return evento
+                janela.performWindowDragWithEvent_(evento)
+                return None
+
+            NSEvent.addLocalMonitorForEventsMatchingMask_handler_(NSEventMaskLeftMouseDown, arrastar_pelo_topo)
+
+        def reservar_espaco_dos_controles():
+            window.load_css("""
+                .clocap > aside[aria-label="Navegação lateral"],
+                .clocap > div:has(> .barra-superior) { padding-top: 32px; }
+            """)
+
+        window.events.before_show += ajustar_barra_de_titulo
+        window.events.loaded += reservar_espaco_dos_controles
 
     window.events.closing += _on_closing
     window.events.resized += _on_resized
@@ -280,7 +369,16 @@ def _run_webview(server) -> int:
     # Dev-only nicety; the frozen build already shows the icon.
     window.events.shown += _set_app_icon
 
-    webview.start()  # blocks on the main thread until the window is closed
+    if sys.platform == "darwin":
+        def fechar_apos_servidor():
+            server_thread.join()
+            window.destroy()
+
+        threading.Thread(target=fechar_apos_servidor, daemon=True).start()
+
+    from backend.runtime import resolve_runtime
+
+    webview.start(private_mode=False, storage_path=str(resolve_runtime().data_dir / "webview"))
 
     # Window closed (incl. Cmd+Q via the default macOS menu) → persist geometry,
     # then shut the server down cleanly (the lifespan shutdown closes every
