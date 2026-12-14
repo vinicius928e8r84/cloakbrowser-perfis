@@ -47,6 +47,15 @@ O teto de tamanho, de comentários, de dados pessoais e de `print()`/`console.lo
 
 Os freios leem a própria configuração (`limites.json`, `excecoes.json`, `ruff.toml`, `eslint.config.mjs`, o ESLint instalado) da pasta de onde eles rodam, e não do repositório conferido: rodando `python -I <outra cópia>/scripts/freios/freios.py --tudo` de dentro de um checkout, nada desse checkout é importado nem serve de regra, e o ruff não respeita o `.gitignore` nem o `.ignore` do checkout (`respect-gitignore = false`). `.github/CODEOWNERS` lista o que as portas da `main` executam ou leem (`.github/`, `.githooks/`, `.agents/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`, `scripts/freios/`, `scripts/porteiro/`), a configuração dos testes (`pyproject.toml`, `conftest.py`, `frontend/package.json` e o lock, a configuração do vitest e do vite), `packaging/`, `backend/requirements.txt` e os arquivos da impressão digital (`backend/browser_manager.py`, `backend/perfil_padrao.py`, `backend/profile_os.py`, `backend/aquecimento_*.py`): tudo com o dono como único responsável.
 
+## Verificação
+
+As skills ficam em `.agents/skills/` (para o Claude Code, uma vez por clone: `mkdir -p .claude && ln -s ../.agents/skills .claude/skills`). Quando usar cada uma:
+
+- `verify-cloakbrowser-manager`: para provar uma mudança no `backend/` ou no `frontend/` como quem usa o app (abrir o Manager, criar e abrir perfil, Configurações, sair), com evidências. É a "Prova real" de uma PR ALTA. Uma PR que muda o que a pessoa vê ou faz também atualiza o mapa em `features/`.
+- `verify-trava-entre-macs`: quando a mudança toca a trava entre Macs (`backend/emprestimo.py`, as funções de trava de `backend/pasta_servidor.py`, `backend/servidor_transporte.py`, `backend/liberacao_routes.py`, a ordem das versões em `backend/servidor_restic.py`). Roda o modelo TLA+ em ~35 s.
+- `maintain-verification-skill`: depois de merges ou refatorações que mudaram o app sem atualizar `verify-cloakbrowser-manager` (jornadas quebrando por texto ou tela que mudou, funcionalidade nova fora do mapa), ou quando o dono pedir a revisão da skill.
+- `maintain-formal-verification-skill`: quando o código coberto por `verify-trava-entre-macs` mudou depois do commit de sincronia registrado nela sem que a skill tenha sido seguida, ou quando um achado (F1, F2) for consertado.
+
 ## Pull requests
 
 Toda mudança entra por PR para a `main`; ninguém mescla a própria PR. O corpo segue `.github/PULL_REQUEST_TEMPLATE.md`: `Atenção:` BAIXA, MÉDIA ou ALTA, `Categoria:` (lista em `scripts/freios/categorias.json`) e uma linha `Closes <URL>`, `Parte de <URL>` ou `Sem issue`. O check "Registro da PR" exige, no head exato, uma revisão independente CLEAN (revisor diferente do autor e de quem abriu a PR) e o CI verde. ALTA exige também a seção "Prova real" com a frase PROVADO 100% REAL e o head.
