@@ -342,7 +342,6 @@ async def ciclo(forcar: bool = False) -> None:
             return
         await asyncio.to_thread(_vigiar_atraso, combinada)
         if sys.platform == "darwin" and getattr(sys, "frozen", False):
-            # O software do app instalado é atualizado pelo fluxo de fechamento.
             return
         local = versao_combinada.versao_do_manager()
         ultimo = await asyncio.to_thread(_ultimo_lancamento)

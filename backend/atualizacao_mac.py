@@ -172,7 +172,6 @@ def aplicar(app: Path, nova: Path, pid: int, abrir=subprocess.Popen, porta: int 
     )
 
 def trocar_ao_fechar(app: Path, nova: Path) -> None:
-    """Troca os dois bundles no mesmo volume. A versão anterior fica no caminho de preparação."""
     import ctypes
 
     trocar = ctypes.CDLL(None, use_errno=True).renamex_np

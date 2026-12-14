@@ -4,7 +4,8 @@ import datetime
 import sqlite3
 import uuid
 
-from . import acesso_perfis, equipes, tarefas
+from . import acesso_perfis, equipes
+from .tarefas_validacao import parece_credencial
 from .crm_erros import Invalido, NaoEncontrado, Proibido
 
 METRICAS = ("manual", "perfis_ativos", "lotes_concluidos", "tarefas_concluidas")
@@ -237,7 +238,7 @@ def lancar_progresso(
     acesso_perfis.exigir_escrita(pessoa)
     numero = _numero(valor, "valor")
     texto = (observacao or "").strip() or None
-    if texto and tarefas.parece_credencial(texto):
+    if texto and parece_credencial(texto):
         raise Invalido("Isso parece uma credencial. Não registre credencial na meta.")
     if texto and len(texto) > _TAMANHO_DA_OBSERVACAO:
         raise Invalido("Observação longa demais.")

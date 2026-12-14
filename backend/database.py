@@ -62,6 +62,8 @@ def _rebuild_profiles(conn: sqlite3.Connection, old_columns: set[str]) -> None:
         if copied:
             cols = ", ".join(copied)
             conn.execute(f"INSERT INTO profiles_new ({cols}) SELECT {cols} FROM profiles")
+        if "portable_cookies" not in old_columns:
+            conn.execute("UPDATE profiles_new SET portable_cookies = 0")
 
         # Preserve the user's old broad GPU preference while discarding the
         # brittle free-text vendor/renderer fields. Explicit gpu_family values
@@ -151,28 +153,9 @@ def user_data_dir_for(profile_id: str) -> str:
     return str(DATA_DIR / "profiles" / profile_id)
 
 
-def _nome_contingencia(
-    conn: sqlite3.Connection, categoria: contingencia.Categoria, agora: str, *, reservar: bool = False,
-) -> str:
-    instante = datetime.datetime.fromisoformat(agora)
-    dia = instante.astimezone(contingencia.FUSO).date().isoformat()
-    anterior = conn.execute(
-        "SELECT ultimo_numero FROM contingencia_sequencias WHERE categoria = ? AND dia = ?",
-        (categoria, dia),
-    ).fetchone()
-    nomes = conn.execute("SELECT name, created_at FROM profiles")
-    nome = contingencia.proximo_nome(categoria, nomes, instante, anterior[0] if anterior else 0)
-    if reservar:
-        conn.execute("""
-            INSERT INTO contingencia_sequencias (categoria, dia, ultimo_numero) VALUES (?, ?, ?)
-            ON CONFLICT(categoria, dia) DO UPDATE SET ultimo_numero = excluded.ultimo_numero
-        """, (categoria, dia, int(nome.rsplit("#", 1)[-1])))
-    return nome
-
-
 def sugerir_nome_contingencia(categoria: contingencia.Categoria) -> str:
     with get_db() as conn:
-        return _nome_contingencia(conn, categoria, _now())
+        return contingencia.nome_no_banco(conn, categoria, _now())
 
 
 def create_profile(
@@ -216,7 +199,7 @@ def create_profile(
             planos.conferir_cota(plano, "perfis", planos.contar_perfis(conn, autor))
         if contingencia_categoria:
             criado_em = _now()
-            values["name"] = _nome_contingencia(conn, contingencia_categoria, criado_em, reservar=True)
+            values["name"] = contingencia.nome_no_banco(conn, contingencia_categoria, criado_em, reservar=True)
             values["created_at"] = values["updated_at"] = criado_em
         # New profiles land on top of the manual order (smallest sort_order).
         min_order = conn.execute("SELECT MIN(sort_order) FROM profiles").fetchone()[0]

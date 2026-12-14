@@ -97,8 +97,8 @@ describe("SettingsPanel", () => {
     open();
     await screen.findByDisplayValue("Mac do escritório");
     const menu = within(screen.getByRole("navigation", { name: "Seções das configurações" }));
-    expect(menu.getAllByRole("button").slice(0, 4).map((button) => button.textContent))
-      .toEqual(["Usuário", "Este Mac", "Amigos", "APIs"]);
+    expect(menu.getAllByRole("button").slice(0, 5).map((button) => button.textContent))
+      .toEqual(["Usuário", "Faturamento", "Este Mac", "Amigos", "APIs"]);
 
     expect(menu.queryByRole("button", { name: "Grupos" })).toBeNull();
     fireEvent.click(menu.getByRole("button", { name: "Usuário" }));

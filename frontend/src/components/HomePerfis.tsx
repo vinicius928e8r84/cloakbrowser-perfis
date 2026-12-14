@@ -4,23 +4,19 @@ import { useConfirmacao } from "./useConfirmacao";
 import { NotificacoesDoPainel } from "./NotificacoesDoPainel";
 import { useListaDePerfis } from "../hooks/useListaDePerfis";
 import type { AbaDoPerfil, EditorDePerfil, Destino } from "../lib/perfilEmEdicao";
-import { ArrowUpDown, Plus } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, request, type Profile, type ProfileCreateData } from "../lib/api";
-import { LinhaDaHome } from "./LinhaDaHome";
 import type { ItemDoLote } from "../lib/loteApi";
 import { SettingsPanel, type SettingsPanelProps } from "./SettingsPanel";
 import { ListaDeGrupos, SeletorDeGrupos } from "./SeletorDeGrupos";
 import { PaginaDoPerfil } from "./PaginaDoPerfil";
+import { ListaDaHome } from "./ListaDaHome";
 import { ConteudoDaSecao } from "./ConteudoDaSecao";
 import { BarraSuperior } from "./BarraSuperior";
-import { BarraDaLista } from "./BarraDaLista";
-import { RodapeDaLista } from "./RodapeDaLista";
 import { DialogosDaHome } from "./DialogosDaHome";
 import { SincronizarGrupos } from "./SincronizarGrupos";
 import { useIndicadorDeAvisos } from "../hooks/useIndicadorDeAvisos";
 import { useResumoDoPainel } from "../hooks/useResumoDoPainel";
-import { tema } from "../lib/temaClocap";
 import { crmApi } from "../lib/crmApi";
 import { avisarTroca, caminhoDoLogin } from "./EntrarNaConta";
 import { SeletorDeOperacoesDaSecao } from "./SeletorDeOperacoes";
@@ -30,7 +26,7 @@ import { atualizarGrupos, general, groupsChanged, readGroups, saveGroups, type L
 
 import { ProfileTagDialog } from "./ProfileTagDialog";
 
-interface Props {
+export interface HomePerfisProps {
   nativo?: boolean;
   detalhe?: ReactNode;
   fecharDetalhe?: () => void;
@@ -56,7 +52,7 @@ interface Props {
   editor?: EditorDePerfil;
 }
 
-export function HomePerfis(props: Props) {
+export function HomePerfis(props: HomePerfisProps) {
   const essencial = usePlano().plano === "essencial";
   const { confirmar, dialogo } = useConfirmacao();
   const [section, setSection] = useState<SecaoDaHome>("Overview");
@@ -108,11 +104,8 @@ export function HomePerfis(props: Props) {
   const [name, setName] = useState("");
   const [apagando, setApagando] = useState(false);
   const [message, setMessage] = useState("");
-  const {
-    fixados, alternarFixado, ordem, setOrdem, aba, setAba, setPagina, grade, setGrade, query, setQuery, tagFilter, setTagFilter,
-    batch, setBatch, checked, setChecked, active, tags, search, visible, porAba, porPagina,
-    totalDePaginas, paginaAtual, paginaVisivel, visibleIds, selectedProfiles, allChecked, limpar,
-  } = useListaDePerfis(props.profiles, local, group, subdivision, section !== "Overview" ? "tudo" : gruposAtivos ? "grupos" : "perfis", trash);
+  const lista = useListaDePerfis(props.profiles, local, group, subdivision, section !== "Overview" ? "tudo" : gruposAtivos ? "grupos" : "perfis", trash);
+  const { setGrade, setChecked, active, visible, selectedProfiles, tagFilter, setTagFilter, limpar } = lista;
   const perfil = props.editor?.profile;
   const destino = perfil ? {
     grupo: local.membership[perfil.id] ?? "",
@@ -287,126 +280,16 @@ export function HomePerfis(props: Props) {
           ) : null}
 
           {!props.detalhe && !props.editor && section === "Overview" && (
-            <div className="pagina-perfis space-y-5 px-9 py-8">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-3">
-                  <h1 className="text-[31px] font-semibold leading-tight tracking-tight text-[#191d26]">
-                    {trash ? "Lixeira" : subdivision || group || (gruposAtivos ? "Todos os grupos" : "Perfis")}
-                  </h1>
-                  <span className="rounded-[8px] bg-[#f1f3f6] px-2.5 py-1 text-sm font-medium text-[#697282]">{porAba.length}</span>
-                </div>
-                <div className="ml-auto flex flex-wrap items-center gap-2">
-                  {!trash && !local.groups.length && opcoesGrupos.onCreate && <button type="button" className={tema.botaoSecundario} onClick={() => opcoesGrupos.onCreate?.("group")}>Novo grupo</button>}
-                  {trash ? (
-                    <button className={tema.botaoSecundario} onClick={() => navegar("Overview")}>Ver perfis</button>
-                  ) : podeCriarPerfil && (
-                    <button type="button" className={tema.botaoPrimario} onClick={novoPerfil}>
-                      <Plus size={17} aria-hidden="true" /> Novo perfil
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {trash && <p className="text-sm text-[#697282]">Perfis na lixeira há mais de 60 dias são apagados permanentemente.</p>}
-              <BarraDaLista
-                emGrupo={!!group}
-                acoes={{ ...props, apagando, apagarSelecao }}
-                aba={aba}
-                onAba={setAba}
-                query={query}
-                onQuery={setQuery}
-                onPagina={setPagina}
-                grade={grade && !group && !trash} setGrade={setGrade}
-                salvarTags={props.update}
-                tags={tags}
-                tagFilter={tagFilter}
-                onTagFilter={setTagFilter}
-                onNovaTag={administra ? () => openEditor() : undefined}
-                trash={trash}
-                mensagem={tagEditor || groupEditor ? "" : message}
-                selecionados={selectedProfiles.length}
-                batch={batch}
-                setBatch={setBatch}
-                selectedProfiles={selectedProfiles}
-                podeEditarSelecao={selectedProfiles.every(profile => podeEditarPerfil(profile.id))}
-                podeMoverSelecao={administra}
-                iniciarLote={props.lote?.iniciar}
-                onLoteIniciado={() => setChecked([])}
-              />
-
-
-              <div className={grade && !trash && !group ? "grade-perfis" : `lista-perfis overflow-hidden ${tema.cartao}`}>
-                <table className="w-full table-fixed text-left">
-                  <thead className="h-11 bg-[#f8f9fb] text-[12px] font-medium text-[#666f7d]">
-                    <tr>
-                      <th className="w-12 pl-5 pr-2">
-                        <input type="checkbox" aria-label="Selecionar todos os perfis visíveis" checked={allChecked} disabled={!porAba.length}
-                          className="size-4 rounded-[5px] border-[#d3d8e0]"
-                          onChange={() => setChecked(allChecked ? [] : visibleIds)} />
-                      </th>
-                      <th className="w-[28%]" aria-sort={!ordem ? "none" : ordem === 1 ? "ascending" : "descending"}>
-                        <button type="button" className="flex items-center gap-1" onClick={() => setOrdem(ordem === 1 ? -1 : 1)}>
-                          Perfil <ArrowUpDown size={13} />
-                        </button>
-                      </th>
-                      <th className="w-[24%]">Conexão</th>
-                      <th className="w-[18%]">Tags</th>
-                      <th className="w-[22%]">{trash ? "Arquivado em" : "Descrição"}</th>
-                      <th className="w-20"><span className="sr-only">Opções</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginaVisivel.map((profile) => <LinhaDaHome key={profile.id} profile={profile} directIp={directIp} itemDoLote={props.lote?.itens[profile.id]}
-                      podeEditar={podeEditarPerfil(profile.id)} podeMover={administra || !!gruposGerenciados?.includes(local.membership[profile.id] ?? "")}
-                      podeCriarTarefa={administra || !!gruposGerenciados?.includes(local.membership[profile.id] ?? "")}
-                      fixado={fixados.includes(profile.id)} onFixar={() => {
-                        try { alternarFixado(profile.id); }
-                        catch { setMessage("Não foi possível salvar os perfis fixados neste navegador."); }
-                      }} checked={checked.includes(profile.id)} onCheck={() => setChecked(checked.includes(profile.id) ? checked.filter((id) => id !== profile.id) : [...checked, profile.id])}
-                      onEdit={() => props.onEdit(profile.id)} onDescription={() => setDescriptionId(profile.id)} onRename={async name => Boolean(await props.update(profile.id, { name }))} onView={() => props.onView(profile.id)} onToggleRun={() => props.onToggleRun(profile)} onTags={() => openEditor(profile.id)}
-                      onWarmup={() => props.onWarmup(profile.id)} onRestore={() => props.onRestore(profile.id)}
-                      onMove={() => setMoving(profile.id)}
-                      onNewTask={() => { setMessage(""); setTarefaDe(profile); }}
-                      pessoal={local.ownedPersonalProfiles?.includes(profile.id)}
-                      onDuplicate={() => setDuplicateId(profile.id)}
-                      onReset={async () => {
-                        if (await confirmar("Redefinir sessão?", `Resetar “${profile.name}”? Cookies, histórico e dados dos sites serão apagados. Favoritos e configurações serão mantidos.`, "Resetar")) {
-                          await props.onReset(profile.id);
-                        }
-                      }}
-                      onPurge={async () => {
-                        if (!await confirmar("Apagar perfil permanentemente?", `“${profile.name}” e seus arquivos serão apagados. Essa ação é irreversível.`, "Apagar permanentemente")) return;
-                        try {
-                          await api.purgeProfile(profile.id);
-                          await props.onPurged?.();
-                          setMessage("Perfil apagado permanentemente.");
-                        } catch (error) {
-                          setMessage(error instanceof Error ? error.message : "Falha ao apagar perfil.");
-                        }
-                      }}
-                      onArchive={async () => { if (await confirmar("Mover para a lixeira?", `Mover “${profile.name}” para a lixeira? Você poderá restaurar o perfil.`, "Arquivar")) await props.onArchive(profile.id); }}
-                    />)}
-                    {!porAba.length && (
-                      <tr>
-                        <td colSpan={6} className="px-6 py-16 text-center text-sm text-[#717885]">
-                          {search || tagFilter || aba !== "todos" ? "Nenhum perfil corresponde aos filtros." : trash ? "Nenhum perfil na lixeira." : "Nenhum perfil neste grupo."}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <RodapeDaLista
-                total={porAba.length}
-                paginaAtual={paginaAtual}
-                totalDePaginas={totalDePaginas}
-                porPagina={porPagina}
-                onPagina={setPagina}
-                grupo={group}
-                subdivisao={subdivision}
-              />
-            </div>
+            <ListaDaHome
+              acoes={props} lista={lista} local={local} group={group} subdivision={subdivision} gruposAtivos={gruposAtivos}
+              trash={trash} directIp={directIp} apagarSelecao={apagarSelecao} apagando={apagando} administra={administra}
+              gruposGerenciados={gruposGerenciados} podeEditarPerfil={podeEditarPerfil} podeCriarPerfil={podeCriarPerfil}
+              confirmar={confirmar} mensagem={tagEditor || groupEditor ? "" : message} setMessage={setMessage}
+              onNew={novoPerfil} onCriarGrupo={opcoesGrupos.onCreate && (() => opcoesGrupos.onCreate?.("group"))}
+              onVoltar={() => navegar("Overview")} onNovaTag={administra ? () => openEditor() : undefined}
+              onTag={openEditor} onDescricao={setDescriptionId} onDuplicar={setDuplicateId} onMover={setMoving}
+              onTarefa={perfil => { setMessage(""); setTarefaDe(perfil); }}
+            />
           )}
         </main>
       </div>

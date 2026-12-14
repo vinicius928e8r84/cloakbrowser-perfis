@@ -3,9 +3,16 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from backend import chaveiro, entrada, mac_settings, servidor_routes, settings_store
+from backend import chaveiro, entrada, mac_settings, servidor_routes, settings_store, subdivisoes_perfis
 from backend import database as db
 from backend.servidor_transporte import TransporteLocal
+
+
+def dados_de_perfil_compartilhado(nome: str) -> dict:
+    with db.get_db() as conn:
+        _, sub = subdivisoes_perfis.pasta_local(conn, "Equipe", "2026-01-01")
+        conn.commit()
+    return {"name": nome, "grupo": "Equipe", "subdivisao": sub}
 
 
 def criar_perfil_com_arquivos(client, arquivos: dict[str, bytes]) -> tuple[str, Path]:

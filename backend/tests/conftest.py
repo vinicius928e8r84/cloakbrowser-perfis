@@ -62,7 +62,9 @@ def sample_profile(tmp_db: Path):
 @pytest.fixture()
 def app_client(tmp_db: Path, monkeypatch: pytest.MonkeyPatch):
     """FastAPI TestClient with mocked DB and browser manager."""
-    from backend import main
+    from backend import ip_de_origem, main
+
+    monkeypatch.setattr(ip_de_origem, "ip_publico", AsyncMock(return_value="192.0.2.1"))
 
     # API tests exercise the existing Linux Docker contract on every host OS.
     monkeypatch.setattr(

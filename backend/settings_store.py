@@ -17,6 +17,7 @@ import os
 import tempfile
 from pathlib import Path
 
+from .models import RuntimeConfigResponse
 from .runtime import resolve_runtime
 
 
@@ -62,3 +63,7 @@ def get_sidebar_width() -> str:
         return value
     logging.getLogger(__name__).warning("Ignoring invalid SIDEBAR_WIDTH=%r", value)
     return DEFAULT_SIDEBAR_WIDTH
+
+
+async def runtime_config() -> RuntimeConfigResponse:
+    return RuntimeConfigResponse(sidebar_width=get_sidebar_width())

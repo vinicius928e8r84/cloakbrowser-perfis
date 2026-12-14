@@ -1,4 +1,3 @@
-// A mesma paleta atende às classes do Tailwind e ao CSS das telas.
 const grupos = {
   "#352741": ["#f1ebff"],
   "#16191f": ["#fff", "#ffffff", "white", "var(--color-white)", "#fafbfc"],

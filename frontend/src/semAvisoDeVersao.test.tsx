@@ -56,7 +56,8 @@ describe("navegador parado", () => {
   it("o Manager não procura versão nova do Manager do CloakHQ", async () => {
     render(<App />);
 
-    await waitFor(() => expect(chamadas).toContain("/api/config"));
+    await screen.findByRole("table");
+    expect(chamadas).toContain("/api/auth/status");
     expect(chamadas).not.toContain("/api/update-check");
   });
 

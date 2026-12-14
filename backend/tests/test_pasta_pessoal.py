@@ -14,7 +14,7 @@ def test_pasta_privada_e_compartilhamento_individual(app_client):
         assert dados["groups"] == []
         return set(dados["ownedPersonalProfiles"])
     def novo(nome):
-        r = c.post("/api/profiles", json={"name": nome, 
+        r = c.post("/api/profiles", json={"name": nome,
                                           "proxy": "http://127.0.0.1:9000"})
         assert r.status_code == 201, r.text
         return r.json()["id"]

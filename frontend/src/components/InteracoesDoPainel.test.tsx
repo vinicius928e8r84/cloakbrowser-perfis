@@ -1,46 +1,14 @@
-import { useState } from "react";
 import { simularGrupos } from "../lib/gruposDeTeste";
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Profile } from "../lib/api";
 import { crmApi } from "../lib/crmApi";
 import { readGroups } from "../lib/localGroups";
 import { instalarListas } from "../lib/listasSuspensas";
-import { HomePerfis } from "./HomePerfis";
 import { TagsDoFormulario } from "./TagsDoFormulario";
 import { PaginaDoPerfil } from "./PaginaDoPerfil";
 
-const grupo = {
-  ownedPersonalProfiles: ["a", "b", "c", "d", ...Array.from({ length: 8 }, (_, i) => String(i))],
-  groups: ["Geral", "Equipe"],
-  subdivisions: { Equipe: ["Sul", "Norte"] },
-  membership: { b: "Equipe", c: "Equipe" },
-  subdivisionMembership: { b: "Sul", c: "Norte" },
-};
-function perfil(id: string, name: string, locale: string, tag: string): Profile {
-  return { id, name, locale, tags: [{ tag, color: null }], status: "stopped", creator_ip: "local" } as Profile;
-}
-const perfis = [
-  perfil("a", "Alpha", "pt-BR", "Loja"),
-  perfil("b", "Beta", "pt-PT", "Loja"),
-  perfil("c", "Gama", "pt-BR", "Social"),
-];
-
-function painel(profiles = perfis, onSettings = vi.fn()) {
-  const update = vi.fn().mockResolvedValue(profiles[0]);
-  function Painel() {
-    const [ajustes, abrir] = useState(false);
-    return <HomePerfis ajustes={ajustes ? { onClose: () => abrir(false), onSaved: vi.fn() } : undefined} profiles={profiles} lote={{ itens: {}, ativo: false, iniciar: vi.fn() }}
-    notification={null} tools={null} onNew={vi.fn()} onSettings={() => { onSettings(); abrir(true); }} onEdit={vi.fn()} onView={vi.fn()}
-    onToggleRun={vi.fn()} onWarmup={vi.fn()} onArchive={vi.fn()} onRestore={vi.fn()} onDuplicate={vi.fn()}
-    onReset={vi.fn()} update={update} />;
-  }
-  render(<Painel />);
-  return update;
-}
-const botao = (name: string | RegExp) => screen.getByRole("button", { name });
-const clicar = (name: string | RegExp) => fireEvent.click(botao(name));
+import { botao, clicar, grupo, painel, perfil, perfis } from "./apoioInteracoesDoPainel";
 
 beforeEach(async () => {
   localStorage.clear();
@@ -241,7 +209,8 @@ it("mostra a conta da sessão no rodapé e permite abrir a equipe", async () => 
   vi.spyOn(crmApi, "listarTarefas").mockResolvedValue({ itens: [] });
   painel();
   const conta = await screen.findByRole("button", { name: "Configurações, Pessoa de teste" });
-  expect(conta).toHaveTextContent("Usuário");
+  expect(conta).toHaveTextContent("Pessoa de teste");
+  expect(conta).toHaveTextContent("Membro");
   fireEvent.click(conta);
   clicar("Minha conta");
   const menu = within(screen.getByRole("dialog", { name: "Minha conta" }));
@@ -372,91 +341,4 @@ it("lembra a subdivisão ao navegar e ao alternar com os perfis pessoais", async
   expect(botao("Equipe / Norte")).toBeVisible();
   expect(botao("Gama")).toBeVisible();
   expect(screen.queryByText("Beta")).toBeNull();
-});
-
-it("mantém grupos independentes em Perfis, Tarefas, Membros e Metas", () => {
-  painel();
-  const menu = within(screen.getByRole("navigation", {name: "Seções do painel"}));
-  const ir = (nome: string) => fireEvent.click(menu.getByRole("button", {name: nome}));
-  const topo = within(screen.getAllByRole("banner")[0]);
-  const escolher = (atual: string, proximo: string) => {
-    fireEvent.click(topo.getByRole("button", {name: atual}));
-    fireEvent.click(within(screen.getByRole("region", {name: "Grupos"})).getByRole("button", {name: proximo}));
-  };
-  clicar("Todos os grupos");
-  clicar("Equipe");
-  clicar("Equipe / Norte");
-  ir("Tarefas");
-  escolher("Todos os grupos", "Geral");
-  ir("Membros");
-  escolher("Todos os grupos", "Equipe");
-  ir("Metas");
-  escolher("Todos os grupos", "Geral");
-  ir("Tarefas");
-  escolher("Geral", "Equipe");
-  ir("Metas");
-  expect(topo.getByRole("button", {name: "Geral"})).toBeVisible();
-  ir("Membros");
-  escolher("Equipe", "Todos os grupos");
-  ir("Perfis");
-  expect(botao("Equipe / Norte")).toBeVisible();
-  expect(botao("Gama")).toBeVisible();
-  ir("Tarefas");
-  expect(topo.getByRole("button", {name: "Equipe"})).toBeVisible();
-  ir("Membros");
-  expect(topo.getByRole("button", {name: "Todos os grupos"})).toBeVisible();
-});
-
-it("compartilha a operação entre Operações, Financeiro, Sync e Marketing", () => {
-  painel();
-  const menu = within(screen.getByRole("navigation", { name: "Seções do painel" }));
-  const ir = (nome: string) => fireEvent.click(menu.getByRole("button", { name: nome }));
-  ir("Operações");
-  fireEvent.click(within(screen.getByRole("listitem", { name: "Demonstração 2" })).getByRole("button", { name: "Ativar" }));
-  ir("Financeiro");
-  clicar("Demonstração 2");
-  clicar("Demonstração local");
-  fireEvent.click(menu.getByText("Sync"));
-  fireEvent.click(menu.getByText("Marketing"));
-  for (const secao of ["Produtos", "Sincronização", "Mapeamento", "Comparação", "Checkout Pool", "Script", "Clientes", "Pop-up", "Fluxos", "E-mail", "SMS"]) {
-    ir(secao);
-    expect(botao("Demonstração local")).toBeVisible();
-  }
-  clicar("Demonstração local");
-  clicar("Todas as operações");
-  ir("Operações");
-  expect(botao("Todas as operações")).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Ativa" })).toBeNull();
-});
-
-it("só apaga o perfil da lixeira depois de confirmar pelo nome", async () => {
-  const { api } = await import("../lib/api");
-  const apagar = vi.spyOn(api, "purgeProfile").mockResolvedValue({ ok: true });
-  painel([{ ...perfis[0], archived_at: "2026-12-01" }]);
-  clicar("Lixeira");
-  clicar("Apagar Alpha permanentemente");
-  clicar("Cancelar");
-  expect(apagar).not.toHaveBeenCalled();
-  clicar("Apagar Alpha permanentemente");
-  clicar("Apagar permanentemente");
-  await waitFor(() => expect(apagar).toHaveBeenCalledWith("a"));
-});
-
-it("confirma uma vez e apaga apenas os perfis marcados na lixeira", async () => {
-  const { api } = await import("../lib/api");
-  const apagar = vi.spyOn(api, "purgeProfile").mockResolvedValue({ ok: true });
-  painel(perfis.map(p => ({ ...p, archived_at: "2026-12-01" })));
-  clicar("Lixeira");
-  for (const nome of ["Alpha", "Beta"]) fireEvent.click(screen.getByLabelText("Selecionar " + nome));
-  clicar("Apagar permanentemente");
-  const dialogo = () => screen.getByRole("dialog", { name: "Apagar 2 perfis permanentemente?" });
-  expect(dialogo()).toHaveTextContent("Alpha");
-  expect(dialogo()).toHaveTextContent("Beta");
-  expect(dialogo()).not.toHaveTextContent("Gama");
-  clicar("Cancelar");
-  expect(apagar).not.toHaveBeenCalled();
-  clicar("Apagar permanentemente");
-  fireEvent.click(within(dialogo()).getByRole("button", { name: "Apagar permanentemente" }));
-  await waitFor(() => expect(screen.getByText("2 perfis apagados permanentemente.")).toBeVisible());
-  expect(apagar.mock.calls).toEqual([["a"], ["b"]]);
 });

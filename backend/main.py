@@ -23,11 +23,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
-from .pastas_acesso import conferir_rota, visiveis
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-import starlette.requests
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .env_file import load_env_file
@@ -36,7 +34,8 @@ from .env_file import load_env_file
 # (database.resolve_runtime, AUTH_TOKEN, the license config in browser_instance).
 load_env_file()
 
-from . import artifacts, encerramento, lote
+from . import artifacts, crm_identidade, encerramento, lote
+from .pastas_acesso import conferir_rota, visiveis
 from . import database as db
 from . import lixeira, profile_routes
 from .browser_instance import browser_mgr
@@ -52,7 +51,7 @@ from .models import (
 from .runtime import bundle_dir
 from .mac_settings import set_mac_name, settings_response
 from .origem_local import OrigemLocalMiddleware, _same_origin_request
-from .settings_store import get_sidebar_width, load_settings, save_settings
+from .settings_store import load_settings, runtime_config, save_settings
 
 logger = logging.getLogger("cloakbrowser.manager")
 
@@ -518,6 +517,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="CloakBrowser Manager", lifespan=lifespan, dependencies=[Depends(conferir_rota)])
+app.add_api_route("/api/config", runtime_config, response_model=RuntimeConfigResponse)
 app.add_middleware(AuthMiddleware)
 app.add_middleware(OrigemLocalMiddleware)
 
@@ -526,7 +526,7 @@ app.add_middleware(OrigemLocalMiddleware)
 
 
 @app.get("/api/auth/status")
-async def auth_status(request: starlette.requests.Request):
+async def auth_status(request: Request):
     """Check if auth is enabled and if the current request is authenticated.
 
     Exempt from auth middleware so the frontend can always call it.
@@ -535,17 +535,8 @@ async def auth_status(request: starlette.requests.Request):
     if AUTH_TOKEN:
         authenticated = _check_auth(request.scope)
     resposta = {"auth_required": AUTH_TOKEN is not None, "authenticated": authenticated}
-    from . import crm_identidade
-
-    if crm_identidade.exige_login_web():
-        resposta["conta_obrigatoria"] = crm_identidade.pessoa_atual(request).get("virtual", False)
+    resposta.update(crm_identidade.estado_do_login_web(request))
     return resposta
-
-
-@app.get("/api/config", response_model=RuntimeConfigResponse)
-async def runtime_config():
-    """Return read-only UI configuration resolved from the environment."""
-    return RuntimeConfigResponse(sidebar_width=get_sidebar_width())
 
 
 @app.post("/api/auth/login")

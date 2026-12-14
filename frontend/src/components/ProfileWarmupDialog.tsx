@@ -38,6 +38,7 @@ function NomesDosPerfis({ perfis }: { perfis: Profile[] }) {
       setTemMais(Boolean(variasLinhas || nomeLongo));
     };
     medir();
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(medir);
     observer.observe(elemento);
     return () => observer.disconnect();

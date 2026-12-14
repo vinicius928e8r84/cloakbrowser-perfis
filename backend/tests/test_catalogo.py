@@ -9,7 +9,7 @@ from starlette.testclient import TestClient
 from backend import catalogo, servidor_routes
 from backend import database as db
 from backend.servidor_transporte import TransporteLocal
-from backend.tests.test_entrada import DoisMacs
+from backend.tests.apoio_servidor import DoisMacs, dados_de_perfil_compartilhado
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="o compartilhamento entre Macs não roda no Windows"
@@ -55,7 +55,7 @@ def perfis(client: TestClient) -> dict[str, dict]:
 
 
 def criar(client: TestClient, nome: str) -> dict:
-    resposta = client.post("/api/profiles", json={"name": nome})
+    resposta = client.post("/api/profiles", json=dados_de_perfil_compartilhado(nome))
     assert resposta.status_code == 201, resposta.text
     return resposta.json()
 
@@ -203,7 +203,7 @@ def test_criar_sem_servidor_nao_cria(dois, monkeypatch: pytest.MonkeyPatch):
         raise ErroDeTransporte("sem rede")
 
     monkeypatch.setattr(TransporteLocal, "criar_pasta", fora)
-    resposta = client.post("/api/profiles", json={"name": "Loja"})
+    resposta = client.post("/api/profiles", json=dados_de_perfil_compartilhado("Loja"))
 
     assert resposta.status_code == 502
     assert "o perfil não foi criado" in resposta.json()["detail"]

@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { api, type Profile } from "../lib/api";
 import { PaginaDeOperacoes } from "./PaginaDeOperacoes";
@@ -20,7 +20,7 @@ it("cria e recupera uma operação Shopify", async () => {
   fireEvent.change(screen.getByLabelText("Loja vitrine"), { target: { value: "Shopify:1" } });
   fireEvent.change(screen.getByLabelText("Loja checkout"), { target: { value: "Shopify:2" } });
   fireEvent.click(screen.getByRole("button", { name: "Criar operação" }));
-  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Nova operação" })).toBeNull());
   pagina.unmount();
   const lista = render(<PaginaDeOperacoes perfis={perfis} />);
   const criada = screen.getByRole("listitem", { name: "Operação de teste" });
@@ -77,11 +77,12 @@ it("edita a demonstração ativa e só a exclui após confirmação", async () =
   expect(screen.getByLabelText("Loja checkout")).toHaveDisplayValue("Checkout Demo B");
   fireEvent.change(screen.getByLabelText("Nome da operação"), { target: { value: "Reserva" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Editar operação" })).toBeNull());
   expect(screen.getByRole("listitem", { name: "Reserva" })).toHaveTextContent("Ativa");
   for (const resposta of ["Cancelar", "Excluir operação"]) {
     fireEvent.click(screen.getByLabelText("Opções de Reserva"));
     fireEvent.click(screen.getByRole("button", { name: "Excluir operação" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: resposta }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Excluir operação" })).getByRole("button", { name: resposta }));
   }
   await screen.findByRole("listitem", { name: "Demonstração local" });
   pagina.unmount();

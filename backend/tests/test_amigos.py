@@ -5,7 +5,7 @@ def test_solicitacao_de_amizade(app_client):
     client = app_client
     rota = "/api/amigos"
     origem = criar_primeiro_admin(client)
-    alvo = criar_pessoa(client, "Amigo", "amigo@example.com")
+    alvo = criar_pessoa(client, "Amigo", "amigo@example.com", "plus")
     dados = {"apelido": "Parceiro", "email": "ausente@example.com"}
     assert client.post(rota, json=dados).status_code == 404
     assert client.post(rota, json=dict(dados, email=origem["email"])).status_code == 422

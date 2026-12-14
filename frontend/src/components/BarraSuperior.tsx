@@ -28,7 +28,7 @@ export function BarraSuperior({ chaveTema, mostrarPerfis, grupo, direita, perfis
         if (valor) localStorage.setItem(chaveTema, valor);
       }
       localStorage.setItem("clocap-chave-tema", chaveTema);
-    } catch { /* armazenamento indisponível */ }
+    } catch {}
     document.documentElement.dataset.tema = valor === "claro" ? "light" : "dark";
     setEscuro(valor !== "claro");
   }, [chaveTema]);
@@ -37,7 +37,7 @@ export function BarraSuperior({ chaveTema, mostrarPerfis, grupo, direita, perfis
     if (!chaveTema) return;
     document.documentElement.dataset.tema = escuro ? "light" : "dark";
     setEscuro(!escuro);
-    try { localStorage.setItem(chaveTema, escuro ? "claro" : "escuro"); } catch { /* armazenamento indisponível */ }
+    try { localStorage.setItem(chaveTema, escuro ? "claro" : "escuro"); } catch {}
   }
 
   return (

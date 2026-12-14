@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { simularGrupos } from "./lib/gruposDeTeste";
 import App from "./App";
 import { useProfiles } from "./hooks/useProfiles";
 import { api } from "./lib/api";
@@ -33,7 +34,8 @@ function estado(parcial: Partial<EstadoDoAquecimento> = {}): EstadoDoAquecimento
   };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await simularGrupos({ ownedPersonalProfiles: ["a", "b"] });
   mockApi.authStatus.mockResolvedValue({ auth_required: false, authenticated: false });
   mockApi.getConfig.mockResolvedValue({ sidebar_width: "20rem" });
   mockApi.getStatus.mockRejectedValue(new Error("fora do teste"));

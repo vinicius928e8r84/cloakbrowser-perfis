@@ -8,14 +8,8 @@ import config from "../../postcss.config.js";
 let compiled: postcss.Root;
 
 beforeAll(async () => {
-  const plugins = await Promise.all(
-    Object.entries(config.plugins).map(async ([name, options]) => {
-      const { default: plugin } = await import(name);
-      return plugin(options);
-    }),
-  );
   const path = fileURLToPath(new URL("./globals.css", import.meta.url));
-  compiled = (await postcss(plugins).process(await readFile(path, "utf8"), { from: path })).root;
+  compiled = (await postcss(config.plugins).process(await readFile(path, "utf8"), { from: path })).root;
 });
 
 function declarations(selector: string) {
@@ -30,15 +24,15 @@ function declarations(selector: string) {
 
 describe("Tailwind 4 application styling", () => {
   it("test_preserves_the_custom_surface_and_accent_colors", () => {
-    expect(declarations(".bg-surface-1")["background-color"]).toBe("#ffffff");
-    expect(declarations(".text-accent").color).toBe("#0672ea");
+    expect(declarations(".bg-surface-1")["background-color"]).toBe("light-dark(#ffffff, #16191f)");
+    expect(declarations(".text-accent").color).toBe("light-dark(#0672ea, #76b6ff)");
   });
 
   it("test_composes_the_shared_button_utility_with_variant_colors", () => {
     const primary = declarations(".btn-primary");
     const secondary = declarations(".btn-secondary");
     expect(primary["background-color"]).toBe("#0672ea");
-    expect(secondary["background-color"]).toBe("#eff1f5");
+    expect(secondary["background-color"]).toBe("light-dark(#eff1f5, #252a32)");
     expect(primary["padding-inline"]).toBeTruthy();
     expect(secondary["padding-inline"]).toBe(primary["padding-inline"]);
     expect(primary["border-radius"]).toBeTruthy();
@@ -50,8 +44,8 @@ describe("Tailwind 4 application styling", () => {
 
   it("test_preserves_input_borders_and_the_button_pointer", () => {
     const input = declarations(".input");
-    expect(input["background-color"]).toBe("var(--color-white)");
-    expect(input["border-color"]).toBe("#e4e7ed");
+    expect(input["background-color"]).toBe("light-dark(var(--color-white), #16191f)");
+    expect(input["border-color"]).toBe("light-dark(#e4e7ed, #353b46)");
     expect(compiled.toString()).toMatch(/cursor:\s*pointer/);
   });
 });

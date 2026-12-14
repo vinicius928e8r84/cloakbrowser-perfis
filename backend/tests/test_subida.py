@@ -13,7 +13,7 @@ from backend import catalogo, servidor_routes, subida
 from backend import database as db
 from backend.browser_instance import browser_mgr
 from backend.tests.test_catalogo import perfis
-from backend.tests.test_entrada import DoisMacs
+from backend.tests.apoio_servidor import DoisMacs, dados_de_perfil_compartilhado
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="o compartilhamento entre Macs não roda no Windows"
@@ -52,7 +52,7 @@ def criar_antes(macs: DoisMacs, client: TestClient, nome: str, *nomes: str) -> l
     macs.entrar(nome, client)
     criados = []
     for um in nomes:
-        resposta = client.post("/api/profiles", json={"name": um})
+        resposta = client.post("/api/profiles", json=dados_de_perfil_compartilhado(um))
         assert resposta.status_code == 201, resposta.text
         criados.append(resposta.json())
         pasta = Path(resposta.json()["user_data_dir"])

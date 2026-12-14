@@ -71,3 +71,9 @@ def modo_atual(request: Request) -> str:
     if pessoa.get("virtual"):
         return "aberto" if pessoa["id"] == acesso_perfis.ID_ABERTO else "token_maquina"
     return "sessao"
+
+
+def estado_do_login_web(request: Request) -> dict[str, bool]:
+    if not exige_login_web():
+        return {}
+    return {"conta_obrigatoria": pessoa_atual(request).get("virtual", False)}

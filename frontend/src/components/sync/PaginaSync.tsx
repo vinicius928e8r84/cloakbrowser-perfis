@@ -23,9 +23,7 @@ function OperacaoSync({ secao, op }: { secao: Secao; op: Operacao }) {
     try {
       const salvo = sessionStorage.getItem(chave);
       if (salvo) return JSON.parse(salvo);
-    } catch {
-      /* Abre a demonstração inicial. */
-    }
+    } catch {}
     return inicial(op);
   });
   const [erro, avisar] = useState("");

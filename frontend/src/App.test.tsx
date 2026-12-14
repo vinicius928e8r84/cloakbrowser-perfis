@@ -102,7 +102,7 @@ describe("App", () => {
       await waitFor(() => expect(modal.getByRole("button", { name: "Criar perfil" })).toBeEnabled());
       fireEvent.click(modal.getByRole("button", { name: "Criar perfil" }));
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Novo perfil · Automático" })).toBeNull());
-      expect(create).toHaveBeenCalledExactlyOnceWith({ name: "", contingencia_categoria: "shopify", grupo: "", subdivisao: undefined });
+      expect(create).toHaveBeenCalledExactlyOnceWith({ name: "", contingencia_categoria: "shopify", grupo: "", subdivisao: undefined, modo_criacao: "automatico" });
       expect(anexar.mock.calls.map(([id, file, kind]) => [id, file.name, kind])).toEqual([
         ["novo", "Documentos.zip", "folder"], ["novo", "anexo.txt", undefined],
       ]);

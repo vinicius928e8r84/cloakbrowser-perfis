@@ -8,11 +8,12 @@ function importar(email: string, chave: string) {
 }
 
 it.each([
-  ["teste@GMAIL.COM", "email", "gmail"],
-  ["teste@hotmail.com", "gmail", "outlook"],
-  ["teste@outlook.com", "email", "outlook"],
-  ["teste@example.org", "outlook", "outlook"],
-])("classifica %s em %s pelo domínio ou pela indicação explícita", async (email, chave, destino) => {
+  ["GMAIL.COM", "email", "gmail"],
+  ["hotmail.com", "gmail", "outlook"],
+  ["outlook.com", "email", "outlook"],
+  ["example.org", "outlook", "outlook"],
+])("classifica %s em %s pelo domínio ou pela indicação explícita", async (dominio, chave, destino) => {
+  const email = `teste@${dominio}`;
   const { perfis } = await importar(email, chave);
   expect(perfis[0]?.user.logins).toEqual({ [destino]: { email, password: "teste" } });
 });

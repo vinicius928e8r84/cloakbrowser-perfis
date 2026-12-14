@@ -8,24 +8,15 @@ import uuid
 
 from . import acesso_perfis
 from .tarefas_resumo import pode_editar, pode_gerenciar, resumo, links_da
+from .tarefas_validacao import (
+    _TAMANHO_DO_TITULO, _equipe_existe, _mostrar_equipe, _pessoa_existe, _rotulo_do_alvo, _texto,
+    _validar_estado, _validar_prazo, _validar_prioridade,
+)
 from .crm_erros import Conflito, Invalido, NaoEncontrado, Proibido
 
-ESTADOS = ("a_fazer", "fazendo", "revisao", "feito", "cancelada")
 ESTADOS_FECHADOS = ("feito", "cancelada")
-PRIORIDADES = ("baixa", "media", "alta", "urgente")
 KINDS_DE_LINK = ("perfil", "documento", "loja")
 KINDS_ATIVOS = ("perfil",)
-_TAMANHO_DO_TITULO = 200
-_TAMANHO_DO_TEXTO = 5000
-
-_CREDENCIAL = (
-    re.compile(r"\b[A-Za-z0-9._%+-]+:[^@\s/]{2,}@[A-Za-z0-9.-]+"),
-    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}"),
-    re.compile(r"\bBearer\s+[A-Za-z0-9._-]{16,}", re.IGNORECASE),
-    re.compile(r"\b(?:senha|password|passwd|pwd)\s*[:=]\s*\S{4,}", re.IGNORECASE),
-    re.compile(r"\b[A-Za-z0-9_-]{43}\b"),
-)
-
 _SELECT = """
     SELECT t.*, r.nome AS responsavel_nome, e.nome AS equipe_nome
     FROM tasks t
@@ -36,85 +27,6 @@ _SELECT = """
 
 def _agora() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
-
-
-def parece_credencial(texto: str | None) -> bool:
-    if not texto:
-        return False
-    return any(padrao.search(texto) for padrao in _CREDENCIAL)
-
-
-def _texto(
-    valor: str | None, campo: str, limite: int = _TAMANHO_DO_TEXTO, obrigatorio: bool = False
-) -> str | None:
-    limpo = (valor or "").strip()
-    if not limpo:
-        if obrigatorio:
-            raise Invalido(f"O campo {campo} é obrigatório.")
-        return None
-    if len(limpo) > limite:
-        raise Invalido(f"O campo {campo} passa de {limite} caracteres.")
-    if parece_credencial(limpo):
-        raise Invalido(
-            "Isso parece uma credencial. Guarde a credencial no perfil, não na tarefa."
-        )
-    return limpo
-
-
-def _validar_estado(estado: str | None) -> str:
-    valor = estado or "a_fazer"
-    if valor not in ESTADOS:
-        raise Invalido(f"Estado inválido: use {', '.join(ESTADOS)}.")
-    return valor
-
-
-def _validar_prioridade(prioridade: str | None) -> str:
-    valor = prioridade or "media"
-    if valor not in PRIORIDADES:
-        raise Invalido(f"Prioridade inválida: use {', '.join(PRIORIDADES)}.")
-    return valor
-
-
-def _validar_prazo(prazo: str | None) -> str | None:
-    if not prazo:
-        return None
-    texto = str(prazo).strip()
-    for formato in ("%Y-%m-%d",):
-        try:
-            return datetime.datetime.strptime(texto, formato).date().isoformat()
-        except ValueError:
-            continue
-    try:
-        lido = datetime.datetime.fromisoformat(texto)
-    except ValueError as erro:
-        raise Invalido("Data inválida: use AAAA-MM-DD.") from erro
-    return lido.date().isoformat()
-
-
-def _pessoa_existe(conn: sqlite3.Connection, pessoa_id: str | None) -> str | None:
-    if not pessoa_id:
-        return None
-    linha = conn.execute("SELECT id, ativo FROM people WHERE id = ?", (pessoa_id,)).fetchone()
-    if linha is None:
-        raise NaoEncontrado("Pessoa não encontrada.")
-    if not linha["ativo"]:
-        raise Invalido("Essa pessoa está desativada.")
-    return linha["id"]
-
-
-def _equipe_existe(conn: sqlite3.Connection, equipe_id: str | None) -> str | None:
-    if not equipe_id:
-        return None
-    if conn.execute("SELECT 1 FROM teams WHERE id = ?", (equipe_id,)).fetchone() is None:
-        raise NaoEncontrado("Equipe não encontrada.")
-    return equipe_id
-
-
-def _rotulo_do_alvo(conn: sqlite3.Connection, kind: str, ref_id: str) -> str | None:
-    if kind == "perfil":
-        linha = conn.execute("SELECT name FROM profiles WHERE id = ?", (ref_id,)).fetchone()
-        return linha["name"] if linha else None
-    return None
 
 
 def _proxima_ordem(conn: sqlite3.Connection) -> int:
@@ -240,12 +152,6 @@ def _destino_do_grupo(conn, destino, links, pessoa):
             if not membro or membro["nome"] != grupo or (sub and membro["subdivisao"] != sub):
                 raise Invalido("O perfil não pertence ao grupo selecionado.")
     return json.dumps([grupo, sub], ensure_ascii=False, separators=(",", ":")), " / ".join(filter(None, (grupo, sub)))
-
-
-def _mostrar_equipe(valor) -> bool:
-    if not isinstance(valor, bool):
-        raise Invalido("Informe se a tarefa deve ser mostrada à equipe.")
-    return valor
 
 
 def _equipe_para_compartilhar(conn, responsavel_id, criador_id):

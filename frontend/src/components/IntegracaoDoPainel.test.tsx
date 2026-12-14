@@ -41,6 +41,8 @@ it("envia as opções mostradas na janela do lote", async () => {
   render(<ProfileWarmupDialog selectedProfiles={[{ id: "a", name: "Teste" } as Profile]} batch setBatch={vi.fn()}
     hidden={false} iniciar={iniciar} onStarted={vi.fn()} />);
   await screen.findByText("3 endereços");
+  fireEvent.click(screen.getByText("Intensidade do aquecimento", { exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
   fireEvent.click(screen.getByLabelText("Aumentar Profundidade"));
   fireEvent.click(screen.getByLabelText("Aumentar Tempo por URL (s)"));
   await waitFor(() => expect(screen.getByLabelText(/Entrar no e-mail cadastrado e preenchê-lo nos sites/)).toBeChecked());

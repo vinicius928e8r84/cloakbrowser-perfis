@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 
+from .grupos_leitura import ler_grupos
 from .grupos_schema import Grupos, Alteracao
 
 from .crm_gestao_routes import proteger_conta
@@ -18,54 +19,6 @@ from . import acesso_perfis, crm_erros, crm_identidade, database, pessoas, pasta
 router = APIRouter(prefix="/api/grupos")
 GERAL = "Geral"
 Pessoa = Annotated[dict, Depends(crm_identidade.pessoa_atual)]
-
-
-def _ler(conn: sqlite3.Connection, pessoa_id: str) -> dict:
-    nomes = []
-    divisoes, tags, membros, grupos, destinos = {}, {}, {}, {}, {}
-    for linha in conn.execute("""
-        SELECT t.nome, l.subdivisoes, l.tags FROM teams t
-        LEFT JOIN team_layout l ON t.id = l.equipe_id ORDER BY t.criado_em, t.id
-    """):
-        nome = linha["nome"]
-        if nome not in nomes:
-            nomes.append(nome)
-        divisoes[nome] = json.loads(linha["subdivisoes"] or "[]")
-        tags[nome] = json.loads(linha["tags"] or "[]")
-    for pid, grupo, divisao in conn.execute("""
-        SELECT g.profile_id, t.nome, g.subdivisao FROM profile_groups g JOIN teams t ON t.id = g.equipe_id
-    """):
-        grupos[pid] = grupo
-        destinos[pid] = divisao
-    proprios = [r[0] for r in conn.execute("SELECT profile_id FROM personal_profiles WHERE pessoa_id=?", (pessoa_id,))]
-    subgrupos = {}
-    for grupo, email, sub in conn.execute("""
-        SELECT t.nome, p.email, s.subdivisao FROM team_member_subdivisions s
-        JOIN teams t ON t.id=s.equipe_id JOIN people p ON p.id=s.pessoa_id ORDER BY s.subdivisao
-    """):
-        subgrupos.setdefault((grupo, email), []).append(sub)
-    for grupo, email, papel, data, raiz in conn.execute("""
-        SELECT t.nome, p.email, m.papel, m.criado_em, m.raiz
-          FROM team_members m JOIN teams t ON t.id=m.equipe_id JOIN people p ON p.id=m.pessoa_id
-        UNION ALL
-        SELECT t.nome, c.email, 'membro', m.criado_em, 1
-          FROM team_contacts m JOIN teams t ON t.id=m.equipe_id JOIN group_contacts c ON c.id=m.contato_id
-        ORDER BY 1, 2
-    """):
-        membro = {"email": email, "role": papel.capitalize(), "addedAt": data, "raiz": bool(raiz)}
-        if (grupo, email) in subgrupos:
-            membro["subgrupos"] = subgrupos[(grupo, email)]
-        membros.setdefault(grupo, []).append(membro)
-    usuarios = [dict(r) for r in conn.execute("SELECT id, nome AS name, email FROM group_contacts ORDER BY id")]
-    compartilhados = [r[0] for r in conn.execute("""SELECT pp.profile_id FROM personal_profiles pp
-        JOIN profile_access a ON a.profile_id=pp.profile_id WHERE pp.pessoa_id<>? AND a.pessoa_id=?""", (pessoa_id, pessoa_id))]
-    dados = {
-        "ownedPersonalProfiles": proprios, "sharedPersonalProfiles": sorted(set(compartilhados) | pasta_pessoal.recebidos(conn, pessoa_id)),
-        "groups": nomes, "membership": grupos, "subdivisionMembership": destinos, "subdivisions": divisoes,
-        "tags": tags, "members": membros, "users": usuarios,
-    }
-    versao = hashlib.sha256(json.dumps(dados, sort_keys=True).encode()).hexdigest()
-    return {"versao": versao, "dados": dados}
 
 
 def _validar(nomes: list[str]) -> None:
@@ -161,7 +114,7 @@ def ler(resposta: Response, pessoa: Pessoa):
     resposta.headers["Cache-Control"] = "no-store"
     with database.get_db() as conn:
         conn.execute("BEGIN")
-        estado = _ler(conn, pessoa["id"])
+        estado = ler_grupos(conn, pessoa["id"])
         if acesso_perfis.e_admin(pessoa):
             return estado
         ctx = acesso_perfis.contexto(conn, pessoa)
@@ -195,7 +148,7 @@ def salvar(pedido: Alteracao, pessoa: Pessoa):
         acesso_perfis.exigir_admin(pessoa)
         with database.get_db() as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
-            anterior = _ler(conn, pessoa["id"])
+            anterior = ler_grupos(conn, pessoa["id"])
             if pedido.versao != anterior["versao"]:
                 raise crm_erros.Conflito("Os grupos mudaram em outra sessão. Confira a lista atualizada e tente novamente.")
             agora = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -214,7 +167,7 @@ def salvar(pedido: Alteracao, pessoa: Pessoa):
                     AND s.pessoa_id=team_members.pessoa_id)""")
             except sqlite3.IntegrityError as erro:
                 raise crm_erros.Conflito("Grupo ou contato já cadastrado. Atualize a lista.") from erro
-            return _ler(conn, pessoa["id"])
+            return ler_grupos(conn, pessoa["id"])
 
 class DestinoDePessoa(BaseModel):
     pessoa_id: str
@@ -263,7 +216,7 @@ def adicionar_membro(destino: DestinoDePessoa, pessoa: Pessoa):
                     INSERT INTO team_member_subdivisions VALUES (?,?,?) ON CONFLICT DO NOTHING
                 """, (*ids, destino.subgrupo))
             if acesso_perfis.e_admin(pessoa):
-                return _ler(conn, pessoa["id"])
+                return ler_grupos(conn, pessoa["id"])
         return ler(Response(), pessoa)
 
 
@@ -373,7 +326,7 @@ def gerenciar_pasta(pedido: AcaoNaPasta, pessoa: Pessoa):
         acesso_perfis.exigir_admin(pessoa)
         with database.get_db() as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
-            estado = _ler(conn, pessoa["id"])
+            estado = ler_grupos(conn, pessoa["id"])
             if pedido.versao != estado["versao"]:
                 raise crm_erros.Conflito("Os grupos mudaram. Confira a lista e tente novamente.")
             dados = estado["dados"]
@@ -385,7 +338,7 @@ def gerenciar_pasta(pedido: AcaoNaPasta, pessoa: Pessoa):
                              (str(uuid.uuid4()), GERAL, datetime.datetime.now(datetime.timezone.utc).isoformat()))
             equipe = conn.execute("SELECT id FROM teams WHERE nome=?", (pedido.grupo,)).fetchone()[0]
             _alterar_pasta(conn, pedido, dados, equipe, pessoa)
-            return _ler(conn, pessoa["id"])
+            return ler_grupos(conn, pessoa["id"])
 
 
 class NovoGrupo(BaseModel):

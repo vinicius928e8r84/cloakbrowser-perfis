@@ -61,7 +61,7 @@ def tela(**campos) -> dict:
 
 
 def perfil(senha: str | None = "segredo") -> EmailDoPerfil:
-    return EmailDoPerfil("pessoa@outlook.com", (("Outlook", "pessoa@outlook.com"),),
+    return EmailDoPerfil("pessoa@example.org", (("Outlook", "pessoa@example.org"),),
                          SecretStr(senha) if senha else None)
 
 
@@ -117,7 +117,7 @@ def test_entrar_no_outlook_preenche_email_senha_e_confirma_a_caixa(monkeypatch):
     entrar(perfil())
 
     assert acoes == [
-        ("preencher", "usuario", "pessoa@outlook.com"),
+        ("preencher", "usuario", "pessoa@example.org"),
         ("enviar",),
         ("preencher", "senha", "segredo"),
         ("enviar",),
@@ -187,14 +187,14 @@ def test_caixa_ja_aberta_dispensa_login(monkeypatch):
 
 
 def test_cadastro_guarda_senha_do_outlook_so_com_email_e_senha():
-    com_senha = InformacoesUsuario(logins={"outlook": {"email": "pessoa@outlook.com", "password": "s3"}})
+    com_senha = InformacoesUsuario(logins={"outlook": {"email": "pessoa@example.org", "password": "s3"}})
     perfil_logado = EmailDoPerfil.do_cadastro(com_senha)
 
-    assert perfil_logado.contato == "pessoa@outlook.com"
+    assert perfil_logado.contato == "pessoa@example.org"
     assert perfil_logado.senha_outlook is not None
     assert perfil_logado.senha_outlook.get_secret_value() == "s3"
 
-    sem_senha = InformacoesUsuario(logins={"outlook": {"email": "pessoa@outlook.com", "password": ""}})
+    sem_senha = InformacoesUsuario(logins={"outlook": {"email": "pessoa@example.org", "password": ""}})
     assert EmailDoPerfil.do_cadastro(sem_senha).senha_outlook is None
 
 
