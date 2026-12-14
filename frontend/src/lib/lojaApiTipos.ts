@@ -180,6 +180,7 @@ export type StoreInfo = Partial<Record<typeof storeInfoFields[number][0], string
   random_niche?: boolean | null;
   brand?: string;
   random_brand?: boolean | null;
+  verification_count?: number;
   marketing?: string;
   use_store_marketing?: boolean;
   branding?: StoreBranding | null;
