@@ -1,4 +1,4 @@
-import { Bell, Moon, Sun, PanelLeft, Trash2 } from "lucide-react";
+import { Bell, ChevronLeft, Moon, Sun, PanelLeft, Trash2 } from "lucide-react";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { tema } from "../lib/temaClocap";
 
@@ -9,6 +9,7 @@ interface Props {
   direita?: ReactNode;
   perfisAtivos: boolean;
   onPerfis: () => void;
+  recolhida: boolean;
   onRecolher: () => void;
   onNotificacoes: () => void;
   notificacoesAbertas: boolean;
@@ -16,7 +17,7 @@ interface Props {
   lixeira?: { quantidade: number; aberta: boolean; onOpen: () => void };
 }
 
-export function BarraSuperior({ chaveTema, mostrarPerfis, grupo, direita, perfisAtivos, onPerfis, onRecolher, onNotificacoes, notificacoesAbertas, naoLidas = 0, lixeira }: Props) {
+export function BarraSuperior({ chaveTema, mostrarPerfis, grupo, direita, perfisAtivos, onPerfis, recolhida, onRecolher, onNotificacoes, notificacoesAbertas, naoLidas = 0, lixeira }: Props) {
   const [escuro, setEscuro] = useState(() => document.documentElement.dataset.tema === "dark");
   useLayoutEffect(() => {
     if (!chaveTema) return;
@@ -32,6 +33,7 @@ export function BarraSuperior({ chaveTema, mostrarPerfis, grupo, direita, perfis
     document.documentElement.dataset.tema = valor === "claro" ? "light" : "dark";
     setEscuro(valor !== "claro");
   }, [chaveTema]);
+  const acaoMenu = recolhida ? "Expandir menu lateral" : "Recolher menu lateral";
   const acaoTema = escuro ? "Ativar tema claro" : "Ativar tema escuro";
   function alternarTema() {
     if (!chaveTema) return;
@@ -41,12 +43,16 @@ export function BarraSuperior({ chaveTema, mostrarPerfis, grupo, direita, perfis
   }
 
   return (
-    <header className="barra-superior flex h-[68px] shrink-0 items-center gap-2 border-b border-[#e4e7ed] bg-white px-9">
-      <button type="button" className={tema.botaoIcone} aria-label="Alternar barra lateral" title="Alternar barra lateral" onClick={onRecolher}>
+    <header className="barra-superior relative flex h-[68px] shrink-0 items-center gap-2 border-b border-[#e4e7ed] bg-white px-9">
+      <button type="button" className={`${tema.botaoIcone} md:hidden`} aria-label="Alternar barra lateral" title="Alternar barra lateral" onClick={onRecolher}>
         <PanelLeft size={18} aria-hidden="true" />
       </button>
+      <button type="button" aria-label={acaoMenu} aria-expanded={!recolhida} title={acaoMenu} onClick={onRecolher}
+        className={`absolute top-[42px] z-10 hidden size-6 -translate-y-1/2 place-items-center rounded-full bg-[#333333] text-white hover:bg-[#494949] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid ${recolhida ? "left-2" : "left-0 -translate-x-1/2"}`}>
+        <ChevronLeft size={14} strokeWidth={2.5} aria-hidden="true" className={recolhida ? "rotate-180" : undefined} />
+      </button>
       {mostrarPerfis && <>
-        <span className="mx-2 h-[18px] w-px bg-[#e4e7ed]" aria-hidden="true" />
+        <span className="mx-2 h-[18px] w-px bg-[#e4e7ed] md:hidden" aria-hidden="true" />
         <button type="button" onClick={onPerfis} aria-current={perfisAtivos ? "page" : undefined} className="opcao-topo shrink-0 rounded-lg px-2 py-2 text-sm font-medium text-[#303643] hover:bg-[#f6f7fa]">
           Perfis
         </button>

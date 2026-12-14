@@ -249,6 +249,7 @@ export function HomePerfis(props: HomePerfisProps) {
           perfisAtivos={section === "Overview" && !gruposAtivos}
           onPerfis={() => { navegar("Overview"); setGruposAtivos(false); }}
           direita={props.tools}
+          recolhida={recolhida}
           onRecolher={() => window.innerWidth < 768 ? setMenuAberto(!menuAberto) : setRecolhida(!recolhida)}
           onNotificacoes={() => setNotifications(!notifications)}
           naoLidas={avisos.total + (props.notification ? 1 : 0)}
