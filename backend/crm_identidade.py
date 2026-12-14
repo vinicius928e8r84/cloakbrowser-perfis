@@ -1,14 +1,20 @@
 from __future__ import annotations
 
+import os
+
 from fastapi import Request
 
 from . import acesso_perfis, conta_local, database, sessoes
 
 
+def app_nativo() -> bool:
+    return os.environ.get("CLOAKBROWSER_MANAGER_RUNTIME") == "native"
+
+
 def exige_login() -> bool:
     if conta_local.exige_login():
         return True
-    if not (database.DATA_DIR / "exigir-login-web").is_file():
+    if not app_nativo() and not (database.DATA_DIR / "exigir-login-web").is_file():
         return False
     with database.get_db() as conn:
         return conn.execute("SELECT 1 FROM people WHERE papel IN ('fundador', 'admin') LIMIT 1").fetchone() is not None
