@@ -43,6 +43,10 @@ O que está em comentário de HTML, em bloco de código ou em citação (>) não
    simples não roda o check de novo; publique como revisão:
    python -m scripts.freios.registrar_na_pr revisao --pr <número> --head <SHA> --autor <quem> --revisor <quem> --risco baixa|media|alta --publicar
 
+   PR que não é do dono: o registro só vale com o bloco estruturado da skill .agents/skills/revisar-pr, que o check reconfere
+   (head, ponto de saída, regras da main, achados, mutantes). O publicador monta o comentário a partir do arquivo:
+   python -m scripts.freios.registrar_na_pr revisao --pr <número> --registro <pasta>/registro.json --publicar
+
 5. Prova real, com atenção ALTA: a seção abaixo, com uma única linha Head: com o SHA inteiro e uma explicação de pelo menos
    40 caracteres do que foi rodado de verdade e do que apareceu. NÃO COBERTO e BLOQUEADA invalidam a seção.
 

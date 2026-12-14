@@ -6,10 +6,13 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from scripts.freios import registro_da_pr
-from scripts.freios.github_api import Cliente, ErroDoGitHub, corpos_em_ordem, ler_pr
+from scripts.freios.github_api import Cliente, ErroDoGitHub, corpos_em_ordem, ler_pr, ponto_de_saida_e_commits
 
 HEAD = "c" * 40
 REPO = "dono/repo"
+DONO = "vinicius928e8r84"
+COLABORADOR = "colaborador"
+SAIDA = "e" * 40
 REVISAO = f"Veredito: CLEAN\nHead: {HEAD}\nAutor: agente-a\nRevisor: agente-b\nRisco: BAIXA\n"
 CORPO = f"Atenção: BAIXA\nCategoria: freio\nCloses https://github.com/{REPO}/issues/1\n"
 
@@ -52,9 +55,9 @@ class Servidor:
         self.http.server_close()
 
 
-def rotas_da_pr(arquivos):
+def rotas_da_pr(arquivos, autor=DONO):
     return {
-        f"/repos/{REPO}/pulls/7": {"body": CORPO, "head": {"sha": HEAD}, "user": {"login": "dono"}},
+        f"/repos/{REPO}/pulls/7": {"body": CORPO, "head": {"sha": HEAD}, "user": {"login": autor}, "base": {"ref": "main"}},
         f"/repos/{REPO}/issues/7/comments": [
             {"body": REVISAO, "author_association": "OWNER", "created_at": "2026-01-02T00:00:00Z"},
             {"body": "fingi ser revisão", "author_association": "NONE", "created_at": "2026-01-03T00:00:00Z"},
@@ -88,9 +91,38 @@ class LeituraDoGitHub(unittest.TestCase):
         with Servidor(rotas_da_pr(arquivos)) as servidor:
             pr = ler_pr(Cliente(ambiente(servidor)), "7")
         self.assertEqual(pr["head"], HEAD)
-        self.assertEqual(pr["autor"], "dono")
+        self.assertEqual(pr["autor"], DONO)
         self.assertEqual(pr["registros"], [REVISAO])
         self.assertEqual(pr["arquivos"], ["novo.py", "velho.py"])
+        self.assertEqual(pr["apagados"], ["velho.py"])
+        self.assertEqual(pr["ramo_base"], "main")
+
+    def test_arquivo_apagado_e_nome_antigo_contam_como_sumidos(self):
+        arquivos = [{"filename": "a.py", "status": "removed"}, {"filename": "b.py", "status": "modified"}]
+        with Servidor(rotas_da_pr(arquivos)) as servidor:
+            pr = ler_pr(Cliente(ambiente(servidor)), "7")
+        self.assertEqual(pr["apagados"], ["a.py"])
+
+    def test_ponto_de_saida_e_commits_da_pr(self):
+        rotas = {
+            f"/repos/{REPO}/compare/main...{HEAD}": {"merge_base_commit": {"sha": SAIDA}},
+            f"/repos/{REPO}/pulls/7/commits": [{"sha": "1" * 40}, {"sha": HEAD}],
+        }
+        with Servidor(rotas) as servidor:
+            lido = ponto_de_saida_e_commits(Cliente(ambiente(servidor)), "7", "main", HEAD)
+        self.assertEqual(lido, {"base": SAIDA, "commits": ["1" * 40, HEAD]})
+
+    def test_ramo_base_com_barra_vai_escapado(self):
+        rotas = {f"/repos/{REPO}/compare/a%2Fb...{HEAD}": {"merge_base_commit": {"sha": SAIDA}}, f"/repos/{REPO}/pulls/7/commits": []}
+        with Servidor(rotas) as servidor:
+            lido = ponto_de_saida_e_commits(Cliente(ambiente(servidor)), "7", "a/b", HEAD)
+        self.assertEqual(lido["base"], SAIDA)
+
+    def test_comparacao_sem_ponto_de_saida_e_erro(self):
+        rotas = {f"/repos/{REPO}/compare/main...{HEAD}": {}, f"/repos/{REPO}/pulls/7/commits": []}
+        with Servidor(rotas) as servidor:
+            with self.assertRaisesRegex(ErroDoGitHub, "de que ponto de main"):
+                ponto_de_saida_e_commits(Cliente(ambiente(servidor)), "7", "main", HEAD)
 
     def test_manda_o_token_como_bearer(self):
         with Servidor(rotas_da_pr([])) as servidor:
@@ -143,6 +175,20 @@ class MainDoRegistro(unittest.TestCase):
             codigo, saida = rodar_main(ambiente(servidor, HEAD="d" * 40))
         self.assertEqual(codigo, 1)
         self.assertIn("um commit novo chegou", saida)
+
+    def test_pr_de_colaborador_sem_registro_estruturado_reprova(self):
+        rotas = rotas_da_pr([{"filename": "README.md"}], autor=COLABORADOR)
+        rotas[f"/repos/{REPO}/compare/main...{HEAD}"] = {"merge_base_commit": {"sha": SAIDA}}
+        rotas[f"/repos/{REPO}/pulls/7/commits"] = [{"sha": HEAD}]
+        with Servidor(rotas) as servidor:
+            codigo, saida = rodar_main(ambiente(servidor))
+        self.assertEqual(codigo, 1, saida)
+        self.assertIn("não traz o bloco estruturado", saida)
+
+    def test_pr_de_colaborador_sem_ponto_de_saida_nao_passa(self):
+        with Servidor(rotas_da_pr([{"filename": "README.md"}], autor=COLABORADOR)) as servidor:
+            codigo, saida = rodar_main(ambiente(servidor))
+        self.assertEqual(codigo, 2, saida)
 
     def test_uso_errado_sai_com_2(self):
         codigo, saida = rodar_main({"PR": "x"})

@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from scripts.freios.registro_da_pr import Pr, conferir
-from scripts.freios.test_registro_da_pr import HEAD, REPO, revisao
+from scripts.freios.test_registro_da_pr import DONO, HEAD, REPO, revisao
 
 RAIZ = Path(__file__).resolve().parents[2]
 WORKFLOWS = RAIZ / ".github" / "workflows"
@@ -276,7 +276,7 @@ class WorkflowQualidade(unittest.TestCase):
 
 class ModeloDaPr(unittest.TestCase):
     def conferir(self, corpo):
-        pr = Pr(corpo=corpo, head=HEAD, registros=[revisao(HEAD)], arquivos=["README.md"], autor="dono", repositorio=REPO)
+        pr = Pr(corpo=corpo, head=HEAD, registros=[revisao(HEAD)], arquivos=["README.md"], autor=DONO, repositorio=REPO)
         return conferir(pr)
 
     def preenchido(self, atencao, categoria="freio"):

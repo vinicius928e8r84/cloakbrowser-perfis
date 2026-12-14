@@ -91,13 +91,17 @@ def _das_linhas_novas(frontend, plano, limites, trabalho, opcoes):
     return _placar(len(candidatos), estados), _cobertura(estados)
 
 
+def ligar_os_modulos(frontend, copia):
+    modulos = Path(copia) / "node_modules"
+    modulos.mkdir()
+    for item in (Path(frontend) / "node_modules").resolve().iterdir():
+        os.symlink(item, modulos / item.name, target_is_directory=item.is_dir())
+
+
 def _montar_a_antiga(pasta, plano, trabalho):
     antiga = Path(trabalho) / "antiga"
     oficina.copiar(Path(pasta) / FRONTEND, antiga / FRONTEND)
-    modulos = antiga / FRONTEND / "node_modules"
-    modulos.mkdir()
-    for item in (Path(pasta) / FRONTEND / "node_modules").resolve().iterdir():
-        os.symlink(item, modulos / item.name, target_is_directory=item.is_dir())
+    ligar_os_modulos(Path(pasta) / FRONTEND, antiga / FRONTEND)
     oficina.sobrepor(antiga, plano.versoes_da_main)
     return antiga / FRONTEND
 

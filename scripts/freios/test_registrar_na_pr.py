@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.freios import registrar_na_pr
 from scripts.freios.registro_da_pr import Pr, conferir
 from scripts.freios.registrar_na_pr import corpo_com_a_prova, ler_argumentos, secao_da_prova
-from scripts.freios.test_registro_da_pr import FECHA, HEAD, OUTRO, REPO, prova, revisao
+from scripts.freios.test_registro_da_pr import DONO, FECHA, HEAD, OUTRO, REPO, prova, revisao
 
 CORPO = f"Atenção: BAIXA\nCategoria: freio\n\n{FECHA}\n"
 
@@ -25,7 +25,7 @@ class ClienteFalso:
         if metodo != "GET":
             self.escritas.append((metodo, caminho, corpo))
             return None
-        return {"body": self.corpo, "head": {"sha": self.head}, "user": {"login": "dono"}}
+        return {"body": self.corpo, "head": {"sha": self.head}, "user": {"login": DONO}}
 
     def todas(self, caminho):
         if caminho.endswith("/comments"):
@@ -102,7 +102,7 @@ class Revisao(unittest.TestCase):
 
     def test_recusa_quem_abriu_a_pr_como_revisor(self):
         args = list(REVISAO_ARGS)
-        args[6] = "dono"
+        args[6] = DONO
         codigo, saida = rodar(ClienteFalso(), *args)
         self.assertEqual(codigo, 1)
         self.assertIn("quem abriu a PR", saida)
@@ -121,7 +121,7 @@ class Revisao(unittest.TestCase):
 
 
 def conferir_com(registro):
-    return conferir(Pr(corpo=CORPO, head=HEAD, registros=[registro], autor="dono", repositorio=REPO))
+    return conferir(Pr(corpo=CORPO, head=HEAD, registros=[registro], autor=DONO, repositorio=REPO))
 
 
 class Prova(unittest.TestCase):

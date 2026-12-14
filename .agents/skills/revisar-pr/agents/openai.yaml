@@ -1,0 +1,5 @@
+interface:
+  display_name: "Revisar PR"
+  short_description: "Revisão independente de uma PR, com o registro que o CI reconfere"
+policy:
+  allow_implicit_invocation: false

@@ -263,5 +263,13 @@
       "frontend/vitest.config.*",
       "frontend/vitest.workspace.*"
     ]
+  },
+  "revisao": {
+    "da_casa": [
+      "vinicius928e8r84",
+      "dependabot[bot]"
+    ],
+    "sobreviventes_justificados_no_maximo": 3,
+    "segundos_por_teste_citado": 300
   }
 }
