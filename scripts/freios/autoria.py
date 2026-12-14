@@ -28,11 +28,11 @@ def _emails_do_robo(config):
     return emails
 
 
-def _problemas(commit, donos, aceitos):
+def _problemas(commit, donos, aceitos, herdado):
     problemas = []
-    if commit.autor.lower() not in donos:
+    if not herdado and commit.autor.lower() not in donos:
         problemas.append(f"autor {commit.autor}")
-    if commit.committer.lower() not in donos | aceitos:
+    if not herdado and commit.committer.lower() not in donos | aceitos:
         problemas.append(f"committer {commit.committer}")
     if COAUTOR.search(commit.mensagem):
         problemas.append("tem Co-authored-by")
@@ -51,12 +51,13 @@ def verificar(ctx):
     config = ctx.limites["autoria"]
     donos = {e.lower() for e in config["emails_do_dono"]} | _emails_do_robo(config)
     aceitos = {e.lower() for e in config["emails_de_commit_aceitos"]}
+    herdados = set(config.get("commits_com_autoria_herdada", []))
     base = ctx.base
     if base is None or not ref_existe(ctx.raiz, base):
         return _sem_base(ctx, base)
     achados = []
     for commit in commits_entre(ctx.raiz, base, "HEAD"):
-        problemas = _problemas(commit, donos, aceitos)
+        problemas = _problemas(commit, donos, aceitos, commit.sha in herdados)
         if problemas:
             detalhe = f"{commit.sha[:7]} {commit.assunto}: {', '.join(problemas)}"
             achados.append(Achado(ID, "", detalhe))

@@ -1,6 +1,10 @@
 {
   "tamanho": [
     {
+      "glob": "frontend/package-lock.json",
+      "motivo": "trava do frontend gerada pelo npm para instalações reproduzíveis"
+    },
+    {
       "glob": "scripts/freios/package-lock.json",
       "motivo": "trava de pacotes gerada pelo npm; ninguém a edita à mão"
     }

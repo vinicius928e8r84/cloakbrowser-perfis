@@ -31,9 +31,10 @@ class TesteDeAutoria(unittest.TestCase):
         self.repo.adicionar(f"f{self.contador}.txt", "x\n")
         return self.repo.commitar(mensagem, email=email, extra=extra)
 
-    def verificar(self, base="base"):
+    def verificar(self, base="base", herdados=()):
         ctx = montar_contexto(self.repo.raiz, "tudo", base)
-        ctx.limites = {**ctx.limites, **LIMITES_DE_TESTE}
+        config = {**LIMITES_DE_TESTE["autoria"], "commits_com_autoria_herdada": herdados}
+        ctx.limites = {**ctx.limites, "autoria": config}
         return autoria.verificar(ctx), ctx
 
     def test_commits_do_dono_sem_coautor_passam(self):
@@ -54,6 +55,20 @@ class TesteDeAutoria(unittest.TestCase):
         self.assertEqual(len(achados), 1)
         self.assertIn(sha[:7], achados[0].detalhe)
         self.assertIn("autor intruso@example.com", achados[0].detalhe)
+
+    def test_commit_herdado_so_autoriza_o_sha_inteiro(self):
+        herdado = self.commitar("importado", email=ROBO)
+        novo = self.commitar("novo com o mesmo autor", email=ROBO)
+        achados, _ = self.verificar(herdados=[herdado])
+        self.assertEqual(len(achados), 1)
+        self.assertIn(novo[:7], achados[0].detalhe)
+        self.assertEqual(len(self.verificar(herdados=[herdado[:7]])[0]), 2)
+
+    def test_commit_herdado_ainda_reprova_com_coautor(self):
+        herdado = self.commitar("importado\n\nCo-authored-by: Dono <dono@example.com>", email=ROBO)
+        achados, _ = self.verificar(herdados=[herdado])
+        self.assertEqual(len(achados), 1)
+        self.assertIn("Co-authored-by", achados[0].detalhe)
 
     def test_coautor_falha_mesmo_que_seja_o_dono(self):
         self.commitar("um\n\nCo-authored-by: Dono <dono@example.com>")

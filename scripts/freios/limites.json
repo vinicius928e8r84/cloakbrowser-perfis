@@ -150,7 +150,16 @@
   },
   "autoria": {
     "emails_do_dono": [
-      "48294278+vinicius928e8r84@users.noreply.github.com"
+      "48294278+vinicius928e8r84@users.noreply.github.com",
+      "144725040+aquilesneri@users.noreply.github.com"
+    ],
+    "commits_com_autoria_herdada": [
+      "83681b7b4698e3f690a244f9f44e522f4f8df37b",
+      "4c32c82ab0c9ed4ed2225184a1c1989363c51bfa",
+      "1d778e1dca2d7404e9e3abc4eadb6befc6a469dc",
+      "76b182f0628712e70e590941514e251d9202c679",
+      "9e8777a0afa0c61c746b3e8ccee76a080599b829",
+      "6489b7ee24422aacea5123ea4e37e5668877ccd8"
     ],
     "emails_de_commit_aceitos": [
       "noreply@github.com"
