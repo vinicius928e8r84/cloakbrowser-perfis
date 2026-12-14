@@ -1,7 +1,9 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 
-from . import acesso_perfis, crm_erros, crm_identidade, database, planos
+from . import acesso_perfis, crm_erros, crm_identidade, database, gastos_de_api, planos
 
 router = APIRouter()
 
@@ -31,7 +33,16 @@ def faturamento(resposta: Response, pessoa=Depends(crm_identidade.pessoa_atual))
     plano = planos.da_conta(pessoa)
     with database.get_db() as conn:
         grupos = sorted(acesso_perfis.grupos_para_convite(conn, pessoa).values())
-    return {"plano": plano, "conta": not pessoa.get("virtual", False), "limites": planos.LIMITES[plano], "grupos_de_convite": grupos}
+    return {
+        "plano": plano, "admin": acesso_perfis.e_admin(pessoa), "conta": not pessoa.get("virtual", False),
+        "limites": planos.LIMITES[plano], "grupos_de_convite": grupos,
+    }
+
+
+@router.get("/api/faturamento/gastos-apis")
+def gastos(resposta: Response, pessoa: Annotated[dict, Depends(crm_identidade.pessoa_atual)]):
+    resposta.headers["Cache-Control"] = "no-store"
+    return gastos_de_api.resumo(pessoa["id"])
 
 
 def titular(pessoa):

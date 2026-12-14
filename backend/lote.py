@@ -10,11 +10,19 @@ from datetime import timedelta
 
 from fastapi import HTTPException
 
-from .aquecimento_email import EmailDoPerfil
-from .opcoes_lote import OpcoesLote
-from . import aquecimento, aquecimento_cronograma, aquecimento_marca, aquecimento_tentativas, lote_notas, servidor_routes
+from . import (
+    aquecimento,
+    aquecimento_cronograma,
+    aquecimento_marca,
+    aquecimento_tentativas,
+    gastos_de_api,
+    lote_notas,
+    servidor_routes,
+)
 from . import database as db
+from .aquecimento_email import EmailDoPerfil
 from .browser_instance import browser_mgr
+from .opcoes_lote import OpcoesLote
 
 logger = logging.getLogger("cloakbrowser.manager.lote")
 
@@ -47,6 +55,7 @@ class Item:
     opcoes: OpcoesLote | None = None
     email: EmailDoPerfil | None = field(default=None, repr=False)
     notas: dict = field(default_factory=dict)
+    conta: str | None = field(default_factory=gastos_de_api.conta_atual, repr=False)
 
 
 @dataclass
@@ -304,12 +313,13 @@ async def _iniciar_o_aquecimento(lote: Lote, item: Item) -> bool:
     limite = time.monotonic() + ESPERA_DE_VAGA
     while True:
         try:
-            if item.email:
-                await aquecimento.iniciar(item.perfil_id, opcoes=item.opcoes, email=item.email)
-            elif item.opcoes:
-                await aquecimento.iniciar(item.perfil_id, opcoes=item.opcoes)
-            else:
-                await aquecimento.iniciar(item.perfil_id)
+            with gastos_de_api.da_conta(item.conta):
+                if item.email:
+                    await aquecimento.iniciar(item.perfil_id, opcoes=item.opcoes, email=item.email)
+                elif item.opcoes:
+                    await aquecimento.iniciar(item.perfil_id, opcoes=item.opcoes)
+                else:
+                    await aquecimento.iniciar(item.perfil_id)
             item.estado, item.mensagem = "aquecendo", ""
             return True
         except HTTPException as erro:

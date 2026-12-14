@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from . import aquecimento, aquecimento_cronograma
+from . import aquecimento, aquecimento_cronograma, crm_identidade, gastos_de_api
 from . import database as db
 
 router = APIRouter()
@@ -27,8 +27,9 @@ async def ler_aquecimento(profile_id: str):
 
 
 @router.post("/api/profiles/{profile_id}/aquecer")
-async def aquecer(profile_id: str):
-    return await aquecimento.iniciar(profile_id)
+async def aquecer(profile_id: str, pessoa: Annotated[dict, Depends(crm_identidade.pessoa_atual)]):
+    with gastos_de_api.da_conta(pessoa["id"]):
+        return await aquecimento.iniciar(profile_id)
 
 
 @router.post("/api/profiles/{profile_id}/aquecimento/mostrar")

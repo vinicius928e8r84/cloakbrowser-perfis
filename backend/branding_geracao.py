@@ -10,7 +10,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
 
-from . import gostos_ia, modelos_da_ia
+from . import crm_identidade, gastos_de_api, gostos_ia, modelos_da_ia
 from .informacoes_usuario_routes import StoreBranding, conta_local
 
 router = APIRouter(prefix="/api/profiles")
@@ -52,7 +52,9 @@ def gerar_png(
                 json={"model": modelo, "prompt": prompt, "n": 1, "size": tamanho, "output_format": "png", "quality": qualidade},
             )
             resposta.raise_for_status()
-            imagem = base64.b64decode(resposta.json()["data"][0]["b64_json"], validate=True)
+            dados = resposta.json()
+            gastos_de_api.registrar("openai", modelo, dados)
+            imagem = base64.b64decode(dados["data"][0]["b64_json"], validate=True)
             if not imagem.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise ValueError
     except httpx.HTTPStatusError as erro:
@@ -107,11 +109,12 @@ def gerar_branding(profile_id: str, pedido: PedidoBranding, request: Request):
         "Comunique o que a loja pretende oferecer sem inventar produtos específicos. "
         "generated_brand e generated_niche são o nome e o nicho do kit; não inclua logo_url."
     )
-    texto, modelo = _responder(
-        "respostas", sistema,
-        [{"role": "user", "content": json.dumps(contexto, ensure_ascii=False)}],
-        json_output=True, max_tokens=3200,
-    )
+    with gastos_de_api.da_conta(crm_identidade.pessoa_atual(request)["id"]):
+        texto, modelo = _responder(
+            "respostas", sistema,
+            [{"role": "user", "content": json.dumps(contexto, ensure_ascii=False)}],
+            json_output=True, max_tokens=3200,
+        )
     try:
         objeto = gostos_ia.objeto_json(texto)
         saida = {campo: valor for campo, valor in objeto.items() if campo in automaticos | metadados}

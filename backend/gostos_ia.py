@@ -5,6 +5,8 @@ import re
 
 import httpx
 
+from . import gastos_de_api
+
 ENDERECO = "https://api.anthropic.com/v1/messages"
 VERSAO_DA_API = "2023-06-01"
 MODELO = "claude-haiku-5-5"
@@ -58,9 +60,10 @@ def responder(
     return _enviar(chave, corpo, provedor, timeout)
 
 
-def _texto_da_resposta(resposta: httpx.Response, provedor: str) -> str:
+def _texto_da_resposta(resposta: httpx.Response, provedor: str, modelo: str) -> str:
     try:
         dados = resposta.json()
+        gastos_de_api.registrar(provedor, modelo, dados)
         if provedor != "claude":
             texto = dados["choices"][0]["message"]["content"]
             if not isinstance(texto, str):
@@ -93,7 +96,7 @@ def _enviar(chave: str, corpo: dict, provedor: str, timeout: float | None = None
         raise ErroDaIA("a IA recusou a chave")
     if resposta.status_code != 200:
         raise ErroDaIA(f"a IA respondeu com erro ({resposta.status_code})")
-    return _texto_da_resposta(resposta, provedor)
+    return _texto_da_resposta(resposta, provedor, corpo["model"])
 
 
 def objeto_json(texto: str) -> dict:

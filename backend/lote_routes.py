@@ -1,13 +1,20 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from . import (
+    aquecimento_falhas,
+    crm_identidade,
+    gastos_de_api,
+    informacoes_usuario_routes,
+    lote,
+    pastas_acesso,
+)
 from .aquecimento_email import EmailDoPerfil
-from . import pastas_acesso
-from . import aquecimento_falhas, informacoes_usuario_routes, lote
 from .opcoes_lote import OpcoesLote
 
 router = APIRouter()
@@ -38,10 +45,11 @@ def contas_cadastradas(pedido: SelecaoDePerfis, request: Request):
 
 
 @router.post("/api/aquecimento/lote")
-async def aquecer_em_lote(pedido: PedidoDeLote, request: Request):
+async def aquecer_em_lote(pedido: PedidoDeLote, request: Request, pessoa: Annotated[dict, Depends(crm_identidade.pessoa_atual)]):
     pastas_acesso.conferir_edicao(request, pedido.perfis)
     if pedido.opcoes is None:
-        return lote.iniciar(pedido.perfis)
+        with gastos_de_api.da_conta(pessoa["id"]):
+            return lote.iniciar(pedido.perfis)
     emails = {}
     if pedido.opcoes.conferir_email or pedido.opcoes.usar_email:
         for pid in dict.fromkeys(pedido.perfis):
@@ -52,7 +60,8 @@ async def aquecer_em_lote(pedido: PedidoDeLote, request: Request):
                     emails[pid] = perfil
             elif not dados.email.strip():
                 raise HTTPException(422, "Preencha o e-mail na aba Usuário de cada perfil selecionado.")
-    return lote.iniciar(pedido.perfis, opcoes=pedido.opcoes, emails=emails)
+    with gastos_de_api.da_conta(pessoa["id"]):
+        return lote.iniciar(pedido.perfis, opcoes=pedido.opcoes, emails=emails)
 
 
 @router.post("/api/aquecimento/lote/parar-depois")
