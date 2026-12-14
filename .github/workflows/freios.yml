@@ -22,56 +22,66 @@ jobs:
       FREIOS_RAMO: ${{ github.head_ref }}
       FREIOS_AUTOR_DA_PR: ${{ github.event.pull_request.user.login }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: A base é a main
+        if: github.event_name == 'pull_request' && github.event.pull_request.base.ref != 'main'
+        run: |
+          echo "esta PR aponta para outro ramo: os freios só valem para PR contra a main"
+          exit 1
+      - name: Freios da main em porta/
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event_name == 'pull_request' && 'main' || github.sha }}
+          path: porta
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Arquivos conferidos em pr/
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "24.22.2"
-      - name: Usar os freios da base
-        if: github.event_name == 'pull_request'
-        env:
-          BASE: ${{ github.event.pull_request.base.ref }}
-        run: |
-          if git cat-file -e "origin/$BASE:scripts/freios/freios.py" 2>/dev/null; then
-            rm -rf scripts/freios
-            git archive "origin/$BASE" scripts/freios | tar -x
-            echo "FREIOS_DA_BASE=1" >> "$GITHUB_ENV"
-            echo "freios da base origin/$BASE: a PR não consegue afrouxá-los"
-          else
-            echo "a base ainda não tem os freios: usando os da PR (só acontece na PR que os cria)"
-          fi
-      - name: Instalar ruff e ESLint
+      - name: Instalar ruff e ESLint da main
+        working-directory: porta
         run: |
           python -m pip install --disable-pip-version-check -r scripts/freios/requirements.txt
           npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/freios
       - name: Freios
+        working-directory: pr
         run: |
           set -o pipefail
-          python scripts/freios/freios.py --tudo --sem-testes 2>&1 | tee "$RUNNER_TEMP/freios.txt"
-      - name: Voltar aos freios da PR
-        if: ${{ !cancelled() && env.FREIOS_DA_BASE == '1' }}
-        run: |
-          rm -rf scripts/freios
-          git checkout -- scripts/freios
+          python -I ../porta/scripts/freios/freios.py --tudo --sem-testes 2>&1 | tee "$RUNNER_TEMP/freios.txt"
+      - name: Nenhuma ferramenta pulada
+        if: ${{ !cancelled() }}
+        working-directory: porta
+        run: python -E -s -m scripts.freios.sem_pulo "$RUNNER_TEMP/freios.txt"
+      - name: Testes dos freios da main
+        if: ${{ !cancelled() }}
+        working-directory: porta
+        run: python -E -s -m unittest discover -s scripts/freios -t .
       - name: Instalar ruff e ESLint da PR
-        if: ${{ !cancelled() && env.FREIOS_DA_BASE == '1' }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        working-directory: pr
         run: |
           python -m pip install --disable-pip-version-check -r scripts/freios/requirements.txt
           npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/freios
-      - name: Freios nos arquivos da PR
-        if: ${{ !cancelled() && env.FREIOS_DA_BASE == '1' }}
+      - name: Freios da PR nos arquivos dela
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        working-directory: pr
         run: |
           set -o pipefail
           python scripts/freios/freios.py --tudo --sem-testes 2>&1 | tee "$RUNNER_TEMP/freios-da-pr.txt"
-      - name: Nenhuma ferramenta pulada
-        if: ${{ !cancelled() }}
-        run: python -m scripts.freios.sem_pulo "$RUNNER_TEMP"/freios*.txt
-      - name: Testes
-        if: ${{ !cancelled() }}
+      - name: Nenhuma ferramenta pulada nos freios da PR
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        working-directory: pr
+        run: python -m scripts.freios.sem_pulo "$RUNNER_TEMP/freios-da-pr.txt"
+      - name: Testes dos freios da PR
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        working-directory: pr
         run: python -m unittest discover -s scripts/freios -t .
