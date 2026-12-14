@@ -1,9 +1,10 @@
 from backend import database
-from backend.tests.apoio_crm import criar_pessoa
+from backend.tests.apoio_crm import criar_pessoa, criar_primeiro_admin
 
 
 def test_acoes_da_pasta(app_client):
     c = app_client
+    criar_primeiro_admin(c)
     pessoa = criar_pessoa(c, "Membro", "membro@example.test")
     pid = database.create_profile("Perfil de teste")["id"]
     foto = c.get("/api/grupos").json()
