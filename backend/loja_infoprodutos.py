@@ -4,6 +4,7 @@ import json
 import re
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from threading import Lock
@@ -345,4 +346,6 @@ def redigir(pasta: Path, plano: Plano, itens: list[dict], regional: dict, chave:
             gravar_json(destino, {"capitulos": capitulos})
 
     with ThreadPoolExecutor(max_workers=3) as trabalhadores:
-        list(trabalhadores.map(escrever, itens))
+        tarefas = [trabalhadores.submit(copy_context().run, escrever, item) for item in itens]
+        for tarefa in tarefas:
+            tarefa.result()
