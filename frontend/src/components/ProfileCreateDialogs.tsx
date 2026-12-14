@@ -37,7 +37,7 @@ export function ProfileCreateDialogs({
     {!somenteManual && view === "create-auto" && (
       <ModalDoPainel title="Novo perfil · Automático" onClose={() => { if (!criando()) setView("empty"); }} wide>
         {error && <p role="alert" className="px-5 pt-3 text-sm text-red-300">{error}</p>}
-        <NovoPerfilAutomatico onCreate={(dados, concluir, abrirLoja) => handleCreate({ ...dados, modo_criacao: "automatico" }, concluir, abrirLoja)}
+        <NovoPerfilAutomatico onCreate={(dados, concluir) => handleCreate({ ...dados, modo_criacao: "automatico" }, concluir)}
           onImport={importarLote} onBack={() => setView("create-choice")}
           nativePicker={systemStatus?.host_os === "macos" && ["127.0.0.1", "localhost", "[::1]"].includes(window.location.hostname)} />
       </ModalDoPainel>
