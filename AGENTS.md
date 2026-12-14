@@ -1,5 +1,17 @@
 # Agent Instructions
 
+## Desenvolvimento no GitHub privado
+
+As tarefas do Codex e dos demais agentes começam na versão publicada de `pessoal/agentes/alteracoes-do-mac`. O remoto `pessoal` deve apontar para `aquilesneri/multilogin`.
+
+1. Confira o status, os remotos e as worktrees. Preserve as alterações da pasta de origem.
+2. Rode `git fetch pessoal`. Crie uma worktree e uma branch por tarefa. No Codex, use `git worktree add -b agente/codex-NOME ~/.codex/worktrees/multilogin-NOME/cloakbrowser-perfis pessoal/agentes/alteracoes-do-mac` e vincule a pasta ao chat. Troque `NOME` pelo nome da tarefa.
+3. Faça as edições e os testes naquela pasta. Para rodar o painel ou o app, use porta e diretório de dados próprios para a tarefa.
+4. Compare a branch com a base, revise os arquivos removidos e publique apenas a branch da tarefa em `pessoal`. Use o e-mail no-reply do GitHub da conta dona do privado nos novos commits.
+5. Integre em `agentes/alteracoes-do-mac` quando o usuário pedir uma versão comum. Confira os dois lados dos conflitos, valide o resultado integrado e publique no privado. Envie uma branch ou abra um PR no repositório do Vinicius somente mediante pedido explícito.
+
+Este fluxo substitui as instruções de push e limpeza de stashes ou branches do fluxo geral abaixo no trabalho privado. Preserve arquivos e branches de outras sessões.
+
 This project uses **bd** (beads) for issue tracking. Run `bd onboard` to get started.
 
 ## Quick Reference
