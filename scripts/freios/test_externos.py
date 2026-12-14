@@ -130,6 +130,35 @@ class TesteDeFerramentasExternas(unittest.TestCase):
         self.assertIn(repr(["--config", str(casa / "scripts/freios/ruff.toml"), "--prefix", str(casa / "scripts/freios"), "pasta"]), detalhe)
         self.assertIn(str(Path(self.raiz).resolve()), detalhe)
 
+    def com_pastas_locais(self, arquivos=None, links=None):
+        self.configurar()
+        codigo = "import sys; print(sys.argv[1:]); sys.exit(1)"
+        item = {**ferramenta(codigo), "opcao_de_exclusao": "--fora", "pastas_locais": ["debug", ".plans"]}
+        ctx = contexto_de_memoria(arquivos or {}, links=links, raiz=self.raiz)
+        ctx.limites = {**ctx.limites, "ferramentas": [item]}
+        return externos.verificar(ctx)[0].detalhe
+
+    def test_pasta_local_sem_arquivo_rastreado_fica_fora_pelo_caminho_inteiro(self):
+        raiz = self.raiz.resolve()
+        esperado = ["--fora", str(raiz / "debug"), "--fora", str(raiz / ".plans"), "pasta"]
+        self.assertIn(repr(esperado), self.com_pastas_locais())
+
+    def test_pasta_local_com_arquivo_rastreado_e_conferida(self):
+        raiz = self.raiz.resolve()
+        detalhe = self.com_pastas_locais({"debug/dentro/a.py": "x = 1\n"})
+        self.assertIn(repr(["--fora", str(raiz / ".plans"), "pasta"]), detalhe)
+
+    def test_link_rastreado_com_o_nome_da_pasta_local_e_conferido(self):
+        raiz = self.raiz.resolve()
+        detalhe = self.com_pastas_locais(links={".plans": "backend"})
+        self.assertIn(repr(["--fora", str(raiz / "debug"), "pasta"]), detalhe)
+
+    def test_sem_a_opcao_de_exclusao_nenhuma_pasta_fica_fora(self):
+        self.configurar()
+        codigo = "import sys; print(sys.argv[1:]); sys.exit(1)"
+        item = {**ferramenta(codigo), "pastas_locais": ["debug"]}
+        self.assertIn(repr(["pasta"]), externos.verificar(self.contexto([item]))[0].detalhe)
+
     def test_a_configuracao_do_repo_lista_ruff_e_eslint(self):
         ctx = contexto_de_memoria({})
         self.assertEqual([f["nome"] for f in ctx.limites["ferramentas"]], ["ruff", "eslint"])
