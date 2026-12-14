@@ -31,7 +31,7 @@ O serviço é uma **unit do sistema** (`/etc/systemd/system/porteiro-app.service
 | Espelho da `main`, clones, venv, `node_modules` | `/var/lib/porteiro-app/` | `porteiro-app`, `0700` |
 | Credenciais do dono (`gh`, SSH, etc.) | `/home/factory` | invisível ao serviço (`ProtectHome=yes`) |
 
-Só `/var/lib/porteiro-app` é gravável para o serviço; o resto do disco é somente leitura, `/tmp` é só dele e o `/proc` só mostra os processos dele. Tudo o que ele cria nasce `0600` (`UMask=0077`). Não tem capacidade nenhuma, não ganha privilégio, não cria namespace, não troca de usuário e só faz as chamadas de sistema de um serviço comum (`SystemCallFilter=@system-service`, sem `@privileged` e `@resources`). `MemoryDenyWriteExecute` fica de fora de propósito: o node do ESLint precisa de memória executável.
+Só `/var/lib/porteiro-app` é gravável para o serviço; o resto do disco é somente leitura (inclusive `/etc/porteiro-app`, que o serviço lê mas não reescreve: `ReadOnlyPaths=`), `/tmp` e `/dev/shm` são só dele (o `/dev/shm` do host não aparece) e o `/proc` só mostra os processos dele. Tudo o que ele cria nasce `0600` (`UMask=0077`). Não tem capacidade nenhuma, não ganha privilégio, não cria namespace, não troca de usuário e só faz as chamadas de sistema de um serviço comum (`SystemCallFilter=@system-service`, sem `@privileged` e `@resources`). `MemoryDenyWriteExecute` fica de fora de propósito: o node do ESLint precisa de memória executável.
 
 ## Passos
 
@@ -82,11 +82,11 @@ Os passos 1 a 3 são do dono (conta do GitHub). Os demais, do chief na VPS (prec
    ```
    Esperado nesta VPS (systemd 255): `Overall exposure level for porteiro-app.service: 1.1 OK` (a unit antiga, de usuário, dava 8.0 EXPOSED). Agora o efeito, com as mesmas propriedades da unit:
    ```bash
-   props=(); while IFS= read -r linha; do props+=(--property="$linha"); done < <(sed -n '/^\[Service\]/,/^\[Install\]/p' /etc/systemd/system/porteiro-app.service | grep -E '^(User|Group|StateDirectory|ConfigurationDirectory|UMask|NoNewPrivileges|CapabilityBoundingSet|AmbientCapabilities|Protect|Private|ProcSubset|Restrict|LockPersonality|RemoveIPC|KeyringMode|SystemCall)')
-   sudo systemd-run --wait --pipe --collect "${props[@]}" bash -c 'for c in "ls /home/factory" "touch /usr/prova" "touch /etc/prova" "touch /var/lib/porteiro-app/prova"; do if bash -c "$c" >/dev/null 2>&1; then echo "PODE   $c"; else echo "NEGADO $c"; fi; done; grep NoNewPrivs /proc/self/status; id -un'
+   props=(); while IFS= read -r linha; do props+=(--property="$linha"); done < <(sed -n '/^\[Service\]/,/^\[Install\]/p' /etc/systemd/system/porteiro-app.service | grep -E '^(User|Group|StateDirectory|ConfigurationDirectory|UMask|NoNewPrivileges|CapabilityBoundingSet|AmbientCapabilities|Protect|Private|ReadOnlyPaths|TemporaryFileSystem|ProcSubset|Restrict|LockPersonality|RemoveIPC|KeyringMode|SystemCall)')
+   sudo systemd-run --wait --pipe --collect "${props[@]}" bash -c 'for c in "ls /home/factory" "touch /usr/prova" "touch /etc/prova" "touch /etc/porteiro-app/config.json" "touch /dev/shm/prova" "touch /var/lib/porteiro-app/prova"; do if bash -c "$c" >/dev/null 2>&1; then echo "PODE   $c"; else echo "NEGADO $c"; fi; done; grep NoNewPrivs /proc/self/status; id -un'
    sudo rm -f /var/lib/porteiro-app/prova
    ```
-   Esperado: `NEGADO` nas três primeiras linhas, `PODE` só em `touch /var/lib/porteiro-app/prova`, `NoNewPrivs: 1` e `porteiro-app`. Se `ls /home/factory` der `PODE`, não ligue o serviço.
+   Esperado: `NEGADO` nas cinco primeiras linhas, `PODE` só em `touch /var/lib/porteiro-app/prova`, `NoNewPrivs: 1` e `porteiro-app`. Se `ls /home/factory` der `PODE`, não ligue o serviço.
 8. **Ligar e ver os checks do App aparecerem:**
    ```bash
    sudo systemctl enable --now porteiro-app.service

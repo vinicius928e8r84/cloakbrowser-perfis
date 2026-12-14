@@ -1,6 +1,7 @@
 import unittest
 
 from scripts.freios.app_porta import checks
+from scripts.freios.app_porta.api import ErroDaApi
 from scripts.freios.app_porta.apoio_de_teste import APP_ID, HEAD, ID_DO_ACTIONS, OUTRO, ComOServidor, pr_de
 from scripts.freios.app_porta.checks import Resultado
 from scripts.freios.app_porta.ciclo import FREIOS, REGISTRO, Cumprimento, Estado, cumprir
@@ -198,8 +199,8 @@ class Falhas(ComCiclo):
 
     def test_pr_que_mudou_de_head_antes_dos_freios_pula_o_head_velho(self):
         self.abrir(1)
-        self.abrir(2)
-        self.operacoes.ao_rodar = lambda: self.abrir(2, head=OUTRO)
+        self.abrir(2, head=OUTRO)
+        self.operacoes.ao_rodar = lambda: self.abrir(2, head="c" * 40)
         self.cumprimento.um_ciclo()
         rodados = [c for c in self.operacoes.chamadas if c[0] == "freios"]
         self.assertEqual([c[1] for c in rodados], [1])
@@ -283,6 +284,48 @@ class RegistroNaoFicaVerdeVelho(ComCiclo):
         self.servidor.recusar_head.add(OUTRO)
         self.cumprimento.um_ciclo()
         self.assertEqual([r["conclusion"] for r in self.nossas(FREIOS) if r["head_sha"] == HEAD], ["success"])
+
+    def test_excecao_inesperada_no_registro_derruba_o_verde_e_fica_para_tentar_de_novo(self):
+        self.abrir()
+        self.cumprimento.um_ciclo()
+        self.abrir(updated_at="2026-12-14T10:30:00Z")
+        self.operacoes.rodar_registro = lambda pr: (_ for _ in ()).throw(ValueError("surpresa"))
+        self.cumprimento.um_ciclo()
+        run = self.nossas(REGISTRO)[0]
+        self.assertEqual((run["status"], run["conclusion"], run["external_id"]), ("completed", "failure", "retentar"))
+
+    def test_erro_da_api_ao_publicar_os_freios_de_uma_pr_nao_para_os_freios_das_outras(self):
+        self.abrir(2, head=OUTRO)
+        self.abrir(1)
+        original = self.cumprimento.conferir_freios
+        self.operacoes.registro = Resultado(True, "Registro da PR: ok", "ok")
+
+        def conferir(pr, run):
+            if pr["head"]["sha"] == OUTRO:
+                self.servidor.recusar_head.add(OUTRO)
+            return original(pr, run)
+
+        self.cumprimento.conferir_freios = conferir
+        self.cumprimento.um_ciclo()
+        self.assertEqual([r["conclusion"] for r in self.nossas(FREIOS) if r["head_sha"] == HEAD], ["success"])
+
+    def test_erro_da_api_ao_reavaliar_entre_dois_freios_nao_para_os_freios_seguintes(self):
+        self.abrir(2, head=OUTRO)
+        self.abrir(1)
+        chamadas = []
+        original = self.cumprimento.prs_abertas
+
+        def prs_abertas():
+            chamadas.append(1)
+            if len(chamadas) == 2:
+                raise ErroDaApi("o GitHub respondeu 502")
+            return original()
+
+        self.cumprimento.prs_abertas = prs_abertas
+        rodados = []
+        self.cumprimento.conferir_freios = lambda pr, run: rodados.append(pr["number"])
+        self.cumprimento.um_ciclo()
+        self.assertEqual(sorted(rodados), [1, 2])
 
 
 class MesmoHeadEmDuasPrs(ComCiclo):

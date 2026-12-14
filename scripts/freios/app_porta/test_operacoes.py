@@ -19,6 +19,10 @@ if pathlib.Path("falha.txt").exists():
 if pathlib.Path("pulo.txt").exists():
     print("aviso: ESLint pulado: nao instalado")
 """
+FLAGS_DO_PYTHON = (
+    "import sys\n"
+    'print("isolado=" + str(sys.flags.isolated), "sem_ambiente=" + str(sys.flags.ignore_environment), "sem_site=" + str(sys.flags.no_user_site))\n'
+)
 BASE = {
     "scripts/__init__.py": "",
     "scripts/freios/__init__.py": "",
@@ -116,6 +120,16 @@ class Freios(ComOperacoes):
         self.operacoes.limpar()
         self.assertFalse(self.config.trabalho.joinpath("pr").exists())
 
+    def test_freios_da_main_rodam_com_python_isolado(self):
+        self.preparar({**BASE, "scripts/freios/freios.py": FLAGS_DO_PYTHON})
+        resultado = self.operacoes.rodar_freios(self.pr({"x.txt": "1\n"}))
+        self.assertIn("isolado=1", resultado.texto)
+
+    def test_conferencia_de_ferramenta_pulada_roda_sem_ambiente_nem_site_do_usuario(self):
+        self.preparar({**BASE, "scripts/freios/sem_pulo.py": FLAGS_DO_PYTHON})
+        resultado = self.operacoes.rodar_freios(self.pr({"x.txt": "1\n"}))
+        self.assertIn("sem_ambiente=1 sem_site=1", resultado.texto)
+
 
 class Registro(ComOperacoes):
     @classmethod
@@ -160,6 +174,11 @@ class Registro(ComOperacoes):
         resultado = self.operacoes.rodar_registro(pr_de(404, HEAD))
         self.assertFalse(resultado.ok)
         self.assertTrue(resultado.retentar)
+
+    def test_registro_da_main_roda_sem_ambiente_nem_site_do_usuario(self):
+        self.preparar({**self.arquivos, "scripts/freios/registro_da_pr.py": FLAGS_DO_PYTHON})
+        resultado = self.operacoes.rodar_registro(self.servidor.prs[3])
+        self.assertIn("sem_ambiente=1 sem_site=1", resultado.texto)
 
 
 if __name__ == "__main__":

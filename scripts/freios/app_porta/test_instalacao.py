@@ -54,6 +54,8 @@ class Unidade(unittest.TestCase):
         self.assertEqual(self.valores("StateDirectoryMode"), ["0700"])
         self.assertEqual(self.valores("ConfigurationDirectoryMode"), ["0700"])
         self.assertEqual(self.valores("PrivateTmp"), ["yes"])
+        self.assertEqual(self.valores("ReadOnlyPaths"), ["/etc/porteiro-app"])
+        self.assertEqual(self.valores("TemporaryFileSystem"), ["/dev/shm"])
 
     def test_o_que_o_servico_cria_nasce_so_do_dono_e_nao_ganha_privilegio(self):
         self.assertEqual(self.valores("UMask"), ["0077"])
