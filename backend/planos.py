@@ -29,14 +29,26 @@ def conferir_cota(plano, recurso, total):
 
 
 def conferir_equipe(conn, equipe_id, pessoa_id, delegando_plus=False):
-    gerenciamento_plus = delegando_plus or conn.execute("""
-        SELECT 1 FROM team_members m JOIN people p ON p.id=m.pessoa_id
+    gestores = {r[0] for r in conn.execute("""
+        SELECT m.pessoa_id FROM team_members m JOIN people p ON p.id=m.pessoa_id
         WHERE m.equipe_id=? AND m.papel='dono' AND m.raiz=1 AND p.papel='plus'
-    """, (equipe_id,)).fetchone()
-    if not gerenciamento_plus:
+    """, (equipe_id,))}
+    if delegando_plus:
+        gestores.add(pessoa_id)
+    elif pessoa_id and conn.execute("SELECT 1 FROM team_members WHERE equipe_id=? AND pessoa_id=?", (equipe_id, pessoa_id)).fetchone():
         return
-    total, vinculado = conn.execute("""
-        SELECT count(*), coalesce(max(pessoa_id=?), 0) FROM team_members WHERE equipe_id=?
-    """, (pessoa_id, equipe_id)).fetchone()
-    if total + (not vinculado) > LIMITES["plus"]["pessoas"]:
-        raise Conflito("O plano Plus permite até 5 pessoas por equipe, incluindo quem gerencia.")
+    for gestor in gestores:
+        grupos = {equipe_id} | {r[0] for r in conn.execute("""
+            SELECT equipe_id FROM team_members WHERE pessoa_id=? AND raiz=1 AND papel='dono'
+        """, (gestor,))}
+        marcadores = ",".join("?" for _ in grupos)
+        membros = {r[0] for r in conn.execute(
+            f"SELECT pessoa_id FROM team_members WHERE equipe_id IN ({marcadores})", tuple(grupos)
+        )}
+        pendentes = {r[0] for r in conn.execute(f"""
+            SELECT p.id FROM convites_de_grupo g JOIN convites_privilegiados c ON g.codigo=c.codigo
+            JOIN people p ON p.email=c.email WHERE g.equipe_id IN ({marcadores})
+        """, tuple(grupos))}
+        total = len(membros | pendentes | {gestor, pessoa_id})
+        if total > LIMITES["plus"]["pessoas"]:
+            raise Conflito("O Plus permite até 5 pessoas somando seus grupos gerenciados, incluindo sua conta e convites pendentes.")

@@ -2,11 +2,13 @@ from backend.tests.apoio_crm import SENHA, criar_pessoa, criar_primeiro_admin, e
 
 
 def test_admin_convida_usuario_e_usuario_nao_pode_convidar(app_client):
-    criar_primeiro_admin(app_client)
+    fundador = criar_primeiro_admin(app_client)
     admin = criar_pessoa(app_client, "Admin", "admin2@example.com", "admin")
     entrar(app_client, admin["email"])
     rota = "/api/convidados/privilegiados"
     dados = {"nome": "Pessoa", "email": "pessoa@example.com", "papel": "operador", "permissoes": {"acessos": ["geral.tarefas"]}}
+    assert app_client.post(rota, json=dados).status_code == 403
+    entrar(app_client, fundador["email"])
     criado = app_client.post(rota, json=dados)
     assert criado.status_code == 201
     codigo = criado.json()["codigo"]
@@ -19,7 +21,7 @@ def test_admin_convida_usuario_e_usuario_nao_pode_convidar(app_client):
     assert (cadastrado["estado"], cadastrado["papel"]) == ("cadastrado", "operador")
     assert cadastrado["codigo"] == codigo
     assert cadastrado["convidadoPor"] == criado.json()["convidadoPor"] == {
-        "nome": admin["nome"], "email": admin["email"], "papel": "admin",
+        "nome": fundador["nome"], "email": fundador["email"], "papel": "fundador",
     }
     assert cadastrado["permissoes"]["acessos"] == ["geral.metas"]
     entrar(app_client, dados["email"])

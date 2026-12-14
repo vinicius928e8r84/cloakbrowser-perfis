@@ -8,53 +8,41 @@ import { crmApi, type PessoaDoCrm } from "../lib/crmApi";
 import { request } from "../lib/api";
 import { useConfirmacao } from "./useConfirmacao";
 import { atualizarGrupos, emailKey, readGroups } from "../lib/localGroups";
+import { usePlano } from "../lib/planoDaConta";
 import { tema } from "../lib/temaClocap";
 
 import { PermissoesDoConvite, resumoDasPermissoes, type PermissoesRegistradas } from "./PermissoesDoConvite";
 
-type Convite = { convidadoPor?: IdentificacaoConvite | null; papel?: string; gerenciavel?: boolean; nome?: string; codigo?: string; email: string; criadoEm: string; estado: "pendente" | "cadastrado"; permissoes?: PermissoesRegistradas };
+type Convite = { convidadoPor?: IdentificacaoConvite | null; papel?: string; gerenciavel?: boolean; podeCancelar?: boolean; nome?: string; codigo?: string; email: string; criadoEm: string; estado: "pendente" | "cadastrado"; permissoes?: PermissoesRegistradas };
 const chave = "clocap.convites.pendentes.v1";
-const alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-function gerarCodigo(convites: Convite[]): string {
-  const usados = new Set(convites.map(convite => convite.codigo));
-  while (true) {
-    const bytes = crypto.getRandomValues(new Uint8Array(8));
-    const texto = Array.from(bytes, byte => alfabeto[byte % alfabeto.length]).join("");
-    if (!/[A-Z]/.test(texto) || !/[0-9]/.test(texto)) continue;
-    const codigo = texto.slice(0, 4) + "-" + texto.slice(4);
-    if (!usados.has(codigo)) return codigo;
-  }
-}
-
 function ler(): Convite[] {
   try {
     const dados: unknown = JSON.parse(localStorage.getItem(chave) ?? "[]");
     if (!Array.isArray(dados)) return [];
     const convites: Convite[] = dados.filter((item): item is Convite => !!item && typeof item.email === "string"
       && typeof item.criadoEm === "string" && item.estado === "pendente");
-    if (convites.some(c => !c.codigo)) {
-      for (const convite of convites) {
-        if (!convite.codigo) convite.codigo = gerarCodigo(convites);
-      }
-      localStorage.setItem(chave, JSON.stringify(convites));
-    }
     return convites;
   } catch { return []; }
 }
 
 export function ConvitesDeUsuarios() {
+  const { plano } = usePlano();
   const [ator, setAtor] = useState("");
+  const [grupos, setGrupos] = useState<string[]>([]);
+  const [grupo, setGrupo] = useState("");
+  const conviteDeGrupo = ator === "plus" || ator === "admin";
 
-  const [autor, setAutor] = useState<IdentificacaoConvite>();
   const [perfil, setPerfil] = useState<Convite | null>(null);
   const [privilegiados, setPrivilegiados] = useState<Convite[]>([]);
   const [contas, setContas] = useState<PessoaDoCrm[]>([]);
   const [criando, setCriando] = useState(false);
   useEffect(() => {
     crmApi.sessao().then(({ pessoa }) => {
-      if (pessoa) setAutor({ nome: pessoa.nome, email: pessoa.email, papel: pessoa.papel });
       if (pessoa && !pessoa.virtual) setAtor(pessoa.papel);
+      if (pessoa && !pessoa.virtual && ["plus", "admin"].includes(pessoa.papel)) {
+        void request<{ grupos_de_convite: string[] }>("/api/faturamento")
+          .then(dados => setGrupos(dados.grupos_de_convite ?? [])).catch(() => {});
+      }
     }).catch(() => {});
     if (ler().length) crmApi.listarPessoas().then(({ itens }) => setContas(itens ?? [])).catch(() => {});
     request<Convite[]>("/api/convidados/privilegiados").then(itens => {
@@ -78,6 +66,14 @@ export function ConvitesDeUsuarios() {
   function gravar(lista: Convite[]) {
     localStorage.setItem(chave, JSON.stringify(lista));
     setConvites(lista);
+  }
+  async function cancelar(convite: Convite) {
+    if (!convite.codigo || !await confirmar("Cancelar convite?", "O código deixa de funcionar e a vaga volta a ficar disponível.", "Cancelar convite")) return;
+    try {
+      await request(`/api/convidados/privilegiados/${encodeURIComponent(convite.codigo)}`, { method: "DELETE" });
+      setPrivilegiados(lista => lista.filter(c => c.codigo !== convite.codigo));
+      setAviso("Convite cancelado.");
+    } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui cancelar o convite."); }
   }
   async function excluir(convite: Convite) {
     if (!await confirmar("Excluir usuário?", "Excluir " + convite.email + " do Clocap Browser? O código, as permissões, o cadastro, as sessões e os vínculos desse usuário serão apagados.", "Excluir usuário")) return;
@@ -114,51 +110,45 @@ export function ConvitesDeUsuarios() {
     const destino = emailKey(email);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(destino)) return setErro("Informe um e-mail válido.");
     if (criando) return;
-    if (!registradas) return setErro("Registre as permissões deste usuário antes de convidar.");
-    if (ator === "admin" || ator === "fundador") {
-      if (ler().some(c => c.email === destino)) return setErro("Este e-mail já está em Convidados.");
-      setCriando(true);
-      try {
-        const novo = await request<Convite>("/api/convidados/privilegiados", { method: "POST", body: JSON.stringify({ nome, email: destino, papel, permissoes }) });
-        setPrivilegiados(lista => [...lista, { ...novo, gerenciavel: ["operador", "plus", "essencial"].includes(papel) || (ator === "fundador" && papel === "admin") }]);
-        setEmail(""); setNome(""); setPermissoes(null); setAviso("Convite criado. Código: " + novo.codigo);
-      } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível criar o convite."); }
-      finally { setCriando(false); }
-      return;
-    }
-    if (!permissoes || permissoes.email !== destino) return setErro("Registre as permissões deste usuário antes de convidar.");
-    const atuais = ler();
-    if ([...atuais, ...privilegiados].some(c => c.email === destino)) return setErro("Este e-mail já está em Convidados.");
+    if (conviteDeGrupo ? !grupo : !registradas) return setErro(conviteDeGrupo ? "Selecione o grupo." : "Registre as permissões deste usuário antes de convidar.");
+    if (!conviteDeGrupo && ler().some(c => c.email === destino)) return setErro("Este e-mail já está em Convidados.");
+    setCriando(true);
     try {
-      const codigo = gerarCodigo(atuais);
-      const novos: Convite[] = [...atuais, { nome: nome.trim(), email: destino, codigo, convidadoPor: autor, criadoEm: new Date().toISOString(), estado: "pendente", permissoes }];
-      localStorage.setItem(chave, JSON.stringify(novos));
-      setConvites(novos); setNome(""); setEmail(""); setPermissoes(null);
-      setAviso("Convite criado. Código: " + codigo);
-    } catch { setErro("Não consegui guardar o convite neste navegador. Tente novamente."); }
+      const dados = conviteDeGrupo ? { email: destino, grupo, papel: "operador" } : { nome, email: destino, papel, permissoes };
+      const novo = await request<Convite>("/api/convidados/privilegiados", { method: "POST", body: JSON.stringify(dados) });
+      setPrivilegiados(lista => [...lista, { ...novo, gerenciavel: !conviteDeGrupo && papel !== "fundador" }]);
+      setEmail(""); setNome(""); setPermissoes(null);
+      setAviso(conviteDeGrupo ? "Convite disponível na conta do membro." : "Convite criado. Código: " + novo.codigo);
+    } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível criar o convite."); }
+    finally { setCriando(false); }
   }
-  if (ator && ator !== "admin" && ator !== "fundador") return null;
-  const locais = convites.filter(c => !privilegiados.some(p => emailKey(p.email) === emailKey(c.email)));
+  if (plano === "essencial" || (ator !== "fundador" && !conviteDeGrupo)) return null;
+  const locais = conviteDeGrupo ? [] : convites.filter(c => !privilegiados.some(p => emailKey(p.email) === emailKey(c.email)));
   const convidados = [...locais, ...privilegiados];
   return <section className="space-y-4 rounded-xl border border-[#eaecf0] p-4">
-    <h3 className="font-semibold">Convidar usuário</h3>
+    <h3 className="font-semibold">{conviteDeGrupo ? "Convidar membro para um grupo" : "Convidar usuário"}</h3>
     <form onSubmit={convidar} className="flex flex-wrap items-end gap-3">
-      <label className={tema.rotulo}>Nome do convidado
+      {!conviteDeGrupo && <label className={tema.rotulo}>Nome do convidado
         <input className={tema.campo} required maxLength={120} pattern=".*\S.*" value={nome} onChange={e => setNome(e.target.value)} />
-      </label>
+      </label>}
       <label className={`${tema.rotulo} min-w-60 flex-1`}>E-mail do convidado
         <input className={tema.campo} type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => { setEmail(e.target.value); if (emailKey(e.target.value) !== destinoAtual) setPermissoes(null); setErro(""); setAviso(""); }} placeholder="nome@exemplo.com" />
       </label>
-      <button type="button" className={tema.botaoSecundario} disabled={!emailValido} aria-haspopup="dialog" onClick={() => setEditarPermissoes(true)}><ShieldCheck size={17} />Permissões</button>
-      <button className={tema.botaoPrimario} disabled={criando || !emailValido || !registradas}><UserPlus size={17} />Convidar</button>
+      {conviteDeGrupo ? <label className={tema.rotulo}>Grupo
+        <select className={tema.campo} value={grupo} required onChange={e => setGrupo(e.target.value)}>
+          <option value="">Selecione um grupo</option>
+          {grupos.map(nome => <option key={nome}>{nome}</option>)}
+        </select>
+      </label> : <button type="button" className={tema.botaoSecundario} disabled={!emailValido} aria-haspopup="dialog" onClick={() => setEditarPermissoes(true)}><ShieldCheck size={17} />Permissões</button>}
+      <button className={tema.botaoPrimario} disabled={criando || !emailValido || (conviteDeGrupo ? !grupo : !registradas)}><UserPlus size={17} />Convidar</button>
     </form>
-    <p className="text-sm text-[#717885]">{registradas ? `Permissões registradas: ${resumoDasPermissoes(permissoes)}.` : "Informe o e-mail e registre as permissões para habilitar o convite."}</p>
+    <p className="text-sm text-[#717885]">{conviteDeGrupo ? "A pessoa precisa ter uma conta no Clocap para aceitar o convite." : registradas ? `Permissões registradas: ${resumoDasPermissoes(permissoes)}.` : "Informe o e-mail e registre as permissões para habilitar o convite."}</p>
     {editarPermissoes && <PermissoesDoConvite ator={ator} email={destinoAtual} atual={permissoes} fechar={() => setEditarPermissoes(false)} registrar={dados => { setPermissoes(dados); setEditarPermissoes(false); setErro(""); }} />}
     {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
     {aviso && <p role="status" className="text-sm text-green-700">{aviso}</p>}
     <details open className="border-t border-[#eaecf0] pt-4">
       <summary className="cursor-pointer font-semibold">Convidados</summary>
-      {!convites.length && !privilegiados.length && <p className="mt-3 text-sm text-[#717885]">Nenhum convidado.</p>}
+      {!convidados.length && <p className="mt-3 text-sm text-[#717885]">Nenhum convidado.</p>}
       <ul className="divide-y divide-[#eaecf0]">{convidados.map(c => {
         const conta = locais.includes(c) ? contas.find(p => emailKey(p.email) === emailKey(c.email)) : undefined;
         const cargo = conta?.papel ?? (c.estado === "cadastrado" ? c.papel : undefined);
@@ -172,6 +162,7 @@ export function ConvitesDeUsuarios() {
           { title: "Ver perfil", icon: UserRound, action: () => setPerfil({ ...c, nome: nomeExibido, papel: cargo ?? c.papel ?? c.permissoes?.papel ?? "operador" }) },
           ...(gerenciavel && (!(cargo ?? c.papel) || (cargo ?? c.papel) === "operador") ? [{ title: "Editar permissões", icon: ShieldCheck, action: () => setEditando(c) }] : []),
           ...(gerenciavel ? [{ title: "Excluir usuário", icon: Trash2, action: () => excluir(c) }] : []),
+          ...(c.podeCancelar ? [{ title: "Cancelar convite", icon: Trash2, action: () => cancelar(c) }] : []),
         ]} />
       </li>;
       })}</ul>

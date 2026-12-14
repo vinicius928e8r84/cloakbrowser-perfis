@@ -77,6 +77,7 @@ function FormularioOperacao({ perfis, inicial, fechar, salvar }: {
 }) {
   const { linhas, carregando, falhas, erro, recarregar, setRevisao } = useConexoes(perfis);
   const [tipo, setTipo] = useState(inicial?.tipo ?? "Shopify");
+  const [id] = useState(() => inicial?.id ?? crypto.randomUUID());
   const [mensagem, setMensagem] = useState("");
   const [salvando, setSalvando] = useState(false);
   const lojas = linhas.map(c => ({
@@ -104,7 +105,7 @@ function FormularioOperacao({ perfis, inicial, fechar, salvar }: {
     }
     setSalvando(true);
     try {
-      await salvar({ id: inicial?.id ?? crypto.randomUUID(), nome, tipo, vitrine, checkout });
+      await salvar({ id, nome, tipo, vitrine, checkout });
     } catch (falha) {
       setMensagem(falha instanceof Error ? falha.message : "Não foi possível salvar a operação.");
     } finally { setSalvando(false); }

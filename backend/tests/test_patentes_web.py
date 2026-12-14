@@ -53,7 +53,9 @@ def test_contas_respeitam_o_escopo_de_perfis_e_tarefas(app_client, tmp_db):
     assert c.put(rota_externa, json={"titulo": "Fora do grupo"}).status_code == 404
     assert c.post("/api/tarefas", json={"titulo": "Conferir perfil", "responsavel_id": membro["id"],
                                        "destino": {"grupo": "Equipe A", "subgrupo": None}}).status_code == 201
-    assert c.post("/api/convidados/privilegiados", json={"papel": "operador"}).status_code == 403
+    assert c.post("/api/convidados/privilegiados", json={
+        "nome": "Convidado", "email": "convite@example.test", "papel": "operador", "grupo": "Equipe B",
+    }).status_code == 403
     assert c.put(f"/api/pessoas/{admin['id']}", json={"nome": "Alterado"}).status_code == 403
 
     assert entrar(c, essencial["email"]).is_success

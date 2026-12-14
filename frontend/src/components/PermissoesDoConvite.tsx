@@ -80,7 +80,7 @@ export function PermissoesDoConvite({ email, atual, registrar, fechar, ator, edi
   const [tipo, setTipo] = useState<Exclude<NonNullable<PermissoesRegistradas["papel"]>, "leitor">>(() => {
     if (atual?.papel === "operador" || atual?.papel === "admin" || atual?.papel === "plus" || atual?.papel === "essencial") return atual.papel;
     if (atual?.papel === "fundador" && ator === "fundador") return "fundador";
-    return ator === "fundador" ? "admin" : "operador";
+    return "operador";
   });
   const privilegiado = escolherTipo && tipo !== "operador";
   const [escolhidos, setAcessos] = useState<Acesso[]>(() => atual && !privilegiado ? acessosIndividuais(atual) : opcoes.map(item => item.id));

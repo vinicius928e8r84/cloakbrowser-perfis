@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, ClipboardCopy, Loader2, Maximize2, Minimize2, X } from "lucide-react";
 import { api } from "../lib/api";
+import { usePlano } from "../lib/planoDaConta";
 import { CdpEndpointButton } from "./CdpEndpointButton";
 import { ProfileFilesButton, useProfileFiles } from "./ProfileFiles";
 
@@ -36,13 +37,14 @@ export function ProfileViewer({
   const [clipboardSync, setClipboardSync] = useState(initialClipboardSync);
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
-  const files = useProfileFiles(profileId);
+  const arquivos = usePlano().plano !== "essencial";
+  const files = useProfileFiles(profileId, false, arquivos);
 
   // A drop onto the canvas is caught HERE, in the Manager's own page — the VNC protocol
   // carries no files. The bytes go up over HTTP and land in this profile's file store.
   const hasFiles = (e: React.DragEvent) => e.dataTransfer?.types?.includes("Files");
   const onDragEnter = (e: React.DragEvent) => {
-    if (!hasFiles(e)) return;
+    if (!arquivos || !hasFiles(e)) return;
     e.preventDefault();
     dragDepth.current += 1;
     setDragging(true);
@@ -59,6 +61,7 @@ export function ProfileViewer({
   const onDrop = async (e: React.DragEvent) => {
     if (!hasFiles(e)) return;
     e.preventDefault();
+    if (!arquivos) return;
     dragDepth.current = 0;
     setDragging(false);
     // Every dropped file, not just the first: silently keeping one and discarding the rest
@@ -315,7 +318,7 @@ export function ProfileViewer({
         </div>
         <div className="flex items-center gap-1">
           <CdpEndpointButton cdpUrl={cdpUrl} />
-          <ProfileFilesButton
+          {arquivos && <ProfileFilesButton
             profileId={profileId}
             profileName={profileName}
             files={files.files}
@@ -325,7 +328,7 @@ export function ProfileViewer({
             onRemove={files.remove}
             onRefresh={files.refresh}
             onClearError={files.clearError}
-          />
+          />}
           <button
             onClick={toggleClipboardSync}
             className={`p-1 ${clipboardSync ? "text-accent" : "text-gray-500 hover:text-gray-300"}`}

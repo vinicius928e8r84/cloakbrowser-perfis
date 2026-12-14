@@ -1,11 +1,14 @@
 import { ConvitesDeUsuarios } from "./ConvitesDeUsuarios";
 import { DadosDaConta } from "./DadosDaConta";
+import { ConvitesRecebidos } from "./ConvitesRecebidos";
+import { usePlano } from "../lib/planoDaConta";
 import { useState, type FormEvent } from "react";
 import { emailKey, readGroups, saveGroups, type LocalUser } from "../lib/localGroups";
 
 const blankUser: LocalUser = { id: "", name: "", email: "" };
 
 export function GestaoDeUsuarios({ permitirCadastro = false }: { permitirCadastro?: boolean }) {
+  const essencial = usePlano().plano === "essencial";
   const [users, setUsers] = useState(() => readGroups().users);
   const [draft, setDraft] = useState<LocalUser | null>(null);
   const [error, setError] = useState("");
@@ -50,6 +53,8 @@ export function GestaoDeUsuarios({ permitirCadastro = false }: { permitirCadastr
         {permitirCadastro && <button type="button" className="flex h-10 items-center gap-1.5 rounded-[10px] border border-[#e4e7ed] bg-white px-4 text-sm font-medium text-[#303643] hover:bg-[#f6f7fa]" onClick={() => edit(blankUser)}>Cadastrar usuário</button>}
       </div>
       <DadosDaConta />
+      <ConvitesRecebidos />
+      {!essencial && <>
       <ConvitesDeUsuarios />
       {draft && (
         <form className="space-y-3 rounded-[12px] border border-[#eaecf0] bg-white p-4" onSubmit={submit}>
@@ -80,6 +85,7 @@ export function GestaoDeUsuarios({ permitirCadastro = false }: { permitirCadastr
           </li>
         ))}
       </ul>
+      </>}
     </section>
   );
 }

@@ -73,6 +73,13 @@ export async function definirGestaoDoGrupo(id: string, grupo: string, gerenciar:
   exibir(resposta);
 }
 
+export async function retirarPessoaDoGrupo(id: string, grupo: string) {
+  const consulta = new URLSearchParams({ pessoa_id: id, grupo });
+  const resposta = await request<Estado>(`/api/grupos/membros?${consulta}`, { method: "DELETE" });
+  geracao++;
+  exibir(resposta);
+}
+
 export async function saveGroups(dados: LocalGroups) {
   if (salvando) throw Error("Aguarde o salvamento dos grupos.");
   if (!atual) throw Error("Aguarde o carregamento dos grupos e tente de novo.");

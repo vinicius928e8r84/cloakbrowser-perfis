@@ -11,13 +11,13 @@ const planos = {
   },
   plus: {
     nome: "Plus", Icone: Sparkles, resumo: "Para coordenar grupos e operar lojas",
-    recursos: ["Até 100 perfis próprios, incluindo os criados em grupos", "Até 5 pessoas por equipe, incluindo quem gerencia",
+    recursos: ["Até 100 perfis próprios, incluindo os criados em grupos", "Até 5 pessoas nos seus grupos, incluindo sua conta e convites pendentes",
       "Até 50 conexões de loja", "Até 20 operações", "Criação manual e automática", "Gestão de perfis e tarefas nos grupos delegados"],
     restricoes: ["Sem acesso à API própria"],
   },
   pro: {
     nome: "Pro", Icone: ShieldCheck, resumo: "Para administrar todo o painel",
-    recursos: ["Perfis, equipes e convites sem limite", "Conexões de loja e operações sem limite",
+    recursos: ["Perfis, equipes e convites de membros sem limite", "Conexões de loja e operações sem limite",
       "Acesso a todos os módulos do painel", "Gestão de contas conforme a patente", "Acesso à API própria quando disponível"],
     restricoes: [],
   },

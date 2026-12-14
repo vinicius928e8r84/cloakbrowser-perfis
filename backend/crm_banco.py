@@ -28,6 +28,10 @@ _TABELAS = (
         email TEXT PRIMARY KEY, nome TEXT NOT NULL, papel TEXT NOT NULL,
         codigo TEXT NOT NULL UNIQUE, criador TEXT NOT NULL
     )""",
+    """CREATE TABLE IF NOT EXISTS convites_de_grupo (
+        codigo TEXT PRIMARY KEY REFERENCES convites_privilegiados(codigo) ON DELETE CASCADE,
+        equipe_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE
+    )""",
     """
     CREATE TABLE IF NOT EXISTS people (
         id TEXT PRIMARY KEY,
@@ -63,6 +67,12 @@ _TABELAS = (
         criado_em TEXT NOT NULL
     )
     """,
+    """CREATE TRIGGER IF NOT EXISTS cancelar_convites_ao_remover_grupo BEFORE DELETE ON teams
+        BEGIN
+            DELETE FROM convites_privilegiados WHERE codigo IN (
+                SELECT codigo FROM convites_de_grupo WHERE equipe_id=OLD.id
+            );
+        END""",
     """
     CREATE TABLE IF NOT EXISTS team_members (
         equipe_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,

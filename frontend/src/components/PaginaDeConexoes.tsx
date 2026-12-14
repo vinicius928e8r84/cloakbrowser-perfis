@@ -6,6 +6,7 @@ import type { Profile } from "../lib/api";
 import type { AbaDoPerfil } from "../lib/perfilEmEdicao";
 import { tema } from "../lib/temaClocap";
 import { useConexoes, formatos } from "./useConexoes";
+import { usePlano } from "../lib/planoDaConta";
 
 export function PaginaDeConexoes({ perfis, onEdit }: {
   perfis: Profile[];
@@ -16,12 +17,16 @@ export function PaginaDeConexoes({ perfis, onEdit }: {
   const [nova, setNova] = useState(false);
   const [perfilInicial, setPerfilInicial] = useState("");
   const [aviso, setAviso] = useState("");
+  const limite = usePlano().limites?.conexoes;
   const { linhas: disponiveis, opcoes, carregando, falhas, recarregar, setCadastros, erro, setRevisao } = useConexoes(perfis);
   const linhas = disponiveis.filter(c => c.plataforma === "Shopify" && (c.cadastrada || c.redirect));
+  const total = linhas.filter(conexao => conexao.cadastrada).length;
+  const cotaOcupada = limite != null && total >= limite;
   const visiveis = linhas.filter(c => (!plataforma || c.plataforma === plataforma) && (!formato || c.formato === formato));
   return <section className="pagina-painel">
     <header className="titulo-painel flex items-center justify-between"><h1>Conexões</h1>
-      <button className={tema.botaoPrimario} onClick={() => { setPerfilInicial(""); setNova(true); setAviso(""); }}><Plus size={16} />Nova Conexão</button></header>
+      <button className={tema.botaoPrimario} disabled={cotaOcupada} onClick={() => { setPerfilInicial(""); setNova(true); setAviso(""); }}><Plus size={16} />Nova Conexão</button></header>
+    {limite != null && <p className="mb-4 text-sm text-[#697180]">{total} de {limite} conexões{cotaOcupada && " · Desvincule uma conexão para liberar espaço. O perfil será preservado."}</p>}
     {nova && <NovaConexao perfilInicial={perfilInicial} perfis={opcoes} carregando={carregando} falhas={!!falhas.length} recarregar={recarregar}
       fechar={() => setNova(false)} salvar={c => {
         if (!c.pendente) setCadastros(atuais => [...atuais.filter(a => a.dominio !== c.dominio), c]);
@@ -48,7 +53,7 @@ export function PaginaDeConexoes({ perfis, onEdit }: {
     {carregando && <p role="status">Carregando conexões…</p>}
     {!!falhas.length && <p role="alert">Alguns perfis não puderam ser consultados. <button className="underline" onClick={recarregar}>Tentar novamente</button></p>}
     <TabelaConexoes linhas={visiveis} onEdit={onEdit} atualizar={() => { setRevisao(r => r + 1); recarregar(); }}
-      autorizar={id => { setPerfilInicial(id); setNova(true); }} />
+      autorizar={id => { if (!cotaOcupada) { setPerfilInicial(id); setNova(true); } }} />
     {!carregando && !visiveis.length && (!falhas.length || linhas.length > 0) && <p className="texto-vazio">{linhas.length ? "Nenhuma conexão corresponde aos filtros." : "Nenhuma conexão cadastrada."}</p>}
   </section>;
 }

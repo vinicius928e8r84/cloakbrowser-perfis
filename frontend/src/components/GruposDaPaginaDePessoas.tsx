@@ -2,7 +2,9 @@ import { ContagemDePerfis, contarPerfis } from "./ContagemDePerfis";
 import type { Profile } from "../lib/api";
 import { useState, type ReactNode } from "react";
 import { Folder, UserPlus } from "lucide-react";
-import { adicionarPessoaAoGrupo, definirGestaoDoGrupo, emailKey, type LocalGroups } from "../lib/localGroups";
+import { adicionarPessoaAoGrupo, definirGestaoDoGrupo, emailKey, retirarPessoaDoGrupo, type LocalGroups } from "../lib/localGroups";
+import { useConfirmacao } from "./useConfirmacao";
+import { usePlano } from "../lib/planoDaConta";
 import type { PessoaDoCrm } from "../lib/crmApi";
 import { tema } from "../lib/temaClocap";
 import { ModalDoPainel } from "./ModalDoPainel";
@@ -19,11 +21,16 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSe
   const [salvando, salvar] = useState(false);
   const [gestao, setGestao] = useState(false);
   const [erro, avisar] = useState("");
+  const { confirmar, dialogo } = useConfirmacao();
   const nomes = new Map(local.users.map(u => [emailKey(u.email), u.name]));
   for (const p of pessoas) nomes.set(emailKey(p.email), p.nome);
-  const administrar = ator && ["fundador", "admin"].includes(ator.papel);
+  const administrar = ator?.papel === "fundador";
+  const { grupos_de_convite } = usePlano();
+  const gerencia = (grupo: string) =>
+    (ator?.papel === "plus" || ator?.papel === "admin") && (grupos_de_convite ?? local.gruposGerenciados)?.includes(grupo);
   const contagem = contarPerfis(perfis, local);
   const candidatas = destino ? pessoas.filter(p => {
+    if (!administrar && !["essencial", "operador", "leitor"].includes(p.papel)) return false;
     if (!p.ativo || (p.id !== ator?.id && (p.papel === "fundador" ||
         (p.papel === "admin" && (ator?.virtual || ator?.papel !== "fundador"))))) return false;
     const membro = local.members[destino.grupo]?.find(m => emailKey(m.email) === emailKey(p.email));
@@ -31,7 +38,7 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSe
       || (membro.raiz === false && (destino.sub === null || !membro.subgrupos?.includes(destino.sub)));
   }) : [];
   function botao(grupo: string, sub: string | null) {
-    return administrar && <button type="button" className="flex items-center gap-1 text-[13px] font-medium text-[#1269d6]"
+    return (administrar || gerencia(grupo)) && <button type="button" className="flex items-center gap-1 text-[13px] font-medium text-[#1269d6]"
       aria-label={`Adicionar membro em ${[grupo, sub].filter(Boolean).join(" / ")}`}
       onClick={() => { escolher({ grupo, sub }); selecionar(""); setGestao(false); avisar(""); }}>
       <UserPlus size={15} />Adicionar membro
@@ -44,15 +51,24 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSe
       local.members[grupo]?.length ? "Os membros estão nos subgrupos abaixo." : "Nenhum membro neste grupo."}</p>;
     return <ul className="mt-2 flex flex-wrap items-start gap-2">{lista.map(m => {
       const p = pessoas.find(item => emailKey(item.email) === emailKey(m.email));
-      return <li key={m.email} title={m.email}>{p ? acoes(p) :
+      return <li key={m.email} title={m.email}>{p ? <>{acoes(p)}
+        {!sub && gerencia(grupo) && ["essencial", "operador", "leitor"].includes(p.papel) &&
+          <button type="button" className="px-2 py-1 text-xs text-[#ba2831]" onClick={() => void retirar(p, grupo)}>Remover do grupo</button>}
+      </> :
         <span className="etiqueta-painel">{nomes.get(emailKey(m.email)) || m.email}</span>}</li>;
     })}</ul>;
+  }
+  async function retirar(pessoa: PessoaDoCrm, grupo: string) {
+    if (!await confirmar("Remover do grupo?", `${pessoa.nome} perderá o acesso concedido por este grupo.`, "Remover")) return;
+    avisar("");
+    try { await retirarPessoaDoGrupo(pessoa.id, grupo); }
+    catch (e) { avisar(e instanceof Error ? e.message : "Não consegui remover o membro."); }
   }
   async function adicionar() {
     if (!destino || !id) return;
     salvar(true);
     try {
-      if (candidatas.find(p => p.id === id)?.papel === "plus" && destino.sub === null) {
+      if (administrar && candidatas.find(p => p.id === id)?.papel === "plus" && destino.sub === null) {
         await definirGestaoDoGrupo(id, destino.grupo, gestao);
       } else await adicionarPessoaAoGrupo(id, destino.grupo, destino.sub);
       escolher(null);
@@ -61,6 +77,8 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSe
     finally { salvar(false); }
   }
   return <section className="bloco-painel mb-4">
+    {dialogo}
+    {!destino && erro && <p role="alert">{erro}</p>}
     <div className="barra-painel"><h2>Grupos</h2></div>
     <div className="grid gap-3 p-4 items-start md:grid-cols-2">{(grupoSelecionado ? [grupoSelecionado] : local.groups).map(grupo =>
       <details open key={JSON.stringify([grupo, subSelecionado])} className="rounded-xl border border-[#e4e7ed] p-4">
@@ -92,7 +110,7 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSe
               {candidatas.map(p => <option value={p.id} key={p.id}>{p.nome} ({p.email})</option>)}
             </select>
           </label>
-          {destino.sub === null && candidatas.find(p => p.id === id)?.papel === "plus" && <label className="flex items-center gap-2 text-sm">
+          {administrar && destino.sub === null && candidatas.find(p => p.id === id)?.papel === "plus" && <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={gestao} onChange={e => setGestao(e.target.checked)} /> Pode gerenciar este grupo
           </label>}
           {erro && <p role="alert">{erro}</p>}

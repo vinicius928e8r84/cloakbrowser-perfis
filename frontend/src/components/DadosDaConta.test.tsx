@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crmApi } from "../lib/crmApi";
 import { DadosDaConta } from "./DadosDaConta";
 import { ConvitesDeUsuarios } from "./ConvitesDeUsuarios";
@@ -75,8 +75,37 @@ function registrarPermissoes(recurso = "Perfis", categoria?: string) {
 }
 
 describe("Convites pendentes", () => {
-  it("separa Geral de Equipes e conserva a seleção ao reabrir", () => {
-    render(<ConvitesDeUsuarios />);
+  let convites: { email: string; codigo: string; permissoes: { acessos: string[] }; estado: string }[];
+  beforeEach(() => {
+    convites = [];
+    vi.spyOn(crmApi, "sessao").mockResolvedValue({ modo: "sessao", pessoa: { nome: "Admin", papel: "fundador" } });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+      const destino = String(url);
+      if (destino.endsWith("/permissoes") && options?.method === "PUT") {
+        const dados = JSON.parse(String(options.body));
+        const convite = convites.find(c => c.codigo === dados.codigo);
+        if (convite) convite.permissoes = dados.permissoes;
+        return Response.json({ ok: true });
+      }
+      if (options?.method === "POST") {
+        const dados = JSON.parse(String(options.body));
+        if (convites.some(c => c.email === dados.email)) return Response.json({ detail: "Este e-mail já está em Convidados" }, { status: 409 });
+        const convite = { ...dados, codigo: "M2C3-F4G5", estado: "pendente" };
+        convites = [...convites, convite];
+        return Response.json(convite, { status: 201 });
+      }
+      return Response.json(convites);
+    });
+  });
+
+  async function abrirConvites() {
+    const view = render(<ConvitesDeUsuarios />);
+    await screen.findByLabelText("E-mail do convidado");
+    return view;
+  }
+
+  it("separa Geral de Equipes e conserva a seleção ao reabrir", async () => {
+    await abrirConvites();
     fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "pessoa@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Permissões" }));
     const geral = screen.getByRole("group", { name: "Geral" });
@@ -110,8 +139,8 @@ describe("Convites pendentes", () => {
   });
 
   it.each(["Criar grupo", "Editar grupo", "Excluir grupo", "Criar tag", "Editar tag", "Excluir tag"])(
-    "registra %s individualmente", nome => {
-      render(<ConvitesDeUsuarios />);
+    "registra %s individualmente", async nome => {
+      await abrirConvites();
       fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "pessoa@example.com" } });
       const categoria = nome.endsWith("grupo") ? "Grupos" : "Tags";
       registrarPermissoes(nome, categoria);
@@ -125,8 +154,8 @@ describe("Convites pendentes", () => {
   );
 
   it.each(["Adicionar pessoas à equipe", "Editar pessoas da equipe", "Excluir pessoas da equipe"])(
-    "conserva a permissão individual %s", nome => {
-      render(<ConvitesDeUsuarios />);
+    "conserva a permissão individual %s", async nome => {
+      await abrirConvites();
       fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "pessoa@example.com" } });
       registrarPermissoes(nome, "Pessoas");
       fireEvent.click(screen.getByRole("button", { name: "Permissões" }));
@@ -137,8 +166,8 @@ describe("Convites pendentes", () => {
     }
   );
 
-  it("registra Puxar proxy como única permissão do convite", () => {
-    render(<ConvitesDeUsuarios />);
+  it("registra Puxar proxy como única permissão do convite", async () => {
+    await abrirConvites();
     fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "pessoa@example.com" } });
     registrarPermissoes("Puxar proxy", "Perfis");
     fireEvent.click(screen.getByRole("button", { name: "Permissões" }));
@@ -149,12 +178,13 @@ describe("Convites pendentes", () => {
     expect(push).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Registrar permissões" }));
     fireEvent.click(screen.getByRole("button", { name: "Convidar" }));
-    const [convite] = JSON.parse(localStorage.getItem("clocap.convites.pendentes.v1")!);
-    expect(convite.permissoes.acessos).toEqual(["geral.perfis.push-proxy"]);
+    await screen.findByRole("status");
+    const [convite] = convites;
+    expect(convite!.permissoes.acessos).toEqual(["geral.perfis.push-proxy"]);
   });
 
-  it("exige registro explícito e bloqueia submissão sem permissões", () => {
-    render(<ConvitesDeUsuarios />);
+  it("exige registro explícito e bloqueia submissão sem permissões", async () => {
+    await abrirConvites();
     expect(screen.getByRole("button", { name: "Permissões" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "pessoa@example.com" } });
     const convidar = screen.getByRole("button", { name: "Convidar" });
@@ -176,45 +206,49 @@ describe("Convites pendentes", () => {
     expect(convidar).toBeDisabled();
   });
 
-  it("salva as permissões do destinatário e limpa o registro para o próximo convite", () => {
-    render(<ConvitesDeUsuarios />);
+  it("salva as permissões do destinatário e limpa o registro para o próximo convite", async () => {
+    await abrirConvites();
     fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "pessoa@example.com" } });
     registrarPermissoes("Tarefas");
     fireEvent.click(screen.getByRole("button", { name: "Convidar" }));
-    const dados = JSON.parse(localStorage.getItem("clocap.convites.pendentes.v1")!);
-    expect(dados[0].permissoes).toEqual({ email: "pessoa@example.com", acessos: ["geral.tarefas"], registradoEm: expect.any(String) });
+    await screen.findByRole("status");
+    const dados = convites;
+    expect(dados[0]!.permissoes).toEqual({ email: "pessoa@example.com", acessos: ["geral.tarefas"], papel: "operador", registradoEm: expect.any(String) });
     fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "nova@example.com" } });
     expect(screen.getByRole("button", { name: "Convidar" })).toBeDisabled();
   });
-  it("edita as permissões de um convidado conservando o código", () => {
-    render(<ConvitesDeUsuarios />);
+  it("edita as permissões de um convidado conservando o código", async () => {
+    await abrirConvites();
     fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "pessoa@example.com" } });
     registrarPermissoes("Tarefas");
     fireEvent.click(screen.getByRole("button", { name: "Convidar" }));
-    const codigo = JSON.parse(localStorage.getItem("clocap.convites.pendentes.v1")!)[0].codigo;
+    await screen.findByRole("status");
+    const codigo = convites[0]!.codigo;
     fireEvent.click(screen.getByRole("button", { name: "Opções de pessoa@example.com" }));
     fireEvent.click(screen.getByRole("button", { name: "Editar permissões" }));
     expect(screen.getByLabelText("Tarefas")).toBeChecked();
     fireEvent.click(screen.getByLabelText("Tarefas"));
     fireEvent.click(screen.getByLabelText("Metas"));
     fireEvent.click(screen.getByRole("button", { name: "Salvar permissões" }));
-    const [salvo] = JSON.parse(localStorage.getItem("clocap.convites.pendentes.v1")!);
-    expect(salvo.codigo).toBe(codigo);
-    expect(salvo.permissoes.acessos).toEqual(["geral.metas"]);
+    await screen.findByText("Permissões salvas.");
+    const [salvo] = convites;
+    expect(salvo!.codigo).toBe(codigo);
+    expect(salvo!.permissoes.acessos).toEqual(["geral.metas"]);
   });
 
-  it("guarda o convite sem enviar e impede e-mails duplicados ao reabrir", () => {
-    const view = render(<ConvitesDeUsuarios />);
+  it("guarda o convite sem enviar e impede e-mails duplicados ao reabrir", async () => {
+    const view = await abrirConvites();
     fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "Pessoa@example.com" } });
     registrarPermissoes();
     fireEvent.click(screen.getByRole("button", { name: "Convidar" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Convite criado.");
-    const codigo = JSON.parse(localStorage.getItem("clocap.convites.pendentes.v1")!)[0].codigo;
+    expect(await screen.findByRole("status")).toHaveTextContent("Convite criado.");
+    await screen.findByRole("status");
+    const codigo = convites[0]!.codigo;
     expect(codigo).toMatch(/[A-Z]/);
     expect(codigo).toMatch(/[0-9]/);
     view.unmount();
-    render(<ConvitesDeUsuarios />);
-    expect(screen.getByText("pessoa@example.com")).toBeVisible();
+    await abrirConvites();
+    expect(await screen.findByText("pessoa@example.com")).toBeVisible();
     expect(screen.queryByText(codigo)).toBeNull();
     expect(screen.getByText("Pendente")).toBeVisible();
     expect(screen.queryByRole("button", { name: /Copiar código/ })).toBeNull();
@@ -222,25 +256,25 @@ describe("Convites pendentes", () => {
     fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "pessoa@example.com" } });
     registrarPermissoes();
     fireEvent.click(screen.getByRole("button", { name: "Convidar" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Este e-mail já está em Convidados");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Este e-mail já está em Convidados");
   });
 });
 
-it.each(["admin", "fundador"])("inicia convites de %s e mostra apenas os tipos permitidos", async ator => {
-  vi.spyOn(crmApi, "sessao").mockResolvedValue({ modo: "sessao", pessoa: { nome: "Teste", papel: ator } });
+it.each(["admin", "plus"])("permite a %s convidar só para um grupo", async papel => {
+  vi.spyOn(crmApi, "sessao").mockResolvedValue({ modo: "sessao", pessoa: { nome: "Teste", papel } });
+  const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, opcoes) => {
+    if (url === "/api/faturamento") return Response.json({ grupos_de_convite: ["Equipe de teste"] });
+    if (opcoes?.method === "POST") return Response.json({ codigo: "M2C3-F4G5", email: "pessoa@example.com" }, { status: 201 });
+    return Response.json([]);
+  });
   render(<ConvitesDeUsuarios />);
-  await waitFor(() => expect(crmApi.sessao).toHaveBeenCalled());
-  fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "teste@example.com" } });
-  fireEvent.click(screen.getByRole("button", { name: "Permissões" }));
-  const tipoInicial = ator === "fundador" ? "Usuário Pro" : "Membro";
-  fireEvent.click(await screen.findByText(`Tipo de conta · ${tipoInicial}`));
-  expect(screen.getByRole("radio", { name: tipoInicial })).toBeChecked();
-  if (ator === "fundador") {
-    fireEvent.click(screen.getByRole("radio", { name: "Admin" }));
-    fireEvent.click(screen.getByRole("button", { name: "Registrar permissões" }));
-    fireEvent.click(screen.getByRole("button", { name: "Permissões" }));
-    expect(screen.getByText("Tipo de conta · Admin")).toBeVisible();
-  } else {
-    expect(screen.queryByRole("radio", { name: "Admin" })).toBeNull();
-  }
+  await screen.findByRole("option", { name: "Equipe de teste" });
+  expect(screen.queryByRole("button", { name: "Permissões" })).toBeNull();
+  expect(screen.queryByLabelText("Nome do convidado")).toBeNull();
+  fireEvent.change(screen.getByLabelText("E-mail do convidado"), { target: { value: "pessoa@example.com" } });
+  fireEvent.change(screen.getByLabelText("Grupo"), { target: { value: "Equipe de teste" } });
+  fireEvent.click(screen.getByRole("button", { name: "Convidar" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("Convite disponível na conta do membro.");
+  expect(fetcher.mock.calls.find(([, opcoes]) => opcoes?.method === "POST")?.[1]?.body)
+    .toBe(JSON.stringify({ email: "pessoa@example.com", grupo: "Equipe de teste", papel: "operador" }));
 });

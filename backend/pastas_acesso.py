@@ -46,7 +46,7 @@ def conferir_rota(conexao: HTTPConnection):
             (caminho == "/api/pessoas" and metodo == "GET")
             or any(caminho == prefixo or caminho.startswith(prefixo + "/") for prefixo in _ESSENCIAL_BLOQUEADO)
             or (caminho.startswith("/api/profiles/") and any(
-                trecho in caminho.split("/")[4:] for trecho in ("store-generation", "branding", "files", "file-folder")
+                trecho in caminho.split("/")[4:] for trecho in ("store-generation", "branding", "branding-images", "files", "file-folder")
             ))
         ):
             raise HTTPException(403, "Este recurso está disponível a partir do plano Plus.")

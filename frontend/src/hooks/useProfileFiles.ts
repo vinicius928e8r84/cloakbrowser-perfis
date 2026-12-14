@@ -26,7 +26,7 @@ export interface Transfer {
   kind?: "folder";
 }
 
-export function useProfileFiles(profileId: string, includeDefaultFolders = false) {
+export function useProfileFiles(profileId: string, includeDefaultFolders = false, habilitado = true) {
   const [files, setFiles] = useState<ProfileFile[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [transfers, setTransfers] = useState<Transfer[]>([]);
@@ -35,7 +35,7 @@ export function useProfileFiles(profileId: string, includeDefaultFolders = false
   const listing = useRef(false);
 
   const refresh = useCallback(async () => {
-    if (listing.current) return;
+    if (!habilitado || listing.current) return;
     listing.current = true;
     const generation = mutations.current;
     try {
@@ -48,7 +48,7 @@ export function useProfileFiles(profileId: string, includeDefaultFolders = false
       listing.current = false;
       setLoaded(true);
     }
-  }, [profileId, includeDefaultFolders]);
+  }, [profileId, includeDefaultFolders, habilitado]);
 
   const uploadFiles = useCallback(
     async (chosen: File[], kind?: "folder") => {

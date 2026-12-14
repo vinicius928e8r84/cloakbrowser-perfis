@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 
-from . import crm_erros, crm_identidade, database, planos
+from . import acesso_perfis, crm_erros, crm_identidade, database, planos
 
 router = APIRouter()
 
@@ -29,7 +29,9 @@ def preparar_operacoes(conn):
 def faturamento(resposta: Response, pessoa=Depends(crm_identidade.pessoa_atual)):
     resposta.headers["Cache-Control"] = "no-store"
     plano = planos.da_conta(pessoa)
-    return {"plano": plano, "conta": not pessoa.get("virtual", False), "limites": planos.LIMITES[plano]}
+    with database.get_db() as conn:
+        grupos = sorted(acesso_perfis.grupos_para_convite(conn, pessoa).values())
+    return {"plano": plano, "conta": not pessoa.get("virtual", False), "limites": planos.LIMITES[plano], "grupos_de_convite": grupos}
 
 
 def titular(pessoa):

@@ -80,14 +80,21 @@ def validar_loja(app, dominio, perfil=None):
         raise HTTPException(422, str(erro).replace("app Online Store", "app Redirect" if perfil else "app Shopify")) from None
 
 
+def conferir_cota(conn, pessoa, plano):
+    if planos.LIMITES[plano]["conexoes"] is not None:
+        total = conn.execute("SELECT count(*) FROM conexoes_shopify WHERE pessoa=?", (pessoa,)).fetchone()[0]
+        planos.conferir_cota(plano, "conexoes", total)
+
+
 def registrar(pessoa, app, formato, perfil=None, nome=None, plano="pro"):
     dominio = dominio_valido(app)
+    if planos.LIMITES[plano]["conexoes"] is not None:
+        with banco() as conn, crm_erros.traduzindo():
+            conferir_cota(conn, pessoa, plano)
     validar_loja(app, dominio, perfil)
     try:
         with banco() as conn, crm_erros.traduzindo():
-            if planos.LIMITES[plano]["conexoes"] is not None:
-                total = conn.execute("SELECT count(*) FROM conexoes_shopify WHERE pessoa=?", (pessoa,)).fetchone()[0]
-                planos.conferir_cota(plano, "conexoes", total)
+            conferir_cota(conn, pessoa, plano)
             conn.execute("INSERT INTO conexoes_shopify(pessoa, dominio, formato, perfil, nome) VALUES (?,?,?,?,?)",
                          (pessoa, dominio, formato, perfil, nome))
             if perfil:

@@ -47,6 +47,27 @@ def gerencia_grupo(conn, pessoa, grupo):
     return grupo in grupos_gerenciados(conn, pessoa).values()
 
 
+def grupos_para_convite(conn, pessoa):
+    if pessoa.get("virtual"):
+        return {}
+    papel = papel_de(pessoa)
+    if papel == "plus":
+        return grupos_gerenciados(conn, pessoa)
+    if papel == "fundador":
+        return dict(conn.execute("SELECT id, nome FROM teams"))
+    if papel == "admin":
+        return dict(conn.execute("""
+            SELECT t.id, t.nome FROM team_members m JOIN teams t ON t.id=m.equipe_id
+            WHERE m.pessoa_id=? AND m.raiz=1 AND m.papel='dono'
+        """, (pessoa["id"],)))
+    return {}
+
+
+def exigir_admin_de_contas(pessoa):
+    if papel_de(pessoa) != "fundador" or pessoa.get("virtual"):
+        raise Proibido("Só Admin pode convidar ou cadastrar usuários.")
+
+
 def pode_editar_perfil(conn, pessoa, profile_id):
     titular = pasta_pessoal.dono(conn, profile_id)
     if e_admin(pessoa):

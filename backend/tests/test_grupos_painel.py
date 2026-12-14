@@ -3,6 +3,7 @@ from backend.tests.apoio_crm import SENHA, criar_pessoa, criar_primeiro_admin, e
 
 
 def test_grupo_compartilhado_com_equipes_e_perfil(app_client):
+    criar_primeiro_admin(app_client)
     perfil = database.create_profile("Teste")["id"]
     pessoa = criar_pessoa(app_client, "Pessoa", "membro@example.test")
     inicial = app_client.get("/api/grupos").json()

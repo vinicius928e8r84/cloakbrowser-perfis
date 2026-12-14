@@ -92,7 +92,7 @@ describe("SettingsPanel", () => {
     expect(screen.getByDisplayValue("Mac do escritório")).toBeTruthy();
   });
 
-  it("mostra Usuário acima de Este Mac e mantém as APIs em configurações", async () => {
+  it("mostra Faturamento logo abaixo de Usuário e mantém as APIs em configurações", async () => {
     vi.spyOn(iaApi, "ler").mockResolvedValue({ chave_guardada: false });
     open();
     await screen.findByDisplayValue("Mac do escritório");

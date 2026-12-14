@@ -100,6 +100,8 @@ def _membros(conn: sqlite3.Connection, dados: Grupos, ids: dict[str, str], agora
     conn.executemany("DELETE FROM team_members WHERE equipe_id=? AND pessoa_id=?", anteriores - membros)
     conn.executemany("DELETE FROM team_contacts WHERE equipe_id=? AND contato_id=?", pendentes - outros)
     for equipe, pessoa in membros - anteriores:
+        if ator["papel"] != "fundador" and equipe not in acesso_perfis.grupos_para_convite(conn, ator):
+            raise crm_erros.Proibido("Associe membros somente aos grupos que você gerencia.")
         planos.conferir_equipe(conn, equipe, pessoa)
         conn.execute("INSERT INTO team_members (equipe_id, pessoa_id, criado_em) VALUES (?, ?, ?)",
                      (equipe, pessoa, agora))
@@ -203,6 +205,10 @@ def adicionar_membro(destino: DestinoDePessoa, pessoa: Pessoa):
                              destino.subgrupo not in json.loads(grupo["subdivisoes"] or "[]")):
                 raise crm_erros.Invalido("Grupo ou subgrupo indisponível.")
             ids = (grupo["id"], destino.pessoa_id)
+            if pessoa["papel"] != "fundador" and (
+                grupo["id"] not in acesso_perfis.grupos_para_convite(conn, pessoa) or destino.gerenciar is not None
+            ):
+                raise crm_erros.Proibido("Associe membros somente aos grupos que você gerencia.")
             planos.conferir_equipe(conn, *ids, delegando_plus=destino.gerenciar is True)
             conn.execute("""
                 INSERT INTO team_members (equipe_id,pessoa_id,criado_em,raiz) VALUES (?,?,?,?)
@@ -218,6 +224,18 @@ def adicionar_membro(destino: DestinoDePessoa, pessoa: Pessoa):
             if acesso_perfis.e_admin(pessoa):
                 return ler_grupos(conn, pessoa["id"])
         return ler(Response(), pessoa)
+
+
+@router.delete("/membros")
+def remover_membro_plus(grupo: str, pessoa_id: str, pessoa: Pessoa):
+    with crm_erros.traduzindo(), database.get_db() as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        equipe = next((eid for eid, nome in acesso_perfis.grupos_para_convite(conn, pessoa).items() if nome == grupo), None)
+        alvo = pessoas.obter(conn, pessoa_id)
+        if not equipe or alvo["papel"] not in ("essencial", "operador", "leitor"):
+            raise crm_erros.Proibido("Você só pode remover membros dos grupos que gerencia.")
+        conn.execute("DELETE FROM team_members WHERE equipe_id=? AND pessoa_id=?", (equipe, pessoa_id))
+    return ler(Response(), pessoa)
 
 
 class MudancaDePerfil(BaseModel):

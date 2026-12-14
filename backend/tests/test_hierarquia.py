@@ -19,7 +19,7 @@ def test_gerir_conta(app_client, ator, alvo, permitido):
     assert app_client.post("/api/convidados/excluir-cadastro", json={"email":destino["email"]}).status_code == esperado
 
 
-def test_admin_cria_par_mas_nao_fundador(app_client):
+def test_pro_nao_cria_conta_e_admin_pode_convidar_usuario(app_client):
     criar_primeiro_admin(app_client)
     admin = criar_pessoa(app_client, "Admin", "a@example.com", "admin")
     entrar(app_client, admin["email"])
@@ -27,6 +27,10 @@ def test_admin_cria_par_mas_nao_fundador(app_client):
     rota = "/api/convidados/privilegiados"
     assert app_client.post(rota, json=dados).status_code == 403
     dados["papel"] = "admin"
+    assert app_client.post(rota, json=dados).status_code == 403
+    assert app_client.post("/api/pessoas", json=dados).status_code == 403
+    assert app_client.put("/api/pessoas/"+admin["id"], json={"papel":"fundador"}).status_code == 403
+    entrar(app_client, "admin@exemplo.com")
     convite = app_client.post(rota, json=dados)
     assert convite.status_code == 201
     aceite = dict(email=dados["email"], senha=SENHA, codigo=convite.json()["codigo"])
@@ -34,4 +38,3 @@ def test_admin_cria_par_mas_nao_fundador(app_client):
     assert resposta.status_code == 201
     assert resposta.json()["papel"] == "admin"
     assert app_client.post(rota+"/aceitar", json=aceite).status_code == 422
-    assert app_client.put("/api/pessoas/"+admin["id"], json={"papel":"fundador"}).status_code == 403

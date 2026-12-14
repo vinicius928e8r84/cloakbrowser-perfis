@@ -11,7 +11,7 @@ router = APIRouter()
 
 def conferir_atribuicao(ator: dict, papel: str) -> None:
     if papel == "fundador" and (ator.get("virtual") or ator["papel"] != "fundador"):
-        raise crm_erros.Proibido("Somente um fundador pode atribuir esse papel.")
+        raise crm_erros.Proibido("Somente Admin pode atribuir esse papel.")
     if papel == "admin" and ator.get("virtual"):
         raise crm_erros.Proibido("Entre com sua conta para criar administradores.")
 
@@ -44,7 +44,7 @@ def criar_pessoa(
     dados: dict = Body(...), pessoa: dict = Depends(crm_identidade.pessoa_atual)
 ):
     with crm_erros.traduzindo():
-        acesso_perfis.exigir_admin(pessoa)
+        acesso_perfis.exigir_admin_de_contas(pessoa)
         with database.get_db() as conn:
             conferir_atribuicao(pessoa, dados.get("papel") or "operador")
             reservado = conn.execute("SELECT papel FROM convites_privilegiados WHERE email=?", (pessoas.normalizar_email(dados.get("email")),)).fetchone()
@@ -65,7 +65,7 @@ def importar_pessoas(
     dados: dict = Body(...), pessoa: dict = Depends(crm_identidade.pessoa_atual)
 ):
     with crm_erros.traduzindo():
-        acesso_perfis.exigir_admin(pessoa)
+        acesso_perfis.exigir_admin_de_contas(pessoa)
         itens = dados.get("pessoas")
         if not isinstance(itens, list):
             raise crm_erros.Invalido("Envie a lista de pessoas em 'pessoas'.")
@@ -104,7 +104,9 @@ def atualizar_pessoa(
                     raise crm_erros.Proibido("Você não pode alterar seu próprio papel ou situação.")
             else:
                 proteger_conta(pessoa, alvo)
-                conferir_atribuicao(pessoa, dados.get("papel") or alvo["papel"])
+                if "papel" in dados and dados["papel"] != alvo["papel"]:
+                    acesso_perfis.exigir_admin_de_contas(pessoa)
+                    conferir_atribuicao(pessoa, dados["papel"])
             return pessoas.atualizar(
                 conn, pessoa_id, dados.get("nome"), dados.get("papel"), dados.get("ativo")
             )
@@ -190,6 +192,10 @@ def adicionar_membro(
     with crm_erros.traduzindo():
         acesso_perfis.exigir_admin(pessoa)
         with database.get_db() as conn:
+            if pessoa["papel"] != "fundador" and (
+                equipe_id not in acesso_perfis.grupos_para_convite(conn, pessoa) or dados.get("papel", "membro") != "membro"
+            ):
+                raise crm_erros.Proibido("Associe membros somente às equipes que você gerencia.")
             proteger_conta(pessoa, pessoas.obter(conn, dados.get("pessoa_id") or ""))
             return equipes.adicionar_membro(
                 conn, equipe_id, dados.get("pessoa_id") or "", dados.get("papel") or "membro"
