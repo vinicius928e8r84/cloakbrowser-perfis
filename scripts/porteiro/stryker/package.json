@@ -1,0 +1,8 @@
+{
+  "name": "cloakbrowser-perfis-porteiro-tela",
+  "private": true,
+  "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1"
+  }
+}
