@@ -54,8 +54,14 @@ class Unidade(unittest.TestCase):
         self.assertEqual(self.valores("StateDirectoryMode"), ["0700"])
         self.assertEqual(self.valores("ConfigurationDirectoryMode"), ["0700"])
         self.assertEqual(self.valores("PrivateTmp"), ["yes"])
-        self.assertEqual(self.valores("ReadOnlyPaths"), ["/etc/porteiro-app"])
+        self.assertEqual(self.valores("ReadOnlyPaths"), ["/etc/porteiro-app /run"])
         self.assertEqual(self.valores("TemporaryFileSystem"), ["/dev/shm"])
+        self.assertEqual(self.valores("PrivateIPC"), ["yes"])
+
+    def test_o_run_do_host_e_somente_leitura_e_a_fila_de_mensagens_e_privada(self):
+        self.assertIn("/run", self.valores("ReadOnlyPaths")[0].split())
+        self.assertEqual(self.valores("PrivateIPC"), ["yes"])
+        self.assertNotIn("/run", " ".join(self.valores("ReadWritePaths")).split())
 
     def test_o_que_o_servico_cria_nasce_so_do_dono_e_nao_ganha_privilegio(self):
         self.assertEqual(self.valores("UMask"), ["0077"])
@@ -105,6 +111,10 @@ class Guia(unittest.TestCase):
         self.assertIn("systemd-analyze security", self.guia)
         self.assertIn("systemd-run --wait --pipe", self.guia)
         self.assertIn("NEGADO", self.guia)
+
+    def test_a_sonda_do_guia_tenta_escrever_no_run_e_na_fila_de_mensagens_do_host(self):
+        for trecho in ("touch /run/lock/prova", "touch /run/screen/prova", "touch /run/cloud-init/tmp/prova", "fila_do_servico=$(stat -c %D /dev/mqueue)", "fila_do_host=$(stat -c %D /dev/mqueue)"):
+            self.assertIn(trecho, self.guia)
 
     def test_guia_nao_promete_que_o_verde_antigo_cai_com_o_servico_parado(self):
         self.assertNotIn("as PRs ficam sem os checks e **não mesclam**", self.guia)
