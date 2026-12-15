@@ -12,6 +12,7 @@ from pathlib import Path
 
 from cloakbrowser.download import ensure_binary
 
+from . import barra_perfil
 from .runtime import bundle_dir
 
 logger = logging.getLogger("cloakbrowser.manager.dock")
@@ -94,7 +95,9 @@ async def abrir_no_mac(abrir, perfil, opcoes):
         raise
 
     async def liberar(*_):
+        await asyncio.to_thread(barra_perfil.registrar, executavel, None)
         await asyncio.to_thread(pasta.cleanup)
 
     contexto.once("close", liberar)
+    await asyncio.to_thread(barra_perfil.registrar, executavel, perfil["name"])
     return contexto

@@ -455,4 +455,11 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import sys
+
+    if sys.platform == "darwin" and sys.argv[1:] == ["--barra-perfil"]:
+        from backend.barra_mac import executar
+
+        executar()
+        raise SystemExit(0)
     raise SystemExit(main())

@@ -26,6 +26,7 @@ def chromium(tmp_path, monkeypatch):
     }))
     monkeypatch.setattr(dock, "sys", MagicMock(platform="darwin", frozen=False))
     monkeypatch.setattr(dock, "ensure_binary", lambda **_: str(binario))
+    monkeypatch.setattr(dock.barra_perfil, "registrar", MagicMock())
     monkeypatch.setattr(dock, "subprocess", MagicMock(SubprocessError=dock.subprocess.SubprocessError))
     return pasta
 
@@ -49,6 +50,10 @@ async def test_perfis_independentes_com_a_mesma_logo(chromium):
     pastas = [Path(c.kwargs["executable_path"]).parents[1] for c in abrir.call_args_list]
     try:
         infos = [plistlib.loads((p / "Info.plist").read_bytes()) for p in pastas]
+        for chamada, info in zip(abrir.call_args_list, infos, strict=True):
+            dock.barra_perfil.registrar.assert_any_call(
+                chamada.kwargs["executable_path"], info["CFBundleDisplayName"],
+            )
         assert {i["CFBundleDisplayName"] for i in infos} == {"São Paulo / 01", "Loja 02"}
         assert len({i["CFBundleIdentifier"] for i in infos}) == 2
         for pasta, info in zip(pastas, infos, strict=True):
@@ -62,6 +67,8 @@ async def test_perfis_independentes_com_a_mesma_logo(chromium):
     finally:
         await asyncio.gather(*(fechar() for fechar in liberar))
     assert all(not p.exists() for p in pastas)
+    for chamada in abrir.call_args_list:
+        dock.barra_perfil.registrar.assert_any_call(chamada.kwargs["executable_path"], None)
 
 
 async def test_falha_na_assinatura_preserva_abertura_normal(chromium):
@@ -70,6 +77,7 @@ async def test_falha_na_assinatura_preserva_abertura_normal(chromium):
     opcoes = {"license_key": None, "release_channel": "stable"}
     await dock.abrir_no_mac(abrir, {"id": "p", "name": "Loja"}, opcoes)
     abrir.assert_awaited_once_with(**opcoes)
+    dock.barra_perfil.registrar.assert_not_called()
 
 
 async def test_se_navegador_falha_libera_pacote_e_repete_com_original(chromium, tmp_db, monkeypatch):
