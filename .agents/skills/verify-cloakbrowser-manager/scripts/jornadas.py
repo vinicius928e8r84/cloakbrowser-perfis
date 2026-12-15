@@ -283,11 +283,14 @@ def cloud_api(j):
     cloud = p.get_by_role("region", name="Cloud API")
     j.ver("seção Cloud API aparece", cloud)
     j.fotografar("cloud-api")
-    cloud.get_by_role("button", name="Ver documentação").click()
-    docs = p.get_by_role("dialog", name="Documentação da Cloud API")
+    cloud.get_by_role("link", name="Ver documentação").click()
+    docs = p.get_by_role("main")
+    j.ver("a página inicial da documentação abre", docs.get_by_role("heading", name="Documentação da Cloud API"))
     j.ver("a documentação mostra o endereço dos perfis", docs.get_by_text(url + "cloud-api/v1/perfis"))
     j.fotografar("documentacao")
-    docs.get_by_role("button", name="Fechar").click()
+    docs.get_by_role("link", name="Home do Clocap").click()
+    ajustes.click()
+    p.get_by_role("button", name="APIs", exact=True).click()
     cloud.get_by_role("button", name="Gerar token API").click()
     modal = p.get_by_role("dialog", name="Token da Cloud API")
     token = modal.get_by_label("Token API", exact=True).input_value()
@@ -295,6 +298,21 @@ def cloud_api(j):
     modal.get_by_role("button", name="Fechar").click()
     resposta = p.request.get(url + "cloud-api/v1/perfis", headers={"Authorization": "Bearer " + token})
     j.conferir("o token autentica a consulta documentada", resposta.ok and isinstance(resposta.json(), list))
+    cabecalho = {"Authorization": "Bearer " + token}
+    criado = p.request.post(url + "cloud-api/v1/perfis", headers=cabecalho,
+                            data={"name": "Perfil Cloud " + j.corrida.pasta.name, "descricao": "Teste de integração"})
+    if not j.conferir("perfil criado pela Cloud API", criado.status == 201):
+        return
+    recurso = url + "cloud-api/v1/perfis/" + criado.json()["id"]
+    for secao in ("descricao", "logins", "usuario", "loja", "contestacao", "arquivos"):
+        j.conferir("consulta da seção " + secao, p.request.get(recurso + "/" + secao, headers=cabecalho).ok)
+    j.conferir("descrição editada", p.request.put(recurso + "/descricao", headers=cabecalho,
+                                                  data={"descricao": "Revisado"}).json() == {"descricao": "Revisado"})
+    j.conferir("descrição limpa", p.request.delete(recurso + "/descricao", headers=cabecalho).status == 204)
+    j.conferir("perfil preservado", p.request.get(recurso, headers=cabecalho).json()["descricao"] is None)
+    j.conferir("perfil de teste enviado à Lixeira", p.request.delete(recurso, headers=cabecalho).status == 204)
+    j.conferir("perfil arquivado sai da consulta", p.request.get(recurso, headers=cabecalho).status == 404)
+
 
 
 PASSOS = {

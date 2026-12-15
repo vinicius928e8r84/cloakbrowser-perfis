@@ -203,6 +203,10 @@ def gravar(profile_id: str, dados: InformacoesUsuario, request: Request) -> dict
             dados.logins.shopify.apps = apps
         anterior.logins = dados.logins
         dados = anterior
+    return salvar(conta, dados)
+
+
+def salvar(conta: str, dados: InformacoesUsuario) -> dict[str, bool]:
     try:
         chaveiro.gravar_segredo(SERVICO, conta, dados.model_dump_json(exclude_none=True), DESCRICAO)
     except chaveiro.SemChaveiro:

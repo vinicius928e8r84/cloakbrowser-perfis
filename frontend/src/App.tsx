@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { caminhoDoCadastro, caminhoDoLogin, EntrarNaConta, observarTroca } from "./components/EntrarNaConta";
+import { DocumentacaoCloud, caminhoDocumentacao } from "./components/DocumentacaoCloud";
 import { AppContent } from "./AppContent";
 import { PlanoDaConta } from "./lib/planoDaConta";
 import { LoginPage } from "./components/LoginPage";
@@ -64,6 +65,8 @@ export default function App() {
 
   if (window.location.pathname === caminhoDoCadastro) return <EntrarNaConta cadastro />;
   if (authState === "conta" || window.location.pathname === caminhoDoLogin) return <EntrarNaConta />;
+
+  if (window.location.pathname === caminhoDocumentacao) return <DocumentacaoCloud />;
 
   return (
     <PlanoDaConta><AppContent

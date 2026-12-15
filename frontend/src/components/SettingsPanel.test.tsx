@@ -122,10 +122,7 @@ describe("SettingsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "APIs" }));
     expect(screen.queryByRole("heading", { name: "Conexões" })).toBeNull();
     const cloud = within(screen.getByRole("region", { name: "Cloud API" }));
-    fireEvent.click(cloud.getByRole("button", { name: "Ver documentação" }));
-    const docs = within(screen.getByRole("dialog", { name: "Documentação da Cloud API" }));
-    expect(docs.getByText(/cloud-api\/v1\/perfis/)).toBeVisible();
-    fireEvent.click(docs.getByRole("button", { name: "Fechar" }));
+    expect(cloud.getByRole("link", { name: "Ver documentação" })).toHaveAttribute("href", "/documentacao/cloud-api");
     fireEvent.click(cloud.getByRole("button", { name: "Gerar token API" }));
     const modal = within(await screen.findByRole("dialog", { name: "Token da Cloud API" }));
     expect(modal.getByLabelText("Token API")).toHaveValue("valor-de-teste");

@@ -104,7 +104,10 @@ async def sugerir_nome_contingencia(categoria: contingencia.Categoria):
 
 @router.post("/api/profiles", response_model=ProfileResponse, status_code=201)
 async def create_profile(req: ProfileCreate, request: Request):
-    pessoa = crm_identidade.pessoa_atual(request)
+    return await criar_para_pessoa(req, request, crm_identidade.pessoa_atual(request))
+
+
+async def criar_para_pessoa(req: ProfileCreate, request: Request, pessoa: dict):
     plano = planos.da_conta(pessoa)
     pessoal = not req.grupo
     with db.get_db() as conn, crm_erros.traduzindo():

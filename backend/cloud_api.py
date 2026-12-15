@@ -21,7 +21,7 @@ def gerar_token(request: Request, response: Response):
         raise HTTPException(401, "Entre com sua conta para gerar um token.")
     if pessoa["deve_trocar_senha"] or planos.da_conta(pessoa) != "pro":
         raise HTTPException(403, "É necessária uma conta Pro com senha definida.")
-    token = secrets.token_urlsafe(32)
+    token = "v2." + secrets.token_urlsafe(32)
     with database.get_db() as conn, conn:
         conn.execute("""
             INSERT INTO cloud_api_tokens (pessoa_id, token_hash) VALUES (?, ?)
@@ -31,8 +31,7 @@ def gerar_token(request: Request, response: Response):
     return {"token": token}
 
 
-@router.get("/cloud-api/v1/perfis")
-def listar_perfis(response: Response, credencial: HTTPAuthorizationCredentials | None = Depends(bearer)):
+def conta_do_token(response: Response, credencial: HTTPAuthorizationCredentials | None = Depends(bearer)):
     with database.get_db() as conn:
         pessoa = credencial and conn.execute("""
             SELECT p.id, p.papel FROM people p JOIN cloud_api_tokens t ON p.id = t.pessoa_id
@@ -43,6 +42,18 @@ def listar_perfis(response: Response, credencial: HTTPAuthorizationCredentials |
         pessoa = dict(pessoa)
         if planos.da_conta(pessoa) != "pro":
             raise HTTPException(403, "A Cloud API exige uma conta Pro.")
+    response.headers["Cache-Control"] = "no-store"
+    return pessoa
+
+
+def conta_de_perfis(pessoa: dict = Depends(conta_do_token), credencial: HTTPAuthorizationCredentials = Depends(bearer)):
+    if not credencial.credentials.startswith("v2."):
+        raise HTTPException(403, "Gere um novo token em Configurações para acessar esta operação.")
+    return pessoa
+
+
+@router.get("/cloud-api/v1/perfis")
+def listar_perfis(pessoa: dict = Depends(conta_do_token)):
+    with database.get_db() as conn:
         perfis = conn.execute("SELECT id, name FROM profiles WHERE archived_at IS NULL ORDER BY name, id")
-        response.headers["Cache-Control"] = "no-store"
         return [dict(p) for p in pastas_acesso.visiveis_da_pessoa(conn, pessoa, perfis)]

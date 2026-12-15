@@ -5,6 +5,8 @@ from fastapi import APIRouter
 from . import (
     amigos,
     cloud_api,
+    cloud_perfis,
+    cloud_exclusoes,
     crm_gestao_routes,
     convites_hierarquia,
     grupos_painel,
@@ -17,6 +19,8 @@ from . import (
 router = APIRouter()
 router.include_router(amigos.router)
 router.include_router(cloud_api.router)
+router.include_router(cloud_perfis.router)
+router.include_router(cloud_exclusoes.router)
 router.include_router(crm_sessao_routes.router)
 router.include_router(crm_gestao_routes.router)
 router.include_router(convites_hierarquia.router)
