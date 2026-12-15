@@ -1,11 +1,20 @@
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, CircleX, Clock3 } from "lucide-react";
 import { useState } from "react";
 import { ModalDoPainel } from "./ModalDoPainel";
 import type { UserInfo } from "../lib/api";
 
-export function ProcessosDoPerfil({ userInfo }: { userInfo: UserInfo }) {
+export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
+  userInfo: UserInfo;
+  onChange: (dados: UserInfo) => void;
+  disabled?: boolean;
+}) {
   const [detalhe, setDetalhe] = useState<"SSN" | "EIN" | null>(null);
   const concluidos = [userInfo.ssn, userInfo.ein].filter(valor => valor?.trim()).length;
+  const campo = detalhe === "SSN" ? "ssn" : "ein";
+  const encontrado = Boolean(userInfo[campo]?.trim());
+  const procurado = Boolean(userInfo.documentos_procurados?.[campo]);
+  const situacao = encontrado ? "encontrado" : procurado ? "não encontrado" : "ainda não procurado";
+  const Icone = encontrado ? Check : procurado ? CircleX : Clock3;
   return (
     <section aria-label="Processos" className="grid gap-3 text-sm">
       {["Perfil", "Logins", "Usuário", "Loja"].map(nome => (
@@ -35,11 +44,15 @@ export function ProcessosDoPerfil({ userInfo }: { userInfo: UserInfo }) {
       ))}
       {detalhe && <ModalDoPainel title={`Detalhes de ${detalhe}`} claro={false} onClose={() => setDetalhe(null)}>
         <div className="grid min-h-24 gap-4 p-5">
-          <label className="flex items-center gap-3">
-            <input type="checkbox" disabled checked={Boolean(userInfo[detalhe === "SSN" ? "ssn" : "ein"]?.trim())}
-              className="size-4 accent-emerald-500" />
-            <span>{detalhe} encontrado</span>
-          </label>
+          <p role="status" className="flex items-center gap-3">
+            <Icone size={18} aria-hidden="true" className={encontrado ? "text-emerald-500" : procurado ? "text-red-500" : "text-slate-400"} />
+            <span>{detalhe} {situacao}</span>
+          </p>
+          {!encontrado && <label className="flex items-center gap-3">
+            <input type="checkbox" checked={procurado} disabled={disabled} className="size-4"
+              onChange={event => onChange({ documentos_procurados: { ...userInfo.documentos_procurados, [campo]: event.target.checked } })} />
+            <span>{detalhe} já foi procurado</span>
+          </label>}
           <button type="button" className="btn-secondary justify-self-start" disabled title="Aguardando definição da procura">
             Procurar {detalhe}
           </button>

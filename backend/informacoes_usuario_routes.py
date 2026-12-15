@@ -155,6 +155,7 @@ class StoreGeneration(BaseModel):
 
 
 class InformacoesUsuario(DadosUsuario):
+    documentos_procurados: dict[Literal["ssn", "ein"], bool] = Field(default_factory=dict)
     nome_conexao: str | None = None
     formato_conexao: Literal["vitrine", "checkout"] | None = None
     store_generation: StoreGeneration | None = None

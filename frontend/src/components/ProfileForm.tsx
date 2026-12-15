@@ -454,7 +454,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
       {activeSection === "Processos" && <>
         {userInfoLoading && <p role="status" className="text-sm text-slate-300">Carregando dados do usuário…</p>}
         {userInfoError && <p role="alert" className="text-sm text-red-400">{userInfoError}</p>}
-        {userInfoLoaded && <ProcessosDoPerfil userInfo={userInfo} />}
+        {userInfoLoaded && <ProcessosDoPerfil userInfo={userInfo} onChange={alterarDados} disabled={saving || Boolean(profile?.trava)} />}
       </>}
 
       {activeSection === "Arquivos" && (

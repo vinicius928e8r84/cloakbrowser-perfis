@@ -201,6 +201,7 @@ export type StoreGeneration = {
 };
 
 export type UserInfo = DadosUsuario & {
+  documentos_procurados?: Partial<Record<"ssn" | "ein", boolean>>;
   nome_conexao?: string | null;
   formato_conexao?: StoreGeneration["format"] | null;
   store_generation?: StoreGeneration | null;
