@@ -64,8 +64,9 @@ it("filtra por tag, combina com a busca e não marca perfis para o lote", () => 
   painel();
   fireEvent.click(screen.getByLabelText("Selecionar Gama"));
   clicar("Loja");
-  expect(botao("Tags")).toHaveAttribute("aria-expanded", "false");
-  expect(botao("Tags")).toHaveFocus();
+  expect(botao("Tags")).toHaveAttribute("aria-expanded", "true");
+  expect(botao("Loja")).toHaveAttribute("aria-pressed", "true");
+  expect(botao("Social")).toHaveAttribute("aria-pressed", "false");
   expect(botao("Alpha")).toBeVisible();
   expect(botao("Beta")).toBeVisible();
   expect(screen.queryByText("Gama")).toBeNull();
@@ -75,25 +76,52 @@ it("filtra por tag, combina com a busca e não marca perfis para o lote", () => 
   fireEvent.change(busca, { target: { value: "Brasil" } });
   expect(screen.queryByText("Beta")).toBeNull();
   expect(screen.queryByText("Gama")).toBeNull();
-  clicar("Remover filtro de tag Loja");
+  clicar("Loja");
   expect(botao("Gama")).toBeVisible();
   expect(screen.queryByText("Beta")).toBeNull();
 });
 
-it("permite trocar e desmarcar a tag em grade, inclusive a partir da segunda página", () => {
+it("permite combinar e desmarcar tags em grade, inclusive a partir da segunda página", () => {
   painel([...perfis, ...Array.from({ length: 6 }, (_, i) => perfil(String(i), "Loja " + i, "pt-BR", "Social"))]);
   clicar("Visualização em grade");
   clicar("Próxima página");
   clicar("Social");
   expect(botao("Gama")).toBeVisible();
   expect(screen.queryByText("Alpha")).toBeNull();
-  clicar("Tags");
   expect(botao("Social")).toHaveAttribute("aria-pressed", "true");
   clicar("Loja");
   expect(botao("Alpha")).toBeVisible();
-  expect(screen.queryByText("Gama")).toBeNull();
-  clicar("Tags");
+  expect(botao("Gama")).toBeVisible();
   clicar("Loja");
+  expect(botao("Gama")).toBeVisible();
+  expect(screen.queryByText("Alpha")).toBeNull();
+});
+
+it("reúne perfis com qualquer tag marcada e mantém todas as tags na faixa", () => {
+  const ambas = { ...perfis[0], id: "d", name: "Delta", tags: [...perfis[0].tags, ...perfis[2].tags] };
+  painel([...perfis, ambas, perfil("0", "Épsilon", "pt-BR", "Equipe Azul")]);
+  const faixa = within(screen.getByRole("group", { name: "Filtrar perfis por tag" }));
+  clicar("Loja");
+  clicar("Social");
+  expect(faixa.getByRole("button", { name: "Loja", pressed: true })).toBeVisible();
+  expect(faixa.getByRole("button", { name: "Social", pressed: true })).toBeVisible();
+  expect(faixa.getByRole("button", { name: "Equipe Azul", pressed: false })).toBeVisible();
+  expect(botao("Alpha")).toBeVisible();
+  expect(botao("Gama")).toBeVisible();
+  expect(botao("Delta")).toBeVisible();
+  expect(screen.queryByText("Épsilon")).toBeNull();
+  clicar("Equipe Azul");
+  expect(botao("Épsilon")).toBeVisible();
+  clicar("Tags");
+  clicar("Tags");
+  expect(faixa.getAllByRole("button", { pressed: true })).toHaveLength(3);
+  clicar("Social");
+  expect(screen.queryByText("Gama")).toBeNull();
+  expect(botao("Delta")).toBeVisible();
+  clicar("Loja");
+  expect(screen.queryByText("Delta")).toBeNull();
+  clicar("Equipe Azul");
+  expect(faixa.queryAllByRole("button", { pressed: true })).toHaveLength(0);
   expect(botao("Gama")).toBeVisible();
 });
 
@@ -110,7 +138,7 @@ it("cria uma tag na faixa do grupo mesmo sem perfis associados", async () => {
   expect(readGroups().tags.Equipe?.map(t => t.tag)).toContain("Urgente");
   clicar("Urgente");
   expect(screen.getByText("Nenhum perfil corresponde aos filtros.")).toBeVisible();
-  clicar("Remover filtro de tag Urgente");
+  clicar("Urgente");
   expect(botao("Gama")).toBeVisible();
 });
 

@@ -4,6 +4,8 @@ A person opens CloakBrowser Manager and sees, on the left, the profile sidebar w
 
 ## Sub-features
 
+- In **Perfis**, click one or more tags in the filter strip. Each selected tag stays raised in place. The list includes every profile with at least one selected tag, once. Click a tag again to deselect it. Clearing the last tag restores all profiles matching the other filters.
+
 - On the web and in the desktop app, **Atualizar página** sits to the right of **Sistema online**. It turns once, then reloads the current page. With reduced motion enabled, it reloads immediately.
 
 - `abrir-first-screen` the sidebar (`Profile sidebar`), `No profiles yet` with an empty data folder, **New Profile**, the header buttons titled `Configurações` and `Sair do Manager (para o servidor)`.

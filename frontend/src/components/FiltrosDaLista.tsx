@@ -1,12 +1,12 @@
-import { Check, ChevronDown, Plus, Tag, X } from "lucide-react";
+import { ChevronDown, Plus, Tag } from "lucide-react";
 import type { Ref } from "react";
 import type { Profile } from "../lib/api";
 import { estiloDaEtiqueta } from "./LinhaDaHome";
 
 export type Filtros = {
   tags: Profile["tags"];
-  tagFilter: string | null;
-  onTagFilter: (tag: string | null) => void;
+  filtrosDeTag: string[];
+  onAlternarTag: (tag: string) => void;
 };
 
 interface Painel {
@@ -14,25 +14,20 @@ interface Painel {
   id: string;
 }
 
-export function BotaoTags({ aberto, id, ref, ativa, alternar, limpar }: Painel & {
+export function BotaoTags({ aberto, id, ref, filtrando, alternar }: Painel & {
   ref: Ref<HTMLButtonElement>;
-  ativa?: Profile["tags"][number];
+  filtrando: boolean;
   alternar: () => void;
-  limpar: () => void;
 }) {
-  return <div className="controle-tags" data-ativo={aberto || !!ativa}>
+  return <div className="controle-tags" data-ativo={aberto || filtrando}>
     <button type="button" ref={ref} aria-controls={id} aria-expanded={aberto} onClick={alternar}>
       <Tag size={16} aria-hidden="true" /> Tags
       <ChevronDown size={14} aria-hidden="true" />
     </button>
-    {ativa && <button type="button" className="tag-ativa" style={estiloDaEtiqueta(ativa.color ?? ativa.tag)}
-      aria-label={"Remover filtro de tag " + ativa.tag} title={"Remover filtro de tag " + ativa.tag} onClick={limpar}>
-      <span className="truncate">{ativa.tag}</span><X size={13} aria-hidden="true" />
-    </button>}
   </div>;
 }
 
-export function FiltrosDaLista({ aberto, id, tags, tagFilter, onTagFilter, nova }: Painel & Filtros & {
+export function FiltrosDaLista({ aberto, id, tags, filtrosDeTag, onAlternarTag, nova }: Painel & Filtros & {
   nova?: () => void;
 }) {
   return <div id={id} className="faixa-tags" inert={!aberto} aria-hidden={!aberto}>
@@ -42,10 +37,9 @@ export function FiltrosDaLista({ aberto, id, tags, tagFilter, onTagFilter, nova 
           <Plus size={15} aria-hidden="true" /> Nova tag
         </button>}
         {tags.map(({ tag, color }) => {
-          const ativa = tagFilter === tag;
+          const ativa = filtrosDeTag.includes(tag);
           return <button key={tag} type="button" aria-pressed={ativa} title={tag}
-            onClick={() => onTagFilter(ativa ? null : tag)} style={estiloDaEtiqueta(color ?? tag)}>
-            {ativa && <Check size={14} aria-hidden="true" />}
+            onClick={() => onAlternarTag(tag)} style={estiloDaEtiqueta(color ?? tag)}>
             <span className="truncate">{tag}</span>
           </button>;
         })}

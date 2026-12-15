@@ -30,7 +30,7 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
   const [pagina, setPagina] = useState(1);
   const [grade, setGrade] = useState(false);
   const [query, setQuery] = useState("");
-  const [escolhida, setTagFilter] = useState<string | null>(null);
+  const [escolhidas, setEscolhidas] = useState<string[]>([]);
   const [batch, setBatch] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
   const semGrupo = new Set([...(local.ownedPersonalProfiles ?? []), ...(local.sharedPersonalProfiles ?? [])]);
@@ -43,11 +43,11 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
   const archived = integrantes.filter(p => p.archived_at);
   const disponiveis = group ? local.tags[group] ?? [] : Object.values(local.tags).flat();
   const tags = Array.from(new Map([...disponiveis, ...(trash ? archived : active).flatMap(p => p.tags)].map(tag => [tag.tag, tag])).values());
-  const tagFilter = tags.some(t => t.tag === escolhida) ? escolhida : null;
+  const filtrosDeTag = escolhidas.filter(nome => tags.some(t => t.tag === nome));
   const search = query.trim().toLocaleLowerCase("pt-BR");
   const origem = (trash ? archived : active).filter(p => !subdivision || local.subdivisionMembership[p.id] === subdivision);
   const visible = origem.filter(p =>
-    (!tagFilter || p.tags.some(({ tag }) => tag === tagFilter)) &&
+    (!filtrosDeTag.length || p.tags.some(({ tag }) => filtrosDeTag.includes(tag))) &&
     [p.name, p.notes, localizacao(p), ...p.tags.map(({ tag }) => tag)].some(value => value?.toLocaleLowerCase("pt-BR").includes(search)),
   );
   const porAba = visible.filter(p => aba === "todos" || (aba === "abertos") === (p.status === "running"));
@@ -63,11 +63,11 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
 
   useEffect(() => {
     setPagina(1);
-  }, [query, tagFilter, aba, group, subdivision, trash, ordem, grade]);
+  }, [query, escolhidas, aba, group, subdivision, trash, ordem, grade]);
   useEffect(() => {
     setChecked([]);
     setBatch(false);
-  }, [paginaAtual, query, tagFilter, aba, group, subdivision, trash, ordem, grade]);
+  }, [paginaAtual, query, escolhidas, aba, group, subdivision, trash, ordem, grade]);
   useEffect(() => {
     if (selectedProfiles.length !== checked.length) setChecked(selectedProfiles.map(p => p.id));
     if (!selectedProfiles.length) setBatch(false);
@@ -81,16 +81,28 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
     setChecked([]);
   }
 
+  function alternarTag(tag: string) {
+    setEscolhidas(atuais => atuais.includes(tag) ? atuais.filter(nome => nome !== tag) : [...atuais, tag]);
+  }
+
+  function atualizarTag(anterior: string, nova: string | null) {
+    setEscolhidas(atuais => {
+      if (!atuais.includes(anterior) || anterior === nova) return atuais;
+      const outras = atuais.filter(nome => nome !== anterior);
+      return nova && !outras.includes(nova) ? [...outras, nova] : outras;
+    });
+  }
+
   function limpar() {
     setQuery("");
-    setTagFilter(null);
+    setEscolhidas([]);
     setAba("todos");
     setPagina(1);
     setChecked([]);
     setBatch(false);
   }
   return {
-    fixados, alternarFixado, ordem, setOrdem, aba, setAba, setPagina, grade, setGrade, query, setQuery, tagFilter, setTagFilter,
+    fixados, alternarFixado, ordem, setOrdem, aba, setAba, setPagina, grade, setGrade, query, setQuery, filtrosDeTag, alternarTag, atualizarTag,
     batch, setBatch, checked, setChecked, active, archived, tags, search, visible, porAba, porPagina,
     totalDePaginas, paginaAtual, paginaVisivel, visibleIds, selectedProfiles, allChecked, limpar,
   };

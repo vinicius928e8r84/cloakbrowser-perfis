@@ -105,7 +105,7 @@ export function HomePerfis(props: HomePerfisProps) {
   const [apagando, setApagando] = useState(false);
   const [message, setMessage] = useState("");
   const lista = useListaDePerfis(props.profiles, local, group, subdivision, section !== "Overview" ? "tudo" : gruposAtivos ? "grupos" : "perfis", trash);
-  const { setGrade, setChecked, active, visible, selectedProfiles, tagFilter, setTagFilter, limpar } = lista;
+  const { setGrade, setChecked, active, visible, selectedProfiles, atualizarTag, limpar } = lista;
   const perfil = props.editor?.profile;
   const destino = perfil ? {
     grupo: local.membership[perfil.id] ?? "",
@@ -297,7 +297,7 @@ export function HomePerfis(props: HomePerfisProps) {
       {dialogo}
       {tagEditor && (!tagEditor.profileId || tagProfile) && <ProfileTagDialog
         perfil={tagProfile} ativos={active} local={local} grupo={group} salvar={props.update}
-        onAlterar={(anterior, atual) => { if (tagFilter === anterior) setTagFilter(atual); }}
+        onAlterar={atualizarTag}
         onClose={() => setTagEditor(null)} />}
       <DialogosDaHome
         duplicateProfile={duplicateProfile}

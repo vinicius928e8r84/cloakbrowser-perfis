@@ -154,15 +154,13 @@ dialog.modal-painel .campos-modal > .flex:has(> input[type=password]) > button {
 .controle-tags:hover {background:#f6f7fa}
 .controle-tags[data-ativo=true] {color:#086ce1;background:#e2eeff;border-color:transparent}
 .controle-tags[data-ativo=true] button:first-child {font-weight:600}
-.controle-tags .tag-ativa {margin-right:6px;padding:0 7px;height:26px;max-width:140px;border-radius:7px;font-size:12px}
-.controle-tags .tag-ativa svg {flex:none}
 .faixa-tags {display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .18s ease,opacity .15s ease,visibility .18s}
 .faixa-tags[aria-hidden=true] {grid-template-rows:0fr;opacity:0;visibility:hidden}
 .faixa-tags button {height:30px;max-width:min(100%,260px);padding:0 11px;font-size:13px;border-radius:8px}
 .faixa-tags .nova-tag {border:1px solid #c0dbff;background:white;color:#0665cd;gap:4px}
 .faixa-tags .nova-tag:hover {background:#edf5ff}
-.faixa-tags button[aria-pressed=true] {box-shadow:inset 0 0 0 1.5px currentColor}
-.faixa-tags button:hover,.controle-tags .tag-ativa:hover {filter:brightness(.96)}
+.faixa-tags button[aria-pressed=true] {box-shadow:inset 0 0 0 1.5px currentColor,0 2px 3px rgb(0 0 0 / 22%);transform:translateY(-1px)}
+.faixa-tags button:hover {filter:brightness(.96)}
 .faixa-tags button:focus-visible {outline:2px solid #0672ea;outline-offset:-2px}
 @media (prefers-reduced-motion:reduce) {.controle-tags,.controle-tags button:first-child svg:last-child,.faixa-tags {transition:none}}
 dialog.modal-painel[aria-label="Adicionar arquivo"] .border-dashed {min-height:min(302px,48dvh)}

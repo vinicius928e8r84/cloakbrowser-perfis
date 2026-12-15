@@ -33,7 +33,7 @@ interface Props extends Filtros {
 }
 
 export function BarraDaLista({
-  acoes, aba, onAba, query, onQuery, onPagina, emGrupo, grade, setGrade, salvarTags, tags, tagFilter, onTagFilter,
+  acoes, aba, onAba, query, onQuery, onPagina, emGrupo, grade, setGrade, salvarTags, tags, filtrosDeTag, onAlternarTag,
   onNovaTag, trash, mensagem, selecionados, batch, setBatch, selectedProfiles,
   iniciarLote, onLoteIniciado, podeEditarSelecao = true, podeMoverSelecao = true,
 }: Props) {
@@ -52,11 +52,6 @@ export function BarraDaLista({
   const [aberto, abrir] = useState(true);
   const id = useId();
   const botao = useRef<HTMLButtonElement>(null);
-  function filtrar(tag: string | null) {
-    onTagFilter(tag);
-    abrir(false);
-    botao.current?.focus();
-  }
   function trocarAba(valor: "todos" | "abertos" | "fechados") {
     onAba(valor);
     onPagina(1);
@@ -100,7 +95,7 @@ export function BarraDaLista({
             </label>
 
             <BotaoTags id={id} ref={botao} aberto={aberto} alternar={() => abrir(!aberto)}
-              ativa={tags.find(item => item.tag === tagFilter)} limpar={() => filtrar(null)} />
+              filtrando={filtrosDeTag.length > 0} />
 
             {!emGrupo && !trash && <div className="flex items-center gap-1 rounded-[10px] bg-[#eff1f5] p-[3px]">
               <button type="button" className={`grid size-8 place-items-center rounded-[8px] ${!grade ? tema.abaAtiva : tema.abaInativa}`} aria-label="Visualização em lista" aria-pressed={!grade} onClick={() => setGrade(false)}>
@@ -112,8 +107,8 @@ export function BarraDaLista({
             </div>}
           </div>
 
-          <FiltrosDaLista id={id} aberto={aberto} tags={tags} tagFilter={tagFilter}
-            onTagFilter={filtrar} nova={trash ? undefined : onNovaTag} />
+          <FiltrosDaLista id={id} aberto={aberto} tags={tags} filtrosDeTag={filtrosDeTag}
+            onAlternarTag={onAlternarTag} nova={trash ? undefined : onNovaTag} />
       </div>
           {selecionados > 0 && (
             <div className="perfil-lote flex flex-wrap items-center gap-3 rounded-[12px] border border-[#e4e7ed] bg-[#f6f7fa] px-4 py-2 text-[13px] text-[#303643]">

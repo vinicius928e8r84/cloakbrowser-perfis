@@ -45,7 +45,7 @@ export function ListaDaHome({
   onNew, onCriarGrupo, onVoltar, onNovaTag, onTag, onDescricao, onDuplicar, onMover, onTarefa,
 }: Props) {
   const {
-    fixados, alternarFixado, ordem, setOrdem, aba, setAba, setPagina, grade, setGrade, query, setQuery, tagFilter, setTagFilter,
+    fixados, alternarFixado, ordem, setOrdem, aba, setAba, setPagina, grade, setGrade, query, setQuery, filtrosDeTag, alternarTag,
     batch, setBatch, checked, setChecked, tags, search, porAba, porPagina,
     totalDePaginas, paginaAtual, paginaVisivel, visibleIds, selectedProfiles, allChecked,
   } = lista;
@@ -82,8 +82,8 @@ export function ListaDaHome({
         grade={grade && !group && !trash} setGrade={setGrade}
         salvarTags={props.update}
         tags={tags}
-        tagFilter={tagFilter}
-        onTagFilter={setTagFilter}
+        filtrosDeTag={filtrosDeTag}
+        onAlternarTag={alternarTag}
         onNovaTag={onNovaTag}
         trash={trash}
         mensagem={mensagem}
@@ -152,7 +152,7 @@ export function ListaDaHome({
             {!porAba.length && (
               <tr>
                 <td colSpan={6} className="px-6 py-16 text-center text-sm text-[#717885]">
-                  {search || tagFilter || aba !== "todos" ? "Nenhum perfil corresponde aos filtros." : trash ? "Nenhum perfil na lixeira." : "Nenhum perfil neste grupo."}
+                  {search || filtrosDeTag.length || aba !== "todos" ? "Nenhum perfil corresponde aos filtros." : trash ? "Nenhum perfil na lixeira." : "Nenhum perfil neste grupo."}
                 </td>
               </tr>
             )}
