@@ -1,5 +1,6 @@
 import asyncio
 import plistlib
+import sys
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
@@ -27,6 +28,7 @@ def chromium(tmp_path, monkeypatch):
     monkeypatch.setattr(dock, "sys", MagicMock(platform="darwin", frozen=False))
     monkeypatch.setattr(dock, "ensure_binary", lambda **_: str(binario))
     monkeypatch.setattr(dock, "subprocess", MagicMock(SubprocessError=dock.subprocess.SubprocessError))
+    monkeypatch.setitem(sys.modules, "AppKit", MagicMock())
     return pasta
 
 
@@ -51,7 +53,12 @@ async def test_perfis_independentes_com_a_mesma_logo(chromium):
         infos = [plistlib.loads((p / "Info.plist").read_bytes()) for p in pastas]
         assert {i["CFBundleDisplayName"] for i in infos} == {"São Paulo / 01", "Loja 02"}
         assert len({i["CFBundleIdentifier"] for i in infos}) == 2
+        workspace = sys.modules["AppKit"].NSWorkspace.sharedWorkspace()
         for pasta, info in zip(pastas, infos, strict=True):
+            workspace.setIcon_forFile_options_.assert_any_call(
+                sys.modules["AppKit"].NSImage.alloc().initWithContentsOfFile_.return_value,
+                str(pasta.parent), 0,
+            )
             assert info["CFBundleName"] == info["CFBundleDisplayName"]
             assert "CFBundleURLTypes" not in info
             assert "CFBundleIconName" not in info

@@ -23,6 +23,19 @@ def _icone() -> Path:
     return bundle_dir() / "packaging" / "perfil.icns"
 
 
+def _aplicar_icone_transparente(app: Path) -> None:
+    try:
+        from AppKit import NSImage, NSWorkspace
+    except ImportError:
+        return
+    try:
+        imagem = NSImage.alloc().initWithContentsOfFile_(str(app / "Contents/Resources/app.icns"))
+        if imagem is not None:
+            NSWorkspace.sharedWorkspace().setIcon_forFile_options_(imagem, str(app), 0)
+    except Exception as erro:
+        logger.warning("O macOS não aplicou a transparência do ícone: %s", erro)
+
+
 def _montar(binario: Path, pasta: Path, perfil_id: str, nome: str) -> Path:
     origem = binario.parents[1]
     destino = pasta / "Perfil.app" / "Contents"
@@ -57,6 +70,7 @@ def _montar(binario: Path, pasta: Path, perfil_id: str, nome: str) -> Path:
         ["/usr/bin/codesign", "--force", "--sign", "-", destino.parent],
         check=True, capture_output=True, timeout=15,
     )
+    _aplicar_icone_transparente(destino.parent)
     return executavel
 
 
