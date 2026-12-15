@@ -43,7 +43,10 @@ async def pode_abrir(profile: dict[str, Any], host_os: str) -> None:
     check_can_open(profile, host_os)
     from .versao_combinada import exigir_versao_combinada
 
-    await exigir_versao_combinada(aquecimento=isinstance(profile, PerfilParaAquecimento) and host_os == "macos")
+    await exigir_versao_combinada(
+        perfil_id=profile.get("id"),
+        aquecimento=isinstance(profile, PerfilParaAquecimento) and host_os == "macos",
+    )
 
 
 def fingerprint_platform(profile: dict[str, Any], host_os: str) -> str:
