@@ -9,6 +9,7 @@ from pathlib import Path
 from playwright.sync_api import TimeoutError as Demorou
 from playwright.sync_api import expect, sync_playwright
 from jornada_shopify_2fa import shopify_2fa
+from jornada_expiracao_usuario import expiracao_usuario
 from jornada_processos_web import processos_web
 
 ABRIR_PERFIL_MS = 180_000
@@ -321,6 +322,7 @@ def cloud_api(j):
 
 
 PASSOS = {
+    "expiracao-usuario": expiracao_usuario,
     "processos-web": processos_web,
     "cloud-api": cloud_api,
     "shopify-2fa": shopify_2fa,

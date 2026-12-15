@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from datetime import date
 from hashlib import sha256
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from . import chaveiro, crm_identidade, database, planos
 from .runtime import default_data_dir
@@ -56,6 +57,7 @@ class DadosUsuario(BaseModel):
     first_name: str = ""
     last_name: str = ""
     birth: str = ""
+    expiration: str = ""
     ssn: str = ""
     address_country: str = ""
     address: str = ""
@@ -68,6 +70,11 @@ class DadosUsuario(BaseModel):
     number: str = ""
     email: str = ""
     drive_link: str = ""
+
+    @field_validator("expiration")
+    @classmethod
+    def validar_expiracao(cls, valor: str) -> str:
+        return date.fromisoformat(valor).isoformat() if valor else ""
 
 
 class StoreMarketing(BaseModel):

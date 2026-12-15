@@ -8,6 +8,7 @@ export const userInfoFields = [
   ["first_name", "First Name", "text"],
   ["last_name", "Last Name", "text"],
   ["birth", "Birth", "date"],
+  ["expiration", "Expiração", "date"],
   ["ssn", "SSN", "password"],
   ["company_name", "Company Name", "text"],
   ["ein", "EIN", "password"],

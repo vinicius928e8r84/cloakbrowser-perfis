@@ -20,7 +20,7 @@ RAIZ = Path(os.environ.get("CB_VERIFICAR_RAIZ") or Path(tempfile.gettempdir()) /
 CACHE_DO_MOTOR_DE_TESTE = RAIZ / "cache do motor de teste"
 NOME_DOS_DADOS = "dados do Manager"
 ID_VALIDO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$")
-JORNADAS = ["abrir-app", "criar-perfil", "abrir-perfil", "configuracoes", "shopify-2fa", "processos-web", "sair"]
+JORNADAS = ["abrir-app", "criar-perfil", "abrir-perfil", "configuracoes", "shopify-2fa", "processos-web", "expiracao-usuario", "sair"]
 CHAVE_PADRAO = Path.home() / ".cloakbrowser" / "license.key"
 ESPERA_DO_SHUTDOWN = 30
 

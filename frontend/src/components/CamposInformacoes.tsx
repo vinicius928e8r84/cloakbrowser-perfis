@@ -13,6 +13,7 @@ const secoes = [
   { titulo: "Dados pessoais", campos: [
     ["first_name", "Nome"], ["last_name", "Sobrenome"], ["birth", "Nascimento"],
     ["ssn", "SSN"], ["number", "Telefone"], ["email", "E-mail"],
+    ["expiration", "Expiração"],
   ] },
   { titulo: "Endereço", campos: [
     ["address_country", "País"], ["address_region", "Estado"], ["city", "Cidade"],

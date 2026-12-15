@@ -1,0 +1,38 @@
+from playwright.sync_api import expect
+
+
+def expiracao_usuario(j):
+    p = j.pagina
+    nome = "Verificação Expiração " + j.corrida.pasta.name
+    p.goto(j.corrida.url)
+    p.get_by_role("button", name="Novo perfil", exact=True).click()
+    p.get_by_role("button", name="Manual", exact=True).click()
+    p.get_by_label("Nome do perfil", exact=True).fill(nome)
+    p.get_by_role("navigation", name="Seções do perfil").get_by_role("button", name="Usuário", exact=True).click()
+    campo = p.get_by_label("Expiração", exact=True)
+    expect(campo).to_have_attribute("type", "date")
+    expect(campo).to_have_value("")
+    campo.fill("2032-02-29")
+    j.fotografar("expiracao-preenchida")
+    p.get_by_role("button", name="Criar perfil", exact=True).click()
+    expect(p.get_by_role("heading", name="Perfil", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Cancelar", exact=True).click()
+    p.get_by_role("button", name=nome, exact=True).click()
+    p.get_by_role("navigation", name="Seções do perfil").get_by_role("button", name="Usuário", exact=True).click()
+    expect(p.get_by_label("Expiração", exact=True)).to_have_value("2032-02-29")
+    j.conferir("Expiração fica em Dados pessoais e mantém a data após reabrir", True)
+    j.fotografar("expiracao-salva")
+    perfis = p.request.get(j.corrida.url + "api/profiles").json()
+    perfil = next(perfil for perfil in perfis if perfil["name"] == nome)
+    info = p.request.get(j.corrida.url + f"api/profiles/{perfil['id']}/user-info").json()
+    j.conferir("a data é salva no formato ISO sem horário", info.get("expiration") == "2032-02-29")
+    j.efeito("expiracao", {"perfil_id": perfil["id"], "valor": info.get("expiration")})
+    p.get_by_label("Expiração", exact=True).fill("")
+    p.get_by_role("button", name="Salvar", exact=True).click()
+    expect(p.get_by_role("button", name="Salvo", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Cancelar", exact=True).click()
+    p.get_by_role("button", name=nome, exact=True).click()
+    p.get_by_role("navigation", name="Seções do perfil").get_by_role("button", name="Usuário", exact=True).click()
+    expect(p.get_by_label("Expiração", exact=True)).to_have_value("")
+    j.conferir("a data opcional pode ser removida e salva vazia", True)
+    j.fotografar("expiracao-limpa")
