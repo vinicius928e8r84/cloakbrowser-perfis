@@ -396,7 +396,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
             onClick={() => {
               if (section !== "Logins") setAbrirLojaOnline(false);
               setActiveSection(section);
-              if (section === "Logins" || section === "Usuário" || section === "Loja") void loadUserInfo();
+              if (section === "Logins" || section === "Usuário" || section === "Loja" || section === "Processos") void loadUserInfo();
             }}>
             {section}
           </button>
@@ -451,7 +451,11 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
         </section>
       )}
 
-      {activeSection === "Processos" && <ProcessosDoPerfil />}
+      {activeSection === "Processos" && <>
+        {userInfoLoading && <p role="status" className="text-sm text-slate-300">Carregando dados do usuário…</p>}
+        {userInfoError && <p role="alert" className="text-sm text-red-400">{userInfoError}</p>}
+        {userInfoLoaded && <ProcessosDoPerfil userInfo={userInfo} />}
+      </>}
 
       {activeSection === "Arquivos" && (
         <div className="profile-edit-sections grid min-w-0 gap-3">
