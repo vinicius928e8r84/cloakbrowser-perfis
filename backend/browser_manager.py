@@ -386,11 +386,8 @@ class BrowserManager:
                         context = await abrir_no_mac(launch_persistent_context_async, profile, launch_options)
                     else:
                         context = await launch_persistent_context_async(**launch_options)
-                    # An over-cap/denied seat leaves the browser booting but never
-                    # serving a usable CDP endpoint — so waiting on CDP would just
-                    # time out (or worse). The wrapper wrote the reason to a denial
-                    # file; check it immediately and each CDP poll so a denial bails
-                    # in ~1s instead of waiting out CDP that will never come.
+                    # Check for a license denial now and on each CDP poll,
+                    # since a denied browser never serves CDP.
                     denial_path = getattr(context, "_cloak_denial_path", None)
                     lic = self._denial_error(denial_path)
                     if lic is not None:
