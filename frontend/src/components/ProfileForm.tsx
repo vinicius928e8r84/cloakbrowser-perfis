@@ -48,7 +48,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
   const isEdit = profile !== null;
   const [secao, setSecao] = useState("Geral");
   const essencial = usePlano().plano === "essencial";
-  const sections = ["Perfil", "Logins", "Usuário", "Loja", "Contestação", "Arquivos"] as const;
+  const sections = ["Perfil", "Logins", "Usuário", "Loja", "Contestação", "Processos", "Arquivos"] as const;
   const [secaoAtiva, setActiveSection] = useState<typeof sections[number]>(abrirLoja ? "Loja" : abrirArquivos ? "Arquivos" : "Perfil");
   const activeSection = essencial && secaoAtiva !== "Logins" ? "Perfil" : secaoAtiva;
   const [avisoToken, setAvisoToken] = useState("");
@@ -447,6 +447,13 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
           <h3 className="text-base font-semibold">Nenhuma contestação</h3>
           <p>Os registros deste perfil vão aparecer aqui quando estiverem disponíveis.</p>
           <button type="button" className="btn-secondary" onClick={() => setActiveSection("Arquivos")}>Ver arquivos</button>
+        </section>
+      )}
+
+      {activeSection === "Processos" && (
+        <section aria-label="Processos" className="grid justify-items-center gap-3 rounded-[15px] border border-border px-6 py-14 text-sm">
+          <h3 className="text-base font-semibold">Nenhum processo</h3>
+          <p>Os processos deste perfil vão aparecer aqui quando estiverem disponíveis.</p>
         </section>
       )}
 

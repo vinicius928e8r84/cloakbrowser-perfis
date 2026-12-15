@@ -236,7 +236,7 @@ describe("App", () => {
       const form = within(screen.getByRole("region", { name: "Novo perfil" }));
       const tabs = within(form.getByRole("navigation", { name: "Seções do perfil" }));
       expect(tabs.getAllByRole("button").map((button) => button.textContent))
-        .toEqual(["Perfil", "Logins", "Usuário", "Loja", "Contestação", "Arquivos"]);
+        .toEqual(["Perfil", "Logins", "Usuário", "Loja", "Contestação", "Processos", "Arquivos"]);
       expect(form.getByRole("button", { name: "Criar perfil" }).closest("header")).not.toBeNull();
       fireEvent.change(form.getByLabelText("Nome do perfil"), { target: { value: "Perfil novo" } });
       expect(screen.queryByLabelText("Pesquisar perfis")).toBeNull();

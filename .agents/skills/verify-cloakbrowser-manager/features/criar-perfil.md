@@ -6,6 +6,7 @@ A person presses **New Profile**, types a name in the form (`Profile Name`, plac
 
 - `perfil-create` New Profile › name › Create; the sidebar row, `Todos <n>`, the Edit Profile heading; the row in `profiles.db` and the profile folder inside the data folder.
 - `perfil-edit` **(no journey)** changing name or notes in Edit Profile and saving.
+- `perfil-processos-web` Aba **Processos** entre **Contestação** e **Arquivos**, com estado vazio "Nenhum processo". Jornada `processos-web`; validação web com sessão própria de Usuário Pro correspondente ao sistema operacional.
 - `shopify-2fa` Logins › Shopify › Acesso: a chave gera seis dígitos com renovação a cada 30 segundos, contagem e cópia; recuperação em várias linhas, oculta inicialmente, é guardada ao salvar. A importação de `user.txt` preserva `logins.shopify.recovery_codes`.
 - `perfil-duplicate` **(no journey)** Duplicate options in the form.
 - `perfil-archive` **(no journey)** archiving and unarchiving (`ArchivedProfile`).
@@ -21,6 +22,7 @@ Preconditions: `doctor <run-id>` green.
 
 - **Create (`perfil-create`).** `verificar.py dirigir <run-id> criar-perfil`. Observable: `o formulário New Profile abre`, `o perfil aparece na barra`, `a tela passa a Edit Profile`, `o filtro Todos conta <n+1>`, `a API devolve o perfil novo`, `a linha está no banco da corrida`, `a pasta do perfil fica dentro da pasta de dados`. Evidence: `criar-perfil/01-formulario-preenchido.png`, `02-perfil-criado.png`; `efeitos.json` › `perfil` (id, name, folder). The name is `Verificação <run-id>`, which also checks accents end to end.
 - **Edit, duplicate, archive, tags.** No journey yet: add one to `scripts/jornadas.py` (see `SKILL.md` › Drive) before claiming them.
+- **Processos na web (`perfil-processos-web`).** Jornada `processos-web`: abre Novo perfil › Manual, confere a ordem das abas, abre Processos e volta a Contestação. Evidências `processos-web/01-abas-do-perfil.png` e `02-processos-aberto.png`. Não cadastra processos nem altera o aplicativo instalado.
 - **Shopify 2FA (`shopify-2fa`).** `verificar.py dirigir <run-id> shopify-2fa`. Cria um perfil manual pela tela, usa a chave pública RFC 6238 e relógio controlado para conferir código, cópia e renovação, salva a recuperação e reabre o perfil. Confere a persistência por leitura da API, a separação do Outlook e a limpeza do código com chave inválida. Evidências em `shopify-2fa/01-codigo-e-recuperacao.png`, `02-codigo-renovado-recuperacao-revelada.png`, `03-perfil-reaberto.png` e `efeitos.json`. A importação é coberta por `frontend/src/lib/importarSegurancaShopify.test.ts`.
 
 ## Gotchas
