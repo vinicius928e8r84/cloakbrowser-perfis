@@ -21,6 +21,7 @@ from cloakbrowser.license import (
 )
 
 from . import abrir_sozinho, database as db, downloads, emprestimo, extensions, rotinas
+from .dock_perfil import abrir_no_mac
 from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import fingerprint_platform, pode_abrir
@@ -381,7 +382,10 @@ class BrowserManager:
                     f"--remote-debugging-port={cdp_port}",
                 ]
                 try:
-                    context = await launch_persistent_context_async(**launch_options)
+                    if self.runtime.host_os == "macos" and attempt == 1:
+                        context = await abrir_no_mac(launch_persistent_context_async, profile, launch_options)
+                    else:
+                        context = await launch_persistent_context_async(**launch_options)
                     # An over-cap/denied seat leaves the browser booting but never
                     # serving a usable CDP endpoint — so waiting on CDP would just
                     # time out (or worse). The wrapper wrote the reason to a denial
