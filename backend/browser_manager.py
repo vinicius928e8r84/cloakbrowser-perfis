@@ -26,6 +26,7 @@ from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import fingerprint_platform, pode_abrir
 from .proxy_geoip import test_proxy_sync as _test_proxy_sync
 from .runtime import RuntimeConfig, resolve_runtime
+from .ultima_janela import acompanhar
 from .vnc_manager import VNCManager
 
 logger = logging.getLogger("cloakbrowser.manager.browser")
@@ -475,6 +476,8 @@ class BrowserManager:
             async with self._lock:
                 self.running[profile_id] = running
                 self._launching.discard(profile_id)
+            if self.runtime.host_os == "macos":
+                acompanhar(context, lambda: self._on_browser_closed(running))
 
             # Periodically snapshot the page so the edit view (and the native
             # running view) can show the last frame. Runs even when the browser
