@@ -70,7 +70,7 @@ function lerUser(texto: string, origem: string): PerfilImportado {
     for (const [servico] of loginServices) {
       if (logins[servico] == null) continue;
       const dadosLogin = objeto(logins[servico]);
-      const login = textos(dadosLogin, loginFields.map(([campo]) => campo));
+      const login = textos(dadosLogin, [...loginFields.map(([campo]) => campo), ...(servico === "shopify" ? ["recovery_codes"] as const : [])]);
       if (servico === "shopify" && dadosLogin.apps != null) {
         const apps = objeto(dadosLogin.apps);
         user.logins.shopify = { ...login, apps: Object.fromEntries(shopifyApps.flatMap(([app]) =>
