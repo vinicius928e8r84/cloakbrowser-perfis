@@ -1,6 +1,28 @@
 from playwright.sync_api import expect
 
 
+def contador_usuario(j):
+    p = j.pagina
+    abas = p.get_by_role("navigation", name="Seções do perfil")
+    processos = p.get_by_role("region", name="Processos", exact=True)
+    for ssn, ein, quantidade in [
+        ("ficticio-ssn", "", 1),
+        ("ficticio-ssn", "ficticio-ein", 2),
+        ("", "ficticio-ein", 1),
+        ("  ", "", 0),
+    ]:
+        abas.get_by_role("button", name="Usuário", exact=True).click()
+        p.get_by_label("SSN", exact=True).fill(ssn)
+        p.get_by_label("EIN", exact=True).fill(ein)
+        abas.get_by_role("button", name="Processos", exact=True).click()
+        expect(processos.get_by_label(f"Processos de Usuário: {quantidade} de 2 concluídos")).to_be_visible()
+        check = processos.get_by_role("img", name="Processos de Usuário concluídos", exact=True)
+        expect(check).to_have_count(1 if quantidade == 2 else 0)
+        j.conferir(f"o contador acompanha {quantidade} dado(s) preenchido(s)", True)
+        if quantidade == 2:
+            j.fotografar("contador-completo-check-verde")
+
+
 def processos_web(j):
     p = j.pagina
     p.goto(j.corrida.url)
@@ -47,6 +69,7 @@ def processos_web(j):
     expect(processos.get_by_text("Perfil", exact=True).locator("xpath=ancestor::details")).to_have_attribute("open", "")
     j.conferir("as seções também abrem pelo teclado", True)
     j.fotografar("processos-expandido")
+    contador_usuario(j)
     abas.get_by_role("button", name="Contestação", exact=True).click()
     j.ver("a aba Contestação continua acessível", p.get_by_role("heading", name="Nenhuma contestação", exact=True))
     p.get_by_role("button", name="Cancelar", exact=True).click()

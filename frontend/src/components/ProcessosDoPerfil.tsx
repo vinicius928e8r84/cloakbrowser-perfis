@@ -1,17 +1,21 @@
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { ModalDoPainel } from "./ModalDoPainel";
 import type { UserInfo } from "../lib/api";
 
 export function ProcessosDoPerfil({ userInfo }: { userInfo: UserInfo }) {
   const [detalhe, setDetalhe] = useState<"SSN" | "EIN" | null>(null);
+  const concluidos = [userInfo.ssn, userInfo.ein].filter(valor => valor?.trim()).length;
   return (
     <section aria-label="Processos" className="grid gap-3 text-sm">
       {["Perfil", "Logins", "Usuário", "Loja"].map(nome => (
         <details key={nome} className="group rounded-[15px] border border-border">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[15px] px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2"><span>{nome}</span>
-              {nome === "Usuário" && <span className="text-xs text-slate-400" aria-label="Processos de Usuário: 0 de 2 concluídos">0/2</span>}
+              {nome === "Usuário" && <>
+                <span className="text-xs text-slate-400" aria-label={`Processos de Usuário: ${concluidos} de 2 concluídos`}>{concluidos}/2</span>
+                {concluidos === 2 && <Check role="img" aria-label="Processos de Usuário concluídos" size={16} className="text-emerald-500" />}
+              </>}
             </span><ChevronDown aria-hidden="true" size={16} className="transition-transform group-open:rotate-180" />
           </summary>
           {nome === "Usuário" ? (
