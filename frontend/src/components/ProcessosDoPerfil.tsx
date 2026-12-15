@@ -34,9 +34,14 @@ export function ProcessosDoPerfil({ userInfo }: { userInfo: UserInfo }) {
         </details>
       ))}
       {detalhe && <ModalDoPainel title={`Detalhes de ${detalhe}`} claro={false} onClose={() => setDetalhe(null)}>
-        <div className="min-h-24 p-5">
-          <button type="button" className="btn-secondary" disabled title="Aguardando definição da verificação">
-            Verificar {detalhe}
+        <div className="grid min-h-24 gap-4 p-5">
+          <label className="flex items-center gap-3">
+            <input type="checkbox" disabled checked={Boolean(userInfo[detalhe === "SSN" ? "ssn" : "ein"]?.trim())}
+              className="size-4 accent-emerald-500" />
+            <span>{detalhe} encontrado</span>
+          </label>
+          <button type="button" className="btn-secondary justify-self-start" disabled title="Aguardando definição da procura">
+            Procurar {detalhe}
           </button>
         </div>
       </ModalDoPainel>}
