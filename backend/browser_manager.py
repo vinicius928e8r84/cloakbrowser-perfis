@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from cloakbrowser import launch_persistent_context_async
+from cloakbrowser.config import IGNORE_DEFAULT_ARGS
 from cloakbrowser.license import (
     CloakBrowserLicenseError,
     license_error_for_code,
@@ -332,8 +333,6 @@ class BrowserManager:
             extra_args = self._build_fingerprint_args(profile)
             extra_args += [*user_launch_args, CHAVE_FIXA]
             extra_args.append("--remote-debugging-address=127.0.0.1")
-            # Reopen the tabs the user had open when the profile was last stopped.
-            # Chrome's persistent session is saved on disk but only restored when told to.
             if profile.get("restore_session", True):
                 extra_args.append("--restore-last-session")
 
@@ -353,6 +352,7 @@ class BrowserManager:
                 "headless": False,
                 "proxy": proxy,
                 "args": extra_args,
+                "ignore_default_args": [*IGNORE_DEFAULT_ARGS, "about:blank"],
                 "timezone": profile.get("timezone") or None,
                 "locale": locale,
                 "humanize": bool(profile.get("humanize", False)),
