@@ -3,7 +3,8 @@ import { useState } from "react";
 import { loginFields, loginServices, shopifyApps, shopifyAppFields, type UserInfo } from "../lib/api";
 import { EntradaComAcoes } from "./CampoComAcoes";
 import { usePlano } from "../lib/planoDaConta";
-
+import { CodigoShopify } from "./CodigoShopify";
+import { RecuperacaoShopify } from "./RecuperacaoShopify";
 import { DadosDoRedirect } from "./DadosDoRedirect";
 
 export type Servico = typeof loginServices[number][0];
@@ -76,7 +77,7 @@ export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange,
         ) : (
           <div key={servico} className="grade-login">
             {loginFields.map(([campo, rotulo, tipo]) => (
-              <EntradaComAcoes key={campo} rotulo={rotulos[campo] ?? rotulo}
+              <EntradaComAcoes key={campo} rotulo={servico === "shopify" && campo === "two_factor" ? "Chave 2FA da Shopify" : rotulos[campo] ?? rotulo}
                 className="input" type={tipo} autoComplete={tipo === "password" ? "new-password" : "off"} disabled={disabled}
                 placeholder={sugestoes[campo]}
                 value={logins?.[servico]?.[campo] ?? ""}
@@ -84,11 +85,10 @@ export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange,
                   ...logins?.[servico], [campo]: e.target.value,
                 } } })} />
             ))}
-            {loja && <EntradaComAcoes rotulo="Códigos de recuperação" className="input" type="password"
-              autoComplete="off" disabled={disabled} placeholder="Não configurados"
-              value={shopify?.recovery_codes ?? ""}
-              onChange={e => onChange({ logins: { ...logins, shopify: {
-                ...shopify, recovery_codes: e.target.value,
+            {servico === "shopify" && <CodigoShopify chave={shopify?.two_factor ?? ""} />}
+            {servico === "shopify" && <RecuperacaoShopify disabled={disabled} valor={shopify?.recovery_codes ?? ""}
+              onChange={recovery_codes => onChange({ logins: { ...logins, shopify: {
+                ...shopify, recovery_codes,
               } } })} />}
           </div>
         )}

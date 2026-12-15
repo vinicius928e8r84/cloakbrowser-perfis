@@ -8,6 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import TimeoutError as Demorou
 from playwright.sync_api import expect, sync_playwright
+from jornada_shopify_2fa import shopify_2fa
 
 ABRIR_PERFIL_MS = 180_000
 TELA_MS = 15_000
@@ -264,6 +265,7 @@ def sair(j):
 
 
 PASSOS = {
+    "shopify-2fa": shopify_2fa,
     "abrir-app": abrir_app,
     "criar-perfil": criar_perfil,
     "abrir-perfil": abrir_perfil,
