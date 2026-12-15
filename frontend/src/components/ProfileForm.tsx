@@ -5,7 +5,7 @@ import { TagsDoFormulario } from "./TagsDoFormulario";
 import { ProfileFormExtras } from "./ProfileFormExtras";
 import { ProfileOptions } from "./ProfileOptions";
 import { ProfileNetworkFields } from "./ProfileNetworkFields";
-import { Check, Dice5, Save } from "lucide-react";
+import { Check, ChevronDown, Dice5, Save } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, ApiError, categoriasContingencia, type GeracaoLoja, type ImagemBranding, type StoreGeneration, type UserInfo } from "../lib/api";
@@ -451,9 +451,15 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
       )}
 
       {activeSection === "Processos" && (
-        <section aria-label="Processos" className="grid justify-items-center gap-3 rounded-[15px] border border-border px-6 py-14 text-sm">
-          <h3 className="text-base font-semibold">Nenhum processo</h3>
-          <p>Os processos deste perfil vão aparecer aqui quando estiverem disponíveis.</p>
+        <section aria-label="Processos" className="grid gap-3 text-sm">
+          {["Perfil", "Logins", "Usuário", "Loja"].map(nome => (
+            <details key={nome} className="group rounded-[15px] border border-border">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[15px] px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
+                {nome}<ChevronDown aria-hidden="true" size={16} className="transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="min-h-16 border-t border-border" />
+            </details>
+          ))}
         </section>
       )}
 
