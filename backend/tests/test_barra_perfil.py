@@ -12,16 +12,17 @@ def test_nome_em_uma_linha():
     assert len(mac.nome_visivel("x" * 1000)) == 180
 
 
-def test_ancora_na_barra_em_outra_tela_e_limita_nomes_longos():
+def test_ancora_na_marca_em_outra_tela_e_preserva_o_endereco():
     janela = dict(X=-1920, Y=-258, Width=1920, Height=1050)
-    x, y, largura, altura = mac.posicao(janela, 1200, (-800, 300), 1080)
-    assert (x + largura, y + altura / 2) == (-238, 1080 + 258 - 63)
-    assert largura == 264
+    x, y, largura, altura = mac.posicao(janela, 146, (-800, 300), 1080)
+    assert (x, y + altura / 2) == (-1920 + 124, 1080 + 258 - 63)
+    assert largura == 146
+    assert x + largura < -1920 + 276
     janela.update(Width=700, X=50, Y=30)
-    x, y, largura, altura = mac.posicao(janela, 1200, (100, 240), 1080)
-    assert x >= 50 + 370
-    assert 100 < largura < 160
-    assert x + largura <= 750 - 155
+    x, y, largura, altura = mac.posicao(janela, 0, (100, 240), 1080)
+    assert x == 50 + 3
+    assert largura == 114
+    assert x + largura < 50 + 120
 
 
 def test_esconde_ao_usar_a_barra_ou_em_janela_pequena():
@@ -50,9 +51,9 @@ def test_uma_etiqueta_para_dois_perfis_e_encerramento(processo, tmp_path):
     processo.assert_called_once()
     assert processo.call_args.args[0] == ["app", "--barra-perfil"]
     canal = processo.return_value.stdin
-    assert json.loads(canal.write.call_args.args[0]) == {a: "Loja 1", b: "São Paulo"}
+    assert json.loads(canal.write.call_args.args[0]) == {a: ["Loja 1", 0], b: ["São Paulo", 0]}
     barra.registrar(a, None)
-    assert json.loads(canal.write.call_args.args[0]) == {b: "São Paulo"}
+    assert json.loads(canal.write.call_args.args[0]) == {b: ["São Paulo", 0]}
     canal.close.assert_not_called()
     barra.registrar(b, None)
     canal.close.assert_called_once()
@@ -65,3 +66,32 @@ def test_falha_do_auxiliar_nao_impede_a_abertura(processo, tmp_path):
     barra.registrar(tmp_path / "A", None)
     assert barra._perfis == {}
     assert barra._processo is None
+
+
+def test_paginas_sem_marca_e_janelas_mistas_preservam_o_dominio():
+    interna = SimpleNamespace(url="chrome://settings/privacy")
+    site = SimpleNamespace(url="https://example.org/chrome://settings/")
+    nova = SimpleNamespace(url="chrome://newtab/")
+    assert barra.largura_marca("Chromium", [interna]) == 98
+    assert barra.largura_marca("Chromium", [interna, site]) == 0
+    assert barra.largura_marca("Chromium", [nova]) == 0
+    assert barra.largura_marca("Outro", [interna]) == 0
+    assert barra.largura_marca("Chromium", []) == 0
+
+
+async def test_mudanca_de_pagina_sem_enviar_endereco_ao_auxiliar(processo, tmp_path):
+    app = str((tmp_path / "Google Chrome for Testing").resolve())
+    pagina = MagicMock(url="chrome://settings/")
+    contexto = MagicMock(pages=[pagina])
+    barra.registrar(app, "Perfil")
+    await barra.acompanhar(contexto, app)
+    escrever = processo.return_value.stdin.write
+    assert json.loads(escrever.call_args.args[0]) == {app: ["Perfil", 146]}
+    navegar = dict(c.args for c in pagina.on.call_args_list)["framenavigated"]
+    pagina.url = "https://example.org/"
+    await navegar(None)
+    assert json.loads(escrever.call_args.args[0]) == {app: ["Perfil", 0]}
+    barra.registrar(app, None)
+    pagina.url = "chrome://settings/"
+    await navegar(None)
+    assert not barra._perfis

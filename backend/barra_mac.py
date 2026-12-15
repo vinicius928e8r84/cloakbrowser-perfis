@@ -15,17 +15,23 @@ def nome_visivel(nome):
     return "".join(c for c in texto if unicodedata.category(c) not in {"Cc", "Cf"})[:180]
 
 
-def posicao(limites, largura_nome, cursor, altura_tela):
+def posicao(limites, marca, cursor, altura_tela):
     x, y = limites["X"], limites["Y"]
     largura, altura = limites["Width"], limites["Height"]
     if largura < 650 or altura < 210:
         return None
     if x <= cursor[0] <= x + largura and y <= cursor[1] <= y + 90:
         return None
-    direita = x + largura - min(238, int(largura * 0.24))
-    disponivel = min(264, int(largura * 0.21), direita - x - 370)
-    tamanho = min(disponivel, largura_nome + 42)
-    return direita - tamanho, altura_tela - y - 75, tamanho, 24
+    if marca in (82, 98, 146):
+        return x + 124, altura_tela - y - 75, marca, 24
+    return x + 3, altura_tela - y - 75, 114, 24
+
+
+def fontes(kit):
+    base = kit.NSFont.systemFontOfSize_weight_(11.5, kit.NSFontWeightSemibold)
+    tracos = {kit.NSFontWeightTrait: kit.NSFontWeightSemibold, kit.NSFontWidthTrait: -0.2}
+    descritor = base.fontDescriptor().fontDescriptorByAddingAttributes_({kit.NSFontTraitsAttribute: tracos})
+    return base, kit.NSFont.fontWithDescriptor_size_(descritor, 11) or base
 
 
 class Etiqueta:
@@ -34,7 +40,7 @@ class Etiqueta:
         self.quartz = quartz
         self.perfis = {}
         self.ultimo = None
-        self.fonte = kit.NSFont.systemFontOfSize_weight_(13, kit.NSFontWeightSemibold)
+        self.fontes = fontes(kit)
         painel = kit.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
             kit.NSMakeRect(0, 0, 200, 24), kit.NSWindowStyleMaskNonactivatingPanel,
             kit.NSBackingStoreBuffered, False,
@@ -60,9 +66,9 @@ class Etiqueta:
         self.icone.setContentTintColor_(kit.NSColor.whiteColor())
         fundo.addSubview_(self.icone)
         texto = kit.NSTextField.labelWithString_("")
-        texto.setFont_(self.fonte)
+        texto.setAlignment_(kit.NSTextAlignmentCenter)
         texto.setTextColor_(kit.NSColor.whiteColor())
-        texto.setLineBreakMode_(kit.NSLineBreakByTruncatingTail)
+        texto.setLineBreakMode_(kit.NSLineBreakByTruncatingMiddle)
         texto.setUsesSingleLineMode_(True)
         fundo.addSubview_(texto)
         self.painel = painel
@@ -73,7 +79,7 @@ class Etiqueta:
         ativo = kit.NSWorkspace.sharedWorkspace().frontmostApplication()
         if not ativo or not ativo.executableURL():
             return None
-        nome = self.perfis.get(os.path.realpath(ativo.executableURL().path()))
+        nome, marca = self.perfis.get(os.path.realpath(ativo.executableURL().path()), ("", 0))
         if not nome:
             return None
         if q.CGEventSourceSecondsSinceLastEventType(q.kCGEventSourceStateCombinedSessionState, q.kCGEventKeyDown) < 1.5:
@@ -95,10 +101,20 @@ class Etiqueta:
                 return None
         cursor = kit.NSEvent.mouseLocation()
         mouse = (cursor.x, altura - cursor.y)
-        texto = kit.NSString.stringWithString_(nome)
-        largura = int(texto.sizeWithAttributes_({kit.NSFontAttributeName: self.fonte}).width + 1)
-        quadro = posicao(limites, largura, mouse, altura)
+        quadro = posicao(limites, marca, mouse, altura)
         return (nome, quadro) if quadro else None
+
+    def apresentar(self, nome, largura):
+        kit = self.kit
+        texto = kit.NSString.stringWithString_(nome)
+        normal, condensada = self.fontes
+        medida = texto.sizeWithAttributes_({kit.NSFontAttributeName: normal}).width
+        icone = medida <= largura - 39
+        self.icone.setHidden_(not icone)
+        self.texto.setFont_(normal if medida <= largura - 16 else condensada)
+        self.texto.setStringValue_(nome)
+        inicio = 24 if icone else 4
+        self.texto.setFrame_(kit.NSMakeRect(inicio, 5, largura - inicio - 4, 15))
 
     def atualizar(self, _):
         try:
@@ -107,8 +123,7 @@ class Etiqueta:
                 return
             if destino:
                 nome, quadro = destino
-                self.texto.setStringValue_(nome)
-                self.texto.setFrame_(self.kit.NSMakeRect(27, 4, quadro[2] - 34, 17))
+                self.apresentar(nome, quadro[2])
                 self.painel.setFrame_display_(self.kit.NSMakeRect(*quadro), True)
                 self.painel.orderFrontRegardless()
             else:
@@ -132,7 +147,7 @@ def executar():
     def receber():
         try:
             for linha in sys.stdin.buffer:
-                etiqueta.perfis = {k: nome_visivel(v) for k, v in json.loads(linha).items()}
+                etiqueta.perfis = {k: (nome_visivel(v), largura) for k, (v, largura) in json.loads(linha).items()}
         finally:
             AppKit.NSOperationQueue.mainQueue().addOperationWithBlock_(lambda: app.terminate_(None))
 

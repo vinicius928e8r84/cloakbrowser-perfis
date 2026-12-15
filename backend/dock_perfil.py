@@ -100,4 +100,5 @@ async def abrir_no_mac(abrir, perfil, opcoes):
 
     contexto.once("close", liberar)
     await asyncio.to_thread(barra_perfil.registrar, executavel, perfil["name"])
+    await barra_perfil.acompanhar(contexto, executavel)
     return contexto
