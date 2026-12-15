@@ -3,7 +3,7 @@ import { usePlano } from "../lib/planoDaConta";
 import { MenuDeAcoes } from "./MenuDeAcoes";
 import { SaudeDaConexao } from "./SaudeDaConexao";
 import { useSaudeConexao } from "../hooks/useSaudeConexao";
-import { alertaDeRede } from "../lib/saudeConexao";
+import { alertaDeRede, amostraAtual, type TestePontual } from "../lib/saudeConexao";
 import { ConexaoNaLista } from "./ConexaoNaLista";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
@@ -65,7 +65,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [runningAction, setRunningAction] = useState(false);
-  const [proxyCheck, setProxyCheck] = useState<{ proxy: string | null; result: ProxyTestResult }>();
+  const [proxyCheck, setProxyCheck] = useState<{ proxy: string | null; result: TestePontual }>();
   const [testing, setTesting] = useState(false);
   const [conexao, setConexao] = useState(false);
   const [erroNome, setErroNome] = useState("");
@@ -93,9 +93,9 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
         const { ip } = await api.directIp();
         resultado = { ok: Boolean(ip), ip };
       }
-      if (!controle.signal.aborted) setProxyCheck({ proxy, result: resultado });
+      if (!controle.signal.aborted) setProxyCheck({ proxy, result: { ...resultado, quando: Date.now() } });
     } catch {
-      if (!controle.signal.aborted) setProxyCheck({ proxy, result: { ok: false } });
+      if (!controle.signal.aborted) setProxyCheck({ proxy, result: { ok: false, quando: Date.now() } });
     } finally {
       if (!controle.signal.aborted) setTesting(false);
     }
@@ -126,7 +126,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
     try { await onToggleRun(); } finally { setRunningAction(false); }
   }
 
-  const amostra = monitor.dados?.ativo ? monitor.dados.historico[0] : null;
+  const amostra = amostraAtual(monitor.dados, result);
   const ip = (amostra ? amostra.ip : result?.ip || (!result && !config ? directIp : null)) || "IP indisponível";
 
   return (

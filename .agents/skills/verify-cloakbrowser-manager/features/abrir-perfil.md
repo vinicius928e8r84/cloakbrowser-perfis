@@ -10,6 +10,8 @@ A person selects a profile in the sidebar and presses **Launch**. The button rea
 - `abrir-cancel` **(no journey)** Cancelar during `Launching...`.
 - `abrir-engine-stages` **(no journey; licensed engine only)** the `Launching...` stages that download or check the engine, the engine version in the header.
 
+- `saude-conexao` In the Mac panel, open a test profile with a controlled proxy. Select its connection and press **Iniciar**. After the first sample, disconnect the test proxy and press **Testar de novo**. Verify **Falha na conexão** before the next scheduled sample. Restore the proxy after the monitor logs a failure and repeat the test. The panel and row should reflect the newest measurement, while the history keeps the scheduled failure and recovery. Press **Parar** to end the measurement.
+
 ## How to get to it (user POV)
 
 - Sidebar › click the profile › **Launch** (top right of the profile screen). The browser window opens on its own; the Manager keeps the status.

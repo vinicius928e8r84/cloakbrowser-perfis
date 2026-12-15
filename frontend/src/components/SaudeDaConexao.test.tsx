@@ -72,3 +72,20 @@ it("a opção da Evomi é desligada por padrão e só vale ao puxar", () => {
   fireEvent.click(screen.getByText("Puxar"));
   expect(puxar).toHaveBeenLastCalledWith(true);
 });
+
+it("usa o teste mais recente até a próxima amostra da proxy", () => {
+  const dados: Saude = {
+    ...inicial, ativo: true, minutos: 15,
+    historico: [{ ip: "192.0.2.1", evento: "inicio", ms: 20, quando: 100 }],
+  };
+  const props = {
+    nome: "Teste", tipo: "HTTP", editar: true, testar: vi.fn(), fechar: vi.fn(), testando: false,
+    monitor: { dados, executar: vi.fn(), ocupado: false, erro: "", rodando: true },
+  };
+  const falha = { ok: false, quando: 200 };
+  const tela = render(<SaudeDaConexao {...props} resultado={falha} />);
+  expect(screen.getByText("Falha na conexão")).toBeVisible();
+  const retorno = { ...dados, historico: [{ ...dados.historico[0], quando: 300 }] };
+  tela.rerender(<SaudeDaConexao {...props} resultado={falha} monitor={{ ...props.monitor, dados: retorno }} />);
+  expect(screen.getByText("Conectada")).toBeVisible();
+});

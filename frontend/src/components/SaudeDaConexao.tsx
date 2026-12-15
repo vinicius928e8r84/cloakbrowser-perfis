@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Activity, AlertTriangle, Clock3, RefreshCw, Square } from "lucide-react";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { tema } from "../lib/temaClocap";
-import type { ProxyTestResult } from "../lib/api";
-import { alertaDeRede, type Leitura } from "../lib/saudeConexao";
+import { alertaDeRede, amostraAtual, type Leitura, type TestePontual } from "../lib/saudeConexao";
 import type { useSaudeConexao } from "../hooks/useSaudeConexao";
 
 const eventos = { inicio: "Início", ok: "Mesmo IP", falha: "Falha", retorno: "Retorno", troca: "Mudou o IP" };
@@ -48,7 +47,7 @@ function ResultadoAba({ aba }: { aba: Leitura }) {
 type Props = {
   nome: string;
   tipo: string;
-  resultado?: ProxyTestResult;
+  resultado?: TestePontual;
   testar: () => void;
   testando: boolean;
   monitor: ReturnType<typeof useSaudeConexao>;
@@ -62,7 +61,8 @@ export function SaudeDaConexao({ nome, tipo, resultado, testar, testando, monito
   const alerta = alertaDeRede(dados);
   const local = [resultado?.city, resultado?.region, resultado?.country].filter(Boolean).join(" · ");
   const atual = dados?.historico[0];
-  const ok = dados?.ativo && atual ? Boolean(atual.ip) : resultado?.ok;
+  const recente = amostraAtual(dados, resultado);
+  const ok = recente ? Boolean(recente.ip) : resultado?.ok;
   const estado = testando ? "Testando…" : ok == null ? "Sem medição" : ok ? "Conectada" : "Falha na conexão";
   return <ModalDoPainel title="Saúde da conexão" wide onClose={fechar}>
     <div className="corpo-modal space-y-5 text-sm">

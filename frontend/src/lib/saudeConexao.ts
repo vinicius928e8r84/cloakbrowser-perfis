@@ -1,4 +1,4 @@
-import { request } from "./api";
+import { request, type ProxyTestResult } from "./api";
 
 export type Leitura = {
   quando: number;
@@ -28,6 +28,14 @@ export type Saude = {
   historico: Amostra[];
   leitura: Leitura | null;
 };
+
+export type TestePontual = ProxyTestResult & { quando: number };
+
+export function amostraAtual(dados?: Saude, teste?: TestePontual) {
+  const ultima = dados?.ativo ? dados.historico[0] : undefined;
+  if (ultima && teste && teste.quando >= ultima.quando) return undefined;
+  return ultima;
+}
 
 export type Pedido = { acao: "iniciar" | "parar" | "ler"; minutos?: number };
 
