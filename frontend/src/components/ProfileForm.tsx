@@ -223,14 +223,14 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
     }
   };
 
-  const pushProxy = async (interromper = false) => {
+  const pushProxy = async () => {
     setPushingProxy(true);
     setPushFeedback(null);
     limparConsulta();
     try {
       const local = await loadUserInfo();
       if (!local) throw new Error("Não consegui ler a localização na aba Usuário.");
-      const { proxy } = await api.pushProxyEvomi(localDaProxy(local, interromper));
+      const { proxy } = await api.pushProxyEvomi(localDaProxy(local));
       setForm((anterior) => ({ ...anterior, proxy, timezone: null, transparent_proxy: false }));
       consultarProxy(proxy);
       setPushFeedback({ aviso: "Proxy SOCKS5 preenchido. Salve o perfil para aplicar." });

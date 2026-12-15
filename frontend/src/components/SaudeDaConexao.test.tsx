@@ -2,8 +2,6 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { SaudeDaConexao } from "./SaudeDaConexao";
-import { ProfileNetworkFields } from "./ProfileNetworkFields";
-import { profile } from "./ProfileForm.fixture";
 import { alertaDeRede, type Saude } from "../lib/saudeConexao";
 
 const inicial: Saude = {
@@ -56,21 +54,6 @@ it.each([[false, true], [true, false]])("sem comandos se editar=%s e rodando=%s"
   painel(inicial, editar, rodando);
   expect(screen.queryByText("Iniciar")).toBeNull();
   expect(screen.queryByText("Ler IPLeak")).toBeNull();
-});
-
-it("a opção da Evomi é desligada por padrão e só vale ao puxar", () => {
-  const puxar = vi.fn();
-  render(<ProfileNetworkFields form={profile("stopped")} formId="teste" set={vi.fn()} setForm={vi.fn()}
-    pushingProxy={false} pushFeedback={null} setPushFeedback={vi.fn()} pushProxy={puxar}
-    testingProxy={false} proxyTest={null} consultarProxy={vi.fn()} />);
-  const opcao = screen.getByRole("checkbox", { name: /Ao puxar da Evomi/ });
-  expect(opcao).not.toBeChecked();
-  fireEvent.click(screen.getByText("Puxar"));
-  expect(puxar).toHaveBeenCalledWith(false);
-  fireEvent.click(opcao);
-  expect(puxar).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByText("Puxar"));
-  expect(puxar).toHaveBeenLastCalledWith(true);
 });
 
 it("usa o teste mais recente até a próxima amostra da proxy", () => {
