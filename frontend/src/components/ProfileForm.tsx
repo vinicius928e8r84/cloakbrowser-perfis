@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, ApiError, categoriasContingencia, type GeracaoLoja, type ImagemBranding, type StoreGeneration, type UserInfo } from "../lib/api";
 import { useGeoDoProxy } from "../hooks/useGeoDoProxy";
-import { camposEndereco, paisEndereco } from "../lib/endereco";
+import { localDaProxy } from "../lib/localDaProxy";
 import { CamposDeLogin, type Servico } from "./CamposDeLogin";
 import { CamposInformacoes } from "./CamposInformacoes";
 import { AgendaDoPerfil } from "./AgendaDoPerfil";
@@ -223,21 +223,14 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
     }
   };
 
-  const pushProxy = async () => {
+  const pushProxy = async (interromper = false) => {
     setPushingProxy(true);
     setPushFeedback(null);
     limparConsulta();
     try {
       const local = await loadUserInfo();
       if (!local) throw new Error("Não consegui ler a localização na aba Usuário.");
-      const country = local.address_country ?? "";
-      const regiao = local.address_region?.trim() ?? "";
-      const { regioes }: { regioes: Record<string, string> } = camposEndereco(paisEndereco(country));
-      const { proxy } = await api.pushProxyEvomi({
-        country,
-        city: local.city ?? "",
-        region: Object.hasOwn(regioes, regiao) ? regioes[regiao] ?? regiao : regiao,
-      });
+      const { proxy } = await api.pushProxyEvomi(localDaProxy(local, interromper));
       setForm((anterior) => ({ ...anterior, proxy, timezone: null, transparent_proxy: false }));
       consultarProxy(proxy);
       setPushFeedback({ aviso: "Proxy SOCKS5 preenchido. Salve o perfil para aplicar." });

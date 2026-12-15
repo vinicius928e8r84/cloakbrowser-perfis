@@ -105,9 +105,8 @@ def redact_proxy(url: str | None) -> str:
     """Proxy string with any user:pass stripped — never log credentials."""
     if not url:
         return "none"
-    import re
-
-    return re.sub(r"//[^/@]*@", "//", url)
+    scheme = url.partition("://")[0].lower()
+    return scheme if scheme in {"socks5", "http", "https"} else "configured"
 
 
 def startup_line(browser_mgr) -> str:

@@ -9,7 +9,7 @@ import logging
 import os
 import socket
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +27,8 @@ from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import fingerprint_platform, pode_abrir
 from .proxy_geoip import test_proxy_sync as _test_proxy_sync
+from .saude_conexao import Monitor
+from .validar_proxy import validar as _validate_proxy
 from .runtime import RuntimeConfig, resolve_runtime
 from .ultima_janela import acompanhar
 from .vnc_manager import VNCManager
@@ -89,21 +91,6 @@ def _normalize_proxy(raw: str) -> str:
     if len(parts) == 2:
         return f"http://{raw}"
     return raw
-
-
-def _validate_proxy(url: str) -> None:
-    """Validate that a normalized proxy URL has scheme, host, and port."""
-    from urllib.parse import urlparse
-
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https", "socks5"):
-        raise ValueError(
-            f"Invalid proxy scheme '{parsed.scheme}'. Must be http, https, or socks5."
-        )
-    if not parsed.hostname:
-        raise ValueError(f"Proxy URL missing hostname: {url}")
-    if not parsed.port:
-        raise ValueError(f"Proxy URL missing port: {url}")
 
 
 def _validate_transparent_proxy(url: str | None) -> None:
@@ -169,6 +156,7 @@ class RunningProfile:
     denial_path: str | None = None
     aberta_por_automacao: bool = False
     clientes_cdp: int = 0
+    saude: Monitor = field(default_factory=Monitor, repr=False)
 
 
 class BrowserManager:
@@ -459,6 +447,7 @@ class BrowserManager:
                         logger.debug("Clipboard init failed on existing page: %s", exc)
 
             running = RunningProfile(
+                saude=Monitor(proxy),
                 profile_id=profile_id,
                 context=context,
                 cdp_port=cdp_port,
@@ -582,6 +571,7 @@ class BrowserManager:
         *,
         close_context: bool,
     ) -> None:
+        await running.saude.parar()
         if running.screenshot_task is not None:
             running.screenshot_task.cancel()
         if running.download_task is not None:

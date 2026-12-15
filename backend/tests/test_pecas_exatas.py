@@ -8,7 +8,7 @@ INSTALADAS_HOJE = {
     "fastapi": "0.165.0",
     "uvicorn": "0.54.0",
     "pydantic": "2.14.4",
-    "cloakbrowser": "0.7.3",
+    "cloakbrowser": "0.8.1",
     "playwright": "1.65.2",
     "httpx": "0.28.1",
     "pywebview": "6.2.1",
