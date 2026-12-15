@@ -1,6 +1,7 @@
 import { CampoComAcoes, EntradaComAcoes } from "./CampoComAcoes";
 import { userInfoFields, type DadosUsuario } from "../lib/api";
 import { camposEndereco, paisEndereco, paisesEndereco, separarEndereco } from "../lib/endereco";
+import { TagValidade } from "./TagValidade";
 
 interface Props {
   userInfo: DadosUsuario;
@@ -99,7 +100,9 @@ export function CamposInformacoes({ userInfo, disabled, onChange, driveLink }: P
     <div className="grid min-w-0 gap-4">
       {secoes.map(({ titulo, campos }) => (
         <section className="cartao-form" key={titulo}>
-          <h3>{titulo}</h3>
+          <h3 className="flex items-center gap-2">{titulo}
+            {titulo === "Dados pessoais" && <TagValidade expiracao={userInfo.expiration} />}
+          </h3>
           <div className="grade-usuario">
             {campos.map(([id, label]) => campo(id, label))}
             {titulo === "Empresa e arquivos" && (
