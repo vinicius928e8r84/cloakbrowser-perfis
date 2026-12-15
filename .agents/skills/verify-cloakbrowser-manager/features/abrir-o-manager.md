@@ -4,6 +4,8 @@ A person opens CloakBrowser Manager and sees, on the left, the profile sidebar w
 
 ## Sub-features
 
+- On the web and in the desktop app, **Atualizar página** sits to the right of **Sistema online**. It turns once, then reloads the current page. With reduced motion enabled, it reloads immediately.
+
 - `abrir-first-screen` the sidebar (`Profile sidebar`), `No profiles yet` with an empty data folder, **New Profile**, the header buttons titled `Configurações` and `Sair do Manager (para o servidor)`.
 - `abrir-no-key` the empty view without a key: `No license key set`, `Enter a key in Settings…`; the header badge `No key`.
 - `abrir-with-key` the empty view with a key: `Select a profile or create a new one` (licensed engine only).
