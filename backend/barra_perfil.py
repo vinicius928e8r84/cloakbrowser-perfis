@@ -13,7 +13,7 @@ from .runtime import bundle_dir
 logger = logging.getLogger("cloakbrowser.manager.barra")
 _lock = threading.Lock()
 _processo = None
-_perfis: dict[str, tuple[str, int]] = {}
+_perfis: dict[str, tuple[str, int | None]] = {}
 
 
 def largura_marca(executavel, paginas):
@@ -23,8 +23,11 @@ def largura_marca(executavel, paginas):
         return 0
     internas = ("chrome://settings/", "chrome://history/", "chrome://downloads/",
                 "chrome://extensions/", "chrome://bookmarks/", "chrome://version/")
-    if all(pagina.url.startswith(internas) for pagina in paginas):
+    com_marca = sum(pagina.url.startswith(internas) for pagina in paginas)
+    if com_marca == len(paginas):
         return largura
+    if com_marca and largura == 146:
+        return None
     return 0
 
 

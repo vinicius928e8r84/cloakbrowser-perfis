@@ -23,6 +23,8 @@ Preconditions: `doctor <run-id>` green; on Linux a display (`xvfb-run -n <fixed 
 
 ## Gotchas
 
+- On macOS, open a site, a new tab and `chrome://settings/` together in a test profile. Switch between them and move the pointer across the address bar. Check that the blue name stays after Reload, the site indicator and address remain visible, and the browser brand does not appear twice. The overlay uses a live strip of the profile window in memory. Without Screen Recording permission it skips the overlay when the address needs shifting. Leave system permissions unchanged during verification.
+
 - The first Launch on a machine downloads the GeoIP database (~70 MB) into the test engine's cache; later runs reuse it. The journey waits up to 180 s.
 - The test engine is stock Chromium: it proves the Manager's launch, status, CDP proxy and stop, not what the CloakBrowser build does inside the page.
 - The journey never reads or records the user agent, timezone or language of the opened browser; `navegador` is the product string from `/json/version`, nothing else.

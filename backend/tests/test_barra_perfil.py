@@ -14,23 +14,90 @@ def test_nome_em_uma_linha():
 
 def test_ancora_na_marca_em_outra_tela_e_preserva_o_endereco():
     janela = dict(X=-1920, Y=-258, Width=1920, Height=1050)
-    x, y, largura, altura = mac.posicao(janela, 146, (-800, 300), 1080)
+    x, y, largura, altura = mac.posicao(janela, 1080)
     assert (x, y + altura / 2) == (-1920 + 124, 1080 + 258 - 63)
     assert largura == 146
     assert x + largura < -1920 + 276
     janela.update(Width=700, X=50, Y=30)
-    x, y, largura, altura = mac.posicao(janela, 0, (100, 240), 1080)
-    assert x == 50 + 3
-    assert largura == 114
-    assert x + largura < 50 + 120
+    x, y, largura, altura = mac.posicao(janela, 1080)
+    assert x == 50 + 124
+    assert largura == 146
+    assert x + largura < 50 + 276
 
 
-def test_esconde_ao_usar_a_barra_ou_em_janela_pequena():
+def test_posicao_independe_do_mouse_e_preserva_janela_pequena():
     janela = dict(X=200, Y=60, Width=1050, Height=700)
-    assert mac.posicao(janela, 134, (540, 124), 1080) is None
-    assert mac.posicao(janela, 134, (50, 124), 1080) is not None
+    assert mac.posicao(janela, 1080) == (324, 945, 146, 24)
+    assert mac.posicao(dict(janela, Height=200), 1080) is None
     janela["Width"] = 420
-    assert mac.posicao(janela, 134, (540, 450), 1080) is None
+    assert mac.posicao(janela, 1080) is None
+
+
+@pytest.mark.parametrize("marca,inicio", [(None, 126), (0, 126), (82, 206), (98, 222)])
+def test_faixa_preserva_indicador_e_termina_antes_dos_botoes(marca, inicio):
+    janela = dict(X=-1050, Y=60, Width=1050, Height=700)
+    x, y, largura, altura = mac.faixa_endereco(janela, marca)
+    assert (x, y, altura) == (-1050 + inicio, 111, 24)
+    assert x + largura == -190
+    assert x + largura > -1050 + 124 + 146
+
+
+def test_sem_permissao_nao_captura_nem_pede_acesso():
+    q = MagicMock()
+    q.CGPreflightScreenCaptureAccess.return_value = False
+    assert mac.ler_faixa(q, 72, (126, 51, 600, 24)) is None
+    q.CGWindowListCreateImage.assert_not_called()
+    q.CGRequestScreenCaptureAccess.assert_not_called()
+
+
+def test_limita_imagem_a_faixa_da_janela_do_perfil():
+    q = MagicMock(kCGWindowListOptionIncludingWindow=8, kCGWindowImageBoundsIgnoreFraming=1,
+                  kCGWindowImageBestResolution=4)
+    faixa = (126, 51, 600, 24)
+    assert mac.ler_faixa(q, 72, faixa) is q.CGWindowListCreateImage.return_value
+    q.CGRectMake.assert_called_once_with(*faixa)
+    q.CGWindowListCreateImage.assert_called_once_with(q.CGRectMake.return_value, 8, 72, 5)
+
+
+@pytest.mark.parametrize("escala", [1, 2])
+def test_icone_de_informacao_e_lupa_nao_sao_a_marca(escala):
+    bitmap = MagicMock()
+    pixels = {(10, 11), (13, 12), (12, 6), (8, 8), (6, 12), (9, 16), (16, 15), (17, 11)}
+
+    def cor(x, y):
+        claro = (x // escala, y // escala) in pixels
+        return SimpleNamespace(greenComponent=lambda: 0.89 if claro else 0.24)
+
+    bitmap.colorAtX_y_.side_effect = cor
+    assert mac.logo_chrome(bitmap, escala)
+    pixels.difference_update({(10, 11), (13, 12)})
+    assert not mac.logo_chrome(bitmap, escala)
+    pixels.clear()
+    assert not mac.logo_chrome(bitmap, escala)
+
+
+def test_atualiza_aba_sem_mover_o_nome_e_descarta_imagem_na_falha():
+    e = mac.Etiqueta.__new__(mac.Etiqueta)
+    e.ultimo = None
+    e.kit = MagicMock()
+    e.painel, e.endereco, e.base = MagicMock(), MagicMock(), MagicMock()
+    e.apresentar = MagicMock()
+    e.destino = MagicMock(return_value=("Loja", (124, 945, 146, 24), 62, (126, 111, 600, 24), True))
+    e.exibir_endereco = MagicMock(side_effect=[600, 600, 0, 600, None])
+    e.atualizar(None)
+    e.atualizar(None)
+    e.apresentar.assert_called_once_with("Loja", 146)
+    assert e.exibir_endereco.call_count == 2
+    e.painel.orderOut_.assert_not_called()
+    e.atualizar(None)
+    e.endereco.setHidden_.assert_called_with(True)
+    e.base.setHidden_.assert_called_with(True)
+    e.atualizar(None)
+    e.endereco.setHidden_.assert_called_with(False)
+    e.atualizar(None)
+    e.painel.orderOut_.assert_called_once_with(None)
+    e.endereco.setImage_.assert_called_with(None)
+    assert e.ultimo is None
 
 
 @pytest.fixture()
@@ -74,6 +141,8 @@ def test_paginas_sem_marca_e_janelas_mistas_preservam_o_dominio():
     nova = SimpleNamespace(url="chrome://newtab/")
     assert barra.largura_marca("Chromium", [interna]) == 98
     assert barra.largura_marca("Chromium", [interna, site]) == 0
+    assert barra.largura_marca("Google Chrome for Testing", [interna, site]) is None
+    assert barra.largura_marca("Google Chrome for Testing", [site, nova]) == 0
     assert barra.largura_marca("Chromium", [nova]) == 0
     assert barra.largura_marca("Outro", [interna]) == 0
     assert barra.largura_marca("Chromium", []) == 0

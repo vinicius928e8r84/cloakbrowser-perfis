@@ -8,6 +8,10 @@ import threading
 import unicodedata
 
 logger = logging.getLogger("cloakbrowser.manager.barra")
+INICIO = 124
+ETIQUETA = 146
+ALTURA = 24
+TOPO = 51
 
 
 def nome_visivel(nome):
@@ -15,16 +19,40 @@ def nome_visivel(nome):
     return "".join(c for c in texto if unicodedata.category(c) not in {"Cc", "Cf"})[:180]
 
 
-def posicao(limites, marca, cursor, altura_tela):
+def posicao(limites, altura_tela):
     x, y = limites["X"], limites["Y"]
     largura, altura = limites["Width"], limites["Height"]
     if largura < 650 or altura < 210:
         return None
-    if x <= cursor[0] <= x + largura and y <= cursor[1] <= y + 90:
+    return x + INICIO, altura_tela - y - TOPO - ALTURA, ETIQUETA, ALTURA
+
+
+def faixa_endereco(limites, marca):
+    deslocamento = marca if marca in (82, 98) else 2
+    inicio = INICIO + deslocamento
+    fim = limites["Width"] - 190
+    return (limites["X"] + inicio, limites["Y"] + TOPO, fim - inicio, ALTURA)
+
+
+def ler_faixa(q, numero, faixa):
+    if not q.CGPreflightScreenCaptureAccess():
         return None
-    if marca in (82, 98, 146):
-        return x + 124, altura_tela - y - 75, marca, 24
-    return x + 3, altura_tela - y - 75, 114, 24
+    return q.CGWindowListCreateImage(
+        q.CGRectMake(*faixa), q.kCGWindowListOptionIncludingWindow, numero,
+        q.kCGWindowImageBoundsIgnoreFraming | q.kCGWindowImageBestResolution,
+    )
+
+
+def logo_chrome(bitmap, escala):
+    def brilho(x, y):
+        pixel = bitmap.colorAtX_y_(int((x + 0.5) * escala), int((y + 0.5) * escala))
+        return pixel.greenComponent()
+
+    fundo = brilho(26, 2)
+    centro_e_arcos = ((10, 11), (13, 12), (12, 6), (8, 8), (6, 12), (9, 16), (16, 15), (17, 11))
+    intervalos = ((12, 8), (8, 11), (15, 12), (12, 15), (16, 8))
+    return (all(abs(brilho(x, y) - fundo) > 0.26 for x, y in centro_e_arcos)
+            and all(abs(brilho(x, y) - fundo) < 0.18 for x, y in intervalos))
 
 
 def fontes(kit):
@@ -55,7 +83,14 @@ class Etiqueta:
                                       kit.NSWindowCollectionBehaviorIgnoresCycle |
                                       kit.NSWindowCollectionBehaviorFullScreenAuxiliary)
         painel.setAnimationBehavior_(kit.NSWindowAnimationBehaviorNone)
-        fundo = painel.contentView()
+        self.endereco = kit.NSImageView.alloc().initWithFrame_(kit.NSZeroRect)
+        self.endereco.setImageScaling_(kit.NSImageScaleAxesIndependently)
+        painel.contentView().addSubview_(self.endereco)
+        self.base = kit.NSView.alloc().initWithFrame_(kit.NSMakeRect(4, 0, ETIQUETA - 4, ALTURA))
+        self.base.setWantsLayer_(True)
+        painel.contentView().addSubview_(self.base)
+        fundo = kit.NSView.alloc().initWithFrame_(kit.NSMakeRect(0, 0, ETIQUETA, ALTURA))
+        painel.contentView().addSubview_(fundo)
         fundo.setWantsLayer_(True)
         fundo.layer().setCornerRadius_(12)
         fundo.layer().setBackgroundColor_(kit.NSColor.colorWithSRGBRed_green_blue_alpha_(
@@ -82,8 +117,6 @@ class Etiqueta:
         nome, marca = self.perfis.get(os.path.realpath(ativo.executableURL().path()), ("", 0))
         if not nome:
             return None
-        if q.CGEventSourceSecondsSinceLastEventType(q.kCGEventSourceStateCombinedSessionState, q.kCGEventKeyDown) < 1.5:
-            return None
         opcoes = q.kCGWindowListOptionOnScreenOnly | q.kCGWindowListExcludeDesktopElements
         janelas = q.CGWindowListCopyWindowInfo(opcoes, q.kCGNullWindowID) or []
         janela = next((j for j in janelas if j["kCGWindowLayer"] == 0 and j["kCGWindowAlpha"] > 0), None)
@@ -99,10 +132,35 @@ class Etiqueta:
             if (abs(limites["Y"] - (altura - quadro.origin.y - quadro.size.height)) < 2
                     and limites["Height"] >= quadro.size.height - 2):
                 return None
-        cursor = kit.NSEvent.mouseLocation()
-        mouse = (cursor.x, altura - cursor.y)
-        quadro = posicao(limites, marca, mouse, altura)
-        return (nome, quadro) if quadro else None
+        quadro = posicao(limites, altura)
+        if not quadro:
+            return None
+        faixa = None if marca == ETIQUETA else faixa_endereco(limites, marca)
+        return nome, quadro, janela["kCGWindowNumber"], faixa, marca is None
+
+    def exibir_endereco(self, numero, faixa, mista):
+        kit, q = self.kit, self.quartz
+        imagem = ler_faixa(q, numero, faixa)
+        if imagem is None:
+            return None
+        largura = faixa[2]
+        escala = q.CGImageGetHeight(imagem) / ALTURA
+        if not escala or abs(q.CGImageGetWidth(imagem) - largura * escala) > 1:
+            return None
+        bitmap = kit.NSBitmapImageRep.alloc().initWithCGImage_(imagem)
+        if mista and logo_chrome(bitmap, escala):
+            return 0
+        cor = bitmap.colorAtX_y_(int(26 * escala), int(2 * escala))
+        self.base.layer().setBackgroundColor_(cor.CGColor())
+        tamanho = kit.NSMakeSize(largura, ALTURA)
+        original = kit.NSImage.alloc().initWithCGImage_size_(imagem, tamanho)
+        self.endereco.setImage_(original)
+        return largura
+
+    def ocultar(self):
+        self.painel.orderOut_(None)
+        self.endereco.setImage_(None)
+        self.ultimo = None
 
     def apresentar(self, nome, largura):
         kit = self.kit
@@ -119,19 +177,31 @@ class Etiqueta:
     def atualizar(self, _):
         try:
             destino = self.destino()
-            if destino == self.ultimo:
+            if not destino:
+                if self.ultimo:
+                    self.ocultar()
                 return
-            if destino:
-                nome, quadro = destino
-                self.apresentar(nome, quadro[2])
-                self.painel.setFrame_display_(self.kit.NSMakeRect(*quadro), True)
-                self.painel.orderFrontRegardless()
-            else:
-                self.painel.orderOut_(None)
-            self.ultimo = destino
+            nome, quadro, numero, faixa, mista = destino
+            trecho = self.exibir_endereco(numero, faixa, mista) if faixa else 0
+            if trecho is None:
+                self.ocultar()
+                return
+            estado = (destino, trecho)
+            if estado == self.ultimo:
+                return
+            x, y, largura, altura = quadro
+            total = faixa[0] + trecho - x if trecho else largura
+            self.apresentar(nome, largura)
+            self.endereco.setHidden_(not trecho)
+            self.base.setHidden_(not trecho)
+            if not trecho:
+                self.endereco.setImage_(None)
+            self.endereco.setFrame_(self.kit.NSMakeRect(largura, 0, total - largura, altura))
+            self.painel.setFrame_display_(self.kit.NSMakeRect(x, y, total, altura), True)
+            self.painel.orderFrontRegardless()
+            self.ultimo = estado
         except Exception:
-            self.painel.orderOut_(None)
-            self.ultimo = None
+            self.ocultar()
             logger.exception("Não foi possível posicionar a etiqueta")
             self.kit.NSApplication.sharedApplication().terminate_(None)
 
