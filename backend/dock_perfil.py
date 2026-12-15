@@ -8,11 +8,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 from cloakbrowser.download import ensure_binary
 
-from . import barra_perfil
 from .runtime import bundle_dir
 
 logger = logging.getLogger("cloakbrowser.manager.dock")
@@ -37,9 +37,16 @@ def _aplicar_icone_transparente(app: Path) -> None:
         logger.warning("O macOS não aplicou a transparência do ícone: %s", erro)
 
 
+def _nome_pacote(nome: str) -> str:
+    limpo = "".join(c for c in " ".join(nome.split()) if unicodedata.category(c) not in {"Cc", "Cf"})
+    texto = limpo.strip(" .").replace(":", "∶").replace("/", ":")
+    base = texto.encode("utf-8")[:251].decode("utf-8", "ignore").rstrip(" .")
+    return (base or "Perfil") + ".app"
+
+
 def _montar(binario: Path, pasta: Path, perfil_id: str, nome: str) -> Path:
     origem = binario.parents[1]
-    destino = pasta / "Perfil.app" / "Contents"
+    destino = pasta / _nome_pacote(nome) / "Contents"
     info = plistlib.loads((origem / "Info.plist").read_bytes())
     for chave in (
         "CFBundleIconName", "CFBundleURLTypes", "CFBundleDocumentTypes",
@@ -109,10 +116,7 @@ async def abrir_no_mac(abrir, perfil, opcoes):
         raise
 
     async def liberar(*_):
-        await asyncio.to_thread(barra_perfil.registrar, executavel, None)
         await asyncio.to_thread(pasta.cleanup)
 
     contexto.once("close", liberar)
-    await asyncio.to_thread(barra_perfil.registrar, executavel, perfil["name"])
-    await barra_perfil.acompanhar(contexto, executavel)
     return contexto
