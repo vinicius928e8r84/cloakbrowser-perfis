@@ -1,10 +1,13 @@
 import { CompartilharPerfil } from "./CompartilharPerfil";
 import { usePlano } from "../lib/planoDaConta";
 import { MenuDeAcoes } from "./MenuDeAcoes";
+import { SaudeDaConexao } from "./SaudeDaConexao";
+import { useSaudeConexao } from "../hooks/useSaudeConexao";
+import { alertaDeRede } from "../lib/saudeConexao";
 import { ConexaoNaLista } from "./ConexaoNaLista";
 import { createPortal } from "react-dom";
-import { useEffect, useState } from "react";
-import { Trash2, Share2, Pin, PinOff, Archive, ArchiveRestore, AlignLeft, CircleCheck, CircleAlert, Loader2, ArrowLeftRight, ClipboardPlus, Copy, Flame, FolderInput, Pencil, Bot, Play, Power, RotateCcw, Tag } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Trash2, Share2, Pin, PinOff, Archive, ArchiveRestore, AlignLeft, ArrowLeftRight, ClipboardPlus, Copy, Flame, FolderInput, Pencil, Bot, Play, Power, RotateCcw, Tag } from "lucide-react";
 import { EstadoNaLista } from "./EstadoNaLista";
 import type { ItemDoLote } from "../lib/loteApi";
 import { api, type Profile, type ProxyTestResult } from "../lib/api";
@@ -13,12 +16,8 @@ import { tema, coresDaEtiqueta, estiloDoSelo } from "../lib/temaClocap";
 
 
 function proxyAddress(raw: string) {
-  try {
-    const url = new URL(raw.includes("://") ? raw : `http://${raw}`);
-    return { host: url.hostname, scheme: url.protocol.slice(0, -1).toUpperCase() };
-  } catch {
-    return { host: "Proxy configurada", scheme: "" };
-  }
+  const scheme = raw.includes("://") ? raw.split("://")[0]?.toUpperCase() : "HTTP";
+  return { scheme: scheme && ["HTTP", "HTTPS", "SOCKS5"].includes(scheme) ? scheme : "Proxy" };
 }
 
 export function estiloDaEtiqueta(valor: string | null | undefined) {
@@ -70,11 +69,11 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
   const [testing, setTesting] = useState(false);
   const [conexao, setConexao] = useState(false);
   const [erroNome, setErroNome] = useState("");
-  const originIp = profile.creator_ip || directIp;
+  const monitor = useSaudeConexao(profile, conexao);
+  const alerta = alertaDeRede(monitor.dados);
+  const consulta = useRef<AbortController | null>(null);
   const config = profile.proxy ? proxyAddress(profile.proxy) : null;
   const result = proxyCheck?.proxy === profile.proxy ? proxyCheck?.result : undefined;
-  const location = [result?.country, result?.city, result?.region].filter(Boolean).join(" · ");
-  const proxyStatus = testing ? "Testando…" : result ? result.ok ? (config ? "Proxy conectada" : "Conexão direta ativa") : "Falha na conexão" : "";
   const archived = Boolean(profile.archived_at);
   const locked = Boolean(profile.trava);
   const running = profile.status === "running";
@@ -83,26 +82,31 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
   async function testProxy(mostrar = true) {
     const proxy = profile.proxy;
     if (mostrar) setConexao(true);
+    consulta.current?.abort();
+    const controle = new AbortController();
+    consulta.current = controle;
     setTesting(true);
     try {
-      if (proxy) {
-        setProxyCheck({ proxy, result: await api.testProxy(proxy) });
-      } else {
+      let resultado: ProxyTestResult;
+      if (proxy) resultado = await api.testProxy(proxy, controle.signal);
+      else {
         const { ip } = await api.directIp();
-        setProxyCheck({ proxy, result: { ok: Boolean(ip), ip } });
+        resultado = { ok: Boolean(ip), ip };
       }
+      if (!controle.signal.aborted) setProxyCheck({ proxy, result: resultado });
     } catch {
-      setProxyCheck({ proxy, result: { ok: false } });
+      if (!controle.signal.aborted) setProxyCheck({ proxy, result: { ok: false } });
     } finally {
-      setTesting(false);
+      if (!controle.signal.aborted) setTesting(false);
     }
   }
 
   useEffect(() => {
+    if (monitor.dados?.ativo) { setTesting(false); return () => consulta.current?.abort(); }
     void testProxy(false);
     const timer = window.setInterval(() => { void testProxy(false); }, 60000);
-    return () => window.clearInterval(timer);
-  }, [profile.proxy]);
+    return () => { window.clearInterval(timer); consulta.current?.abort(); };
+  }, [profile.id, profile.proxy, profile.last_opened_at, Boolean(monitor.dados?.ativo)]);
 
   async function commitName() {
     const name = nameDraft?.trim();
@@ -122,7 +126,8 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
     try { await onToggleRun(); } finally { setRunningAction(false); }
   }
 
-  const ip = (config ? result?.ip || config.host : originIp) || "IP indisponível";
+  const amostra = monitor.dados?.ativo ? monitor.dados.historico[0] : null;
+  const ip = (amostra ? amostra.ip : result?.ip || (!result && !config ? directIp : null)) || "IP indisponível";
 
   return (
     <tr data-arquivado={archived || undefined} className="border-t border-[#eaecf0] align-middle hover:bg-[#fbfcfe]">
@@ -164,25 +169,11 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
         </div>
       </td>
       <td className="py-4 pr-4">
-        <ConexaoNaLista perfil={profile} pais={result?.country} ip={ip} testando={testing} ok={result?.ok} abrir={() => void testProxy()} />
-        {conexao && createPortal(<ModalDoPainel title="Teste de conexão" onClose={() => setConexao(false)}>
-          <div className="corpo-modal">
-            <div className="linha-painel">
-              <span className="icone-tile" data-cor={testing ? 0 : result?.ok ? 2 : 4}>
-                {testing ? <Loader2 size={20} className="animate-spin" /> : result?.ok ? <CircleCheck size={20} /> : <CircleAlert size={20} />}
-              </span>
-              <span role="status">{proxyStatus}<small>{profile.name}</small></span>
-              {!testing && result?.latency_ms != null && <span className="ml-auto">{result.latency_ms} ms</span>}
-            </div>
-            {location && !testing && <div className="linha-painel justify-between">Localização<span>{location}</span></div>}
-            <div className="linha-painel justify-between">Endereço IP<span>{testing ? "…" : result?.ip || "Indisponível"}</span></div>
-            <div className="linha-painel justify-between">Tipo de conexão<span>{config ? config.scheme || "Proxy" : "Direta"}</span></div>
-          </div>
-          <footer className="rodape-modal">
-            <button type="button" className={tema.botaoSecundario} disabled={testing} onClick={() => void testProxy()}>Testar de novo</button>
-            <button type="button" className={tema.botaoPrimario} onClick={() => setConexao(false)}>Concluir</button>
-          </footer>
-        </ModalDoPainel>, document.body)}
+        <ConexaoNaLista perfil={profile} pais={result?.country} ip={ip} testando={testing}
+          ok={amostra ? Boolean(amostra.ip) : result?.ok} alerta={alerta} abrir={() => void testProxy()} />
+        {conexao && createPortal(<SaudeDaConexao nome={profile.name} tipo={config ? config.scheme || "Proxy" : "Direta"}
+          monitor={monitor} resultado={result} testando={testing} testar={() => void testProxy()}
+          editar={podeEditar} fechar={() => setConexao(false)} />, document.body)}
       </td>
       <td className="py-4 pr-4">
         <button type="button" disabled={locked || archived || !podeEditar} className="flex flex-wrap items-center gap-1.5 text-left disabled:opacity-60"

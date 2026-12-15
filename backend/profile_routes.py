@@ -19,7 +19,7 @@ from . import informacoes_usuario_routes, ip_de_origem
 from . import ia_routes, listas_routes, servidor_routes, versao_routes
 from cloakbrowser.license import CloakBrowserLicenseError
 
-from . import profile_file_routes
+from . import profile_file_routes, saude_routes
 from . import conexoes_shopify
 from . import faturamento_routes, planos
 from .profile_file_helpers import _not_archived
@@ -47,6 +47,7 @@ from .models import (
 logger = logging.getLogger("cloakbrowser.manager")
 
 router = APIRouter()
+router.include_router(saude_routes.router)
 router.include_router(extension_routes.router)
 router.include_router(pasta_de_dados_routes.router)
 router.include_router(servidor_routes.router)

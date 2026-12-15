@@ -27,6 +27,7 @@ class Pedido(BaseModel):
 
 
 class Localizacao(BaseModel):
+    interromper_na_queda: bool = False
     country: str = Field(default="", max_length=100)
     city: str = Field(default="", max_length=150)
     region: str = Field(default="", max_length=150)
@@ -160,7 +161,9 @@ def push(localizacao: Localizacao, request: Request, response: Response):
         "city": _local_alvo(localizacao.city),
         "region": _local_alvo(localizacao.region),
     }
-    parametros = [f"session-{token_hex(4)}", "lifetime-1440", "mode-quality"]
+    codigo = token_hex(4)
+    parametros = [f"lockedsession-{codigo}"] if localizacao.interromper_na_queda else [f"session-{codigo}", "lifetime-1440"]
+    parametros.append("mode-quality")
     parametros.extend(f"{campo}-{valor}" for campo, valor in filtros.items() if valor)
     senha_configurada = "_".join((senha, *parametros))
     return {"proxy": f"socks5://{host}:{porta}:{quote(usuario, safe='')}:{quote(senha_configurada, safe='')}"}

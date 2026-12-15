@@ -37,3 +37,21 @@ it("confere a conexão direta e mostra globo, mesmo quando o perfil tem região"
   expect(screen.getByText("Sem abertura registrada")).toBeVisible();
   await waitFor(() => expect(api.directIp).toHaveBeenCalledOnce());
 });
+
+it("cancela um teste antigo ao mudar a proxy e não exibe os dados de acesso", async () => {
+  const teste = vi.spyOn(api, "testProxy").mockImplementationOnce(() => new Promise(() => {}))
+    .mockResolvedValue({ ok: true, ip: "192.0.2.2" });
+  function linha(proxy: string) {
+    return <table><tbody><LinhaDaHome {...acoes} profile={{ ...profile("stopped"), proxy }} /></tbody></table>;
+  }
+  const tela = render(linha("http://proxy.test:8080"));
+  const sinal = teste.mock.calls[0]?.[1];
+  const nova = new URL("http://proxy.test:8081");
+  nova.username = "teste";
+  nova.password = "privado";
+  tela.rerender(linha(nova.href));
+  expect(sinal?.aborted).toBe(true);
+  expect(await screen.findByText("192.0.2.2")).toBeVisible();
+  screen.getByRole("button", { name: /Testar proxy/ }).click();
+  expect(await screen.findByRole("dialog")).not.toHaveTextContent("privado");
+});

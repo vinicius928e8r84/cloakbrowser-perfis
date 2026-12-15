@@ -13,11 +13,12 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
   pushingProxy: boolean;
   pushFeedback: { erro?: string; aviso?: string } | null;
   setPushFeedback: (value: null) => void;
-  pushProxy: () => Promise<void>;
+  pushProxy: (interromper: boolean) => Promise<void>;
   testingProxy: boolean;
   proxyTest: ProxyTestResult | null;
   consultarProxy: (proxy: string, options?: { atraso?: number; apenasVazios?: boolean }) => void;
 }) {
+  const [interromper, escolher] = useState(false);
   const [fusos] = useState(opcoesFuso);
   const fuso = form.timezone ?? (form.geoip ? proxyTest?.timezone : null) ?? "";
   return <>
@@ -49,11 +50,18 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
               {testingProxy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Testar
             </button>
-            <button type="button" onClick={() => void pushProxy()} disabled={pushingProxy || testingProxy}
+            <button type="button" onClick={() => void pushProxy(interromper)} disabled={pushingProxy || testingProxy}
               className="btn-secondary text-xs whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed">
               {pushingProxy ? "Puxando…" : "Puxar"}
             </button>
           </div>
+          <label className="mt-2 flex items-start gap-2 text-xs leading-5">
+            <input type="checkbox" className="mt-1" checked={interromper} disabled={pushingProxy}
+              onChange={e => escolher(e.target.checked)} />
+            <span>Ao puxar da Evomi, interromper a conexão se o IP ficar indisponível
+              <small className="block text-xs text-[#717885]">Vale para a próxima sessão gerada com Puxar. Pode haver interrupções.</small>
+            </span>
+          </label>
           {pushFeedback?.erro && <p role="alert" className="mt-1 text-xs text-red-400">{pushFeedback.erro}</p>}
           {pushFeedback?.aviso && <p role="status" className="mt-1 text-xs text-gray-300">{pushFeedback.aviso}</p>}
           {testingProxy && <p role="status" className="mt-1 text-xs text-gray-300">Detectando fuso e locale pelo IP do proxy…</p>}

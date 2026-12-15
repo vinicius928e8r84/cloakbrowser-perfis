@@ -58,11 +58,14 @@ class EvomiTest(TestCase):
             with patch.object(evomi_routes, "_produtos", return_value={"rpc": plano}):
                 with patch.object(evomi_routes, "token_hex", return_value="abc12345"):
                     dados = self.client.post(self.url + "/push", json={"country": "BR", "city": "São Paulo", "region": ""})
+                    travada = self.client.post(self.url + "/push", json={"interromper_na_queda": True})
                     sem_local = self.client.post(self.url + "/push", json={})
         self.assertEqual(dados.status_code, 200)
         proxy = dados.json()["proxy"]
         senha = "f%40ke" + "_session-abc12345_lifetime-1440_mode-quality_country-BR_city-sao.paulo"
         self.assertEqual(proxy, f"socks5://core-residential.evomi.com:1002:user:{senha}")
         self.assertEqual(_normalize_proxy(proxy), f"socks5://user:{senha}@core-residential.evomi.com:1002")
+        self.assertTrue(travada.json()["proxy"].endswith("_lockedsession-abc12345_mode-quality"))
+        self.assertNotIn("lifetime", travada.json()["proxy"])
         self.assertTrue(sem_local.json()["proxy"].endswith("_lifetime-1440_mode-quality"))
         self.assertEqual(dados.headers["Cache-Control"], "no-store")
