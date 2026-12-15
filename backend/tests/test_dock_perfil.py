@@ -27,7 +27,6 @@ def chromium(tmp_path, monkeypatch):
     }))
     monkeypatch.setattr(dock, "sys", MagicMock(platform="darwin", frozen=False))
     monkeypatch.setattr(dock, "ensure_binary", lambda **_: str(binario))
-    monkeypatch.setattr(dock.barra_perfil, "registrar", MagicMock())
     monkeypatch.setattr(dock, "subprocess", MagicMock(SubprocessError=dock.subprocess.SubprocessError))
     monkeypatch.setitem(sys.modules, "AppKit", MagicMock())
     return pasta
@@ -46,17 +45,15 @@ async def test_perfis_independentes_com_a_mesma_logo(chromium):
     async def iniciar(identificador, nome):
         perfil = {"id": identificador, "name": nome}
         contexto = await dock.abrir_no_mac(abrir, perfil, opcoes)
+        contexto.on.assert_not_called()
         return contexto.once.call_args.args[1]
 
     liberar = await asyncio.gather(iniciar("a", "São Paulo / 01"), iniciar("b", "Loja 02"))
     pastas = [Path(c.kwargs["executable_path"]).parents[1] for c in abrir.call_args_list]
     try:
         infos = [plistlib.loads((p / "Info.plist").read_bytes()) for p in pastas]
-        for chamada, info in zip(abrir.call_args_list, infos, strict=True):
-            dock.barra_perfil.registrar.assert_any_call(
-                chamada.kwargs["executable_path"], info["CFBundleDisplayName"],
-            )
         assert {i["CFBundleDisplayName"] for i in infos} == {"São Paulo / 01", "Loja 02"}
+        assert {p.parent.name for p in pastas} == {"São Paulo : 01.app", "Loja 02.app"}
         assert len({i["CFBundleIdentifier"] for i in infos}) == 2
         workspace = sys.modules["AppKit"].NSWorkspace.sharedWorkspace()
         for pasta, info in zip(pastas, infos, strict=True):
@@ -74,8 +71,6 @@ async def test_perfis_independentes_com_a_mesma_logo(chromium):
     finally:
         await asyncio.gather(*(fechar() for fechar in liberar))
     assert all(not p.exists() for p in pastas)
-    for chamada in abrir.call_args_list:
-        dock.barra_perfil.registrar.assert_any_call(chamada.kwargs["executable_path"], None)
 
 
 async def test_falha_na_assinatura_preserva_abertura_normal(chromium):
@@ -84,7 +79,6 @@ async def test_falha_na_assinatura_preserva_abertura_normal(chromium):
     opcoes = {"license_key": None, "release_channel": "stable"}
     await dock.abrir_no_mac(abrir, {"id": "p", "name": "Loja"}, opcoes)
     abrir.assert_awaited_once_with(**opcoes)
-    dock.barra_perfil.registrar.assert_not_called()
 
 
 async def test_se_navegador_falha_libera_pacote_e_repete_com_original(chromium, tmp_db, monkeypatch):
@@ -102,3 +96,20 @@ async def test_se_navegador_falha_libera_pacote_e_repete_com_original(chromium, 
         assert primeira.kwargs["user_data_dir"] == segunda.kwargs["user_data_dir"]
     finally:
         await manager.stop("p")
+
+
+@pytest.mark.parametrize(("nome", "arquivo"), [
+    ("[LOJA] - [13/12] - #10", "[LOJA] - [13:12] - #10.app"),
+    ("  São Paulo\n#1\u202e  ", "São Paulo #1.app"),
+    ("../../Teste", ":..:Teste.app"),
+    ("...", "Perfil.app"),
+    ("\x00", "Perfil.app"),
+])
+def test_nome_do_pacote_no_finder(nome, arquivo):
+    assert dock._nome_pacote(nome) == arquivo
+
+
+def test_limite_em_bytes_do_pacote():
+    arquivo = dock._nome_pacote("🚀" * 150)
+    assert arquivo.startswith("🚀") and arquivo.endswith(".app")
+    assert len(arquivo.encode()) <= 255

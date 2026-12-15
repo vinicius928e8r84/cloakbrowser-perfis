@@ -331,7 +331,7 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  pushProxyEvomi: (localizacao: { country: string; city: string; region: string; interromper_na_queda?: boolean }) =>
+  pushProxyEvomi: (localizacao: { country: string; city: string; region: string }) =>
     request<{ proxy: string }>("/api/credenciais/evomi/proxies/push", {
       method: "POST", body: JSON.stringify(localizacao),
     }),

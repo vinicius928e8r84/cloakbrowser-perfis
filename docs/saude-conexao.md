@@ -16,11 +16,9 @@ O tempo de resposta inclui a consulta ao serviço de IP. Uma falha indica que aq
 
 A leitura do IPLeak é uma fotografia da aba, com horário próprio. O teste da proxy é feito pelo servidor do painel, fora da aba. Conexões diferentes podem receber saídas distintas. Se houver divergência, confira a mesma sessão em [Whoer](https://whoer.net/) e [Pixelscan](https://pixelscan.net/fingerprint-check) e registre o horário. O monitor não acessa esses dois sites. IPv6 inacessível deve ser interpretado conforme o plano contratado.
 
-## Opção de sessão da Evomi
+## Sessões da Evomi
 
-Na edição de um perfil, o controle ao lado de **Puxar** começa desmarcado. Marcá-lo solicita uma [sessão bloqueada da Evomi](https://docs.evomi.com/proxy-instructions/residential-proxies/proxy-sessions/) na próxima geração. Se a saída ficar indisponível, a conexão pode parar. Essa opção não garante disponibilidade, IP fixo nem duração de 24 horas.
-
-Apenas marcar a caixa não altera a proxy existente. Puxar preenche o formulário e salvar aplica a mudança. Antes de trocar uma configuração em uso, preserve o valor anterior em armazenamento seguro. Desmarcar a caixa só afeta a próxima geração. Para voltar à configuração original, restaure o valor anterior.
+**Puxar** gera uma [sessão hard da Evomi](https://docs.evomi.com/proxy-instructions/residential-proxies/proxy-sessions/), que prioriza manter o mesmo IP e não usa o parâmetro `lifetime`. Salvar o perfil aplica a proxy nova. Antes de trocar uma configuração em uso, preserve o valor anterior em armazenamento seguro.
 
 ## Validação em ambiente de teste
 
