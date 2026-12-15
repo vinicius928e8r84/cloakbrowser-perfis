@@ -56,6 +56,9 @@ export function BarraSuperior({ chaveTema, mostrarPerfis, grupo, direita, perfis
 
       <div className="ml-auto flex items-center gap-2">
         {direita}
+        <button type="button" className={tema.botaoIcone} aria-label={acaoTema} title={acaoTema} disabled={!chaveTema} onClick={alternarTema}>
+          {escuro ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
+        </button>
         <button
           type="button"
           className={`${tema.botaoIcone} relative`}
@@ -76,9 +79,6 @@ export function BarraSuperior({ chaveTema, mostrarPerfis, grupo, direita, perfis
           <Trash2 size={18} aria-hidden="true" />
           {lixeira.quantidade > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-[#e9ebf0] px-1 text-[10px] font-medium text-[#687080]">{lixeira.quantidade}</span>}
         </button>}
-        <button type="button" className={tema.botaoIcone} aria-label={acaoTema} title={acaoTema} disabled={!chaveTema} onClick={alternarTema}>
-          {escuro ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
-        </button>
       </div>
     </header>
   );

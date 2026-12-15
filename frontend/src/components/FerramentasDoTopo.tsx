@@ -30,6 +30,7 @@ export function FerramentasDoTopo({
 
   return (
     <>
+      {loteVisivel && <BotaoDoLote estado={estadoDoLote} onAbrir={onAbrirLote} />}
       {status && <button type="button" className="status-painel" aria-label="Sistema online" aria-haspopup="dialog" onClick={() => setAberto(true)} title={"Licença " + status.license_tier + " · " + status.binary_version}>
         <i /> Sistema online {status.windows_fonts_complete === false && <span className="text-amber-700"> · Fontes incompletas</span>}
       </button>}
@@ -39,7 +40,6 @@ export function FerramentasDoTopo({
           onAnimationEnd={() => window.location.reload()} />
       </button>
       {aberto && status && <StatusDoSistema status={status} onClose={() => setAberto(false)} onSettings={onSettings} onQuit={onQuit} />}
-      {loteVisivel && <BotaoDoLote estado={estadoDoLote} onAbrir={onAbrirLote} />}
     </>
   );
 }
