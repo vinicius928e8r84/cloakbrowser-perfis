@@ -266,8 +266,7 @@ def _launch_profile(tmp_path: Path) -> dict:
 async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_path: Path):
     from backend import browser_manager as module
 
-    context = MagicMock()
-    context.pages = []
+    context = MagicMock(pages=[])
     context.add_init_script = AsyncMock()
     manager = BrowserManager(NATIVE_RUNTIME)
     manager.vnc.allocate = AsyncMock()
@@ -282,7 +281,7 @@ async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_path: Path):
     assert running.ws_port is None
     manager.vnc.allocate.assert_not_awaited()
     manager.vnc.start_vnc.assert_not_awaited()
-    context.add_init_script.assert_not_awaited()
+    context.add_init_script.assert_awaited_once()
     options = launch.await_args.kwargs
     assert "env" not in options
     assert "viewport" not in options

@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from .profile_os import add_origin_os_column
+from .profile_os import SCALE_COLUMN, add_origin_os_column, add_scale_column, default_scale
 from .runtime import resolve_runtime
 
 RUNTIME = resolve_runtime()
@@ -24,7 +24,7 @@ _PROFILE_COLUMNS = (
     "geoip", "clipboard_sync", "auto_launch", "color_scheme", "launch_args",
     "extension_paths", "allow_3p_cookies", "search_engine", "capture_preview",
     "restore_session", "transparent_proxy", "portable_cookies", "notes", "user_data_dir",
-    "created_at", "updated_at", "sort_order", "origin_os", "archived_at",
+    "created_at", "updated_at", "sort_order", "origin_os", "archived_at", SCALE_COLUMN,
 )
 
 _NEVER_UPDATED = {"id", "user_data_dir", "created_at", "updated_at", "origin_os", "archived_at"}
@@ -60,7 +60,8 @@ CREATE TABLE profiles (
     updated_at TEXT NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0,
     origin_os TEXT NOT NULL,
-    archived_at TEXT
+    archived_at TEXT,
+    device_scale_factor REAL
 )
 """
 
@@ -183,6 +184,9 @@ def init_db():
         if "archived_at" not in old_columns:
             conn.execute("ALTER TABLE profiles ADD COLUMN archived_at TEXT")
             old_columns.add("archived_at")
+        if SCALE_COLUMN not in old_columns:
+            add_scale_column(conn)
+            old_columns.add(SCALE_COLUMN)
         if old_columns != set(_PROFILE_COLUMNS):
             _rebuild_profiles(conn, old_columns)
         else:
@@ -242,6 +246,7 @@ def create_profile(
         "origin_os": fields.get("origin_os") or RUNTIME.host_os,
         "archived_at": None,
     }
+    values[SCALE_COLUMN] = fields.get(SCALE_COLUMN) or default_scale(values["origin_os"])
     with get_db() as conn:
         # New profiles land on top of the manual order (smallest sort_order).
         min_order = conn.execute("SELECT MIN(sort_order) FROM profiles").fetchone()[0]

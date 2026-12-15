@@ -247,10 +247,10 @@ def _gerente(monkeypatch, tmp_path: Path):
 
 
 async def test_o_gerente_pega_a_trava_antes_de_lancar(monkeypatch, tmp_path: Path):
-    gerente, _, abrir_navegador = _gerente(monkeypatch, tmp_path)
+    gerente, context, abrir_navegador = _gerente(monkeypatch, tmp_path)
     ordem = []
     gerente.emprestimo.pegar_e_baixar.side_effect = lambda perfil: ordem.append("pegou")
-    abrir_navegador.side_effect = lambda *a, **k: ordem.append("lancou") or MagicMock(pages=[])
+    abrir_navegador.side_effect = lambda *a, **k: ordem.append("lancou") or context
 
     await gerente.launch(_launch_profile(tmp_path))
 

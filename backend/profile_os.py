@@ -4,6 +4,7 @@ import sqlite3
 from typing import Any
 
 COLUMN = "origin_os"
+SCALE_COLUMN = "device_scale_factor"
 
 SYSTEM_NAMES = {"macos": "macOS", "windows": "Windows", "linux": "Linux"}
 OPENS_ONLY = {"macos": "num Mac", "windows": "num PC com Windows", "linux": "no Linux"}
@@ -42,6 +43,22 @@ async def pode_abrir(profile: dict[str, Any], host_os: str) -> None:
 
 def fingerprint_platform(profile: dict[str, Any], host_os: str) -> str:
     return "macos" if stored_os(profile, host_os) == "macos" else "windows"
+
+
+def default_scale(profile_os: str) -> float:
+    return 2.0 if profile_os == "macos" else 1.0
+
+
+def stored_scale(profile: dict[str, Any], host_os: str) -> float:
+    return profile.get(SCALE_COLUMN) or default_scale(stored_os(profile, host_os))
+
+
+def add_scale_column(conn: sqlite3.Connection) -> None:
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(profiles)").fetchall()}
+    if SCALE_COLUMN in columns:
+        return
+    conn.execute(f"ALTER TABLE profiles ADD COLUMN {SCALE_COLUMN} REAL")
+    conn.execute(f"UPDATE profiles SET {SCALE_COLUMN} = CASE origin_os WHEN 'macos' THEN 2.0 ELSE 1.0 END")
 
 
 def add_origin_os_column(conn: sqlite3.Connection, host_os: str) -> None:
