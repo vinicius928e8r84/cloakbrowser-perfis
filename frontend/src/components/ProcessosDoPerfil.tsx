@@ -48,12 +48,9 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
             <Icone size={18} aria-hidden="true" className={encontrado ? "text-emerald-500" : procurado ? "text-red-500" : "text-slate-400"} />
             <span>{detalhe} {situacao}</span>
           </p>
-          {!encontrado && <label className="flex items-center gap-3">
-            <input type="checkbox" checked={procurado} disabled={disabled} className="size-4"
-              onChange={event => onChange({ documentos_procurados: { ...userInfo.documentos_procurados, [campo]: event.target.checked } })} />
-            <span>{detalhe} já foi procurado</span>
-          </label>}
-          <button type="button" className="btn-secondary justify-self-start" disabled title="Aguardando definição da procura">
+          <p className="text-xs text-slate-400">Procura nos dados deste perfil.</p>
+          <button type="button" className="btn-secondary justify-self-start" disabled={disabled}
+            onClick={() => onChange({ documentos_procurados: { ...userInfo.documentos_procurados, [campo]: true } })}>
             Procurar {detalhe}
           </button>
         </div>
