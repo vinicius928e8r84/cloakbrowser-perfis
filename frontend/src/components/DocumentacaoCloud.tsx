@@ -1,12 +1,34 @@
-import { ArrowLeft, BookOpen, FolderOpen, KeyRound, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BookOpen, FolderOpen, KeyRound, Trash2, Users, Share2, Flame, type LucideIcon } from "lucide-react";
 
-type Grupo = { id: string; titulo: string; Icone: LucideIcon; rotas: [string, string, string, string, string?][] };
+type Grupo = { id: string; titulo: string; base?: string; Icone: LucideIcon; rotas: [string, string, string, string, string?][] };
 
 const grupos: Grupo[] = [
   { id: "perfis", titulo: "Perfis", Icone: FolderOpen, rotas: [
     ["GET", "", "Listar perfis", "Retorna o ID e o nome de cada perfil visível que está fora da Lixeira."],
     ["POST", "", "Criar perfil", "Cria um perfil na sua pasta pessoal. Envie o nome e, se quiser, a descrição. A resposta 201 contém o ID do novo perfil.", '{"name": "Loja de teste", "descricao": "Catálogo de dezembro"}'],
     ["GET", "/{id}", "Consultar perfil", "Retorna ID, nome, descrição, etiquetas e data de criação."],
+  ] },
+  { id: "grupos", titulo: "Grupos e divisões", base: "grupos", Icone: Users, rotas: [
+    ["GET", "", "Listar grupos", "Retorna ID, nome e divisões de cada grupo."],
+    ["POST", "", "Criar grupo", "Dê um nome ao grupo e à primeira divisão. A resposta inclui o ID do grupo.", '{"nome":"Equipe","primeira":"Principal"}'],
+    ["PATCH", "/{gid}", "Editar grupo", "Renomeia o grupo preservando seus perfis e divisões.", '{"nome":"Operações"}'],
+    ["DELETE", "/{gid}", "Excluir grupo", "Mova os perfis para outro grupo antes de excluir. O painel também verifica as permissões sobre os membros."],
+    ["POST", "/{gid}/divisoes", "Criar divisão", "Adiciona uma divisão ao grupo.", '{"nome":"Norte"}'],
+    ["PATCH", "/{gid}/divisoes", "Editar divisão", "Informe o nome atual e o novo nome.", '{"nome":"Norte","novo_nome":"Regional Norte"}'],
+    ["DELETE", "/{gid}/divisoes?nome={divisão}", "Excluir divisão", "Informe o nome da divisão na consulta. Mova primeiro os perfis que ela contém."],
+    ["GET", "/{gid}/perfis", "Consultar perfis do grupo", "Retorna ID, nome e divisão dos perfis da pasta. Filtre com ?divisao=Norte. Use o ID do perfil para consultar suas abas."],
+  ] },
+  { id: "compartilhar", titulo: "Mover e compartilhar", Icone: Share2, rotas: [
+    ["PUT", "/{id}/grupo", "Mover perfil", "Informe o ID do grupo e o nome da divisão de destino. Somente o titular pode tirar um perfil da pasta pessoal.", '{"grupo_id":"ID_DO_GRUPO","divisao":"Principal"}'],
+    ["GET", "/{id}/compartilhamentos", "Consultar acessos", "Mostra as pessoas e os grupos com acesso explícito ao perfil. Requer permissão para administrar o perfil."],
+    ["PUT", "/{id}/compartilhamentos/pessoas/{pessoa_id}", "Compartilhar com pessoa", "Use o ID de uma conta do Clocap e a permissão ver ou usar.", '{"nivel":"ver"}'],
+    ["DELETE", "/{id}/compartilhamentos/pessoas/{pessoa_id}", "Revogar acesso da pessoa", "Remove a permissão concedida diretamente à pessoa."],
+    ["PUT", "/{id}/compartilhamentos/grupos", "Compartilhar com grupo", "O titular mantém o perfil na pasta pessoal e concede ao grupo permissão para ver ou usar.", '{"grupo":"Equipe","nivel":"ver"}'],
+    ["DELETE", "/{id}/compartilhamentos/grupos/{gid}", "Revogar acesso do grupo", "O titular remove o compartilhamento usando o ID do grupo."],
+  ] },
+  { id: "aquecimento", titulo: "Aquecimento", Icone: Flame, rotas: [
+    ["GET", "/{id}/aquecimento", "Consultar aquecimento", "Retorna o andamento, o cronograma e o último resultado. Inicie o aquecimento no painel do perfil."],
+    ["POST", "/{id}/aquecimento/parar", "Parar aquecimento", "Interrompe o aquecimento em andamento. O campo parado indica se havia uma execução para interromper."],
   ] },
   { id: "secoes", titulo: "Abas do perfil", Icone: BookOpen, rotas: [
     ["GET", "/{id}/logins", "Logins", "Lista o serviço e o e-mail de cada login cadastrado. Senhas e fatores de autenticação ficam no painel local."],
@@ -49,17 +71,17 @@ export function DocumentacaoCloud() {
         <div className="min-w-0 space-y-7">
           <section id="autenticacao" className="bloco-painel space-y-3">
             <h2>Autenticação</h2>
-            <p>Gere um token em Configurações → APIs e envie-o em cada requisição. Tokens anteriores à gestão de perfis continuam válidos para a listagem. Gere outro para usar as novas operações.</p>
+            <p>Gere um token em Configurações → APIs e envie-o em cada requisição. Tokens anteriores à gestão de perfis continuam válidos para a listagem. Para grupos, compartilhamentos e aquecimento, gere um token nesta versão.</p>
             <pre className="overflow-auto rounded-lg border border-border p-3"><code>Authorization: Bearer SEU_TOKEN</code></pre>
             <p>Endereço dos perfis</p><code className="block break-all">{base}</code>
             <p>Substitua <code>{"{id}"}</code> pelo ID do perfil. Envie os corpos em JSON com <code>Content-Type: application/json</code>.</p>
             <p>As consultas de Logins, Usuário e Loja usam o Chaveiro do painel local. Um token inválido retorna 401. Falta de permissão retorna 403. Um perfil fora do seu acesso ou na Lixeira retorna 404.</p>
           </section>
-          {grupos.map(({ id, titulo, rotas }) => <section key={id} id={id} className="bloco-painel">
+          {grupos.map(({ id, titulo, rotas, base: recurso = "perfis" }) => <section key={id} id={id} className="bloco-painel">
             <h2>{titulo}</h2>
             {rotas.map(([metodo, rota, nome, texto, corpo]) => <article key={metodo + rota} className="space-y-2 border-b border-border py-4 last:border-0">
               <h3 className="font-semibold">{nome}</h3>
-              <code className="block break-all text-xs"><b>{metodo}</b> /cloud-api/v1/perfis{rota}</code>
+              <code className="block break-all text-xs"><b>{metodo}</b> /cloud-api/v1/{recurso}{rota}</code>
               <p>{texto}</p>
               {corpo && <pre className="overflow-auto rounded-lg border border-border p-3"><code>{corpo}</code></pre>}
             </article>)}

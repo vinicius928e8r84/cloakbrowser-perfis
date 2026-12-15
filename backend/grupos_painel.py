@@ -253,7 +253,7 @@ def _remover_vinculo(conn, equipe, pedido, ator):
             (SELECT id FROM group_contacts WHERE email=?)""", (equipe, email))
 
 
-def _alterar_pasta(conn, pedido, dados, equipe, ator):
+def alterar_pasta(conn, pedido, dados, equipe, ator):
     grupo, sub = pedido.grupo, pedido.sub
     subs = dados["subdivisions"].get(grupo, [])
     if pedido.acao == "remover":
@@ -321,7 +321,7 @@ def gerenciar_pasta(pedido: AcaoNaPasta, pessoa: Pessoa):
                 conn.execute("INSERT OR IGNORE INTO teams (id,nome,criado_em) VALUES (?,?,?)",
                              (str(uuid.uuid4()), GERAL, datetime.datetime.now(datetime.timezone.utc).isoformat()))
             equipe = conn.execute("SELECT id FROM teams WHERE nome=?", (pedido.grupo,)).fetchone()[0]
-            _alterar_pasta(conn, pedido, dados, equipe, pessoa)
+            alterar_pasta(conn, pedido, dados, equipe, pessoa)
             return ler_grupos(conn, pessoa["id"])
 
 
@@ -347,4 +347,4 @@ def novo_grupo(pedido: NovoGrupo, pessoa: Pessoa):
         if not pessoa.get("virtual"):
             conn.execute("INSERT INTO team_members(equipe_id,pessoa_id,papel,criado_em,raiz) VALUES(?,?,'dono',?,1)",
                          (equipe,pessoa["id"],agora))
-        return {"nome":nome}
+        return {"nome": nome, "id": equipe}

@@ -310,6 +310,8 @@ def cloud_api(j):
                                                   data={"descricao": "Revisado"}).json() == {"descricao": "Revisado"})
     j.conferir("descrição limpa", p.request.delete(recurso + "/descricao", headers=cabecalho).status == 204)
     j.conferir("perfil preservado", p.request.get(recurso, headers=cabecalho).json()["descricao"] is None)
+    from jornada_cloud_grupos import conferir_grupos
+    conferir_grupos(j, recurso, cabecalho)
     j.conferir("perfil de teste enviado à Lixeira", p.request.delete(recurso, headers=cabecalho).status == 204)
     j.conferir("perfil arquivado sai da consulta", p.request.get(recurso, headers=cabecalho).status == 404)
 
