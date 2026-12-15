@@ -21,7 +21,7 @@ def gerar_token(request: Request, response: Response):
         raise HTTPException(401, "Entre com sua conta para gerar um token.")
     if pessoa["deve_trocar_senha"] or planos.da_conta(pessoa) != "pro":
         raise HTTPException(403, "É necessária uma conta Pro com senha definida.")
-    token = "v3." + secrets.token_urlsafe(32)
+    token = "v4." + secrets.token_urlsafe(32)
     with database.get_db() as conn, conn:
         conn.execute("""
             INSERT INTO cloud_api_tokens (pessoa_id, token_hash) VALUES (?, ?)
@@ -47,14 +47,20 @@ def conta_do_token(response: Response, credencial: HTTPAuthorizationCredentials 
 
 
 def conta_de_perfis(pessoa: dict = Depends(conta_do_token), credencial: HTTPAuthorizationCredentials = Depends(bearer)):
-    if not credencial.credentials.startswith(("v2.", "v3.")):
+    if not credencial.credentials.startswith(("v2.", "v3.", "v4.")):
         raise HTTPException(403, "Gere um novo token em Configurações para acessar esta operação.")
     return pessoa
 
 
 def conta_de_grupos(pessoa: dict = Depends(conta_do_token), credencial: HTTPAuthorizationCredentials = Depends(bearer)):
-    if not credencial.credentials.startswith("v3."):
+    if not credencial.credentials.startswith(("v3.", "v4.")):
         raise HTTPException(403, "Gere um novo token para gerenciar grupos e compartilhamentos.")
+    return pessoa
+
+
+def conta_de_acoes(pessoa: dict = Depends(conta_do_token), credencial: HTTPAuthorizationCredentials = Depends(bearer)):
+    if not credencial.credentials.startswith("v4."):
+        raise HTTPException(403, "Gere um novo token para usar as ações de Perfis.")
     return pessoa
 
 

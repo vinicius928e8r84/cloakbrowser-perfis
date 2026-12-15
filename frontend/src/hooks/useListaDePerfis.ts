@@ -23,8 +23,9 @@ function localizacao(perfil: Profile) {
   return "Não definida";
 }
 
-export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group: string, subdivision: string | null, escopo: "perfis" | "grupos" | "tudo" = "tudo", trash = false) {
-  const [fixados, setFixados] = useState(lerFixados);
+export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group: string, subdivision: string | null, escopo: "perfis" | "grupos" | "tudo" = "tudo", trash = false, salvarFixado?: (id: string, fixado: boolean) => Promise<void>) {
+  const [locais, setFixados] = useState(lerFixados);
+  const fixados = profiles.filter(p => p.fixado ?? locais.includes(p.id)).map(p => p.id);
   const [aba, setAba] = useState<"todos" | "abertos" | "fechados">("todos");
   const [ordem, setOrdem] = useState(0);
   const [pagina, setPagina] = useState(1);
@@ -74,9 +75,13 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
   }, [selectedProfiles.length, checked.length]);
 
   function alternarFixado(id: string) {
-    const novos = fixados.includes(id) ? fixados.filter(atual => atual !== id) : [...fixados, id];
-    localStorage.setItem(chaveDosFixados, JSON.stringify(novos));
-    setFixados(novos);
+    if (salvarFixado) {
+      void salvarFixado(id, !fixados.includes(id));
+    } else {
+      const novos = locais.includes(id) ? locais.filter(atual => atual !== id) : [...locais, id];
+      localStorage.setItem(chaveDosFixados, JSON.stringify(novos));
+      setFixados(novos);
+    }
     setPagina(1);
     setChecked([]);
   }

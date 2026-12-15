@@ -79,6 +79,10 @@ def _profile_response(profile: dict, extras: dict | None = None) -> ProfileRespo
 @router.get("/api/profiles", response_model=list[ProfileResponse])
 async def list_profiles(request: Request):
     perfis = pastas_acesso.visiveis(request, db.list_profiles())
+    from .perfis_fixados import da_pessoa
+    fixados = da_pessoa(crm_identidade.pessoa_atual(request))
+    for perfil in perfis:
+        perfil["fixado"] = fixados.get(perfil["id"])
     extras = catalogo.extras_de(perfis)
     return [_profile_response(profile, extras[profile["id"]]) for profile in perfis]
 
@@ -176,13 +180,17 @@ async def get_profile(profile_id: str):
 
 @router.put("/api/profiles/{profile_id}", response_model=ProfileResponse)
 async def update_profile(profile_id: str, req: ProfileUpdate, request: Request):
+    return await atualizar_para_pessoa(profile_id, req, crm_identidade.pessoa_atual(request))
+
+
+async def atualizar_para_pessoa(profile_id: str, req: ProfileUpdate, pessoa: dict):
     current = db.get_profile(profile_id)
     if not current:
         raise HTTPException(status_code=404, detail="Profile not found")
     _not_archived(current)
     data = req.model_dump(exclude_unset=True)
     if data.get("name") not in (None, current["name"]) and (
-        refusal := _name_taken(data["name"], crm_identidade.pessoa_atual(request), profile_id)
+        refusal := _name_taken(data["name"], pessoa, profile_id)
     ):
         raise refusal
     tags = data.pop("tags", None)

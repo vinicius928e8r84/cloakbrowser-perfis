@@ -121,6 +121,7 @@ class ReorderRequest(BaseModel):
 
 
 class ProfileResponse(BaseModel):
+    fixado: bool | None = None
     id: str
     name: str
     fingerprint_seed: int

@@ -5,7 +5,7 @@ import logging
 import mimetypes
 import subprocess
 import sys
-from collections.abc import AsyncIterable
+from collections.abc import AsyncIterable, Callable
 from pathlib import Path
 from urllib.parse import unquote_to_bytes
 from zipfile import BadZipFile
@@ -66,6 +66,7 @@ async def upload_profile_file(profile_id: str, request: Request, folder_id: str 
 async def _store_profile_file(
     profile_id: str, name: str, chunks: AsyncIterable[bytes], declared: int | None,
     kind: str, content_type: str | None, destination: NestedDestination | None = None,
+    cloud_origin: Callable[[], tuple[str, str]] | None = None,
 ):
     stop_sending = {"Connection": "close"}
     if declared is not None and declared > artifacts.MAX_ARTIFACT_BYTES:
@@ -121,6 +122,7 @@ async def _store_profile_file(
         row = db.create_artifact(
             artifact_id, profile_id, name, size, kind=kind, content_type=content_type,
             picker_name=artifacts.reserve_picker_name(profile_id, name),
+            **({"cloud_origin": cloud_origin()} if cloud_origin else {}),
         )
     except Exception as exc:
         artifacts.delete_file(profile_id, artifact_id)

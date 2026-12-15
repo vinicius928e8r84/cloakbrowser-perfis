@@ -37,7 +37,7 @@ export function CloudApi() {
 
   return <section className="bloco-painel" aria-labelledby="cloud-api-titulo">
     <h2 id="cloud-api-titulo">Cloud API</h2>
-    <p className="mt-2 text-sm text-[#697180]">O token permite gerenciar perfis e grupos, mover perfis, conceder acesso e enviar perfis para a Lixeira. Gerar um token substitui o anterior.</p>
+    <p className="mt-2 text-sm text-[#697180]">O token permite gerenciar perfis e grupos, mover perfis, conceder acesso, editar cadastros e anexos, restaurar e excluir definitivamente perfis da Lixeira. Gerar um token substitui o anterior.</p>
     <div className="mt-4 flex flex-wrap gap-2">
       <a className={tema.botaoSecundario} href={caminhoDocumentacao}><BookOpen size={16} />Ver documentação</a>
       <button type="button" className={tema.botaoPrimario} onClick={gerar} disabled={gerando}><KeyRound size={16} />{gerando ? "Gerando…" : "Gerar token API"}</button>

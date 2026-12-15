@@ -104,7 +104,12 @@ export function HomePerfis(props: HomePerfisProps) {
   const [name, setName] = useState("");
   const [apagando, setApagando] = useState(false);
   const [message, setMessage] = useState("");
-  const lista = useListaDePerfis(props.profiles, local, group, subdivision, section !== "Overview" ? "tudo" : gruposAtivos ? "grupos" : "perfis", trash);
+  const lista = useListaDePerfis(props.profiles, local, group, subdivision, section !== "Overview" ? "tudo" : gruposAtivos ? "grupos" : "perfis", trash, conta.id ? async (id, fixado) => {
+    try {
+      await request("/api/fixados/" + id, {method: "PUT", body: JSON.stringify({fixado})});
+      await props.onPurged?.();
+    } catch { setMessage("Não foi possível salvar os perfis fixados da conta."); }
+  } : undefined);
   const { setGrade, setChecked, active, visible, selectedProfiles, atualizarTag, limpar } = lista;
   const perfil = props.editor?.profile;
   const destino = perfil ? {

@@ -4,7 +4,7 @@ from fastapi import APIRouter
 
 from . import (
     amigos,
-    cloud_api,
+    cloud_api, cloud_acoes, cloud_arquivos, cloud_cadastro, perfis_fixados,
     cloud_grupos,
     cloud_compartilhamento,
     cloud_perfis,
@@ -23,6 +23,10 @@ router.include_router(amigos.router)
 router.include_router(cloud_api.router)
 router.include_router(cloud_grupos.router)
 router.include_router(cloud_compartilhamento.router)
+router.include_router(cloud_acoes.router)
+router.include_router(cloud_cadastro.router)
+router.include_router(cloud_arquivos.router)
+router.include_router(perfis_fixados.router)
 router.include_router(cloud_perfis.router)
 router.include_router(cloud_exclusoes.router)
 router.include_router(crm_sessao_routes.router)

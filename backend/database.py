@@ -406,6 +406,7 @@ def create_artifact(
     state: str = "ready",
     content_type: str | None = None,
     picker_name: str | None = None,
+    cloud_origin: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
     """Record an artifact. An upload publishes its bytes first; a download starts at zero
     bytes in the ``pending`` state and is updated when the transfer finishes."""
@@ -421,6 +422,9 @@ def create_artifact(
             f"INSERT INTO artifacts ({cols}) VALUES ({placeholders})",
             [values[c] for c in _ARTIFACT_COLUMNS],
         )
+        if cloud_origin:
+            conn.execute("INSERT INTO anexos_cloud (artifact_id,pessoa_id,digest) VALUES (?,?,?)",
+                         (artifact_id, *cloud_origin))
         conn.commit()
     return values
 

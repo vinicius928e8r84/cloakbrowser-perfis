@@ -33,6 +33,7 @@ export interface ProfileFolderEntry {
 }
 
 export interface Profile {
+  fixado?: boolean | null;
   id: string;
   name: string;
   fingerprint_seed: number;
