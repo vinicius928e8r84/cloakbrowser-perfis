@@ -78,11 +78,15 @@ def conferir_edicao(conexao: HTTPConnection, ids):
 def visiveis(conexao: HTTPConnection, perfis):
     pessoa = crm_identidade.pessoa_atual(conexao)
     with database.get_db() as conn:
-        if acesso_perfis.e_admin(pessoa):
-            ocultos = {r[0] for r in conn.execute("""SELECT pp.profile_id FROM personal_profiles pp
-                WHERE pp.pessoa_id<>? AND NOT EXISTS (SELECT 1 FROM profile_access a
-                WHERE a.profile_id=pp.profile_id AND a.pessoa_id=?)""", (pessoa["id"], pessoa["id"]))}
-            ocultos -= pasta_pessoal.recebidos(conn, pessoa["id"])
-            return [p for p in perfis if p["id"] not in ocultos]
-        ids = acesso_perfis.contexto(conn, pessoa)["visiveis"]
+        return visiveis_da_pessoa(conn, pessoa, perfis)
+
+
+def visiveis_da_pessoa(conn, pessoa, perfis):
+    if acesso_perfis.e_admin(pessoa):
+        ocultos = {r[0] for r in conn.execute("""SELECT pp.profile_id FROM personal_profiles pp
+            WHERE pp.pessoa_id<>? AND NOT EXISTS (SELECT 1 FROM profile_access a
+            WHERE a.profile_id=pp.profile_id AND a.pessoa_id=?)""", (pessoa["id"], pessoa["id"]))}
+        ocultos -= pasta_pessoal.recebidos(conn, pessoa["id"])
+        return [p for p in perfis if p["id"] not in ocultos]
+    ids = acesso_perfis.contexto(conn, pessoa)["visiveis"]
     return [p for p in perfis if p["id"] in ids]

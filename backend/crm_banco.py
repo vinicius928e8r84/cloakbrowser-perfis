@@ -3,6 +3,10 @@ from __future__ import annotations
 import sqlite3
 
 _TABELAS = (
+    """CREATE TABLE IF NOT EXISTS cloud_api_tokens (
+        pessoa_id TEXT PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,
+        token_hash TEXT NOT NULL UNIQUE
+    )""",
     """CREATE TABLE IF NOT EXISTS conta_local_unificada (
         ativa INTEGER PRIMARY KEY CHECK (ativa = 1)
     )""",

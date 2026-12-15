@@ -9,6 +9,7 @@ import { listasApi } from "../lib/listasApi";
 import { servidorApi } from "../lib/servidorApi";
 import { MembrosPorGrupo } from "./MembrosPorGrupo";
 import { readGroups } from "../lib/localGroups";
+import { ProxiesEvomi } from "./ProxiesEvomi";
 import { SettingsPanel } from "./SettingsPanel";
 
 const settings: ManagerSettings = {
@@ -114,6 +115,37 @@ describe("SettingsPanel", () => {
     expect(screen.getByRole("heading", { name: "Modelos" })).toBeTruthy();
   });
 
+  it("abre a documentação e gera um token na seção Cloud API", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async url =>
+      Response.json(url === "/api/publica/token" ? { token: "valor-de-teste" } : { chave_guardada: false }));
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "APIs" }));
+    expect(screen.queryByRole("heading", { name: "Conexões" })).toBeNull();
+    const cloud = within(screen.getByRole("region", { name: "Cloud API" }));
+    fireEvent.click(cloud.getByRole("button", { name: "Ver documentação" }));
+    const docs = within(screen.getByRole("dialog", { name: "Documentação da Cloud API" }));
+    expect(docs.getByText(/cloud-api\/v1\/perfis/)).toBeVisible();
+    fireEvent.click(docs.getByRole("button", { name: "Fechar" }));
+    fireEvent.click(cloud.getByRole("button", { name: "Gerar token API" }));
+    const modal = within(await screen.findByRole("dialog", { name: "Token da Cloud API" }));
+    expect(modal.getByLabelText("Token API")).toHaveValue("valor-de-teste");
+    expect(fetcher).toHaveBeenCalledWith("/api/publica/token", expect.objectContaining({ method: "POST" }));
+    const escrever = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error());
+    vi.stubGlobal("navigator", Object.create(navigator, { clipboard: { value: { writeText: escrever } } }));
+    try {
+      fireEvent.click(modal.getByRole("button", { name: "Copiar token" }));
+      expect(await modal.findByText("Token copiado.")).toBeVisible();
+      expect(escrever).toHaveBeenCalledWith("valor-de-teste");
+      fireEvent.click(modal.getByRole("button", { name: "Copiar token" }));
+      expect(await modal.findByText("Selecione o token e copie manualmente.")).toBeVisible();
+      expect(modal.getByLabelText("Token API")).toHaveAttribute("type", "text");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    fireEvent.click(modal.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByLabelText("Token API")).toBeNull();
+  });
+
   it("consulta e puxa proxies da Evomi sem exibir as senhas", async () => {
     vi.spyOn(iaApi, "ler").mockResolvedValue({ chave_guardada: false });
     const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
@@ -124,10 +156,7 @@ describe("SettingsPanel", () => {
       }
       return Response.json({ chave_guardada: url === "/api/credenciais/evomi" });
     });
-    open();
-    await screen.findByDisplayValue("Mac do escritório");
-    fireEvent.click(screen.getByRole("button", { name: "APIs" }));
-    fireEvent.click(screen.getByRole("button", { name: "Conexões da Evomi" }));
+    render(<ProxiesEvomi habilitado />);
     const consultar = screen.getByRole("button", { name: "Consultar proxies" });
     await waitFor(() => expect(consultar).toBeEnabled());
     fireEvent.click(consultar);

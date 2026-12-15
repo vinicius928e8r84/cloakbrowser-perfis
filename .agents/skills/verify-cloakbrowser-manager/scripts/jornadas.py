@@ -263,7 +263,42 @@ def sair(j):
     j.efeito("pergunta", pergunta[0] if pergunta else None)
 
 
+def cloud_api(j):
+    p, url = j.pagina, j.corrida.url
+    sistema, nome = {"darwin": ("macOS", "Teste-MacBook"), "linux": ("Linux", "Teste-Linux"),
+                     "win32": ("Windows", "Teste-Windowns")}[sys.platform]
+    arquivo = Path.home() / ".config/clocap/testes/contas.json"
+    conta = json.loads(arquivo.read_text(encoding="utf-8"))[sistema]
+    login = p.request.post(url + "api/sessao", data={"email": conta["email"], "senha": conta["senha"]})
+    if not j.conferir("login da conta de teste", login.ok):
+        return
+    sessao = p.request.get(url + "api/sessao").json()["pessoa"]
+    if not j.conferir("sessão de teste Pro do sistema", (sessao["nome"], sessao["papel"]) == (nome, "admin")):
+        return
+    p.goto(url)
+    ajustes = p.get_by_role("button", name="Configurações, " + nome)
+    expect(ajustes).to_contain_text("Usuário Pro")
+    ajustes.click()
+    p.get_by_role("button", name="APIs", exact=True).click()
+    cloud = p.get_by_role("region", name="Cloud API")
+    j.ver("seção Cloud API aparece", cloud)
+    j.fotografar("cloud-api")
+    cloud.get_by_role("button", name="Ver documentação").click()
+    docs = p.get_by_role("dialog", name="Documentação da Cloud API")
+    j.ver("a documentação mostra o endereço dos perfis", docs.get_by_text(url + "cloud-api/v1/perfis"))
+    j.fotografar("documentacao")
+    docs.get_by_role("button", name="Fechar").click()
+    cloud.get_by_role("button", name="Gerar token API").click()
+    modal = p.get_by_role("dialog", name="Token da Cloud API")
+    token = modal.get_by_label("Token API", exact=True).input_value()
+    j.ver("a ação de copiar está disponível", modal.get_by_role("button", name="Copiar token"))
+    modal.get_by_role("button", name="Fechar").click()
+    resposta = p.request.get(url + "cloud-api/v1/perfis", headers={"Authorization": "Bearer " + token})
+    j.conferir("o token autentica a consulta documentada", resposta.ok and isinstance(resposta.json(), list))
+
+
 PASSOS = {
+    "cloud-api": cloud_api,
     "abrir-app": abrir_app,
     "criar-perfil": criar_perfil,
     "abrir-perfil": abrir_perfil,

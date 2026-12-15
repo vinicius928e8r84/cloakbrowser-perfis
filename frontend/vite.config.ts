@@ -7,6 +7,7 @@ export default defineConfig({
   define: { __VERSAO_DO_MANAGER__: JSON.stringify(versaoDoManager()) },
   server: {
     proxy: {
+      "/cloud-api": "http://localhost:8080",
       "/api": "http://localhost:8080",
     },
   },
