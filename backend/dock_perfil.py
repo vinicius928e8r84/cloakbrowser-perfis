@@ -19,8 +19,8 @@ logger = logging.getLogger("cloakbrowser.manager.dock")
 
 def _icone() -> Path:
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parents[1] / "Resources" / "icon.icns"
-    return bundle_dir() / "packaging" / "icon.icns"
+        return Path(sys.executable).resolve().parents[1] / "Resources" / "perfil.icns"
+    return bundle_dir() / "packaging" / "perfil.icns"
 
 
 def _montar(binario: Path, pasta: Path, perfil_id: str, nome: str) -> Path:

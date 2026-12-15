@@ -33,7 +33,7 @@ def chromium(tmp_path, monkeypatch):
 def test_icone_da_versao_empacotada(monkeypatch, tmp_path):
     app = tmp_path / "Clocap Browser.app" / "Contents"
     monkeypatch.setattr(dock, "sys", MagicMock(frozen=True, executable=str(app / "MacOS" / "Clocap")))
-    assert dock._icone() == app / "Resources" / "icon.icns"
+    assert dock._icone() == app / "Resources" / "perfil.icns"
 
 
 async def test_perfis_independentes_com_a_mesma_logo(chromium):

@@ -43,6 +43,7 @@ if version_file.exists():
     datas.append((str(version_file), "backend"))
 
 if IS_MAC:
+    datas.append((str(ROOT / "packaging" / "perfil.icns"), "."))
     restic_bin = ROOT / "build_restic" / "restic"
     if not restic_bin.exists():
         raise SystemExit(
