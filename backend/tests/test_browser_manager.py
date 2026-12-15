@@ -263,7 +263,7 @@ def _launch_profile(tmp_path: Path) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_path: Path):
+async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_db: Path):
     from backend import browser_manager as module
 
     context = MagicMock()
@@ -276,7 +276,7 @@ async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_path: Path):
     launch = AsyncMock(return_value=context)
     monkeypatch.setattr(module, "launch_persistent_context_async", launch)
 
-    running = await manager.launch(_launch_profile(tmp_path))
+    running = await manager.launch(_launch_profile(tmp_db))
 
     assert running.display is None
     assert running.ws_port is None
@@ -293,7 +293,7 @@ async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_path: Path):
 
 
 @pytest.mark.asyncio
-async def test_native_close_event_releases_session(monkeypatch, tmp_path: Path):
+async def test_native_close_event_releases_session(monkeypatch, tmp_db: Path):
     from backend import browser_manager as module
 
     context = MagicMock(pages=[])
@@ -305,7 +305,7 @@ async def test_native_close_event_releases_session(monkeypatch, tmp_path: Path):
         "launch_persistent_context_async",
         AsyncMock(return_value=context),
     )
-    running = await manager.launch(_launch_profile(tmp_path))
+    running = await manager.launch(_launch_profile(tmp_db))
     close_callback = context.on.call_args.args[1]
 
     await close_callback(context)
@@ -360,7 +360,7 @@ async def test_docker_launch_keeps_vnc_display(monkeypatch, tmp_path: Path, tmp_
 
 
 @pytest.mark.asyncio
-async def test_launch_passes_license_config(monkeypatch, tmp_path: Path):
+async def test_launch_passes_license_config(monkeypatch, tmp_db: Path):
     from backend import browser_manager as module
 
     context = MagicMock(pages=[])
@@ -370,7 +370,7 @@ async def test_launch_passes_license_config(monkeypatch, tmp_path: Path):
     launch = AsyncMock(return_value=context)
     monkeypatch.setattr(module, "launch_persistent_context_async", launch)
 
-    profile = _launch_profile(tmp_path)
+    profile = _launch_profile(tmp_db)
     profile["extension_paths"] = ["/tmp/extension"]
     profile["launch_args"] = ["--raw-flag"]
     await manager.launch(profile)
@@ -385,7 +385,7 @@ async def test_launch_passes_license_config(monkeypatch, tmp_path: Path):
 @pytest.mark.asyncio
 async def test_launch_retries_failed_cdp_and_closes_first_context(
     monkeypatch,
-    tmp_path: Path,
+    tmp_db: Path,
 ):
     from backend import browser_manager as module
 
@@ -399,7 +399,7 @@ async def test_launch_retries_failed_cdp_and_closes_first_context(
     launch = AsyncMock(side_effect=[first_context, second_context])
     monkeypatch.setattr(module, "launch_persistent_context_async", launch)
 
-    running = await manager.launch(_launch_profile(tmp_path))
+    running = await manager.launch(_launch_profile(tmp_db))
 
     assert launch.await_count == 2
     first_context.close.assert_awaited_once()
@@ -589,7 +589,7 @@ def test_init_idempotent(tmp_path: Path):
 
 
 @pytest.mark.asyncio
-async def test_downloads_are_captured_only_under_docker(monkeypatch, tmp_path: Path):
+async def test_downloads_are_captured_only_under_docker(monkeypatch, tmp_db: Path):
     """Natively the browser writes to the user's own Downloads folder. Diverting that into
     the Manager's artifact store would take their files away from where they expect them."""
     from backend import browser_manager as module
@@ -602,7 +602,7 @@ async def test_downloads_are_captured_only_under_docker(monkeypatch, tmp_path: P
     watch = AsyncMock()
     monkeypatch.setattr(module.downloads, "watch", watch)
 
-    running = await manager.launch(_launch_profile(tmp_path))
+    running = await manager.launch(_launch_profile(tmp_db))
 
     assert running.download_task is None
     watch.assert_not_called()

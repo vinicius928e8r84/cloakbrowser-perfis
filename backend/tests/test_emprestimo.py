@@ -246,13 +246,13 @@ def _gerente(monkeypatch, tmp_path: Path):
     return gerente, context, abrir_navegador
 
 
-async def test_o_gerente_pega_a_trava_antes_de_lancar(monkeypatch, tmp_path: Path):
-    gerente, _, abrir_navegador = _gerente(monkeypatch, tmp_path)
+async def test_o_gerente_pega_a_trava_antes_de_lancar(monkeypatch, tmp_db: Path):
+    gerente, _, abrir_navegador = _gerente(monkeypatch, tmp_db)
     ordem = []
     gerente.emprestimo.pegar_e_baixar.side_effect = lambda perfil: ordem.append("pegou")
     abrir_navegador.side_effect = lambda *a, **k: ordem.append("lancou") or MagicMock(pages=[])
 
-    await gerente.launch(_launch_profile(tmp_path))
+    await gerente.launch(_launch_profile(tmp_db))
 
     assert ordem == ["pegou", "lancou"]
 
@@ -269,21 +269,21 @@ async def test_o_gerente_nao_lanca_se_a_trava_for_recusada(monkeypatch, tmp_path
     assert not gerente.is_active("profile-1")
 
 
-async def test_fechar_pelo_gerente_envia_depois_de_fechar_o_navegador(monkeypatch, tmp_path: Path):
-    gerente, context, _ = _gerente(monkeypatch, tmp_path)
+async def test_fechar_pelo_gerente_envia_depois_de_fechar_o_navegador(monkeypatch, tmp_db: Path):
+    gerente, context, _ = _gerente(monkeypatch, tmp_db)
     ordem = []
     context.close = AsyncMock(side_effect=lambda: ordem.append("fechou"))
     gerente.emprestimo.enviar_e_soltar.side_effect = lambda _id: ordem.append("enviou")
-    await gerente.launch(_launch_profile(tmp_path))
+    await gerente.launch(_launch_profile(tmp_db))
 
     await gerente.stop("profile-1")
 
     assert ordem == ["fechou", "enviou"]
 
 
-async def test_queda_do_navegador_tambem_envia_e_solta(monkeypatch, tmp_path: Path):
-    gerente, context, _ = _gerente(monkeypatch, tmp_path)
-    await gerente.launch(_launch_profile(tmp_path))
+async def test_queda_do_navegador_tambem_envia_e_solta(monkeypatch, tmp_db: Path):
+    gerente, context, _ = _gerente(monkeypatch, tmp_db)
+    await gerente.launch(_launch_profile(tmp_db))
     quando_fechar = context.on.call_args.args[1]
 
     await quando_fechar(context)

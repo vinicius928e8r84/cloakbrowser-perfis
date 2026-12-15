@@ -13,6 +13,7 @@ from backend import (
     main,
     servidor_routes,
     settings_store,
+    subdivisoes_perfis,
     versao_combinada,
 )
 from backend.pasta_servidor import PastaServidor
@@ -84,7 +85,13 @@ def perfil(app_client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_db: Path
     runtime = RuntimeConfig("macos", "native", "native-window", tmp_db)
     monkeypatch.setattr(db, "RUNTIME", runtime)
     monkeypatch.setattr(main.browser_mgr, "runtime", runtime)
-    return app_client.post("/api/profiles", json={"name": "Loja"}).json()["id"]
+    with db.get_db() as conn:
+        _, subdivisao = subdivisoes_perfis.pasta_local(conn, "Geral", db._now())
+        conn.commit()
+    dados = {"name": "Loja", "grupo": "Geral", "subdivisao": subdivisao}
+    resposta = app_client.post("/api/profiles", json=dados)
+    assert resposta.status_code == 201, resposta.text
+    return resposta.json()["id"]
 
 
 def _abrir(client: TestClient, perfil_id: str):
@@ -136,6 +143,11 @@ def test_um_mac_combina_e_o_outro_com_navegador_diferente_recusa_abrir_ate_igual
     assert NAVEGADOR_NOVO in recusa.json()["detail"] and NAVEGADOR in recusa.json()["detail"]
     assert "Baixar a versão combinada" in recusa.json()["detail"]
     navegador.assert_not_awaited()
+
+    pessoal = app_client.post("/api/profiles", json={"name": "Pessoal"})
+    assert pessoal.status_code == 201
+    assert _abrir(app_client, pessoal.json()["id"]).status_code == 200
+    navegador.assert_awaited_once()
 
     igualou = app_client.post("/api/versao-combinada/baixar-navegador")
     assert igualou.status_code == 200

@@ -263,7 +263,7 @@ def test_pick_folder_outside_the_mac_says_so_in_portuguese(app_client, monkeypat
 
 
 @pytest.mark.asyncio
-async def test_launcher_gets_the_place_inside_the_profile_as_a_real_path(monkeypatch, tmp_path):
+async def test_launcher_gets_the_place_inside_the_profile_as_a_real_path(monkeypatch, tmp_db):
     from backend import browser_manager as module
 
     context = MagicMock(pages=[])
@@ -272,13 +272,13 @@ async def test_launcher_gets_the_place_inside_the_profile_as_a_real_path(monkeyp
     manager._wait_for_cdp = AsyncMock()
     launch = AsyncMock(return_value=context)
     monkeypatch.setattr(module, "launch_persistent_context_async", launch)
-    monkeypatch.setattr(db, "DATA_DIR", tmp_path / "dados")
-    profile = _launch_profile(tmp_path)
+    monkeypatch.setattr(db, "DATA_DIR", tmp_db / "dados")
+    profile = _launch_profile(tmp_db)
     profile["extension_paths"] = [f"extensions/{FIXED_ID}", "/tmp/antiga"]
 
     await manager.launch(profile)
 
-    expected = tmp_path / "dados" / "profile-home" / "profile-1" / "extensions" / FIXED_ID
+    expected = tmp_db / "dados" / "profile-home" / "profile-1" / "extensions" / FIXED_ID
     assert launch.await_args.kwargs["extension_paths"] == [str(expected.resolve()), "/tmp/antiga"]
 
 

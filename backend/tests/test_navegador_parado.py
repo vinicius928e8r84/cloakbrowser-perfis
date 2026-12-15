@@ -49,20 +49,20 @@ async def _abrir(monkeypatch, tmp_path: Path, perfil_extra: dict | None = None):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("antes", [None, "true", "TRUE", "false"])
-async def test_perfil_abre_com_atualizacao_desligada(monkeypatch, tmp_path: Path, antes):
+async def test_perfil_abre_com_atualizacao_desligada(monkeypatch, tmp_db: Path, antes):
     if antes is None:
         monkeypatch.delenv("CLOAKBROWSER_AUTO_UPDATE", raising=False)
     else:
         monkeypatch.setenv("CLOAKBROWSER_AUTO_UPDATE", antes)
 
-    visto = await _abrir(monkeypatch, tmp_path)
+    visto = await _abrir(monkeypatch, tmp_db)
 
     assert visto["env_no_momento"] == "false"
 
 
 @pytest.mark.asyncio
-async def test_perfil_abre_com_a_chave_fixa_pedida_pelo_manager(monkeypatch, tmp_path: Path):
-    visto = await _abrir(monkeypatch, tmp_path, {"launch_args": ["--lang=pt-BR"]})
+async def test_perfil_abre_com_a_chave_fixa_pedida_pelo_manager(monkeypatch, tmp_db: Path):
+    visto = await _abrir(monkeypatch, tmp_db, {"launch_args": ["--lang=pt-BR"]})
 
     args = visto["opcoes"]["args"]
     assert "--use-mock-keychain" in args
@@ -70,9 +70,9 @@ async def test_perfil_abre_com_a_chave_fixa_pedida_pelo_manager(monkeypatch, tmp
 
 
 @pytest.mark.asyncio
-async def test_perfil_abre_sempre_no_canal_estavel(monkeypatch, tmp_path: Path):
+async def test_perfil_abre_sempre_no_canal_estavel(monkeypatch, tmp_db: Path):
     monkeypatch.setenv("CLOAKBROWSER_RELEASE_CHANNEL", "preview")
 
-    visto = await _abrir(monkeypatch, tmp_path)
+    visto = await _abrir(monkeypatch, tmp_db)
 
     assert visto["opcoes"]["release_channel"] == "stable"
