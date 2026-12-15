@@ -18,6 +18,9 @@ import pytest
 _mock_cloakbrowser = types.ModuleType("cloakbrowser")
 _mock_cloakbrowser.launch_persistent_context_async = AsyncMock()  # type: ignore[attr-defined]
 
+_mock_config = types.ModuleType("cloakbrowser.config")
+_mock_config.IGNORE_DEFAULT_ARGS = ["--enable-automation", "--enable-unsafe-swiftshader"]
+
 # BrowserManager.resolve_binary_status() (run in the lifespan) imports these.
 _mock_download = types.ModuleType("cloakbrowser.download")
 _mock_download.ensure_binary = MagicMock()  # type: ignore[attr-defined]
@@ -35,6 +38,7 @@ _mock_license.license_error_for_code = lambda code: None  # type: ignore[attr-de
 _mock_license.read_denial_file = lambda path: None  # type: ignore[attr-defined]
 
 sys.modules.setdefault("cloakbrowser", _mock_cloakbrowser)
+sys.modules.setdefault("cloakbrowser.config", _mock_config)
 sys.modules.setdefault("cloakbrowser.download", _mock_download)
 sys.modules.setdefault("cloakbrowser.license", _mock_license)
 
