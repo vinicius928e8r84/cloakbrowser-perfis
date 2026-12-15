@@ -51,7 +51,7 @@ def init_profile_defaults(user_data_dir: Path) -> None:
                             bm("BrowserLeaks Fonts", "https://browserleaks.com/fonts"),
                             bm("BrowserLeaks JS", "https://browserleaks.com/javascript"),
                             bm("FingerprintJS OSS", "https://fingerprintjs.github.io/fingerprintjs/"),
-                            bm("Audio FP", "https://audiofingerprint.openwpm.com/"),
+                            bm("Audio FP", "https://privacycheck.sec.lrz.de/active/fp_ac/fp_audiocontext.html"),
                             bm("DeviceInfo", "https://deviceandbrowserinfo.com/info_device"),
                         ]),
                         folder("Headers & TLS", [
