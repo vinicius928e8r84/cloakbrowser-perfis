@@ -76,7 +76,7 @@ class Cumprimento:
         if self.estado.registro_em_dia(pr, outras) and checks.esta_pronta(run):
             return
         sha = pr["head"]["sha"]
-        run_id = checks.comecar(self.cliente, sha, REGISTRO, run)
+        run_id = checks.comecar(self.cliente, sha, REGISTRO)
         resultado = self.registro_de(pr, outras)
         if resultado.retentar:
             diario.warning("PR %s %s: erro ao ler a PR, o check fica failure e o próximo ciclo tenta de novo", pr["number"], REGISTRO)
@@ -102,9 +102,9 @@ class Cumprimento:
             diario.exception("PR %s: erro inesperado nos freios", pr["number"])
             return Resultado(False, "Erro inesperado do serviço ao rodar os freios", f"{type(erro).__name__}: {erro}", retentar=True)
 
-    def conferir_freios(self, pr, run):
+    def conferir_freios(self, pr):
         sha = pr["head"]["sha"]
-        run_id = checks.comecar(self.cliente, sha, FREIOS, run)
+        run_id = checks.comecar(self.cliente, sha, FREIOS)
         resultado = self.rodar_freios(pr)
         if resultado.retentar:
             self.estado.anotar_erro(sha, FREIOS)
@@ -127,7 +127,7 @@ class Cumprimento:
                 diario.warning("PR %s: a API do GitHub falhou, as outras PRs seguem e esta é refeita no próximo ciclo: %s", pr["number"], erro)
                 continue
             if sha not in pendentes and not checks.esta_pronta(run) and self.estado.pode_tentar(sha, FREIOS):
-                pendentes[sha] = (pr, run)
+                pendentes[sha] = pr
         return list(pendentes.values())
 
     def reavaliar_registros(self):
@@ -137,13 +137,13 @@ class Cumprimento:
             diario.warning("não consegui reavaliar os registros entre dois freios, o próximo ciclo refaz: %s", erro)
 
     def rodar_pendentes(self, pendentes):
-        for posicao, (pr, run) in enumerate(pendentes):
+        for posicao, pr in enumerate(pendentes):
             if posicao:
                 self.reavaliar_registros()
             try:
                 atual = self.renovar(pr)
                 if atual:
-                    self.conferir_freios(atual, run)
+                    self.conferir_freios(atual)
             except ErroDaApi as erro:
                 diario.warning("PR %s: a API do GitHub falhou nos freios, o próximo ciclo tenta de novo: %s", pr["number"], erro)
 

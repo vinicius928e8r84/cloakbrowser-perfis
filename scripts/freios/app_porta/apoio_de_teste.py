@@ -254,7 +254,10 @@ def rota_atualizar(h, achado, consulta, corpo, quem, permissoes):
         return h.enviar(404)
     if run["head_sha"] in h.server.recusar_head:
         return h.enviar(422, {"message": "Validation Failed"})
-    run.update({chave: valor for chave, valor in corpo.items() if chave in ("status", "conclusion", "external_id", "output")})
+    campos = ("status", "conclusion", "external_id", "output")
+    if run["status"] == "completed":
+        campos = ("external_id", "output")
+    run.update({chave: valor for chave, valor in corpo.items() if chave in campos})
     h.enviar(200, run)
 
 

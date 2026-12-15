@@ -29,12 +29,28 @@ class Corridas(ComOServidor):
 
 class Publicacao(ComOServidor):
     def test_comeca_em_andamento_e_conclui_na_mesma_corrida(self):
-        run_id = checks.comecar(self.cliente, HEAD, "Freios", None)
+        run_id = checks.comecar(self.cliente, HEAD, "Freios")
         checks.concluir(self.cliente, HEAD, "Freios", run_id, Resultado(True, "ok", "tudo certo"))
         corridas = self.servidor.corridas
         self.assertEqual(len(corridas), 1)
         self.assertEqual((corridas[0]["status"], corridas[0]["conclusion"]), ("completed", "success"))
         self.assertEqual(corridas[0]["output"]["summary"], "tudo certo")
+
+    def test_comecar_cria_uma_corrida_nova_e_deixa_a_concluida_como_estava(self):
+        antiga = checks.comecar(self.cliente, HEAD, "Freios")
+        checks.concluir(self.cliente, HEAD, "Freios", antiga, Resultado(True, "ok", "tudo certo"))
+        nova = checks.comecar(self.cliente, HEAD, "Freios")
+        self.assertNotEqual(nova, antiga)
+        por_id = {run["id"]: run for run in self.servidor.corridas}
+        self.assertEqual((por_id[antiga]["status"], por_id[antiga]["conclusion"]), ("completed", "success"))
+        self.assertEqual((por_id[nova]["status"], por_id[nova]["conclusion"]), ("in_progress", None))
+        corridas = checks.corridas_do_commit(self.cliente, HEAD)
+        self.assertEqual(corrida_nossa(self.cliente, corridas, "Freios")["id"], nova)
+
+    def test_github_de_mentira_ignora_status_ao_atualizar_corrida_concluida(self):
+        run = self.servidor.corrida("Freios", HEAD, status="completed", conclusion="success")
+        self.cliente.pedir("PATCH", f"check-runs/{run['id']}", {"status": "in_progress", "external_id": "x"})
+        self.assertEqual((run["status"], run["conclusion"], run["external_id"]), ("completed", "success", "x"))
 
     def test_falha_vira_failure_e_nunca_neutral_nem_skipped(self):
         checks.concluir(self.cliente, HEAD, "Freios", None, Resultado(False, "não", "x"))

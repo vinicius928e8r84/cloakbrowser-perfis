@@ -59,12 +59,9 @@ def esta_pronta(run, resultado=None):
     return run.get("conclusion") == resultado.conclusao and (saida.get("summary") or "") == saida_de(resultado)["summary"]
 
 
-def comecar(cliente, sha, nome, run):
-    corpo = {"status": "in_progress", "started_at": agora_em_texto(), "external_id": ""}
-    if run is None:
-        return cliente.pedir("POST", "check-runs", {"name": nome, "head_sha": sha, **corpo})["id"]
-    cliente.pedir("PATCH", f"check-runs/{run['id']}", corpo)
-    return run["id"]
+def comecar(cliente, sha, nome):
+    corpo = {"name": nome, "head_sha": sha, "status": "in_progress", "started_at": agora_em_texto(), "external_id": ""}
+    return cliente.pedir("POST", "check-runs", corpo)["id"]
 
 
 def concluir(cliente, sha, nome, run_id, resultado):

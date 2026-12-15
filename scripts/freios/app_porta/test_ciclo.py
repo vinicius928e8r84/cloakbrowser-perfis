@@ -44,8 +44,14 @@ class ComCiclo(ComOServidor):
         self.servidor.prs[numero] = pr_de(numero, head, **campos)
         return self.servidor.prs[numero]
 
-    def nossas(self, nome=None):
+    def historico(self, nome=None):
         return [r for r in self.servidor.corridas if r["app"]["id"] == APP_ID and (nome is None or r["name"] == nome)]
+
+    def nossas(self, nome=None):
+        atuais = {}
+        for run in self.historico(nome):
+            atuais[(run["name"], run["head_sha"])] = run
+        return list(atuais.values())
 
     def avancar(self, segundos):
         self.relogio[0] += segundos
@@ -130,7 +136,7 @@ class Repeticao(ComCiclo):
         self.assertEqual([c[2] for c in self.operacoes.chamadas if c[0] == "freios"], [HEAD, OUTRO])
         self.assertEqual({r["head_sha"] for r in self.nossas(FREIOS)}, {HEAD, OUTRO})
 
-    def test_comentario_novo_na_pr_refaz_so_o_registro_e_atualiza_a_mesma_corrida(self):
+    def test_comentario_novo_na_pr_refaz_so_o_registro_e_publica_uma_corrida_nova(self):
         self.abrir()
         self.cumprimento.um_ciclo()
         self.abrir(updated_at="2026-12-14T10:30:00Z")
@@ -138,17 +144,16 @@ class Repeticao(ComCiclo):
         self.cumprimento.um_ciclo()
         self.assertEqual(self.operacoes.quantas("registro"), 2)
         self.assertEqual(self.operacoes.quantas("freios"), 1)
-        corridas = self.nossas(REGISTRO)
-        self.assertEqual(len(corridas), 1)
-        self.assertEqual(corridas[0]["conclusion"], "failure")
+        self.assertEqual([r["conclusion"] for r in self.historico(REGISTRO)], ["success", "failure"])
+        self.assertEqual(self.nossas(REGISTRO)[0]["conclusion"], "failure")
 
-    def test_registro_igual_ao_publicado_nao_escreve_de_novo(self):
+    def test_registro_igual_ao_publicado_continua_igual(self):
         self.abrir()
         self.cumprimento.um_ciclo()
-        antes = [dict(run) for run in self.nossas(REGISTRO)]
+        antes = [(r["status"], r["conclusion"], r["external_id"], r["output"]) for r in self.nossas(REGISTRO)]
         self.abrir(updated_at="2026-12-14T10:30:00Z")
         self.cumprimento.um_ciclo()
-        self.assertEqual(self.nossas(REGISTRO), antes)
+        self.assertEqual([(r["status"], r["conclusion"], r["external_id"], r["output"]) for r in self.nossas(REGISTRO)], antes)
 
     def test_revalida_o_registro_de_tempos_em_tempos_mesmo_sem_mudanca(self):
         self.abrir()
@@ -157,12 +162,12 @@ class Repeticao(ComCiclo):
         self.cumprimento.um_ciclo()
         self.assertEqual(self.operacoes.quantas("registro"), 2)
 
-    def test_corrida_em_andamento_de_um_servico_que_caiu_e_refeita_na_mesma_corrida(self):
+    def test_corrida_em_andamento_de_um_servico_que_caiu_e_refeita_numa_corrida_nova(self):
         self.abrir()
         self.servidor.corrida(FREIOS, HEAD, status="in_progress", conclusion=None)
         self.cumprimento.um_ciclo()
+        self.assertEqual(len(self.historico(FREIOS)), 2)
         corridas = self.nossas(FREIOS)
-        self.assertEqual(len(corridas), 1)
         self.assertEqual((corridas[0]["status"], corridas[0]["conclusion"]), ("completed", "success"))
 
 
@@ -182,6 +187,25 @@ class Falhas(ComCiclo):
         self.assertEqual(self.operacoes.quantas("freios"), 2)
         self.assertEqual(self.nossas(FREIOS)[0]["conclusion"], "success")
         self.assertEqual(len(self.nossas(FREIOS)), 1)
+
+    def test_freios_marcado_para_tentar_de_novo_e_interrompido_continua_pendente(self):
+        self.abrir()
+        self.operacoes.erro = ErroDeGit("git fetch falhou: sem rede")
+        self.cumprimento.um_ciclo()
+        marcada = self.nossas(FREIOS)[0]
+        self.assertEqual((marcada["conclusion"], marcada["external_id"]), ("failure", "retentar"))
+        self.avancar(301)
+        self.operacoes.rodar_freios = lambda pr: (_ for _ in ()).throw(KeyboardInterrupt())
+        with self.assertRaises(KeyboardInterrupt):
+            self.cumprimento.um_ciclo()
+        interrompida = self.nossas(FREIOS)[0]
+        self.assertEqual((interrompida["status"], interrompida["id"] > marcada["id"]), ("in_progress", True))
+        self.assertFalse(checks.esta_pronta(interrompida))
+        self.assertEqual((marcada["status"], marcada["conclusion"], marcada["external_id"]), ("completed", "failure", "retentar"))
+        self.operacoes.rodar_freios = lambda pr: Resultado(True, "Freios: tudo certo", "tudo certo")
+        self.cumprimento.um_ciclo()
+        atual = self.nossas(FREIOS)[0]
+        self.assertEqual((atual["status"], atual["conclusion"], atual["external_id"]), ("completed", "success", ""))
 
     def test_excecao_inesperada_nao_derruba_o_ciclo_e_fica_como_failure(self):
         self.abrir()
@@ -300,10 +324,10 @@ class RegistroNaoFicaVerdeVelho(ComCiclo):
         original = self.cumprimento.conferir_freios
         self.operacoes.registro = Resultado(True, "Registro da PR: ok", "ok")
 
-        def conferir(pr, run):
+        def conferir(pr):
             if pr["head"]["sha"] == OUTRO:
                 self.servidor.recusar_head.add(OUTRO)
-            return original(pr, run)
+            return original(pr)
 
         self.cumprimento.conferir_freios = conferir
         self.cumprimento.um_ciclo()
@@ -323,7 +347,7 @@ class RegistroNaoFicaVerdeVelho(ComCiclo):
 
         self.cumprimento.prs_abertas = prs_abertas
         rodados = []
-        self.cumprimento.conferir_freios = lambda pr, run: rodados.append(pr["number"])
+        self.cumprimento.conferir_freios = lambda pr: rodados.append(pr["number"])
         self.cumprimento.um_ciclo()
         self.assertEqual(sorted(rodados), [1, 2])
 
