@@ -67,6 +67,7 @@ export function DocumentacaoCloud() {
         <nav aria-label="Índice da documentação" className="flex flex-wrap gap-3 md:sticky md:top-6 md:flex-col">
           <a href="#autenticacao" className="flex items-center gap-2"><KeyRound size={16} />Autenticação</a>
           {grupos.map(({ id, titulo, Icone }) => <a key={id} className="flex items-center gap-2" href={"#" + id}><Icone size={16} />{titulo}</a>)}
+          <a className="flex items-center gap-2" href="#aplicativo"><BookOpen size={16} />Ações do aplicativo</a>
         </nav>
         <div className="min-w-0 space-y-7">
           <section id="autenticacao" className="bloco-painel space-y-3">
@@ -86,6 +87,18 @@ export function DocumentacaoCloud() {
               {corpo && <pre className="overflow-auto rounded-lg border border-border p-3"><code>{corpo}</code></pre>}
             </article>)}
           </section>)}
+          <section id="aplicativo" className="bloco-painel space-y-3">
+            <h2>Ações de Perfis disponíveis apenas no aplicativo</h2>
+            <ul className="list-disc space-y-2 pl-5">
+              <li><strong>Aquecimento.</strong> Iniciar a execução, alterar o cronograma e assumir a janela em andamento. A Cloud API permite consultar o estado e pedir a interrupção.</li>
+              <li><strong>Perfil e sessão.</strong> Abrir e fechar o navegador do perfil, duplicar o perfil, redefinir a sessão, renomear e testar a conexão.</li>
+              <li><strong>Organização.</strong> Fixar ou desafixar um perfil, criar uma tarefa vinculada e atribuir ou editar tags. A API já permite remover uma tag.</li>
+              <li><strong>Cadastro.</strong> Alterar preferências e extensões do perfil e preencher os campos de Logins, Usuário e Loja.</li>
+              <li><strong>Arquivos.</strong> Anexar, abrir, renomear e baixar arquivos ou pastas. A API já lista e remove anexos e itens de pasta.</li>
+              <li><strong>Lixeira.</strong> Restaurar ou apagar permanentemente um perfil arquivado. A API já permite enviá-lo para a Lixeira.</li>
+              <li><strong>Seleção múltipla.</strong> Mover ou arquivar vários perfis em uma ação. Na API, essas operações recebem um perfil por chamada.</li>
+            </ul>
+          </section>
         </div>
       </div>
     </div>
