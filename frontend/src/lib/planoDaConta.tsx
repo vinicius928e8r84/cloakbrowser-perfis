@@ -5,6 +5,7 @@ export type Plano = "essencial" | "plus" | "pro";
 type Faturamento = {
   plano: Plano;
   conta: boolean;
+  admin?: boolean;
   grupos_de_convite?: string[];
   limites?: { perfis: number | null; pessoas: number | null; conexoes: number | null; operacoes: number | null };
   carregado?: boolean;

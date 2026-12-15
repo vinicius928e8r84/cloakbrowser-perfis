@@ -535,7 +535,7 @@ async def auth_status(request: Request):
     if AUTH_TOKEN:
         authenticated = _check_auth(request.scope)
     resposta = {"auth_required": AUTH_TOKEN is not None, "authenticated": authenticated}
-    resposta.update(crm_identidade.estado_do_login_web(request))
+    resposta.update(crm_identidade.estado_do_login(request))
     return resposta
 
 

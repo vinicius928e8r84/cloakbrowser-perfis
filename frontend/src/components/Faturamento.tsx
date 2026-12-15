@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowUpRight, Check, CreditCard, Layers, ShieldCheck, Sparkles } from "lucide-react";
 import { usePlano, type Plano } from "../lib/planoDaConta";
 import { tema } from "../lib/temaClocap";
+import { GastosDeApis } from "./GastosDeApis";
 
 const planos = {
   essencial: {
@@ -24,27 +25,31 @@ const planos = {
 };
 
 export function Faturamento({ comparar, abrir, voltar }: { comparar: boolean; abrir: () => void; voltar: () => void }) {
-  const { plano, conta, carregado } = usePlano();
+  const { plano, conta, admin, carregado } = usePlano();
+  const mostrarPlanos = Boolean(carregado && !admin && comparar);
   return <section aria-labelledby="titulo-faturamento" className="space-y-5">
     <header>
-      {comparar && <button type="button" className={tema.botaoSecundario + " mb-4"} onClick={voltar}>
+      {mostrarPlanos && <button type="button" className={tema.botaoSecundario + " mb-4"} onClick={voltar}>
         <ArrowLeft size={16} /> Voltar para Faturamento
       </button>}
-      <h2 id="titulo-faturamento" className="text-[23px] font-semibold tracking-tight">{comparar ? "Planos" : "Faturamento"}</h2>
-      <p className="mt-1 text-sm text-[#697180]">{comparar ? "Compare os recursos e os limites de cada plano." : "Veja seu plano atual e compare as opções disponíveis."}</p>
+      <h2 id="titulo-faturamento" className="text-[23px] font-semibold tracking-tight">{mostrarPlanos ? "Planos" : "Faturamento"}</h2>
+      <p className="mt-1 text-sm text-[#697180]">{mostrarPlanos ? "Compare os recursos e os limites de cada plano." : "Consulte seu plano e os gastos da sua conta."}</p>
     </header>
 
-    {!comparar ? <div className="bloco-painel">
-      <div className="flex items-center gap-3">
-        <span className="icone-tile" data-cor="2"><CreditCard size={20} /></span>
-        <div>
-          <p className="text-sm text-[#697180]">Plano atual</p>
-          <p className="text-lg font-semibold">{carregado ? planos[plano].nome : "Carregando…"}</p>
-          {carregado && !conta && <p className="text-sm text-[#697180]">Acesso local</p>}
+    {!mostrarPlanos ? <>
+      <div className="bloco-painel">
+        <div className="flex items-center gap-3">
+          <span className="icone-tile" data-cor="2"><CreditCard size={20} /></span>
+          <div>
+            <p className="text-sm text-[#697180]">Plano atual</p>
+            <p className="text-lg font-semibold">{carregado ? (admin ? "Admin" : planos[plano].nome) : "Carregando…"}</p>
+            {carregado && !conta && <p className="text-sm text-[#697180]">Acesso local</p>}
+          </div>
         </div>
+        {carregado && !admin && <button type="button" className={tema.botaoPrimario + " mt-5"} onClick={abrir}><ArrowUpRight size={17} /> Fazer upgrade</button>}
       </div>
-      <button type="button" className={tema.botaoPrimario + " mt-5"} onClick={abrir}><ArrowUpRight size={17} /> Fazer upgrade</button>
-    </div> : <div className="grid items-stretch gap-4 lg:grid-cols-3">
+      <GastosDeApis />
+    </> : <div className="grid items-stretch gap-4 lg:grid-cols-3">
       {(Object.keys(planos) as Plano[]).map(id => {
         const { nome, Icone, resumo, recursos, restricoes } = planos[id];
         return <article key={id} className={`bloco-painel flex min-w-0 flex-col gap-4 !p-5 ${id === plano && carregado ? "!border-[#0672ea]" : ""}`}>

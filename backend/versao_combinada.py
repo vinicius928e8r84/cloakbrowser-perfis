@@ -242,13 +242,15 @@ def texto_da_recusa(estado: dict) -> str:
     return f"O perfil não foi aberto. {estado['mensagem']} {' '.join(como)}"
 
 
-async def exigir_versao_combinada(*, aquecimento: bool = False) -> None:
+async def exigir_versao_combinada(*, perfil_id: str | None = None, aquecimento: bool = False) -> None:
     if not ligado():
         return
-    from . import atualizacao
+    from . import atualizacao, pasta_pessoal
 
     if atualizacao.reiniciando():
         raise VersaoDiferente(atualizacao.RECUSA_DO_NOVO)
+    if perfil_id is not None and pasta_pessoal.privado(perfil_id):
+        return
     estado = await asyncio.to_thread(conferir)
     if estado["estado"] == "difere":
         if aquecimento and os.environ.get("CLOCAP_AQUECIMENTO_MANAGERS"):

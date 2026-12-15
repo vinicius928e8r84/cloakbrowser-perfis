@@ -50,12 +50,13 @@ describe("Dados da conta", () => {
   });
 
   it("oferece cadastro de administrador quando ainda não há contas", async () => {
-    vi.spyOn(crmApi, "sessao").mockResolvedValue({ modo: "aberto", pessoa: {
+    vi.spyOn(crmApi, "sessao").mockResolvedValue({ modo: "aberto", pode_unificar_local: true, pessoa: {
       nome: "Acesso local", papel: "admin", virtual: true,
     } });
     vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [] });
     render(<DadosDaConta />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Criar minha conta" })).toBeEnabled());
+    expect(screen.getByText(/Seus perfis e arquivos ficarão vinculados/)).toBeVisible();
     expect(screen.getByLabelText("E-mail do usuário")).not.toHaveAttribute("readonly");
     expect(screen.queryByLabelText("Senha atual")).toBeNull();
   });

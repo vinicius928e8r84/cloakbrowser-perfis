@@ -241,12 +241,12 @@ export const crmApi = {
   trocarSenha: (senhaAtual: string, senhaNova: string) => request("/api/sessao/senha", {
     method: "POST", body: JSON.stringify({ senha_atual: senhaAtual, senha_nova: senhaNova }),
   }),
-  entrar: (email: string, senha: string) => request<{ pessoa: { deve_trocar_senha?: boolean } }>("/api/sessao", {
-    method: "POST", body: JSON.stringify({ email, senha }),
+  entrar: (email: string, senha: string, manterConectado: boolean) => request<{ pessoa: { deve_trocar_senha?: boolean } }>("/api/sessao", {
+    method: "POST", body: JSON.stringify({ email, senha, manter_conectado: manterConectado }),
   }),
   primeiraConta: (nome: string, email: string, senha: string) => request("/api/pessoas/primeiro-admin", {
     method: "POST", body: JSON.stringify({ nome, email, senha }),
   }),
   sair: () => request("/api/sessao", { method: "DELETE" }),
-  sessao: () => request<{ modo: string; pessoa: { id?: string; virtual?: boolean; deve_trocar_senha?: boolean; nome: string; email?: string; papel: string } | null }>(`/api/sessao`),
+  sessao: () => request<{ modo: string; pode_unificar_local?: boolean; pessoa: { id?: string; virtual?: boolean; deve_trocar_senha?: boolean; nome: string; email?: string; papel: string } | null }>(`/api/sessao`),
 };

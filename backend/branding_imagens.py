@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import database
+from . import crm_identidade, database, gastos_de_api
 from .branding_geracao import gerar_png
 from .informacoes_usuario_routes import conta_local
 
@@ -158,5 +158,6 @@ def gerar_imagem_branding(profile_id: UUID, imagem: Imagens, pedido: IdentidadeV
     else:
         tamanho = "1024x1536" if imagem == "hero-mobile" else "1536x1024"
         prompt = banners[BANNERS.index(imagem)]
-    dados, _ = gerar_png(prompt, tamanho)
+    with gastos_de_api.da_conta(crm_identidade.pessoa_atual(request)["id"]):
+        dados, _ = gerar_png(prompt, tamanho)
     return _salvar(pasta, imagem, "auto", dados)

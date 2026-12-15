@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import time
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from . import crm_erros, crm_identidade, database, pessoas, sessoes
+from . import conta_local, crm_erros, crm_identidade, database, pessoas, sessoes
 
 router = APIRouter()
 LIMITE_DE_TENTATIVAS = 5
@@ -17,6 +17,7 @@ _tentativas: dict[str, list[float]] = {}
 class LoginPedido(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     senha: str = Field(min_length=1, max_length=200)
+    manter_conectado: bool = False
 
 
 class RedefinicaoPedido(BaseModel):
@@ -53,10 +54,13 @@ def _registrar_tentativa(email: str) -> None:
 def _e_https(request: Request) -> bool:
     return "https" in (request.headers.get("x-forwarded-proto") or "")
 
-def _entrar(response: Response, request: Request, pessoa: dict) -> dict:
+def _entrar(response: Response, request: Request, pessoa: dict, manter_conectado: bool = False) -> dict:
     with database.get_db() as conn:
         atual = sessoes.procurar(conn, request.cookies.get(crm_identidade.cookie_sessao()))
-        token = sessoes.criar(conn, pessoa["id"], request.headers.get("user-agent"))
+        token = sessoes.criar(
+            conn, pessoa["id"], request.headers.get("user-agent"),
+            so_nesta_execucao=crm_identidade.app_nativo() and not manter_conectado,
+        )
         if atual:
             sessoes.revogar(conn, atual["sessao_id"])
         pessoas.registrar_login(conn, pessoa["id"])
@@ -67,7 +71,7 @@ def _entrar(response: Response, request: Request, pessoa: dict) -> dict:
         samesite="strict",
         secure=_e_https(request),
         path="/",
-        max_age=sessoes.DIAS_DE_VALIDADE * 24 * 3600,
+        max_age=sessoes.DIAS_DE_VALIDADE * 24 * 3600 if manter_conectado else None,
     )
     return {"pessoa": pessoas.publica(dict(pessoa)), "modo": "sessao"}
 
@@ -88,7 +92,7 @@ def entrar(pedido: LoginPedido, request: Request, response: Response):
                 _registrar_tentativa(pedido.email.strip().lower())
                 raise crm_erros.SemSessao("E-mail ou senha não conferem.")
             _tentativas.pop(pedido.email.strip().lower(), None)
-            return _entrar(response, request, pessoa)
+            return _entrar(response, request, pessoa, pedido.manter_conectado)
 
 
 @router.get("/api/sessao")
@@ -100,6 +104,7 @@ def quem_sou_eu(request: Request):
         "modo": crm_identidade.modo_atual(request),
         "pessoa": pessoa,
         "auth_required": servidor.AUTH_TOKEN is not None,
+        "pode_unificar_local": pessoa.get("virtual", False) and conta_local.disponivel(request),
     }
     if pessoa.get("virtual"):
         resposta["pessoa"] = {
@@ -175,13 +180,18 @@ def encerrar_aparelho(sessao_id: str, request: Request):
 @router.post("/api/pessoas/primeiro-admin", status_code=201)
 def primeiro_admin(pedido: PrimeiroAdmin, request: Request, response: Response):
     with crm_erros.traduzindo():
-        with database.get_db() as conn:
+        unificar_local = conta_local.disponivel(request)
+        if unificar_local and request.headers.get("origin") != str(request.base_url).rstrip("/"):
+            raise crm_erros.Proibido("Abra o Clocap neste computador para criar a conta local.")
+        with database.get_db() as conn, conn:
             conn.execute("BEGIN IMMEDIATE")
             if pessoas.contar(conn) > 0:
                 raise crm_erros.Conflito(
                     "Já existe conta cadastrada. Peça a um administrador para criar a sua."
                 )
-            pessoa = pessoas.criar(conn, pedido.nome, pedido.email, "fundador", pedido.senha)
+            pessoa = pessoas.criar(conn, pedido.nome, pedido.email, "fundador", pedido.senha, confirmar=False)
+            if unificar_local:
+                conta_local.vincular(conn, pessoa["id"])
         return _entrar(response, request, pessoa)
 
 

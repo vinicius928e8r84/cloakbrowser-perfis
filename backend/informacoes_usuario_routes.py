@@ -130,6 +130,7 @@ class StoreInfo(BaseModel):
     random_niche: bool | None = None
     brand: str = ""
     random_brand: bool | None = None
+    verification_count: int = Field(default=0, strict=True, ge=0, le=4)
     products: str = ""
     use_default_products: bool = True
     product_catalog: list[StoreProduct] | None = None

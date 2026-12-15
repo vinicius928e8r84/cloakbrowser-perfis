@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from contextvars import copy_context
 from hashlib import sha256
 from pathlib import Path
 from threading import Lock, Semaphore
@@ -14,7 +15,9 @@ from fastapi.responses import FileResponse
 from . import (
     branding_imagens,
     catalogo,
+    crm_identidade,
     database,
+    gastos_de_api,
     loja_vitrine,
     modelos_da_ia,
     preparacao_shopify,
@@ -284,7 +287,9 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks):
         estado = {"referencia": referencia, "destino": destino, "etapa": "running", "fase": "Na fila"}
         info.gravar_json(raiz / "estado.json", estado)
         _ATIVOS.add(perfil)
-        tarefas.add_task(_gerar, raiz, referencia, loja, pedidos, empresa, arquivos, chave, texto, imagem, app, token)
+        with gastos_de_api.da_conta(crm_identidade.pessoa_atual(request)["id"]):
+            tarefas.add_task(copy_context().run, _gerar, raiz, referencia, loja, pedidos,
+                             empresa, arquivos, chave, texto, imagem, app, token)
         return _publico(raiz, estado)
 
 
