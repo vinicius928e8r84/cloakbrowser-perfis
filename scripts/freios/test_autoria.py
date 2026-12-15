@@ -8,11 +8,14 @@ from scripts.freios.git import montar_contexto
 
 DONO = "dono@example.com"
 ROBO = "robo@example.com"
+COLEGA = "colega@example.com"
+COLEGA_REAL = "367934038+Kyph3rzer0@users.noreply.github.com"
 LIMITES_DE_TESTE = {
     "autoria": {
         "emails_do_dono": ["Dono@Example.com"],
         "emails_de_commit_aceitos": ["noreply@github.com"],
         "por_ramo": [{"prefixo": "dependabot/github_actions/", "autor_da_pr": "dependabot[bot]", "emails": [ROBO]}],
+        "colaboradores": [{"login": "colega", "emails": [COLEGA]}],
     },
 }
 
@@ -140,6 +143,71 @@ class TesteDeAutoria(unittest.TestCase):
         self.commitar("um" + chr(10) * 2 + "Co-authored-by: A <a@b.com>", email=ROBO)
         with self.com_ramo("dependabot/github_actions/x", "dependabot[bot]"):
             self.assertEqual(len(self.verificar()[0]), 1)
+
+    def test_o_colaborador_passa_na_pr_aberta_por_ele(self):
+        self.commitar("do colega", email=COLEGA)
+        with self.com_ramo("qualquer/ramo", "colega"):
+            self.assertEqual(self.verificar()[0], [])
+
+    def test_o_email_do_colaborador_falha_na_pr_aberta_pelo_dono(self):
+        self.commitar("do colega", email=COLEGA)
+        with self.com_ramo("qualquer/ramo", "dono"):
+            self.assertEqual(len(self.verificar()[0]), 1)
+
+    def test_o_email_do_colaborador_falha_na_pr_aberta_por_outra_pessoa(self):
+        self.commitar("do colega", email=COLEGA)
+        with self.com_ramo("qualquer/ramo", "alguem"):
+            self.assertEqual(len(self.verificar()[0]), 1)
+
+    def test_outro_email_falha_na_pr_do_colaborador(self):
+        self.commitar("de outro", email="outro@example.com")
+        with self.com_ramo("qualquer/ramo", "colega"):
+            self.assertEqual(len(self.verificar()[0]), 1)
+
+    def test_o_colaborador_nao_escapa_do_coautor(self):
+        self.commitar("um" + chr(10) * 2 + "Co-authored-by: A <a@example.com>", email=COLEGA)
+        with self.com_ramo("qualquer/ramo", "colega"):
+            self.assertEqual(len(self.verificar()[0]), 1)
+
+    def test_o_colaborador_nao_vale_como_dono_sem_pr(self):
+        self.commitar("do colega", email=COLEGA)
+        with mock.patch.dict(os.environ):
+            os.environ.pop("FREIOS_RAMO", None)
+            os.environ.pop("FREIOS_AUTOR_DA_PR", None)
+            self.assertEqual(len(self.verificar()[0]), 1)
+
+    def verificar_com_os_limites_reais(self):
+        ctx = montar_contexto(self.repo.raiz, "tudo", "base")
+        return autoria.verificar(ctx)
+
+    def test_limites_reais_aceitam_so_o_email_do_colaborador_na_pr_dele(self):
+        self.repo.git("config", "user.email", COLEGA_REAL)
+        self.commitar("do colaborador", email=COLEGA_REAL)
+        with self.com_ramo("qualquer/ramo", "Kyph3rzer0"):
+            self.assertEqual(self.verificar_com_os_limites_reais(), [])
+        with self.com_ramo("qualquer/ramo", "vinicius928e8r84"):
+            self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
+        self.repo.git("reset", "-q", "--hard", "base")
+        self.commitar("de outro", email="outro@example.com")
+        with self.com_ramo("qualquer/ramo", "Kyph3rzer0"):
+            self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
+
+    def test_login_parecido_com_o_do_colaborador_falha(self):
+        self.repo.git("config", "user.email", COLEGA_REAL)
+        self.commitar("do colaborador", email=COLEGA_REAL)
+        for login in ("Kyph3rzer0-x", "xKyph3rzer0", "kyph3rzer0"):
+            with self.subTest(login=login), self.com_ramo("qualquer/ramo", login):
+                self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
+
+    def test_login_parecido_com_o_do_robo_falha(self):
+        self.commitar("sobe a acao", email=ROBO)
+        with self.com_ramo("dependabot/github_actions/x", "dependabot[bot]x"):
+            self.assertEqual(len(self.verificar()[0]), 1)
+
+    def test_limites_reais_listam_um_colaborador_com_um_so_email(self):
+        config = montar_contexto(self.repo.raiz, "tudo", "base").limites["autoria"]
+        self.assertEqual(config["colaboradores"], [{"login": "Kyph3rzer0", "emails": [COLEGA_REAL]}])
+        self.assertEqual(config["emails_de_commit_aceitos"], ["noreply@github.com"])
 
 
 if __name__ == "__main__":

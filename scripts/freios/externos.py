@@ -2,12 +2,27 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from scripts.freios.contexto import Achado
+from scripts.freios.contexto import RAIZ_PADRAO, Achado
 
 ID = "externos"
 TITULO = "As ferramentas de lint do repo (ruff, ESLint) passam quando estão configuradas"
 CONSERTO = "Conserte o que a ferramenta aponta; a configuração dela fica no repositório."
 LINHAS_DA_SAIDA = 25
+PASTA_DOS_FREIOS = "scripts/freios"
+
+
+def _e_dos_freios(caminho):
+    return caminho == PASTA_DOS_FREIOS or caminho.startswith(PASTA_DOS_FREIOS + "/")
+
+
+def _onde(ctx, caminho):
+    if _e_dos_freios(caminho):
+        return RAIZ_PADRAO / caminho
+    return Path(ctx.raiz) / caminho
+
+
+def _argumento(argumento):
+    return str(RAIZ_PADRAO / argumento) if _e_dos_freios(argumento) else argumento
 
 
 def _configurada(ctx, ferramenta):
@@ -16,7 +31,7 @@ def _configurada(ctx, ferramenta):
 
 def _instalada(ctx, ferramenta):
     pasta = ferramenta.get("instalado_em")
-    return pasta is None or (Path(ctx.raiz) / pasta).exists()
+    return pasta is None or _onde(ctx, pasta).exists()
 
 
 def _alvos(ctx, ferramenta):
@@ -26,8 +41,16 @@ def _alvos(ctx, ferramenta):
     return [e.caminho for e in ctx.alvos if Path(e.caminho).suffix.lower() in extensoes]
 
 
+def _exclusoes(ctx, ferramenta):
+    opcao = ferramenta.get("opcao_de_exclusao")
+    raiz = Path(ctx.raiz).resolve()
+    rastreadas = ctx.pastas | set(ctx.links)
+    locais = [pasta for pasta in ferramenta.get("pastas_locais", []) if opcao and pasta not in rastreadas]
+    return [parte for pasta in locais for parte in (opcao, str(raiz / pasta))]
+
+
 def _rodar(ctx, ferramenta, executavel, alvos):
-    comando = [executavel, *ferramenta["comando"][1:], *alvos]
+    comando = [executavel, *map(_argumento, ferramenta["comando"][1:]), *_exclusoes(ctx, ferramenta), *alvos]
     resposta = subprocess.run(comando, cwd=ctx.raiz, capture_output=True, check=False)
     if resposta.returncode == 0:
         return []
