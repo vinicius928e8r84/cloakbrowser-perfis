@@ -31,7 +31,7 @@ mutation($item:ProductSetInput!,$id:ProductSetIdentifiers){
 def dominio_app(valor: str) -> str:
     dominio = valor.strip().lower().removeprefix("https://").rstrip("/")
     if not DOMINIO.fullmatch(dominio):
-        raise ErroLoja("Em Logins → Shopify → Online Store, use o domínio original .myshopify.com.")
+        raise ErroLoja("Em Logins → Shopify → Aplicativos → API online, use o domínio original .myshopify.com.")
     return dominio
 
 
@@ -56,7 +56,7 @@ class LojaShopify:
             if not isinstance(self.token, str) or not self.token.strip():
                 raise ValueError
         except (ValueError, KeyError, TypeError):
-            raise CredencialLojaRecusada("A Shopify não devolveu um token válido para o app Online Store.") from None
+            raise CredencialLojaRecusada("A Shopify não devolveu um token válido para o app API online.") from None
 
     def _post(self, url: str, **opcoes) -> httpx.Response:
         try:
@@ -80,7 +80,7 @@ class LojaShopify:
             json_ = resposta.json()
             if json_.get("errors"):
                 codigo = json_["errors"][0].get("extensions", {}).get("code")
-                motivo = "Confira as permissões do app Online Store." if codigo == "ACCESS_DENIED" else "A operação GraphQL falhou."
+                motivo = "Confira as permissões do app API online." if codigo == "ACCESS_DENIED" else "A operação GraphQL falhou."
                 raise ErroLoja(f"Shopify: {motivo}")
             dados = json_["data"][campo]
             if isinstance(dados, dict) and dados.get("userErrors"):

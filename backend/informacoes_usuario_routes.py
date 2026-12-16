@@ -5,7 +5,7 @@ from hashlib import sha256
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from . import chaveiro, crm_identidade, database, planos
 from .runtime import default_data_dir
@@ -127,6 +127,29 @@ class StoreBranding(BaseModel):
     secondary_colors: list[str] = Field(default_factory=list)
 
 
+class RegistroVerificacaoLoja(BaseModel):
+    occurrence: int = Field(strict=True, ge=1, le=4)
+    day: date
+
+
+class ContagemVerificacaoLoja(BaseModel):
+    count: int = Field(strict=True, ge=0, le=4)
+    history: list[RegistroVerificacaoLoja] = Field(default_factory=list)
+
+
+class VerificacaoLoja(BaseModel):
+    unverified: bool = True
+    verified: ContagemVerificacaoLoja
+    denied: ContagemVerificacaoLoja
+
+    @model_validator(mode="before")
+    @classmethod
+    def ler_previa_anterior(cls, dados):
+        if isinstance(dados, dict) and isinstance(dados.get("unverified"), dict) and isinstance(dados.get("denied"), bool):
+            return {**dados, "unverified": dados["denied"], "denied": dados["unverified"]}
+        return dados
+
+
 class StoreInfo(BaseModel):
     use_defaults: bool = True
     language: str = ""
@@ -138,6 +161,7 @@ class StoreInfo(BaseModel):
     brand: str = ""
     random_brand: bool | None = None
     verification_count: int = Field(default=0, strict=True, ge=0, le=4)
+    verification: VerificacaoLoja | None = None
     products: str = ""
     use_default_products: bool = True
     product_catalog: list[StoreProduct] | None = None

@@ -83,7 +83,7 @@ def _validar_token(app) -> str:
     if not app or not app.domain.strip() or not (
         app.access_token.strip() or (app.client_id.strip() and app.client_secret.strip())
     ):
-        raise _sem_token("Falta o token do aplicativo Loja online da Shopify.")
+        raise _sem_token("Falta o token do aplicativo API online da Shopify.")
     try:
         dominio_app(app.domain)
     except info.ErroLoja as erro:
@@ -93,7 +93,7 @@ def _validar_token(app) -> str:
             loja = LojaShopify(cliente, app, token=app.access_token.strip())
             dados = loja.consulta("{shop{id}}", "shop")
             if not isinstance(dados, dict) or not dados.get("id"):
-                raise CredencialLojaRecusada("O token do aplicativo Loja online não deu acesso à loja.")
+                raise CredencialLojaRecusada("O token do aplicativo API online não deu acesso à loja.")
             return loja.token
     except CredencialLojaRecusada as erro:
         raise _sem_token(str(erro)) from None

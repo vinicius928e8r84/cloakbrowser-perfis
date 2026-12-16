@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { EntradaComAcoes } from "./CampoComAcoes";
 import { PerfilDoConvidado } from "./PerfilDoConvidado";
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it("alterna apenas o campo indicado e sempre começa com os dois campos protegidos", () => {
   const enviar = vi.fn();
@@ -56,4 +56,21 @@ it("confirma a cópia do convite e mantém a orientação de cópia manual se el
   fireEvent.click(copiar);
   expect(await screen.findByText("Selecione o código para copiá-lo manualmente.")).toBeTruthy();
   expect(copiar.title).toBe("Copiar código");
+});
+
+it("volta ao ícone de copiar três segundos após a cópia mais recente", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+  render(<EntradaComAcoes rotulo="E-mail" readOnly value="amostra@example.com" />);
+  const copiar = screen.getByRole("button", { name: "Copiar E-mail" });
+  await act(async () => { fireEvent.click(copiar); });
+  expect(copiar.title).toBe("Copiado");
+  act(() => { vi.advanceTimersByTime(2999); });
+  expect(copiar.title).toBe("Copiado");
+  await act(async () => { fireEvent.click(copiar); });
+  act(() => { vi.advanceTimersByTime(2999); });
+  expect(copiar.title).toBe("Copiado");
+  act(() => { vi.advanceTimersByTime(1); });
+  expect(copiar.title).toBe("Copiar E-mail");
+  expect(screen.queryByText("Copiado.")).toBeNull();
 });

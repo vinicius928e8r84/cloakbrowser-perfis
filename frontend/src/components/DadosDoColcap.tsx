@@ -1,4 +1,4 @@
-import { CampoComAcoes, EntradaComAcoes } from "./CampoComAcoes";
+import { EntradaComAcoes } from "./CampoComAcoes";
 
 const escopos = [
   "read_analytics",
@@ -178,15 +178,11 @@ const escopos = [
   "shop_app:oauth",
 ].join(",");
 
-export function DadosDoRedirect() {
+export function DadosDoColcap() {
   return (
     <>
       <EntradaComAcoes rotulo="URL" className="input" readOnly value="https://app.aguarde.com/" />
-      <div className="col-span-full">
-        <CampoComAcoes rotulo="Escopos" valor={escopos}>
-          {id => <textarea id={id} className="input" rows={3} readOnly value={escopos} />}
-        </CampoComAcoes>
-      </div>
+      <EntradaComAcoes rotulo="Escopos" className="input truncate" readOnly value={escopos} />
     </>
   );
 }

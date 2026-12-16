@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import { api, type Profile } from "../lib/api";
 import { PaginaDeConexoes } from "./PaginaDeConexoes";
 
-it("lista Shopify com Redirect e ignora logins avulsos e lojas web", async () => {
+it("lista Shopify com Colcap e ignora logins avulsos e lojas web", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ cadastros: [], desvinculados: [] }) }));
   vi.spyOn(api, "getUserInfo").mockImplementation(async id => ({
     store_generation: { enabled: true, category: "info", platform: id === "1" ? "shopify" : "web", format: id === "1" ? "checkout" : "vitrine" },

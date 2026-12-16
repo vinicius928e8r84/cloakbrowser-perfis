@@ -133,13 +133,13 @@ async def _rodar(perfil: str, base: InformacoesUsuario, dados: shopify_dados.Dad
             dados_app = replace(dados_app, totp=segredo)
         if codigos:
             await asyncio.to_thread(_salvar_shopify, conta, base, recovery_codes=" ".join(codigos))
-        _mudar(perfil, "Criando o aplicativo Loja online")
+        _mudar(perfil, "Criando o aplicativo API online")
         credenciais = await shopify_app.garantir_app(contexto, pagina, dados_app, dominio)
         _mudar(perfil, "Validando as credenciais do aplicativo")
         app = await asyncio.to_thread(_validar_app, credenciais, dominio)
         await asyncio.to_thread(_salvar_shopify, conta, base, app=app)
         _ESTADOS[perfil] = {
-            "etapa": "ready", "mensagem": "Aplicativo Loja online pronto e salvo no perfil.",
+            "etapa": "ready", "mensagem": "Aplicativo API online pronto e salvo no perfil.",
             "erro": None, "manual": False, "dominio": dominio,
         }
     except shopify_navegador.ErroShopify as erro:

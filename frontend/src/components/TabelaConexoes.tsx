@@ -46,7 +46,7 @@ function LinhaConexao({ c, onEdit, atualizar, autorizar }: Acoes & { c: Linha })
       if (c.id) {
         const info = await api.getUserInfo(c.id);
         const app = info.logins?.shopify?.apps?.redirect;
-        if (!app) throw new Error("Credenciais do Redirect não encontradas.");
+        if (!app) throw new Error("Credenciais do Colcap não encontradas.");
         setEdicao({ rota: caminhoConexoes + "/perfis/" + encodeURIComponent(c.id), dados: {
           nome: info.nome_conexao || c.nome, formato: c.formato || c.formatoPerfil || "",
           domain: app.domain || "", client_id: app.client_id || "", client_secret: app.client_secret || "",

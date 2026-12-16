@@ -82,3 +82,35 @@ button.input.gatilho-seletor {
 @media (max-width: 735px), (pointer: coarse) {
   .ui-opcoes.lista-suspensa > div, .itens-seletor > button:not(.btn-secondary) { min-height: 44px; }
 }
+
+.seletor-com-seta {
+  position: relative;
+  display: block;
+}
+
+.seletor-com-seta > select.input { background-image: none; }
+
+.seletor-com-seta > svg {
+  position: absolute;
+  inset-inline-end: 11px;
+  inset-block: 0;
+  margin-block: auto;
+  pointer-events: none;
+  color: var(--ui-auxiliar);
+  transition: transform .18s ease;
+}
+
+.seletor-com-seta > select[aria-expanded=true] + svg { transform: rotate(180deg); }
+
+.campo-acoes-internas .seletor-com-seta > select.input {
+  padding-inline-end: calc(32px + var(--espaco-acoes-do-campo));
+}
+.campo-acoes-internas .seletor-com-seta > svg {
+  inset-inline-end: calc(11px + var(--espaco-acoes-do-campo));
+}
+
+.gatilho-seletor > svg.lucide-chevron-down { transition: transform .18s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seletor-com-seta > svg, .gatilho-seletor > svg.lucide-chevron-down { transition: none; }
+}

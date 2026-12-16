@@ -1,3 +1,4 @@
+import { SeletorComSeta } from "./SeletorComSeta";
 import { CampoComAcoes, EntradaComAcoes } from "./CampoComAcoes";
 import { userInfoFields, type DadosUsuario } from "../lib/api";
 import { camposEndereco, paisEndereco, paisesEndereco, separarEndereco } from "../lib/endereco";
@@ -41,9 +42,8 @@ export function CamposInformacoes({ userInfo, disabled, onChange, driveLink }: P
       <CampoComAcoes key={field} rotulo={label} protegido={type === "password"}
         valor={userInfo[field] ?? ""}>
         {(id, revelar) => field === "address_country" ? (
-          <select
+          <SeletorComSeta
             id={id}
-            className="input"
             disabled={disabled}
             value={userInfo.address_country ?? ""}
             onChange={(event) => atualizarCampoUsuario(field, event.target.value)}
@@ -52,11 +52,10 @@ export function CamposInformacoes({ userInfo, disabled, onChange, driveLink }: P
             {paisesEndereco.map(({ codigo, nome }) => (
               <option key={codigo} value={codigo}>{nome}</option>
             ))}
-          </select>
+          </SeletorComSeta>
         ) : field === "address_region" && regioesDisponiveis.length > 0 ? (
-          <select
+          <SeletorComSeta
             id={id}
-            className="input"
             disabled={disabled}
             value={userInfo.address_region ?? ""}
             onChange={(event) => atualizarCampoUsuario(field, event.target.value)}
@@ -68,7 +67,7 @@ export function CamposInformacoes({ userInfo, disabled, onChange, driveLink }: P
             {regioesDisponiveis.map(([sigla, nome]) => (
               <option key={sigla} value={sigla}>{nome === sigla ? nome : `${nome} (${sigla})`}</option>
             ))}
-          </select>
+          </SeletorComSeta>
         ) : type === "date" ? (
           <CampoData id={id} rotulo={label} valor={userInfo[field] ?? ""} disabled={disabled}
             onChange={value => atualizarCampoUsuario(field, value)} />

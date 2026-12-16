@@ -77,7 +77,7 @@ def validar_loja(app, dominio, perfil=None):
             if not isinstance(dados, dict) or dados.get("myshopifyDomain") != dominio:
                 raise ErroLoja("A Shopify não confirmou o domínio da loja.")
     except ErroLoja as erro:
-        raise HTTPException(422, str(erro).replace("app Online Store", "app Redirect" if perfil else "app Shopify")) from None
+        raise HTTPException(422, str(erro).replace("app API online", "app Colcap" if perfil else "app Shopify")) from None
 
 
 def conferir_cota(conn, pessoa, plano):
@@ -101,7 +101,7 @@ def registrar(pessoa, app, formato, perfil=None, nome=None, plano="pro"):
                 conn.execute("DELETE FROM perfis_shopify_desvinculados WHERE pessoa=? AND perfil=?", (pessoa, perfil))
             else:
                 conta = sha256(f"{database.DB_PATH.resolve()}:{pessoa}:{dominio}".encode()).hexdigest()
-                chaveiro.gravar_segredo("Clocap: conexão Shopify", conta, app.model_dump_json(), "o app Redirect")
+                chaveiro.gravar_segredo("Clocap: conexão Shopify", conta, app.model_dump_json(), "o app Colcap")
     except IntegrityError:
         raise HTTPException(409, "Já existe uma conexão para esse perfil ou domínio.") from None
     except chaveiro.SemChaveiro:
@@ -123,7 +123,7 @@ def por_perfil(profile_id: str, dados: CadastroPerfil, request: Request):
     info = carregar(profile_id, request)
     apps = info.logins.shopify.apps if info.logins.shopify else None
     if not apps or not apps.redirect:
-        raise HTTPException(422, "Configure o app Redirect no perfil.")
+        raise HTTPException(422, "Configure o app Colcap no perfil.")
     loja = info.store_generation
     formato = loja.format if loja and loja.platform == "shopify" else info.formato_conexao or dados.formato
     if not formato:
@@ -183,7 +183,7 @@ def consultar(dominio: str, acao: Literal["teste", "webhooks"], request: Request
                 produtos = None
             return {"produtos": produtos}
     except ErroLoja as erro:
-        raise HTTPException(422, str(erro).replace("Online Store", "Shopify")) from None
+        raise HTTPException(422, str(erro).replace("API online", "Shopify")) from None
 
 
 class NomeConexao(BaseModel):
@@ -273,7 +273,7 @@ def editar_perfil(profile_id: str, dados: CadastroManual, request: Request):
     info = carregar(profile_id, request)
     apps = info.logins.shopify.apps if info.logins.shopify else None
     if not apps or not apps.redirect:
-        raise HTTPException(409, "O app Redirect não está configurado no perfil.")
+        raise HTTPException(409, "O app Colcap não está configurado no perfil.")
     try:
         with banco() as conn:
             vinculada = conn.execute("SELECT 1 FROM conexoes_shopify WHERE perfil=?", (profile_id,)).fetchone()

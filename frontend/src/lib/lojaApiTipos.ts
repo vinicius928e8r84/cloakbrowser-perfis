@@ -38,8 +38,8 @@ type Service = typeof loginServices[number][0];
 type Login = Partial<Record<typeof loginFields[number][0], string>> & { recovery_codes?: string };
 
 export const shopifyApps = [
-  ["online_store", "Loja online"],
-  ["redirect", "Redirect"],
+  ["online_store", "API online"],
+  ["redirect", "Colcap"],
 ] as const;
 
 export const shopifyAppFields = [
@@ -171,6 +171,17 @@ export function urlImagemBranding(profileId: string, imagem: ImagemBranding, mod
   return `/api/profiles/${encodeURIComponent(profileId)}/branding-images/${imagem}/${modo}`;
 }
 
+export type ContagemVerificacaoLoja = {
+  count: number;
+  history: { occurrence: number; day: string }[];
+};
+
+export type EstadoVerificacaoLoja = {
+  unverified: boolean;
+  verified: ContagemVerificacaoLoja;
+  denied: ContagemVerificacaoLoja;
+};
+
 export type StoreInfo = Partial<Record<typeof storeInfoFields[number][0], string>> & {
   use_defaults?: boolean;
   products?: string;
@@ -182,6 +193,7 @@ export type StoreInfo = Partial<Record<typeof storeInfoFields[number][0], string
   brand?: string;
   random_brand?: boolean | null;
   verification_count?: number;
+  verification?: EstadoVerificacaoLoja | null;
   marketing?: string;
   use_store_marketing?: boolean;
   branding?: StoreBranding | null;

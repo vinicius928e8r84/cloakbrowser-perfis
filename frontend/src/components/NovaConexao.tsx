@@ -4,16 +4,18 @@ import { request, type StoreGeneration } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 import { ModalDoPainel } from "./ModalDoPainel";
 
-import { DadosDoRedirect } from "./DadosDoRedirect";
+import { EntradaComAcoes } from "./CampoComAcoes";
+import { SeletorComSeta } from "./SeletorComSeta";
+import { DadosDoColcap } from "./DadosDoColcap";
 
 type Formato = StoreGeneration["format"];
 export type CadastroShopify = { pendente?: boolean; versao?: string; nome?: string | null; dominio: string; perfil: string | null; formato: Formato };
-export type PerfilRedirect = { id: string; nome: string; formato?: Formato; cadastrado: boolean };
+export type PerfilColcap = { id: string; nome: string; formato?: Formato; cadastrado: boolean };
 export const caminhoConexoes = "/api/conexoes/shopify";
 
 export type DadosEdicao = { nome: string; formato: Formato | ""; domain: string; client_id: string; client_secret: string };
 type Novo = {
-  perfilInicial?: string; perfis: PerfilRedirect[]; carregando: boolean; falhas: boolean; recarregar: () => void;
+  perfilInicial?: string; perfis: PerfilColcap[]; carregando: boolean; falhas: boolean; recarregar: () => void;
   salvar: (cadastro: CadastroShopify) => void; edicao?: never;
 };
 type Editar = { edicao: { rota: string; dados: DadosEdicao; concluida: () => void } };
@@ -64,27 +66,25 @@ export function NovaConexao(props: (Novo | Editar) & { fechar: () => void }) {
     </div> : <form onSubmit={confirmar}>
       <fieldset disabled={ocupado} className={"corpo-modal campos-modal min-w-0" + (modo === "manual" ? " dupla-campos" : "")}>
       {modo === "perfil" ? <>
-        <label><span className="label">Perfil com Redirect</span>
-          <select className="input" required value={id} onChange={e => { setId(e.target.value); setFormato(""); setErro(""); }}>
+        <label><span className="label">Perfil com Colcap</span>
+          <SeletorComSeta required value={id} onChange={e => { setId(e.target.value); setFormato(""); setErro(""); }}>
             <option value="">Selecionar perfil</option>
             {perfis.map(p => <option key={p.id} value={p.id} disabled={p.cadastrado}>{p.nome}{p.cadastrado && " · já conectado"}</option>)}
-          </select>
+          </SeletorComSeta>
         </label>
-        {carregando ? <p role="status">Carregando perfis…</p> : !perfis.length && <p>Nenhum perfil com o app Redirect configurado.</p>}
+        {carregando ? <p role="status">Carregando perfis…</p> : !perfis.length && <p>Nenhum perfil com o app Colcap configurado.</p>}
         {falhas && <p role="alert">Alguns perfis não puderam ser consultados. <button type="button" className="underline" onClick={recarregar}>Tentar novamente</button></p>}
       </> : <>
         <label><span className="label">Nome</span><input className="input" name="nome" defaultValue={edicao?.dados.nome} required pattern=".*\S.*" /></label>
       </>}
       {perfil?.formato ? <p className="flex items-center justify-between rounded-xl bg-[#f6f7fa] px-3 py-2.5 text-[13px] text-[#586170]">Formato do perfil <span className="etiqueta-painel">{perfil.formato === "vitrine" ? "Vitrine" : "Checkout"}</span></p>
         : (modo === "manual" || perfil) && <label><span className="label">{modo === "manual" ? "Tipo" : "Formato da conexão"}</span>
-          <select className="input" name="formato" required value={formato} onChange={e => setFormato(e.target.value)}>
+          <SeletorComSeta name="formato" required value={formato} onChange={e => setFormato(e.target.value)}>
             <option value="">{modo === "manual" ? "Selecionar tipo" : "Selecionar formato"}</option><option value="vitrine">Vitrine</option><option value="checkout">Checkout</option>
-          </select></label>}
+          </SeletorComSeta></label>}
       {modo === "manual" && <>
-        <label className="col-span-full"><span className="label">Domínio Shopify</span><input className="input" name="domain" defaultValue={edicao?.dados.domain} placeholder="loja.myshopify.com" required /></label>
-        <label><span className="label">Client ID</span><input className="input" name="client_id" defaultValue={edicao?.dados.client_id} autoComplete="off" required /></label>
-        <label><span className="label">Client Secret</span><input className="input" name="client_secret" defaultValue={edicao?.dados.client_secret} type="password" autoComplete="new-password" required /></label>
-        <div className="col-span-full grid min-w-0 gap-3 rounded-xl border border-[#e4e7ed] bg-[#f8f9fb] p-3.5"><DadosDoRedirect /></div>
+        <CredenciaisManuais iniciais={edicao?.dados} />
+        <div className="col-span-full grid min-w-0 gap-3 rounded-xl border border-[#e4e7ed] bg-[#f8f9fb] p-3.5 sm:grid-cols-2"><DadosDoColcap /></div>
       </>}
       {erro && <p role="alert" className="col-span-full text-sm text-[#bf3854]">{erro}</p>}
       </fieldset>
@@ -94,4 +94,26 @@ export function NovaConexao(props: (Novo | Editar) & { fechar: () => void }) {
       </footer>
     </form>}
   </ModalDoPainel>;
+}
+
+function CredenciaisManuais({ iniciais }: { iniciais?: DadosEdicao }) {
+  const [dados, mudar] = useState(() => ({
+    domain: iniciais?.domain ?? "",
+    client_id: iniciais?.client_id ?? "",
+    client_secret: iniciais?.client_secret ?? "",
+  }));
+
+  return <>
+    {([
+      ["domain", "Domínio Shopify", "text", "off"],
+      ["client_id", "Client ID", "text", "off"],
+      ["client_secret", "Client Secret", "password", "new-password"],
+    ] as const).map(([campo, rotulo, tipo, autocomplete]) => (
+      <div key={campo} className={campo === "domain" ? "col-span-full min-w-0" : "min-w-0"}>
+        <EntradaComAcoes className="input" name={campo} rotulo={rotulo} type={tipo} required
+          autoComplete={autocomplete} placeholder={campo === "domain" ? "loja.myshopify.com" : undefined}
+          value={dados[campo]} onChange={e => mudar({ ...dados, [campo]: e.target.value })} />
+      </div>
+    ))}
+  </>;
 }

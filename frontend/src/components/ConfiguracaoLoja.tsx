@@ -1,3 +1,4 @@
+import { SeletorComSeta } from "./SeletorComSeta";
 import { Segmentado } from "./Segmentado";
 import { ChevronRight, Store } from "lucide-react";
 import { useId, useState } from "react";
@@ -11,6 +12,7 @@ import { ProdutosDaLoja } from "./ProdutosDaLoja";
 import { MercadoLoja } from "./MercadoLoja";
 import { CamposInformacoes } from "./CamposInformacoes";
 import { ResultadoDaLoja } from "./ResultadoDaLoja";
+import { VerificacaoDaLoja } from "./VerificacaoDaLoja";
 
 const padrao: StoreGeneration = {
   enabled: false,
@@ -58,11 +60,6 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
   const fluxoAtual = config.platform === "shopify" && config.category === "info" && config.format === "checkout";
 
   const seletorId = useId();
-  const verificacoes = info?.verification_count ?? 0;
-  const atualizarVerificacoes = (verification_count: number) => onChange({
-    ...config,
-    store_info: { ...info, verification_count },
-  });
   const brandingManual = config.store_info?.branding_manual_fields
     ?? (config.store_info?.use_auto_branding === false ? camposGeraveisBranding : []);
   const usarPadrao = config.store_info?.use_defaults ?? true;
@@ -96,12 +93,12 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
           {campos.map(([campo, rotulo, opcoes]) => (
             <label key={campo}>
               <span className="label">{rotulo}</span>
-              <select className="input" value={config[campo]} onChange={(event) => {
+              <SeletorComSeta value={config[campo]} onChange={(event) => {
                 const opcao = opcoes.find(([id]) => id === event.target.value);
                 if (opcao) onChange({ ...config, [campo]: opcao[0] });
               }}>
                 {opcoes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-              </select>
+              </SeletorComSeta>
             </label>
           ))}
         </div>
@@ -122,12 +119,12 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
           {campos.map(([campo, rotulo, opcoes]) => (
             <label key={campo}>
               <span className="label">{rotulo}</span>
-              <select className="input" value={config[campo]} onChange={(event) => {
+              <SeletorComSeta value={config[campo]} onChange={(event) => {
                 const opcao = opcoes.find(([id]) => id === event.target.value);
                 if (opcao) onChange({ ...config, [campo]: opcao[0] });
               }}>
                 {opcoes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-              </select>
+              </SeletorComSeta>
             </label>
           ))}
         </div>
@@ -283,32 +280,10 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
           : <p className="texto-vazio">O resultado aparecerá aqui depois da geração da loja.</p>)}
         </div>
         {fluxoAtual && comResumo && <aside className="grid min-w-0 content-start gap-4">
-          <section className="bloco-painel space-y-3" aria-labelledby={`${seletorId}-verificacao`}>
-            <h3 id={`${seletorId}-verificacao`}>Verificação</h3>
-            <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm" role="group" aria-label="Status da verificação">
-              <label className="flex items-center gap-2">
-                <input type="radio" className="accent-teal-300" name={`${seletorId}-status`}
-                  checked={verificacoes > 0} onChange={() => atualizarVerificacoes(1)} />
-                Verificada
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" className="accent-teal-300" name={`${seletorId}-status`}
-                  checked={verificacoes === 0} onChange={() => atualizarVerificacoes(0)} />
-                Não verificada
-              </label>
-            </div>
-            <label className="block">
-              <span className="label">Número de verificações</span>
-              <select className="input" value={verificacoes}
-                onChange={(event) => atualizarVerificacoes(Number(event.target.value))}>
-                <option value={0}>0 vezes</option>
-                <option value={1}>1 vez</option>
-                <option value={2}>2 vezes</option>
-                <option value={3}>3 vezes</option>
-                <option value={4}>4 vezes</option>
-              </select>
-            </label>
-          </section>
+          <VerificacaoDaLoja info={info} onChange={verification => onChange({
+            ...config,
+            store_info: { ...info, verification, verification_count: verification.verified.count },
+          })} />
           <section className="bloco-painel">
             <h3>Prévia da marca</h3>
             <img className="my-4 h-[120px] w-full rounded-xl" alt="" src="/lojas/paisagem-0.svg" />

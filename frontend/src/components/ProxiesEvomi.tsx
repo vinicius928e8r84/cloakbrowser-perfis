@@ -1,3 +1,4 @@
+import { useAvisoDeCopia } from "../hooks/useAvisoDeCopia";
 import { RefreshCw } from "lucide-react";
 import { BotaoDeCopia } from "./AcoesDoCampo";
 import { useState, type FormEvent } from "react";
@@ -23,7 +24,7 @@ export function ProxiesEvomi({ habilitado }: { habilitado: boolean }) {
   const [proxies, setProxies] = useState<string[]>([]);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
-  const [aviso, setAviso] = useState("");
+  const [aviso, setAviso] = useAvisoDeCopia("");
 
   async function consultar() {
     setOcupado(true);
@@ -66,7 +67,7 @@ export function ProxiesEvomi({ habilitado }: { habilitado: boolean }) {
     try {
       await navigator.clipboard.writeText(proxies.join("\n"));
       setErro("");
-      setAviso("Proxies copiados.");
+      setAviso("Proxies copiados.", true);
     } catch {
       setAviso("");
       setErro("Não consegui copiar os proxies. Verifique a permissão de área de transferência.");
