@@ -1,11 +1,12 @@
 from backend import conexoes_shopify, database
-from backend.tests.apoio_crm import SENHA, criar_pessoa, criar_primeiro_admin, entrar
+from backend.tests.apoio_crm import SENHA, amizade_aceita, criar_pessoa, criar_primeiro_admin, entrar
 
 
 def test_essencial_limita_perfis_proprios_e_bloqueia_areas_plus(app_client):
     c = app_client
     admin = criar_primeiro_admin(c)
     conta = criar_pessoa(c, "Essencial", "essencial@example.test", "essencial")
+    amizade_aceita(admin, conta)
     for i in range(25):
         database.create_profile(f"Pessoal {i}", titular_pessoal=conta["id"])
     compartilhado = database.create_profile("Compartilhado", titular_pessoal=admin["id"])
@@ -28,8 +29,9 @@ def test_essencial_limita_perfis_proprios_e_bloqueia_areas_plus(app_client):
 def test_plus_limita_perfis_de_grupo_e_reutiliza_vagas_de_operacoes_e_conexoes(app_client, monkeypatch):
     monkeypatch.setattr(conexoes_shopify, "NOMES_LOCAIS", conexoes_shopify.NOMES_LOCAIS | {"testclient"})
     c = app_client
-    criar_primeiro_admin(c)
+    admin = criar_primeiro_admin(c)
     conta = criar_pessoa(c, "Plus", "plus@example.test", "plus")
+    amizade_aceita(admin, conta)
     assert c.post("/api/grupos", json={"nome": "Grupo Plus", "primeira": "Principal"}).is_success
     assert c.post("/api/grupos/membros", json={"pessoa_id": conta["id"], "grupo": "Grupo Plus", "gerenciar": True}).is_success
     ligado = None
@@ -71,9 +73,11 @@ def test_convite_plus_reserva_vaga_e_aceite_ingressa_no_grupo(app_client):
     c = app_client
     admin = criar_primeiro_admin(c)
     conta = criar_pessoa(c, "Plus", "plus@example.test", "plus")
+    amizade_aceita(admin, conta)
     grupo = "Equipe"
     for i in range(4):
-        criar_pessoa(c, f"Pessoa {i}", f"pessoa{i}@example.test")
+        pessoa = criar_pessoa(c, f"Pessoa {i}", f"pessoa{i}@example.test")
+        amizade_aceita(conta, pessoa)
     assert c.post("/api/grupos", json={"nome": grupo, "primeira": "Principal"}).is_success
     assert c.post("/api/grupos/membros", json={"pessoa_id": conta["id"], "grupo": grupo, "gerenciar": True}).is_success
     assert entrar(c, conta["email"]).is_success

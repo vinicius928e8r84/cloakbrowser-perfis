@@ -1,11 +1,12 @@
 from backend import database
-from backend.tests.apoio_crm import criar_pessoa, criar_primeiro_admin, entrar, sair
+from backend.tests.apoio_crm import amizade_aceita, criar_pessoa, criar_primeiro_admin, entrar, sair
 
 
 def test_pasta_privada_e_compartilhamento_individual(app_client):
     c = app_client
     admin = criar_primeiro_admin(c)
     oper = criar_pessoa(c, "Essencial", "oper@example.test", "essencial")
+    amizade_aceita(admin, oper)
     def entrar_com(u):
         sair(c)
         assert entrar(c, u["email"]).is_success

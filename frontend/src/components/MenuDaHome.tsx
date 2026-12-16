@@ -207,7 +207,7 @@ export function MenuDaHome({ section, onSelect, onSettings, recolhida = false, l
           {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
           {!essencial && <button className="linha-painel" onClick={() => executar(() => onSelect("Pessoas"))}>
             <span className="icone-tile"><Users size={19} /></span>
-            <span>Minha equipe<small>{pessoas == null ? "Membros" : pessoas === 1 ? "1 membro" : pessoas + " membros"}</small></span>
+            <span>Minha equipe<small>Membros</small></span>
             <ChevronRight size={16} />
           </button>}
           {portal && <a href={portal} target="_blank" rel="noopener noreferrer" className="linha-painel hover:text-(--ui-link)">

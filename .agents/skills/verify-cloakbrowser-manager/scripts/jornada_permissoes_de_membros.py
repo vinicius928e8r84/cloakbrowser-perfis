@@ -24,6 +24,20 @@ def permissoes_de_membros(j):
     pagina.goto(url)
     ajustes = botao(f"Configurações, {conta['nome']}")
     expect(ajustes).to_contain_text("Usuário Pro")
+    botao("Membros").click()
+    expect(pagina.get_by_role("heading", name="Membros 0")).to_be_visible()
+    j.fotografar("membros-sem-amizade")
+
+    ajustes.click()
+    botao("Amigos").click()
+    expect(pagina.get_by_role("listitem").filter(has_text="Operador de Demonstração")).to_be_visible()
+    botao("Aceitar").click()
+    expect(pagina.get_by_text("Amizade aceita.")).to_be_visible()
+    j.fotografar("amizade-aceita")
+
+    botao("Membros").click()
+    expect(pagina.get_by_role("heading", name="Membros 1")).to_be_visible()
+    expect(pagina.get_by_text("Operador de Demonstração", exact=True)).to_be_visible()
     ajustes.click()
     botao("Grupos").click()
 
@@ -55,3 +69,15 @@ def permissoes_de_membros(j):
         "grupo": "usar", "pastas": {"Operações": "ver"},
     })
     j.efeito("permissoes", resultado)
+
+    botao("Perfis").click()
+    botao("Opções de Perfil avulso de demonstração").click()
+    botao("Compartilhar perfil").click()
+    modal = pagina.get_by_role("dialog", name="Compartilhar perfil")
+    amigos = modal.get_by_role("combobox", name="Pessoa")
+    expect(amigos.get_by_role("option")).to_have_text(["Selecione um amigo", "Operador de Demonstração"])
+    amigos.select_option(label="Operador de Demonstração")
+    modal.get_by_role("button", name="Compartilhar", exact=True).click()
+    expect(modal.get_by_text("Operador de Demonstração · ver")).to_be_visible()
+    j.fotografar("perfil-avulso-compartilhado")
+    j.conferir("amizade habilita grupo, pasta e perfil individual", True)

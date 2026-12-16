@@ -258,7 +258,7 @@ it("mostra a conta da sessão no rodapé e permite abrir a equipe", async () => 
   expect(screen.queryByRole("button", { name: "Minha conta" })).not.toBeInTheDocument();
   clicar("Opções da conta");
   const menu = within(screen.getByRole("dialog", { name: "Opções da conta" }));
-  await menu.findByText("0 membros");
+  expect(menu.getByText("Membros")).toBeVisible();
   fireEvent.click(menu.getByRole("button", { name: /Minha equipe/ }));
   expect(await screen.findByRole("heading", { name: "Membros 0" })).toBeVisible();
 });

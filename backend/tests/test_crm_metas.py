@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from starlette.testclient import TestClient
 
-from backend.tests.apoio_crm import criar_pessoa, criar_primeiro_admin, entrar, sair
+from backend.tests.apoio_crm import amizade_aceita, criar_pessoa, criar_primeiro_admin, entrar, sair
 
 
 def _criar_meta(app_client: TestClient, **campos) -> dict:
@@ -85,9 +85,10 @@ def test_meta_de_outra_equipe_nao_aparece(app_client: TestClient):
 
 
 def test_meta_da_propria_equipe_aparece(app_client: TestClient):
-    criar_primeiro_admin(app_client)
+    admin = criar_primeiro_admin(app_client)
     equipe = app_client.post("/api/equipes", json={"nome": "Equipe Alfa"}).json()
     pessoa = criar_pessoa(app_client, "Operador Um", "operador@exemplo.com")
+    amizade_aceita(admin, pessoa)
     app_client.post(f"/api/equipes/{equipe['id']}/membros", json={"pessoa_id": pessoa["id"]})
     _criar_meta(app_client, equipe_id=equipe["id"])
     sair(app_client)

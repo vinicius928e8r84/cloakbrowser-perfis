@@ -49,7 +49,7 @@ const grupos: Grupo[] = [
   { id: "compartilhar", titulo: "Mover e compartilhar", Icone: Share2, rotas: [
     ["PUT", "/{id}/grupo", "Mover perfil", "Informe o ID do grupo e o nome da divisão de destino. Somente o titular pode tirar um perfil da pasta pessoal.", '{"grupo_id":"ID_DO_GRUPO","divisao":"Principal"}'],
     ["GET", "/{id}/compartilhamentos", "Consultar acessos", "Mostra as pessoas e os grupos com acesso explícito ao perfil. Requer permissão para administrar o perfil."],
-    ["PUT", "/{id}/compartilhamentos/pessoas/{pessoa_id}", "Compartilhar com pessoa", "Use o ID de uma conta do Clocap e a permissão ver ou usar.", '{"nivel":"ver"}'],
+    ["PUT", "/{id}/compartilhamentos/pessoas/{pessoa_id}", "Compartilhar com pessoa", "Use o ID de uma conta com amizade aceita e a permissão ver ou usar.", '{"nivel":"ver"}'],
     ["DELETE", "/{id}/compartilhamentos/pessoas/{pessoa_id}", "Revogar acesso da pessoa", "Remove a permissão concedida diretamente à pessoa."],
     ["PUT", "/{id}/compartilhamentos/grupos", "Compartilhar com grupo", "O titular mantém o perfil na pasta pessoal e concede ao grupo permissão para ver ou usar.", '{"grupo":"Equipe","nivel":"ver"}'],
     ["DELETE", "/{id}/compartilhamentos/grupos/{gid}", "Revogar acesso do grupo", "O titular remove o compartilhamento usando o ID do grupo."],

@@ -4,7 +4,7 @@ import sqlite3
 
 from fastapi import APIRouter, Body, Depends
 
-from . import acesso_perfis, crm_erros, crm_identidade, database, pessoas, planos
+from . import acesso_perfis, amigos, crm_erros, crm_identidade, database, pessoas, planos
 from .crm_gestao_routes import conferir_atribuicao, proteger_conta
 
 router = APIRouter(prefix="/api/convidados/privilegiados")
@@ -78,6 +78,7 @@ def criar(dados: dict = Body(...), ator=Depends(crm_identidade.pessoa_atual)):
                     raise crm_erros.Proibido("Convide membros somente para os grupos que você gerencia.")
                 if not cadastrado or not cadastrado["ativo"]:
                     raise crm_erros.Invalido("O membro precisa ter uma conta ativa no Clocap.")
+                amigos.exigir_amizade(conn, ator, cadastrado["id"])
                 nome = cadastrado["nome"]
                 if conn.execute("SELECT 1 FROM team_members WHERE equipe_id=? AND pessoa_id=? AND raiz=1",
                                 (equipe, cadastrado["id"])).fetchone():
@@ -147,6 +148,7 @@ def aceitar_grupo(codigo: str, ator=Depends(crm_identidade.pessoa_atual)):
         equipe = convite["equipe_id"]
         if not criador["ativo"] or equipe not in acesso_perfis.grupos_para_convite(conn, criador):
             raise crm_erros.Proibido("O convite perdeu acesso ao grupo. Peça um novo convite.")
+        amigos.exigir_amizade(conn, criador, ator["id"])
         conn.execute("DELETE FROM convites_privilegiados WHERE codigo=?", (codigo,))
         planos.conferir_equipe(conn, equipe, ator["id"])
         conn.execute("""INSERT INTO team_members(equipe_id,pessoa_id,criado_em,raiz)

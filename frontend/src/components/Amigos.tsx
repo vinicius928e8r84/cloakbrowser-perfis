@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { request } from "../lib/api";
+import { amizadesAlteradas } from "../lib/crmApi";
 import { tema } from "../lib/temaClocap";
 
 type Contato = { id: string; nome: string; email: string };
@@ -25,6 +26,7 @@ export function Amigos() {
     try {
       setLista(await request<Lista>(url, { method: metodo, body: JSON.stringify(dados) }));
       setAviso(sucesso);
+      if (metodo === "PUT") window.dispatchEvent(new Event(amizadesAlteradas));
       if (metodo === "POST") { setApelido(""); setEmail(""); setAberto(false); }
     } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível salvar."); }
     finally { setOcupado(false); }

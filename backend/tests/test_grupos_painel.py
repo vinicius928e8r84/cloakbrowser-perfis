@@ -1,11 +1,12 @@
 from backend import database
-from backend.tests.apoio_crm import SENHA, criar_pessoa, criar_primeiro_admin, entrar, sair
+from backend.tests.apoio_crm import SENHA, amizade_aceita, criar_pessoa, criar_primeiro_admin, entrar, sair
 
 
 def test_grupo_compartilhado_com_equipes_e_perfil(app_client):
-    criar_primeiro_admin(app_client)
+    admin = criar_primeiro_admin(app_client)
     perfil = database.create_profile("Teste")["id"]
     pessoa = criar_pessoa(app_client, "Pessoa", "membro@example.test")
+    amizade_aceita(admin, pessoa)
     inicial = app_client.get("/api/grupos").json()
     assert inicial["dados"]["groups"] == ["Geral"]
     dados = inicial["dados"]
@@ -112,8 +113,9 @@ def test_grupo_conserva_a_ultima_subdivisao(app_client):
 
 def test_catalogos_de_tags_por_conta_e_pasta(app_client):
     c = app_client
-    criar_primeiro_admin(c)
+    admin = criar_primeiro_admin(c)
     membro = criar_pessoa(c, "Membro", "membro@example.test")
+    amizade_aceita(admin, membro)
     for grupo in ("Estúdio", "Loja"):
         assert c.post("/api/grupos", json={"nome": grupo, "primeira": "Entrada"}).is_success
     foto = c.get("/api/grupos").json()

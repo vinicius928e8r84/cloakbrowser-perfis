@@ -32,10 +32,10 @@ function CompartilhamentoAtual({ id, nome, fechar }: { id: string; nome: string;
   const [erro, avisar] = useState("");
   useEffect(() => {
     let ativo = true;
-    Promise.all([crmApi.listarPessoas(), request<{itens: Acesso[]; grupos: Grupo[]}>(url), crmApi.sessao()])
-      .then(([usuarios, dados, sessao]) => {
+    Promise.all([crmApi.listarPessoas("amigos"), request<{itens: Acesso[]; grupos: Grupo[]}>(url)])
+      .then(([usuarios, dados]) => {
         if (!ativo) return;
-        setPessoas(usuarios.itens.filter(p => p.ativo && p.id !== sessao.pessoa?.id));
+        setPessoas(usuarios.itens);
         setAcessos(dados.itens); setGrupos(dados.grupos);
       }).catch(e => { if (ativo) avisar(e.message); }).finally(() => { if (ativo) aguardar(false); });
     return () => { ativo = false; };
@@ -69,8 +69,9 @@ function CompartilhamentoAtual({ id, nome, fechar }: { id: string; nome: string;
         <option value="pessoa">Pessoa</option><option value="grupo">Grupo</option>
       </select></label>}
       <label className="label">{tipo === "pessoa" ? "Pessoa" : "Grupo"}<select className="input mt-1" value={pessoa} onChange={e => escolher(e.target.value)}>
-        <option value="">{tipo === "grupo" ? "Selecione um grupo" : "Selecione uma pessoa"}</option>{tipo === "grupo" ? destinos.map(g => <option key={g}>{g}</option>) : pessoas.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
+        <option value="">{tipo === "grupo" ? "Selecione um grupo" : "Selecione um amigo"}</option>{tipo === "grupo" ? destinos.map(g => <option key={g}>{g}</option>) : pessoas.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
       </select></label>
+      {!ocupado && tipo === "pessoa" && !pessoas.length && <p>Adicione amigos em Configurações → Amigos.</p>}
       <label className="label">Permissão<select className="input mt-1" value={nivel} onChange={e => setNivel(e.target.value)}>
         <option value="ver">Ver</option><option value="usar">Usar</option>
       </select></label>

@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from uuid import uuid4
+
 from starlette.testclient import TestClient
+
+from backend import database
 
 SENHA = "senha-forte-123"
 
@@ -58,3 +62,11 @@ def com_token(token: str) -> dict:
 
 def token_atual(client: TestClient) -> str:
     return client.cookies.get("auth_token") or ""
+
+
+def amizade_aceita(origem: dict, *alvos: dict) -> None:
+    with database.get_db() as conn, conn:
+        conn.executemany(
+            "INSERT INTO amizades (id, remetente, destinatario, apelido, aceita) VALUES (?, ?, ?, ?, 1)",
+            [(str(uuid4()), origem["id"], alvo["id"], alvo["nome"]) for alvo in alvos],
+        )

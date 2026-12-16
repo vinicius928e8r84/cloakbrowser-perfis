@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from . import pasta_pessoal
+from typing import Literal
+
+from . import amigos, pasta_pessoal
 
 from fastapi import APIRouter, Body, Depends
 
@@ -30,10 +32,25 @@ def listar_pessoas(
     papel: str | None = None,
     ativo: bool | None = None,
     busca: str | None = None,
+    escopo: Literal["amigos", "membros"] | None = None,
     pessoa: dict = Depends(crm_identidade.pessoa_atual),
 ):
     with database.get_db() as conn:
         itens = pessoas.listar(conn, equipe_id, papel, ativo, busca)
+        if escopo == "amigos":
+            aceitos = amigos.ids_aceitos(conn, pessoa["id"]) if not pessoa.get("virtual") else set()
+            itens = [item for item in itens if item["id"] in aceitos]
+        if escopo == "membros" and not acesso_perfis.e_admin(pessoa):
+            pastas = acesso_perfis.pastas_da_pessoa(conn, pessoa["id"])
+            membros_visiveis = {r[0] for r in conn.execute("""
+                SELECT DISTINCT m.pessoa_id, t.nome, s.subdivisao
+                FROM team_members m JOIN teams t ON t.id = m.equipe_id
+                LEFT JOIN team_member_subdivisions s ON s.equipe_id=m.equipe_id AND s.pessoa_id=m.pessoa_id
+            """) if r["nome"] in pastas and (None in pastas[r["nome"]] or r["subdivisao"] in pastas[r["nome"]])}
+            itens = [item for item in itens if item["id"] in membros_visiveis]
+        elif escopo == "membros":
+            vinculados = {r[0] for r in conn.execute("SELECT DISTINCT pessoa_id FROM team_members")}
+            itens = [item for item in itens if item["id"] in vinculados]
         for item in itens:
             item["equipes"] = equipes.equipes_da_pessoa(conn, item["id"])
     return {"itens": itens, "proximo": None}
@@ -196,7 +213,10 @@ def adicionar_membro(
                 equipe_id not in acesso_perfis.grupos_para_convite(conn, pessoa) or dados.get("papel", "membro") != "membro"
             ):
                 raise crm_erros.Proibido("Associe membros somente às equipes que você gerencia.")
-            proteger_conta(pessoa, pessoas.obter(conn, dados.get("pessoa_id") or ""))
+            alvo = pessoas.obter(conn, dados.get("pessoa_id") or "")
+            amigos.exigir_amizade(conn, pessoa, alvo["id"], permite_proprio=True)
+            if dados.get("papel") == "dono":
+                proteger_conta(pessoa, alvo)
             return equipes.adicionar_membro(
                 conn, equipe_id, dados.get("pessoa_id") or "", dados.get("papel") or "membro"
             )
@@ -254,11 +274,11 @@ def liberar_perfil(
 ):
     with crm_erros.traduzindo():
         with database.get_db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             nivel = acesso_perfis.nivel_no_perfil(conn, pessoa, profile_id)
             if nivel is None or nivel < acesso_perfis.NIVEIS["administrar"]:
                 raise crm_erros.Proibido("Só quem administra o perfil pode liberar acesso.")
-            if not pasta_pessoal.dono(conn, profile_id):
-                proteger_conta(pessoa, pessoas.obter(conn, dados.get("pessoa_id") or ""))
+            amigos.exigir_amizade(conn, pessoa, dados.get("pessoa_id"))
             acesso_perfis.liberar(
                 conn, profile_id, dados.get("pessoa_id") or "", dados.get("nivel") or "ver"
             )
@@ -274,8 +294,6 @@ def remover_acesso(
             nivel = acesso_perfis.nivel_no_perfil(conn, pessoa, profile_id)
             if nivel is None or nivel < acesso_perfis.NIVEIS["administrar"]:
                 raise crm_erros.Proibido("Só quem administra o perfil pode tirar acesso.")
-            if not pasta_pessoal.dono(conn, profile_id):
-                proteger_conta(pessoa, pessoas.obter(conn, pessoa_id))
             acesso_perfis.remover_acesso(conn, profile_id, pessoa_id)
     return {"ok": True}
 

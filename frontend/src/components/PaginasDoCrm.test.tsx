@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaginaDeMetas } from "./PaginaDeMetas";
 import { PaginaDePessoas } from "./PaginaDePessoas";
 import { PaginaDoPerfil } from "./PaginaDoPerfil";
-import { crmApi, type MetaDoCrm, type PessoaDoCrm } from "../lib/crmApi";
+import { amizadesAlteradas, crmApi, type MetaDoCrm, type PessoaDoCrm } from "../lib/crmApi";
 
 const meta: MetaDoCrm = {
   id: "m1",
@@ -93,6 +93,26 @@ describe("página de metas", () => {
 });
 
 describe("página de pessoas", () => {
+  it("ignora cadastros sem vínculo e mostra o contador zerado", async () => {
+    vi.spyOn(crmApi, "listarPessoas").mockImplementation(async escopo => ({
+      itens: escopo ? [] : [pessoa],
+    }));
+    render(<PaginaDePessoas />);
+    expect(await screen.findByText("Adicione amigos em Configurações → Amigos.")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Membros 0" })).toBeVisible();
+    expect(screen.queryByText(pessoa.nome)).toBeNull();
+  });
+
+  it("atualiza o contador quando uma amizade é aceita em Configurações", async () => {
+    const listar = vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [] });
+    render(<PaginaDePessoas />);
+    await screen.findByText("Adicione amigos em Configurações → Amigos.");
+    listar.mockImplementation(async escopo => ({ itens: escopo === "amigos" ? [pessoa] : [] }));
+    fireEvent(window, new Event(amizadesAlteradas));
+    expect(await screen.findByRole("heading", { name: "Membros 1" })).toBeVisible();
+    expect(screen.getByText(pessoa.nome)).toBeVisible();
+  });
+
   it("mostra pessoas sem grupo e remove a seção Equipe", async () => {
     vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [pessoa] });
     render(<PaginaDePessoas />);

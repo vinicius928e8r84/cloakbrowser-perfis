@@ -1,7 +1,7 @@
 import hashlib
 
 from backend import database
-from backend.tests.apoio_crm import criar_pessoa, criar_primeiro_admin, entrar
+from backend.tests.apoio_crm import amizade_aceita, criar_pessoa, criar_primeiro_admin, entrar
 from backend.tests.test_cloud_perfis import BASE, token
 
 GRUPOS = "/cloud-api/v1/grupos"
@@ -42,6 +42,7 @@ def test_compartilhar_sem_mover_e_revogar(app_client):
     c = app_client
     titular = criar_primeiro_admin(c)
     convidado = criar_pessoa(c, "Visitante", "visita@example.test", "admin")
+    amizade_aceita(titular, convidado)
     h = token(c)
     pid = c.post(BASE, headers=h, json={"name": "Pessoal"}).json()["id"]
     gid = c.post(GRUPOS, headers=h, json={"nome": "Parceiros", "primeira": "Principal"}).json()["id"]

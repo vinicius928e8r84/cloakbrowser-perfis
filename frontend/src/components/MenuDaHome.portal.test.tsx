@@ -16,7 +16,7 @@ async function abrir(endereco: string | undefined) {
     conta={{ nome: "Pessoa de teste", papel: "operador", id: "teste" }} />);
   fireEvent.click(screen.getByRole("button", { name: "Opções da conta" }));
   const menu = within(screen.getByRole("dialog", { name: "Opções da conta" }));
-  await menu.findByText("0 membros");
+  await menu.findByText("Membros");
   return menu;
 }
 

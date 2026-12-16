@@ -149,7 +149,7 @@ export function ConvitesDeUsuarios() {
             <button className={tema.botaoPrimario} disabled={criando || !emailValido || (conviteDeGrupo ? !grupo : !registradas)}>Convidar</button>
           </div>
         </form>
-        <p className="ui-contexto-ajuste">{conviteDeGrupo ? "A pessoa precisa ter uma conta no Clocap para aceitar o convite." : registradas ? `Permissões registradas: ${resumoDasPermissoes(permissoes)}.` : "Informe o e-mail e registre as permissões para habilitar o convite."}</p>
+        <p className="ui-contexto-ajuste">{conviteDeGrupo ? "Convide um amigo que já aceitou sua solicitação em Configurações → Amigos." : registradas ? `Permissões registradas: ${resumoDasPermissoes(permissoes)}.` : "Informe o e-mail e registre as permissões para habilitar o convite."}</p>
         {editarPermissoes && <PermissoesDoConvite ator={ator} email={destinoAtual} atual={permissoes} fechar={() => setEditarPermissoes(false)} registrar={dados => { setPermissoes(dados); setEditarPermissoes(false); setErro(""); }} />}
         {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
         {aviso && <p role="status" className="text-sm text-green-700">{aviso}</p>}
