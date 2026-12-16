@@ -12,4 +12,10 @@ A referência visual aprovada é a versão web do commit `5b26626`. Para consult
 | Lista de perfis | [ListaDaHome](../frontend/src/components/ListaDaHome.tsx), [LinhaDaHome](../frontend/src/components/LinhaDaHome.tsx) e [estilos da lista de perfis](../frontend/src/styles/listasPerfil.css) | As linhas de dados de Perfis têm altura mínima de **80 px**. Preserve o espaço para nome, informação secundária e ações. |
 | Pastas, arquivos e processos | [Ações de pasta](../frontend/src/components/AcoesDaPasta.tsx), [ações de anexo](../frontend/src/components/AcoesDoAnexo.tsx), [arquivos](../frontend/src/styles/arquivos.css) e [processos](../frontend/src/components/ProcessosDoPerfil.tsx) | Siga os modelos existentes para navegar na hierarquia e atuar sobre o item selecionado. |
 
+## Acesso web e compartilhamento
+
+No [portal de clientes](../frontend/portal/main.tsx), consulte [Meu perfil](../frontend/portal/MeuPerfil.tsx) para o seletor de conexão e [o diálogo do portal](../frontend/portal/Dialogo.tsx) para o comportamento de teclado. O portal tem autenticação própria e verifica as permissões da conta.
+
+Na prévia do Manager, abra **Configurações → Compartilhamento**. Use a [visão da conta](../frontend/previa-compartilhamento/Compartilhamento.tsx) e a [visão administrativa](../frontend/previa-compartilhamento/Administracao.tsx) como referências para conteúdo condicionado ao papel. A prévia usa sessões reais de teste e simula operações de infraestrutura. Os [passos de validação](../frontend/previa-compartilhamento/README.md) incluem os dois temas, teclado e acesso restrito.
+
 Ao integrar uma funcionalidade, confira a tela pelo seu caminho normal no site de teste. Verifique os dois temas, as larguras de computador e celular, títulos longos, foco pelo teclado e as ações que abrem e fecham painéis. Registre no guia os novos exemplos reutilizáveis.

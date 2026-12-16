@@ -48,7 +48,7 @@ function Linha({
   children?: ReactNode;
 }) {
   return (
-    <div className="linha-painel">
+    <div className="ui-linha">
       <span className="icone-tile" data-cor={cor}>
         <Icon size={19} />
       </span>
@@ -100,14 +100,14 @@ export function Administracao({ dados }: { dados: Infra }) {
   }
   return (
     <section className="previa-admin" aria-label="Administração do servidor">
-      <div className="previa-titulo">
-        <h2>Administração do servidor</h2>
-        <span className="previa-rede" data-ativo={dados.conectado}>
+      <header className="previa-titulo">
+        <h2 className="ui-titulo-ajuste">Administração do servidor</h2>
+        <span className="etiqueta-painel previa-rede" data-ativo={dados.conectado}>
           <Network size={14} />
           Tailscale {dados.conectado ? "conectado" : "desconectado"}
         </span>
-      </div>
-      <div className="bloco-painel previa-painel">
+      </header>
+      <div className="ui-lista previa-painel">
         <Linha icone={Server} titulo="Servidor privado" detalhe={endereco}>
           {acao("Servidor privado", "Configurar")}
         </Linha>
@@ -126,7 +126,7 @@ export function Administracao({ dados }: { dados: Infra }) {
           {acao("Folha de recuperação", "Ver folha")}
         </Linha>
       </div>
-      <div className="bloco-painel previa-painel">
+      <div className="ui-lista previa-painel">
         <Linha
           icone={HardDrive}
           titulo="Armazenamento do servidor"
@@ -147,7 +147,11 @@ export function Administracao({ dados }: { dados: Infra }) {
         </Linha>
       </div>
       {modal && (
-        <ModalDoPainel className="previa-dialogo" title={modal} onClose={fechar}>
+        <ModalDoPainel
+          title={modal}
+          tamanho={modal === "Servidor privado" || modal === "Versão combinada" ? "compacto" : "padrao"}
+          onClose={fechar}
+        >
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -155,7 +159,7 @@ export function Administracao({ dados }: { dados: Infra }) {
             }}
           >
             <div className="corpo-modal campos-modal previa-detalhes">
-              <p>Simulação com dados de exemplo. As ações ficam só nesta tela.</p>
+              <p className="ui-contexto-ajuste">Simulação com dados de exemplo. As ações ficam só nesta tela.</p>
               {modal === "Servidor privado" && (
                 <label className={tema.rotulo}>
                   <span className="label">Endereço do servidor</span>
@@ -185,11 +189,11 @@ export function Administracao({ dados }: { dados: Infra }) {
                 </label>
               )}
               {modal === "Computadores autorizados" && (
-                <div>
+                <div className="ui-lista">
                   {dados.maquinas.map((nome) => (
-                    <label key={nome} className="linha-painel">
+                    <label key={nome} className="ui-linha">
                       <Laptop size={18} />
-                      <span>{nome}</span>
+                      <span className="flex-1">{nome}</span>
                       <input
                         type="checkbox"
                         role="switch"
@@ -205,33 +209,23 @@ export function Administracao({ dados }: { dados: Infra }) {
                 </div>
               )}
               {modal === "Folha de recuperação" && (
-                <>
+                <div className="ui-lista">
                   <Linha icone={Server} titulo="Destino do backup" detalhe={endereco} />
                   <Linha icone={KeyRound} titulo="Chave de recuperação" detalhe="Oculta nesta demonstração" />
-                </>
+                </div>
               )}
               {modal === "Monitoramento da API" && (
-                <>
+                <div className="ui-lista">
                   <Linha
                     icone={Activity}
                     titulo="Disponibilidade nas últimas 24 horas"
                     detalhe={dados.disponibilidade}
                   />
                   <Linha icone={Network} titulo="Tempo de resposta" detalhe={dados.latencia + " ms"} />
-                </>
+                </div>
               )}
               {modal === "Backups gerais" && (
-                <>
-                  <button
-                    type="button"
-                    className={tema.botaoPrimario}
-                    onClick={() => {
-                      guardar(["Hoje às " + new Date().toLocaleTimeString("pt-BR"), ...backups]);
-                      informar("Backup simulado.");
-                    }}
-                  >
-                    Criar backup de teste
-                  </button>
+                <div className="ui-lista">
                   {backups.map((data, i) => (
                     <Linha key={i} icone={DatabaseBackup} titulo={data} detalhe="Backup completo">
                       <button
@@ -243,10 +237,24 @@ export function Administracao({ dados }: { dados: Infra }) {
                       </button>
                     </Linha>
                   ))}
-                  <p role="status">{aviso}</p>
-                </>
+                </div>
               )}
+              {aviso && <p role="status">{aviso}</p>}
             </div>
+            {modal === "Backups gerais" && (
+              <footer className="rodape-modal">
+                <button
+                  type="button"
+                  className={tema.botaoPrimario}
+                  onClick={() => {
+                    guardar(["Hoje às " + new Date().toLocaleTimeString("pt-BR"), ...backups]);
+                    informar("Backup simulado.");
+                  }}
+                >
+                  Criar backup de teste
+                </button>
+              </footer>
+            )}
             {editando && (
               <footer className="rodape-modal">
                 <button type="button" className={tema.botaoSecundario} onClick={fechar}>

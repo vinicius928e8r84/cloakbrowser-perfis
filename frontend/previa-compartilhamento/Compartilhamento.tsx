@@ -97,8 +97,8 @@ function Atualizacao({ chave }: { chave: string }) {
     return () => window.clearTimeout(timer);
   }, [ocupado]);
   return (
-    <div className="bloco-painel previa-atualizacao">
-      <label className="linha-painel">
+    <div className="ui-lista previa-atualizacao">
+      <label className="ui-linha">
         <span className="icone-tile" data-cor="1">
           <ArrowDownToLine size={19} />
         </span>
@@ -121,7 +121,7 @@ function Atualizacao({ chave }: { chave: string }) {
           }}
         />
       </label>
-      <div className="previa-versoes" role="status">
+      <div className="ui-linha previa-versoes" role="status">
         <span>
           <CircleCheck size={15} />
           Aplicativo e navegador em dia
@@ -162,10 +162,10 @@ export function Conteudo({ conta, sessoes, servidor, atualizar }: Dados & { atua
   }
   return (
     <section ref={bloco} aria-label="Compartilhamento" className="previa-compartilhamento">
-      <div className="previa-titulo">
-        <h2>Compartilhamento</h2>
-        <span title="A nuvem e as atualizações são simuladas">Prévia de teste</span>
-      </div>
+      <header className="previa-titulo">
+        <h2 className="ui-titulo-ajuste">Compartilhamento</h2>
+        <span className="etiqueta-painel" title="A nuvem e as atualizações são simuladas">Prévia de teste</span>
+      </header>
       <div className="bloco-painel resumo-compartilhamento">
         <div className="previa-linha">
           <div className="previa-estado">
@@ -217,6 +217,7 @@ export function Conteudo({ conta, sessoes, servidor, atualizar }: Dados & { atua
             </dd>
             <button
               type="button"
+              className={tema.botaoSecundario}
               onClick={() => {
                 atualizar();
                 mostrar(true);
@@ -235,37 +236,47 @@ export function Conteudo({ conta, sessoes, servidor, atualizar }: Dados & { atua
         ) : (
           <p role="alert">
             Não foi possível consultar o servidor.{" "}
-            <button className={tema.botaoSecundario} onClick={atualizar}>
+            <button type="button" className={tema.botaoSecundario} onClick={atualizar}>
               Tentar de novo
             </button>
           </p>
         ))}
       {aberto && (
-        <ModalDoPainel className="previa-dialogo" title="Dispositivos" onClose={() => mostrar(false)}>
-          <div className="corpo-modal previa-sessoes">
+        <ModalDoPainel title="Dispositivos" onClose={() => mostrar(false)}>
+          <div className="corpo-modal campos-modal previa-sessoes">
             <p>
               Cada sessão corresponde a um navegador conectado à sua conta. Dois navegadores no mesmo computador
               contam como duas sessões.
             </p>
             {!sessoes ? (
               <p role="alert">Não foi possível consultar as sessões agora.</p>
+            ) : !sessoes.length ? (
+              <p role="status">Nenhuma sessão ativa.</p>
             ) : (
-              sessoes.map((s, i) => (
-                <div className="linha-painel" key={s.id}>
-                  <span className="icone-tile">
-                    <Laptop size={19} />
-                  </span>
-                  <span>
-                    {s.atual ? "Este navegador" : "Outra sessão " + (i + 1)}
-                    <small>
-                      Conectado em{" "}
-                      {new Date(s.criado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
-                    </small>
-                  </span>
-                </div>
-              ))
+              <ul className="ui-lista" aria-label="Sessões ativas">
+                {sessoes.map((s, i) => (
+                  <li className="ui-linha" key={s.id}>
+                    <span className="icone-tile">
+                      <Laptop size={19} aria-hidden="true" />
+                    </span>
+                    <span>
+                      {s.atual ? "Este navegador" : "Outra sessão " + (i + 1)}
+                      <small>
+                        Conectado em{" "}
+                        {new Date(s.criado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
+          {!sessoes && (
+            <footer className="rodape-modal">
+              <button type="button" className={tema.botaoSecundario} onClick={() => mostrar(false)}>Cancelar</button>
+              <button type="button" className={tema.botaoPrimario} onClick={atualizar}>Tentar de novo</button>
+            </footer>
+          )}
         </ModalDoPainel>
       )}
     </section>

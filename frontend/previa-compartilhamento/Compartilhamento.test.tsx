@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { request } from "../src/lib/api";
 import { Compartilhamento } from "./Compartilhamento";
@@ -45,7 +45,8 @@ describe("Prévia de Compartilhamento", () => {
 
   it("filtra sessões vencidas e nunca pede dados administrativos para Pro", async () => {
     preparar("admin");
-    fireEvent.click(await screen.findByText("Ver sessões"));
+    const abrir = await screen.findByRole("button", { name: "Ver sessões" });
+    await act(async () => { fireEvent.click(abrir); });
     expect(screen.getByText("Este navegador")).toBeTruthy();
     expect(screen.queryByText(/Outra sessão/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
@@ -97,5 +98,59 @@ describe("Prévia de Compartilhamento", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.queryByRole("switch")).toBeNull();
     expect(vi.mocked(request)).toHaveBeenCalledTimes(1);
+  });
+
+  it("recupera a lista de sessões sem sair da janela ao falhar a primeira leitura", async () => {
+    let leituras = 0;
+    vi.mocked(request).mockImplementation(async (path) => {
+      if (path === "/api/previa/conta") return conta;
+      if (path !== "/api/sessao/aparelhos") throw new Error("Rota inesperada");
+      if (++leituras <= 2) throw new Error("Indisponível");
+      return { itens };
+    });
+    render(<Compartilhamento />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver sessões" }));
+    const janela = screen.getByRole("dialog", { name: "Dispositivos" });
+    await waitFor(() => expect(leituras).toBe(2));
+    expect(screen.getByRole("alert").textContent).toContain("consultar as sessões");
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Este navegador")).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBe(janela);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+  });
+
+  it("remove a administração e sua janela quando o foco volta em uma conta Pro", async () => {
+    preparar("fundador");
+    fireEvent.click(await screen.findByRole("button", { name: "Configurar" }));
+    expect(screen.getByRole("dialog", { name: "Servidor privado" })).toBeTruthy();
+    vi.mocked(request).mockClear().mockImplementation(async (path) => {
+      if (path === "/api/previa/conta") return { ...conta, conta: "outra" };
+      if (path === "/api/sessao/aparelhos") return { itens };
+      throw new Error("Rota inesperada");
+    });
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText("Ver sessões")).toBeTruthy();
+    expect(screen.queryByText("Administração do servidor")).toBeNull();
+    expect(vi.mocked(request).mock.calls.map(([path]) => path)).toEqual([
+      "/api/previa/conta", "/api/sessao/aparelhos",
+    ]);
+  });
+
+  it("mantém os backups da demonstração no componente, inclusive ao simular uma restauração", async () => {
+    preparar("fundador");
+    fireEvent.click(await screen.findByRole("button", { name: "Gerenciar backups" }));
+    const criar = screen.getByRole("button", { name: "Criar backup de teste" });
+    expect(criar.closest("footer.rodape-modal")).toBeTruthy();
+    fireEvent.click(criar);
+    expect(screen.getByText("Backup simulado.")).toBeTruthy();
+    const restaurar = screen.getAllByRole("button", { name: "Restaurar" });
+    expect(restaurar).toHaveLength(2);
+    fireEvent.click(restaurar[0]!);
+    expect(screen.getByText(/Restauração simulada/)).toBeTruthy();
+    expect(vi.mocked(request).mock.calls.map(([path]) => path)).toEqual([
+      "/api/previa/conta", "/api/sessao/aparelhos", "/api/previa/servidor",
+    ]);
   });
 });

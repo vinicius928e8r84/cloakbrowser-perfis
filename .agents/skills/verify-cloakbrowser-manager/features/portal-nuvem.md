@@ -12,7 +12,13 @@ O site da nuvem mantém os perfis, grupos, versões, dispositivos e planos em um
 
 ## How to get to it (user POV)
 
-Abra a origem exclusiva do portal e entre na conta de teste do macOS. Confira o nome e a patente no rodapé da barra lateral. A primeira tela é Sincronização.
+Quando o Manager web tiver sido compilado com `VITE_PORTAL_URL`, abra **Opções da conta → Portal da nuvem**. Confira se o navegador abre uma nova aba na origem configurada e mantém o painel anterior aberto. Sem essa configuração, acesse a origem exclusiva do portal diretamente. Entre na conta de teste do macOS. Confira o nome e a patente no rodapé da barra lateral. A primeira tela é Sincronização.
+
+## Compilação da prévia conjunta
+
+Com as dependências instaladas em `frontend`, execute `npm exec -- tsc -p portal/tsconfig.json --noEmit` e `npm exec -- vite build portal --outDir ../../debug/portal/site`. O serviço `backend.nuvem.app:servidor` deve receber o caminho absoluto dessa saída em `NUVEM_SITE` e a sua origem em `NUVEM_ORIGEM`. No build do Manager, defina `VITE_PORTAL_URL` com a mesma origem. Use HTTPS ou, apenas em teste local, HTTP em `localhost` ou `127.0.0.1`. A URL deve conter só a origem, sem dados de acesso, parâmetros ou caminhos.
+
+O atalho não transfere a sessão do Manager. Confira que, sem uma sessão anterior do portal, a nova aba mostra o login do cliente. Ao sair do portal o painel original continua autenticado. O atalho fica oculto nos builds sem uma origem válida.
 
 ## Driving it with verificar.py and Playwright
 

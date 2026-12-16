@@ -4,7 +4,7 @@ import {
   KeyRound, UserRound, LayoutGrid, ChevronRight, ChevronsUpDown, LogOut, Power,
   Plug, Workflow, Wallet, RefreshCw, Megaphone, Package, GitCompareArrows, GitBranch,
   ShoppingCart, CodeXml, Mail, MessageSquare, PanelsTopLeft,
-  Settings2,
+  Settings2, Cloud, ExternalLink,
   SquareCheckBig,
   Store,
   Scan, Target,
@@ -71,9 +71,24 @@ export function acessivelNoEssencial(secao: SecaoDaHome) {
   return secao === "Overview" || secao === "Tarefas" || secao === "Metas";
 }
 
+function enderecoDoPortal() {
+  const configurado = import.meta.env.VITE_PORTAL_URL;
+  if (!configurado) return;
+  try {
+    const url = new URL(configurado);
+    const local = url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
+    if (!local && url.protocol !== "https:") return;
+    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return;
+    return url.origin + "/";
+  } catch {
+    return;
+  }
+}
+
 export function MenuDaHome({ section, onSelect, onSettings, recolhida = false, lixeira, tarefasEmAberto, conta, ajustes, onQuit, onLogout }: Props) {
   const essencial = usePlano().plano === "essencial";
   const [aberta, setAberta] = useState(false);
+  const portal = aberta && enderecoDoPortal();
   const [senha, alterarSenha] = useState(false);
   const [entrar, pedirConta] = useState(false);
   const [saindo, iniciarSaida] = useState(false);
@@ -208,6 +223,11 @@ export function MenuDaHome({ section, onSelect, onSettings, recolhida = false, l
             <span>Minha equipe<small>{pessoas == null ? "Membros" : pessoas === 1 ? "1 membro" : pessoas + " membros"}</small></span>
             <ChevronRight size={16} />
           </button>}
+          {portal && <a href={portal} target="_blank" rel="noopener noreferrer" className="linha-painel hover:text-(--ui-link)">
+            <span className="icone-tile"><Cloud size={19} aria-hidden="true" /></span>
+            <span>Portal da nuvem<small>Abre em outra aba com acesso próprio</small></span>
+            <ExternalLink size={16} className="ml-auto mr-2 shrink-0" aria-hidden="true" />
+          </a>}
           {!essencial && <button className="linha-painel" onClick={() => executar(() => onSelect("Guia visual"))}>
             <span className="icone-tile" data-cor="1"><LayoutGrid size={19} /></span>
             <span>Índice de telas<small>Guia visual e componentes</small></span>
