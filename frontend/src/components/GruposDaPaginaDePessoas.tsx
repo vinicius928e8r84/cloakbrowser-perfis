@@ -12,8 +12,8 @@ import { ModalDoPainel } from "./ModalDoPainel";
 type Ator = { papel: string; id?: string; virtual?: boolean } | null;
 type Destino = { grupo: string; sub: string | null };
 
-export function GruposDaPaginaDePessoas({ perfis, local, grupos, pessoas, ator, busca, acoes }: {
-  perfis: Profile[]; grupos: string[];
+export function GruposDaPaginaDePessoas({ perfis, local, grupos, convidados, pessoas, ator, busca, acoes }: {
+  perfis: Profile[]; grupos: string[]; convidados: LocalGroups["members"];
   local: LocalGroups; pessoas: PessoaDoCrm[]; ator: Ator; busca: string; acoes: (p: PessoaDoCrm, retirar?: () => void) => ReactNode;
 }) {
   const [destino, escolher] = useState<Destino | null>(null);
@@ -46,7 +46,7 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, pessoas, ator, 
     </button>;
   }
   function membros(grupo: string, sub: string | null) {
-    const lista = (local.members[grupo] ?? []).filter(m => sub ? m.subgrupos?.includes(sub) : m.raiz !== false).filter(m =>
+    const lista = (convidados[grupo] ?? []).filter(m => sub ? m.subgrupos?.includes(sub) : m.raiz !== false).filter(m =>
       [nomes.get(emailKey(m.email)), m.email].some(v => v?.toLocaleLowerCase("pt-BR").includes(busca)));
     if (!lista.length) return busca ? null : <p className="mt-2 text-[13px] auxiliar-equipe">Nenhum membro nesta pasta.</p>;
     return <ul className="membros-do-grupo">{lista.map(m => {
@@ -81,28 +81,30 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, pessoas, ator, 
     {!destino && erro && <p role="alert">{erro}</p>}
     {grupos.length > 0 && <>
       <h2 className="titulo-organizacao">Grupos</h2>
-      <div className="ui-lista">{grupos.map(grupo => {
+      <div className="grid gap-[var(--ui-espaco-campo)]">{grupos.map(grupo => {
         const subs = local.subdivisions[grupo] ?? [];
         const identificacao = <>
           <Folder size={17} aria-hidden="true" />
           <h3 className="min-w-0">{grupo}</h3>
         </>;
-        const possuiMembros = !local.somenteSubgrupos?.includes(grupo) && local.members[grupo]?.some(m => m.raiz !== false);
-        return <details open key={grupo} className="ui-expansivel">
-          <summary>
-            {identificacao}
-            <span className="ui-resumo"><ContagemDePerfis valor={contagem.pasta(grupo)} /></span>
-          </summary>
-          <div>
-            {botao(grupo, null)}
-            {possuiMembros && membros(grupo, null)}
-            {subs.map(sub => <div key={sub} className="subgrupo-equipe">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-sm font-medium">{sub}</h4><ContagemDePerfis valor={contagem.pasta(grupo, sub)} />{botao(grupo, sub)}
-              </div>{membros(grupo, sub)}
-            </div>)}
-          </div>
-        </details>;
+        const possuiMembros = !local.somenteSubgrupos?.includes(grupo) && convidados[grupo]?.some(m => m.raiz !== false);
+        return <div key={grupo} className="ui-lista">
+          <details open className="ui-expansivel">
+            <summary>
+              {identificacao}
+              <span className="ui-resumo"><ContagemDePerfis valor={contagem.pasta(grupo)} /></span>
+            </summary>
+            <div>
+              {botao(grupo, null)}
+              {possuiMembros && membros(grupo, null)}
+              {subs.map(sub => <div key={sub} className="subgrupo-equipe">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-sm font-medium">{sub}</h4><ContagemDePerfis valor={contagem.pasta(grupo, sub)} />{botao(grupo, sub)}
+                </div>{membros(grupo, sub)}
+              </div>)}
+            </div>
+          </details>
+        </div>;
       })}</div>
     </>}
     {destino && <ModalDoPainel className="modal-equipe" title="Adicionar membro" onClose={() => { if (!salvando) escolher(null); }}>

@@ -201,16 +201,19 @@ it("permite ao gestor Plus remover apenas o vínculo com seu grupo", async () =>
 
 it("mostra os mesmos grupos com outros membros na página e no seletor", async () => {
   const titular = { ...pessoa, id: "p2", nome: "Titular", email: "titular@exemplo.test" };
+  const outroDono = { ...pessoa, id: "p3", nome: "Outro dono", email: "dono@exemplo.test" };
   vi.spyOn(crmApi, "sessao").mockResolvedValue({ modo: "sessao", pessoa: titular });
-  vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [pessoa, titular] });
+  vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [pessoa, titular, outroDono] });
+  const dono = { email: titular.email.toUpperCase(), role: "Dono", addedAt: "" };
   const outroMembro = { email: pessoa.email, role: "Membro", addedAt: "" };
   await simularGrupos({
-    groups: ["Vazio", "Pessoal", "Operações", "Estúdio"],
+    groups: ["Vazio", "Pessoal", "Operações", "Estúdio", "Só outro dono"],
     subdivisions: { Vazio: ["Principal"], "Operações": ["Norte", "Sul"] },
     members: {
-      Pessoal: [{ email: titular.email.toUpperCase(), role: "Dono", addedAt: "" }],
-      "Operações": [{ ...outroMembro, raiz: false, subgrupos: ["Sul"] }],
-      "Estúdio": [outroMembro],
+      Pessoal: [dono],
+      "Operações": [dono, { ...outroMembro, raiz: false, subgrupos: ["Sul"] }],
+      "Estúdio": [{ ...dono, email: outroDono.email }, outroMembro],
+      "Só outro dono": [{ ...dono, email: outroDono.email }],
     },
   });
   const barra = document.body.appendChild(document.createElement("header"));
@@ -221,6 +224,12 @@ it("mostra os mesmos grupos com outros membros na página e no seletor", async (
   expect(await screen.findByRole("heading", { name: "Operações" })).toBeVisible();
   const titulos = () => screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
   expect(titulos()).toEqual(["Operações", "Estúdio"]);
+  expect(screen.queryByText(titular.nome)).toBeNull();
+  expect(screen.queryByText(outroDono.nome)).toBeNull();
+  const cartao = (nome: string) => screen.getByRole("heading", { name: nome }).closest(".ui-lista");
+  expect(cartao("Operações")).toBeInTheDocument();
+  expect(cartao("Estúdio")).toBeInTheDocument();
+  expect(cartao("Operações")).not.toBe(cartao("Estúdio"));
 
   fireEvent.click(topo.getByRole("button", { name: "Todos os grupos" }));
   const menu = topo.getByRole("region", { name: "Grupos" });
@@ -228,6 +237,7 @@ it("mostra os mesmos grupos com outros membros na página e no seletor", async (
   fireEvent.click(within(menu).getByRole("button", { name: "Operações" }));
   expect(topo.queryByRole("region", { name: "Grupos" })).toBeNull();
   expect(titulos()).toEqual(["Operações"]);
+  expect(screen.getByRole("heading", { name: "Membros 1" })).toBeVisible();
   expect(screen.getByRole("heading", { name: "Sul" })).toBeVisible();
   expect(screen.getByText(pessoa.nome)).toBeVisible();
 
