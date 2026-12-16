@@ -34,10 +34,11 @@ def test_plus_limita_perfis_de_grupo_e_reutiliza_vagas_de_operacoes_e_conexoes(a
     assert c.post("/api/grupos/membros", json={"pessoa_id": conta["id"], "grupo": "Grupo Plus", "gerenciar": True}).is_success
     ligado = None
     for i in range(100):
-        ligado = database.create_profile(f"Perfil {i}", autor_perfil=conta["id"], grupo="Grupo Plus")
+        ligado = database.create_profile(f"Perfil {i}", autor_perfil=conta["id"], grupo="Grupo Plus", subdivisao="Principal")
     assert entrar(c, conta["email"]).is_success
     assert c.get("/api/faturamento").json()["limites"] == {"perfis": 100, "pessoas": 5, "conexoes": 50, "operacoes": 20}
-    assert c.post("/api/profiles", json={"name": "Novo perfil", "grupo": "Grupo Plus", "proxy": "http://127.0.0.1:9000"}).status_code == 409
+    assert c.post("/api/profiles", json={"name": "Novo perfil", "grupo": "Grupo Plus",
+                                        "subdivisao": "Principal", "proxy": "http://127.0.0.1:9000"}).status_code == 409
 
     def operacao(i, nome="Operação"):
         return c.put(f"/api/operacoes/op-{i}", json={

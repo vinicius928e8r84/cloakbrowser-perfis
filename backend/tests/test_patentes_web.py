@@ -18,7 +18,7 @@ def test_contas_respeitam_o_escopo_de_perfis_e_tarefas(app_client, tmp_db):
         assert c.post("/api/grupos/membros", json=dados).status_code == 200
     assert c.post("/api/grupos/membros", json={"pessoa_id": plus["id"], "grupo": "Equipe B"}).is_success
     base = {"name": "Perfil de teste", "proxy": "http://127.0.0.1:9000"}
-    existente = c.post("/api/profiles", json={**base, "name": "Perfil do grupo", "grupo": "Equipe A"})
+    existente = c.post("/api/profiles", json={**base, "name": "Perfil do grupo", "grupo": "Equipe A", "subdivisao": "Principal"})
     assert existente.status_code == 201
 
     tarefa = criar_tarefa(c, "Separar documentos", responsavel_id=membro["id"],
@@ -38,8 +38,8 @@ def test_contas_respeitam_o_escopo_de_perfis_e_tarefas(app_client, tmp_db):
     assert c.get("/api/grupos").json()["dados"]["gruposGerenciados"] == ["Equipe A"]
     assert c.put(f"/api/profiles/{existente.json()['id']}", json={"notes": "Perfil que já existia"}).is_success
     assert c.post("/api/profiles", json=base).status_code == 403
-    assert c.post("/api/profiles", json={**base, "grupo": "Equipe B"}).status_code == 403
-    resposta = c.post("/api/profiles", json={**base, "grupo": "Equipe A"})
+    assert c.post("/api/profiles", json={**base, "grupo": "Equipe B", "subdivisao": "Principal"}).status_code == 403
+    resposta = c.post("/api/profiles", json={**base, "grupo": "Equipe A", "subdivisao": "Principal"})
     assert resposta.status_code == 201, resposta.text
     perfil = resposta.json()["id"]
     rota_perfil = f"/api/profiles/{perfil}"
@@ -61,7 +61,7 @@ def test_contas_respeitam_o_escopo_de_perfis_e_tarefas(app_client, tmp_db):
     assert entrar(c, essencial["email"]).is_success
     assert c.get(rota_perfil).is_success
     assert c.put(rota_perfil, json={"notes": "Fora do escopo"}).status_code == 403
-    assert c.post("/api/profiles", json={**base, "name": "No grupo", "grupo": "Equipe A"}).status_code == 403
+    assert c.post("/api/profiles", json={**base, "name": "No grupo", "grupo": "Equipe A", "subdivisao": "Principal"}).status_code == 403
     pessoal = c.post("/api/profiles", json={**base, "name": "Pessoal"})
     assert pessoal.status_code == 201
     rota_pessoal = f"/api/profiles/{pessoal.json()['id']}"

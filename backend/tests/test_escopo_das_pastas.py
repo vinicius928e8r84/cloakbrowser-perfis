@@ -5,12 +5,12 @@ def test_acesso_herdado_e_restrito_a_pasta(app_client):
     criar_primeiro_admin(app_client)
     geral = criar_pessoa(app_client, "Geral", "geral@example.test")
     norte = criar_pessoa(app_client, "Norte", "norte@example.test")
-    destinos = [None, "Norte", "Sul"]
-    ids = [criar_perfil(app_client, nome or "Raiz") for nome in destinos]
+    destinos = ["Principal", "Norte", "Sul"]
+    ids = [criar_perfil(app_client, nome) for nome in destinos]
     foto = app_client.get("/api/grupos").json()
     dados = foto["dados"]
     dados["groups"].append("Operações")
-    dados["subdivisions"]["Operações"] = ["Norte", "Sul"]
+    dados["subdivisions"]["Operações"] = destinos
     for pid, sub in zip(ids, destinos):
         dados["membership"][pid] = "Operações"
         dados["subdivisionMembership"][pid] = sub
@@ -20,7 +20,7 @@ def test_acesso_herdado_e_restrito_a_pasta(app_client):
             "grupo": "Operações", "subgrupo": sub, "pessoa_id": p["id"],
         }).is_success
     tarefas = [criar_tarefa(app_client, sub or "Raiz", mostrar_equipe=True, destino={"grupo": "Operações", "subgrupo": sub})["id"]
-               for sub in destinos]
+               for sub in (None, "Norte", "Sul")]
     for p, visiveis in ((geral, [0, 1, 2]), (norte, [1])):
         sair(app_client)
         assert entrar(app_client, p["email"]).is_success
