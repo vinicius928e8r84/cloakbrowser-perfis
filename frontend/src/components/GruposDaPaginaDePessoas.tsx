@@ -12,8 +12,8 @@ import { ModalDoPainel } from "./ModalDoPainel";
 type Ator = { papel: string; id?: string; virtual?: boolean } | null;
 type Destino = { grupo: string; sub: string | null };
 
-export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSelecionado, pessoas, ator, busca, acoes }: {
-  perfis: Profile[]; grupoSelecionado: string; subSelecionado: string | null;
+export function GruposDaPaginaDePessoas({ perfis, local, grupos, pessoas, ator, busca, acoes }: {
+  perfis: Profile[]; grupos: string[];
   local: LocalGroups; pessoas: PessoaDoCrm[]; ator: Ator; busca: string; acoes: (p: PessoaDoCrm, retirar?: () => void) => ReactNode;
 }) {
   const [destino, escolher] = useState<Destino | null>(null);
@@ -76,34 +76,26 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSe
     catch (e) { avisar(e instanceof Error ? e.message : "Não consegui adicionar o membro."); }
     finally { salvar(false); }
   }
-  const grupos = grupoSelecionado ? [grupoSelecionado] : local.groups;
   return <section className="mb-5">
     {dialogo}
     {!destino && erro && <p role="alert">{erro}</p>}
     {grupos.length > 0 && <>
       <h2 className="titulo-organizacao">Grupos</h2>
       <div className="ui-lista">{grupos.map(grupo => {
-        const subs = subSelecionado ? [subSelecionado] : local.subdivisions[grupo] ?? [];
+        const subs = local.subdivisions[grupo] ?? [];
         const identificacao = <>
           <Folder size={17} aria-hidden="true" />
           <h3 className="min-w-0">{grupo}</h3>
         </>;
         const possuiMembros = !local.somenteSubgrupos?.includes(grupo) && local.members[grupo]?.some(m => m.raiz !== false);
-        if (!subs.length && !possuiMembros) return (
-          <div key={grupo} className="ui-linha flex-wrap">
-            {identificacao}
-            <span className="ui-resumo">Sem membros</span>
-            {botao(grupo, null)}
-          </div>
-        );
-        return <details open key={JSON.stringify([grupo, subSelecionado])} className="ui-expansivel">
+        return <details open key={grupo} className="ui-expansivel">
           <summary>
             {identificacao}
             <span className="ui-resumo"><ContagemDePerfis valor={contagem.pasta(grupo)} /></span>
           </summary>
           <div>
-            {!subSelecionado && botao(grupo, null)}
-            {!subSelecionado && possuiMembros && membros(grupo, null)}
+            {botao(grupo, null)}
+            {possuiMembros && membros(grupo, null)}
             {subs.map(sub => <div key={sub} className="subgrupo-equipe">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-medium">{sub}</h4><ContagemDePerfis valor={contagem.pasta(grupo, sub)} />{botao(grupo, sub)}

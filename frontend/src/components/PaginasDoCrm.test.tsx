@@ -199,34 +199,42 @@ it("permite ao gestor Plus remover apenas o vínculo com seu grupo", async () =>
   await waitFor(() => expect(retirar).toHaveBeenCalledExactlyOnceWith(pessoa.id, "Geral"));
 });
 
-it("seleciona diretamente um grupo de membros e permite voltar a todos", async () => {
-  vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({itens: [pessoa]});
-  await simularGrupos({groups: ["Geral", "Operações"], subdivisions: {"Operações": ["Norte", "Sul"]},
-    members: {"Operações": [{email: pessoa.email, role: "Membro", addedAt: "", raiz: false, subgrupos: ["Sul"]}]}});
+it("mostra os mesmos grupos com outros membros na página e no seletor", async () => {
+  const titular = { ...pessoa, id: "p2", nome: "Titular", email: "titular@exemplo.test" };
+  vi.spyOn(crmApi, "sessao").mockResolvedValue({ modo: "sessao", pessoa: titular });
+  vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [pessoa, titular] });
+  const outroMembro = { email: pessoa.email, role: "Membro", addedAt: "" };
+  await simularGrupos({
+    groups: ["Vazio", "Pessoal", "Operações", "Estúdio"],
+    subdivisions: { Vazio: ["Principal"], "Operações": ["Norte", "Sul"] },
+    members: {
+      Pessoal: [{ email: titular.email.toUpperCase(), role: "Dono", addedAt: "" }],
+      "Operações": [{ ...outroMembro, raiz: false, subgrupos: ["Sul"] }],
+      "Estúdio": [outroMembro],
+    },
+  });
   const barra = document.body.appendChild(document.createElement("header"));
   const pagina = render(<PaginaDePessoas barra={barra} />);
-  expect(within(barra).getByRole("button", {name: "Todos os grupos"})).toBeVisible();
-  expect(within(pagina.container).queryByRole("button", {name: "Todos os grupos"})).toBeNull();
-  await screen.findByText(pessoa.nome);
-  const abrir = (rotulo: string) => fireEvent.click(screen.getByRole("button", {name: rotulo}));
-  const escolher = (rotulo: string) => fireEvent.click(within(screen.getByRole("region", {name: "Grupos"})).getByRole("button", {name: rotulo}));
-  abrir("Todos os grupos");
-  escolher("Operações");
+  const topo = within(barra);
+  expect(topo.getByRole("button", { name: "Todos os grupos" })).toBeVisible();
+  expect(within(pagina.container).queryByRole("button", { name: "Todos os grupos" })).toBeNull();
+  expect(await screen.findByRole("heading", { name: "Operações" })).toBeVisible();
+  const titulos = () => screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
+  expect(titulos()).toEqual(["Operações", "Estúdio"]);
 
-  expect(screen.queryByRole("region", {name: "Grupos"})).toBeNull();
-  expect(screen.queryByRole("heading", {name: "Geral"})).toBeNull();
+  fireEvent.click(topo.getByRole("button", { name: "Todos os grupos" }));
+  const menu = topo.getByRole("region", { name: "Grupos" });
+  expect(within(menu).getAllByRole("button").map(b => b.textContent)).toEqual(["Todos os grupos", "Operações", "Estúdio"]);
+  fireEvent.click(within(menu).getByRole("button", { name: "Operações" }));
+  expect(topo.queryByRole("region", { name: "Grupos" })).toBeNull();
+  expect(titulos()).toEqual(["Operações"]);
+  expect(screen.getByRole("heading", { name: "Sul" })).toBeVisible();
   expect(screen.getByText(pessoa.nome)).toBeVisible();
-  abrir("Operações");
-  escolher("Geral");
-  expect(screen.queryByText(pessoa.nome)).toBeNull();
-  expect(screen.queryByRole("heading", {name: "Sul"})).toBeNull();
-  abrir("Geral");
-  escolher("Todos os grupos");
-  const grupoVazio = screen.getByRole("heading", {name: "Geral"});
-  expect(grupoVazio).toBeVisible();
-  expect(grupoVazio.closest("details")).toBeNull();
-  expect(screen.getByRole("heading", {name: "Operações"}).closest("details")).toHaveAttribute("open");
-  expect(screen.getByText(pessoa.nome)).toBeVisible();
+
+  fireEvent.click(topo.getByRole("button", { name: "Operações" }));
+  fireEvent.click(within(topo.getByRole("region", { name: "Grupos" })).getByRole("button", { name: "Todos os grupos" }));
+  expect(titulos()).toEqual(["Operações", "Estúdio"]);
+  expect(screen.getByRole("heading", { name: "Operações" }).closest("details")).toHaveAttribute("open");
   pagina.unmount();
   barra.remove();
 });

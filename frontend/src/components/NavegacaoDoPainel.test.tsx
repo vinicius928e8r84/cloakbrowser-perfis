@@ -16,7 +16,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("mantém grupos independentes em Perfis, Tarefas, Membros e Metas", () => {
+it("mantém grupos independentes em Perfis, Tarefas, Membros e Metas", async () => {
+  await simularGrupos({ ...grupo, members: {
+    Equipe: [{ email: "membro@exemplo.test", role: "Membro", addedAt: "" }],
+  } });
   painel();
   const menu = within(screen.getByRole("navigation", {name: "Seções do painel"}));
   const ir = (nome: string) => fireEvent.click(menu.getByRole("button", {name: nome}));
@@ -31,6 +34,7 @@ it("mantém grupos independentes em Perfis, Tarefas, Membros e Metas", () => {
   ir("Tarefas");
   escolher("Todos os grupos", "Geral");
   ir("Membros");
+  await screen.findByRole("heading", { name: "Equipe", level: 3 });
   escolher("Todos os grupos", "Equipe");
   ir("Metas");
   escolher("Todos os grupos", "Geral");
@@ -39,6 +43,7 @@ it("mantém grupos independentes em Perfis, Tarefas, Membros e Metas", () => {
   ir("Metas");
   expect(topo.getByRole("button", {name: "Geral"})).toBeVisible();
   ir("Membros");
+  await screen.findByRole("heading", { name: "Equipe", level: 3 });
   escolher("Equipe", "Todos os grupos");
   ir("Perfis");
   expect(botao("Equipe / Norte")).toBeVisible();

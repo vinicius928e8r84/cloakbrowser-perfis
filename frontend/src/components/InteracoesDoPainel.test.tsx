@@ -251,7 +251,7 @@ it("mostra a conta da sessão no rodapé e permite abrir a equipe", async () => 
   const menu = within(screen.getByRole("dialog", { name: "Opções da conta" }));
   await menu.findByText("0 membros");
   fireEvent.click(menu.getByRole("button", { name: /Minha equipe/ }));
-  expect(await screen.findByRole("heading", { name: "Equipe" })).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "Membros 0" })).toBeVisible();
 });
 
 it("cancelar o rascunho das tags não altera o perfil e salvar evita duplicatas", () => {

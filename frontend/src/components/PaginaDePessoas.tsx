@@ -12,8 +12,8 @@ import { crmApi, type PessoaDoCrm } from "../lib/crmApi";
 import { FormularioDePessoa } from "./FormularioDePessoa";
 
 export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo }: { grupoSelecionado?: string; onGrupo?: (grupo: string) => void; barra?: HTMLElement | null; perfis?: Profile[] }) {
-  const [ator, setAtor] = useState<Awaited<ReturnType<typeof crmApi.sessao>>["pessoa"]>(null);
-  useEffect(() => { crmApi.sessao().then(s => setAtor(s.pessoa)).catch(() => {}); }, []);
+  const [ator, setAtor] = useState<Awaited<ReturnType<typeof crmApi.sessao>>["pessoa"]>();
+  useEffect(() => { crmApi.sessao().then(s => setAtor(s.pessoa)).catch(() => setAtor(null)); }, []);
   const [pessoas, setPessoas] = useState<PessoaDoCrm[]>([]);
   const [excluindo, setExcluindo] = useState(false);
   const { confirmar, dialogo } = useConfirmacao();
@@ -39,7 +39,13 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
   const [local, setLocal] = useState(readGroups);
   const [grupoLocal, setGrupoLocal] = useState("");
   const filtro = grupoSelecionado ?? grupoLocal;
-  const grupo = local.groups.includes(filtro) ? filtro : "";
+  const emailDoAtor = ator?.email && emailKey(ator.email);
+  const gruposComMembros = ator === undefined ? [] : local.groups.filter(grupo =>
+    local.members[grupo]?.some(membro => emailKey(membro.email) !== emailDoAtor && (
+      (membro.raiz !== false && !local.somenteSubgrupos?.includes(grupo))
+      || local.subdivisions[grupo]?.some(sub => membro.subgrupos?.includes(sub))
+    )));
+  const grupo = gruposComMembros.includes(filtro) ? filtro : "";
   const membros = local.members[grupo] ?? [];
   const emails = new Set(membros.map(m => emailKey(m.email)));
   const noFiltro = (email: string) => !grupo || emails.has(emailKey(email));
@@ -68,10 +74,10 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
     finally { setExcluindo(false); }
   }
   const acoes = (p: PessoaDoCrm, retirar?: () => void) =>
-    <AcoesDoMembro pessoa={p} retirar={retirar} ator={ator} ocupado={excluindo} editar={editar} excluir={excluir} />;
+    <AcoesDoMembro pessoa={p} retirar={retirar} ator={ator ?? null} ocupado={excluindo} editar={editar} excluir={excluir} />;
   return (
     <div className="pagina-painel pagina-equipe pagina-membros">
-      {barra && createPortal(<SeletorDeGrupos apenasGrupos {...local} profiles={perfis} group={grupo} subdivision={null}
+      {barra && createPortal(<SeletorDeGrupos apenasGrupos {...local} groups={gruposComMembros} profiles={perfis} group={grupo} subdivision={null}
           onSelect={onGrupo ?? setGrupoLocal} />, barra)}
       <header className="titulo-painel">
         <h1>Membros <span className="contagem">{grupo ? emails.size : pessoas.length}</span></h1>
@@ -82,7 +88,7 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
       {erro && <p role="alert">{erro}</p>}
       {aviso && <p role="status">{aviso}</p>}
       {carregando && <p role="status">Carregando membros…</p>}
-      <GruposDaPaginaDePessoas perfis={perfis} local={local} grupoSelecionado={grupo} subSelecionado={null} pessoas={pessoas} ator={ator} busca={termo} acoes={acoes} />
+      <GruposDaPaginaDePessoas perfis={perfis} local={local} grupos={grupo ? [grupo] : gruposComMembros} pessoas={pessoas} ator={ator ?? null} busca={termo} acoes={acoes} />
       {!grupo && (!ator || ["admin","fundador"].includes(ator.papel)) && semGrupo.some(corresponde) && <section>
         <h2 className="titulo-organizacao">Sem grupo</h2>
         <ul className="ui-lista">
@@ -92,7 +98,7 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
       {termo && !pessoas.some(p => noFiltro(p.email) && corresponde(p)) && !local.users.some(u => noFiltro(u.email) && [u.name,u.email].some(v => v.toLowerCase().includes(termo))) && <p>Nenhum membro encontrado</p>}
       {dialogo}
       {formulario && (
-        <FormularioDePessoa ator={ator} pessoa={formulario.pessoa} onFechar={() => setFormulario(null)} onSalvo={mensagem => { setFormulario(null); setAviso(mensagem ?? ""); void carregar(); }} />
+        <FormularioDePessoa ator={ator ?? null} pessoa={formulario.pessoa} onFechar={() => setFormulario(null)} onSalvo={mensagem => { setFormulario(null); setAviso(mensagem ?? ""); void carregar(); }} />
       )}
     </div>
   );

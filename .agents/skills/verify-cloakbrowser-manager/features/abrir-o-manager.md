@@ -48,6 +48,7 @@ Na instância isolada, entre com a conta Pro de teste do sistema e confira a pat
 - Em Arquivos do perfil de teste, expanda e recolha as pastas. Confira tamanho, download e a prévia de um anexo de demonstração. Em Processos, verifique as duas linhas e o progresso sem expansão prévia.
 - Nas Configurações, confira Grupos e suas pastas, o menu de cada pasta e o formulário de criação. Compare o azul dos botões ativos Novo perfil, Novo grupo e Criar grupo. Cancele sem salvar.
 - Em Operações e em Membros, abra e feche os menus sem alterar dados. Confira os campos dos formulários de tarefa, meta e membro antes de qualquer interação.
+- Em Membros, compare a lista de **Todos os grupos** com as opções do seletor superior. As duas incluem grupos com outra pessoa vinculada na raiz ou em uma pasta acessível. Use um grupo vazio e outro com apenas a conta da sessão para conferir que ambos ficam ocultos. Selecione um grupo e volte para **Todos os grupos**.
 
 ## Calendários e campos compartilhados
 
