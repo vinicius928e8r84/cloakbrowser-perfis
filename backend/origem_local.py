@@ -28,6 +28,8 @@ def _same_origin_request(request: HTTPConnection) -> bool:
         origin_port = parsed.port
     except ValueError:
         return False
+    if ":" in origin_host:
+        origin_host = f"[{origin_host}]"
     if origin_port and origin_port not in (80, 443):
         origin_netloc = f"{origin_host}:{origin_port}"
     else:
