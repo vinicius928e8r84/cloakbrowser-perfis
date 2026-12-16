@@ -268,14 +268,16 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
         }}>
           <div className="soltar-anexo">
             <FileUp size={22} aria-hidden="true" />
-            <p>Arraste um arquivo aqui</p>
-            {nativePicker ? <button type="button" className={tema.botaoPrimario}
-              onClick={() => { abrirAnexo(false); void attach(); }}>Escolher arquivos ou pastas</button> :
-              <div className="acoes-pasta"><SeletorDeAnexos disabled={busy || uploading}
-                onSelect={itens => { abrirAnexo(false); void anexarLote(itens); }} /></div>}
+            <p>Arraste arquivos ou pastas para cá.</p>
           </div>
         </div>
-        <footer className="rodape-modal"><button type="button" className={tema.botaoSecundario} onClick={() => abrirAnexo(false)}>Cancelar</button></footer>
+        <footer className="rodape-modal">
+          <button type="button" className={tema.botaoSecundario} onClick={() => abrirAnexo(false)}>Cancelar</button>
+          {nativePicker ? <button type="button" className={tema.botaoPrimario}
+            onClick={() => { abrirAnexo(false); void attach(); }}>Escolher arquivos ou pastas</button> :
+            <SeletorDeAnexos noRodape disabled={busy || uploading}
+              onSelect={itens => { abrirAnexo(false); void anexarLote(itens); }} />}
+        </footer>
       </ModalDoPainel>}
       {error && <p role="alert" className="aviso-anexo">{error}</p>}
       {folderError && <p role="alert" className="aviso-anexo">{folderError}</p>}

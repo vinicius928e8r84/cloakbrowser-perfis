@@ -214,7 +214,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
               { title: "Mover para a lixeira", perigo: true, icon: Trash2, action: onArchive, disabled: locked || !podeEditar },
             ]} />
             {compartilhando && createPortal(<CompartilharPerfil id={profile.id} nome={profile.name} fechar={() => compartilhar(false)} />, document.body)}
-            {nameDraft !== null && createPortal(<ModalDoPainel title="Renomear perfil" onClose={() => { if (!renaming) setNameDraft(null); }}>
+            {nameDraft !== null && createPortal(<ModalDoPainel title="Renomear perfil" tamanho="compacto" onClose={() => { if (!renaming) setNameDraft(null); }}>
               <form onSubmit={event => { event.preventDefault(); void commitName(); }}>
                 <div className="corpo-modal campos-modal">
                   <label><span className="label">Nome</span>

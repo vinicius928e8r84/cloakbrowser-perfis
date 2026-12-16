@@ -65,7 +65,7 @@ function AdicionarArquivo({ perfis, pasta, nativo, fechar, recarregar }: {
     setErro("Não foi possível anexar os itens que ficaram na lista. Tente novamente.");
   }
 
-  return <ModalDoPainel title="Adicionar arquivo" className="modal-painel modal-tarefa" onClose={() => { if (!ocupado) fechar(); }}>
+  return <ModalDoPainel title="Adicionar arquivo" onClose={() => { if (!ocupado) fechar(); }}>
     <div className="corpo-modal campos-modal">
       <label><span className="label">Perfil</span>
         <select className="input" value={id} disabled={ocupado || (!!anexos.length && !!perfil)} onChange={e => setId(e.target.value)}>
@@ -79,8 +79,8 @@ function AdicionarArquivo({ perfis, pasta, nativo, fechar, recarregar }: {
       {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
     </div>
     <footer className="rodape-modal">
-      <button className={tema.botaoSecundario} onClick={fechar} disabled={ocupado}>Cancelar</button>
-      <button className={tema.botaoPrimario} disabled={ocupado || !perfil || !!perfil.trava || !anexos.length} onClick={salvar}>
+      <button type="button" className={tema.botaoSecundario} onClick={fechar} disabled={ocupado}>Cancelar</button>
+      <button type="button" className={tema.botaoPrimario} disabled={ocupado || !perfil || !!perfil.trava || !anexos.length} onClick={salvar}>
         {enviando ? "Enviando…" : "Enviar arquivos"}
       </button>
     </footer>
@@ -141,14 +141,14 @@ export function PaginaDeDocumentos({ perfis, nativo, onEdit, onNew }: {
       </section>
     </>}
     {adicionando && <AdicionarArquivo perfis={perfis} nativo={nativo} pasta={ativa?.id ?? ""} fechar={() => setAdicionando(false)} recarregar={recarregar} />}
-    {detalhes && <ModalDoPainel className="modal-painel" title="Detalhes do arquivo" onClose={() => setDetalhes(undefined)}>
+    {detalhes && <ModalDoPainel title="Detalhes do arquivo" onClose={() => setDetalhes(undefined)}>
       <div className="corpo-modal">
         <div className="linha-painel"><IconeArquivo item={detalhes.arquivo} /><span className="flex-1">{titulo(detalhes.arquivo)}<small>{detalhes.arquivo.kind === "folder" ? "Pasta" : "Documento local"}</small></span><span className="etiqueta-painel" data-cor="5">{tamanho(detalhes.arquivo)}</span></div>
         <div className="linha-painel justify-between">Perfil<span>{detalhes.perfil.name}</span></div>
         <div className="linha-painel justify-between">Adicionado em<span>{data(detalhes.arquivo,true)}</span></div>
       </div>
       <footer className="rodape-modal ui-acoes-documento">
-        <button className={tema.botaoSecundario + " mr-auto"} onClick={() => onEdit(detalhes.perfil.id)}><Files size={16} />Ver perfil</button>
+        <button type="button" className={detalhes.arquivo.state === "ready" ? tema.botaoSecundario : tema.botaoPrimario} onClick={() => onEdit(detalhes.perfil.id)}><Files size={16} />Ver perfil</button>
         {detalhes.arquivo.state === "ready" && <a className={tema.botaoPrimario} download href={api.profileFileUrl(detalhes.perfil.id, detalhes.arquivo.id)}><Download size={16} />Baixar</a>}
       </footer>
     </ModalDoPainel>}

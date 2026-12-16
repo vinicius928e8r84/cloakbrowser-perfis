@@ -1,5 +1,4 @@
 import { CampoData } from "./CampoData";
-import { Save } from "lucide-react";
 import { useState } from "react";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { crmApi, metricas, periodos, type MetaDoCrm } from "../lib/crmApi";
@@ -65,7 +64,7 @@ export function FormularioDeMeta({ meta, grupo, onFechar, onSalvo }: Props) {
   }
 
   return (
-    <ModalDoPainel className="modal-equipe" title={meta ? "Editar meta" : "Nova meta"} onClose={onFechar}>
+    <ModalDoPainel tamanho="amplo" className="modal-equipe" title={meta ? "Editar meta" : "Nova meta"} onClose={onFechar}>
       <form onSubmit={(evento) => void submeter(evento)}>
         <div className="corpo-modal campos-modal">
           <label className={tema.rotulo}>
@@ -101,7 +100,7 @@ export function FormularioDeMeta({ meta, grupo, onFechar, onSalvo }: Props) {
         </div>
         <footer className="rodape-modal">
           <button type="button" className={tema.botaoSecundario} onClick={onFechar}>Cancelar</button>
-          <button type="submit" className={tema.botaoPrimario} disabled={salvando}><Save size={16} aria-hidden="true" />{salvando ? "Salvando" : "Salvar"}</button>
+          <button type="submit" className={tema.botaoPrimario} disabled={salvando}>{salvando ? "Salvando" : "Salvar"}</button>
         </footer>
       </form>
     </ModalDoPainel>

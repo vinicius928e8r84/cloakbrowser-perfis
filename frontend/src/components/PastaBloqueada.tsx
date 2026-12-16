@@ -39,14 +39,6 @@ export function PastaBloqueada() {
                 intacta: se ela está na nuvem, os perfis continuam lá, e você a apaga à mão
                 quando quiser. Feche todos os perfis antes.
               </p>
-              <button
-                onClick={() => move()}
-                disabled={busy || folder.pinned_by_env}
-                className="btn-primary flex items-center gap-1.5 disabled:opacity-50"
-              >
-                {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                <span>{busy ? "Copiando e conferindo…" : "Mover a pasta de dados"}</span>
-              </button>
               {folder.pinned_by_env && (
                 <p>
                   A pasta está fixada por uma variável de ambiente; tire a variável e abra o
@@ -59,6 +51,17 @@ export function PastaBloqueada() {
         </div>
       </div>
     </div>
+    {!moved && <footer className="rodape-modal">
+      <button type="button" className="btn-secondary" disabled={busy} onClick={() => abrir(false)}>Cancelar</button>
+      <button
+        onClick={() => move()}
+        disabled={busy || folder.pinned_by_env}
+        className="btn-primary flex items-center gap-1.5 disabled:opacity-50"
+      >
+        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+        <span>{busy ? "Copiando e conferindo…" : "Mover a pasta de dados"}</span>
+      </button>
+    </footer>}
     </ModalDoPainel>
   );
 }

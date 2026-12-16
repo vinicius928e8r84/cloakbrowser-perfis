@@ -1,4 +1,3 @@
-import { Save } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { StoreProduct } from "../lib/api";
@@ -10,7 +9,7 @@ export function EditorDeProduto({ produto, tipos, moeda, fechar, salvar }: {
   fechar: () => void; salvar: (item: StoreProduct) => void;
 }) {
   const [item, mudar] = useState(produto);
-  return createPortal(<ModalDoPainel title="Editar produto" className="modal-produto" onClose={fechar}>
+  return createPortal(<ModalDoPainel title="Editar produto" tamanho="amplo" className="modal-produto" onClose={fechar}>
     <form onSubmit={e => { e.preventDefault(); e.stopPropagation(); salvar(item); fechar(); }}>
       <div className="corpo-modal campos-modal">
         <label><span className="label">Nome do produto</span>
@@ -34,7 +33,7 @@ export function EditorDeProduto({ produto, tipos, moeda, fechar, salvar }: {
       </div>
       <footer className="rodape-modal">
         <button type="button" className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
-        <button type="submit" className={tema.botaoPrimario}><Save size={16} aria-hidden="true" />Salvar</button>
+        <button type="submit" className={tema.botaoPrimario}>Salvar</button>
       </footer>
     </form>
   </ModalDoPainel>, document.body);

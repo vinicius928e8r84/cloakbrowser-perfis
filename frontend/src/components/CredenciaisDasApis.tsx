@@ -57,7 +57,7 @@ function ChaveDoProvedor({ provider, name }: { provider: Provider; name: string 
         <button className={tema.botaoSecundario} aria-haspopup="dialog" disabled={saving} aria-label={"Gerenciar chave de " + name}
           onClick={() => { setOpen(!open); setKey(""); }}>{open ? "Cancelar" : saved ? "Alterar" : "Adicionar"}</button>
       </div>
-      {open && <ModalDoPainel title={"Chave de API · " + name} onClose={() => { if (!saving) { setOpen(false); setKey(""); } }}>
+      {open && <ModalDoPainel tamanho="compacto" title={"Chave de API · " + name} onClose={() => { if (!saving) { setOpen(false); setKey(""); } }}>
         <form onSubmit={submit}>
           <div className="corpo-modal space-y-3">
             {provider === "claude" && <p className="text-xs text-gray-500">

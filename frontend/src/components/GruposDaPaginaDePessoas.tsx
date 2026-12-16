@@ -136,7 +136,7 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSe
         </div>
         <footer className="rodape-modal">
           <button type="button" className={tema.botaoSecundario} disabled={salvando} onClick={() => escolher(null)}>Cancelar</button>
-          <button className={tema.botaoPrimario} disabled={salvando || !candidatas.some(p => p.id === id)}><UserPlus size={16} aria-hidden="true" />Adicionar</button>
+          <button type="submit" className={tema.botaoPrimario} disabled={salvando || !candidatas.some(p => p.id === id)}><UserPlus size={16} aria-hidden="true" />Adicionar</button>
         </footer>
       </form>
     </ModalDoPainel>}

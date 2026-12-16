@@ -1,5 +1,4 @@
 import { CampoData } from "./CampoData";
-import { Pencil, Save } from "lucide-react";
 import { tema } from "../lib/temaClocap";
 import { FormularioDeTarefa } from "./FormularioDeTarefa";
 import { useCallback, useEffect, useState } from "react";
@@ -100,7 +99,7 @@ export function PainelDaTarefa({
   }
 
   return (
-    <ModalDoPainel title={tarefa?.titulo || "Tarefa"} onClose={onFechar} className="modal-equipe modal-tarefa">
+    <ModalDoPainel title={tarefa?.titulo || "Tarefa"} onClose={onFechar} tamanho="amplo" className="modal-equipe">
       {!tarefa && !erro && <p className="p-5 text-[13px] auxiliar-equipe">Carregando tarefa…</p>}
       {erro && <p role="alert" className="p-5 text-[13px] text-[#ad5b04]">{erro}</p>}
       {tarefa && (
@@ -183,10 +182,10 @@ export function PainelDaTarefa({
       )}
       {tarefa && podeGerenciar && <footer className="rodape-modal">
         <button type="button" className={tema.botaoSecundario} disabled={enviando} onClick={() => editar(true)}>
-          <Pencil size={16} aria-hidden="true" />Editar tarefa
+          Editar tarefa
         </button>
         <button type="button" className={tema.botaoPrimario} onClick={() => void salvar({ descricao: rascunho })}>
-          <Save size={16} aria-hidden="true" />Salvar descrição
+          Salvar descrição
         </button>
       </footer>}
     </ModalDoPainel>

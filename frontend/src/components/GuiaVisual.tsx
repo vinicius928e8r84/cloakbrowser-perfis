@@ -150,6 +150,7 @@ function Amostras() {
           <span role="status" className="text-xs">{aviso}</span>
         </div>
       </section>
+      <JanelasDeExemplo />
       <section className="bloco-painel"><h2 className="mb-4">Navegação</h2>
         <div className="mb-5 space-y-3">
           <Segmentado rotulo="Situação dos perfis de exemplo" itens={["Todos", "Abertos", "Fechados"]} valor={filtro} alterar={selecionar} />
@@ -196,4 +197,55 @@ function Amostras() {
       </section>
     </div>
   </div>;
+}
+
+const janelas = [
+  ["compacto", "Compacta · 440 px", "Renomear grupo"],
+  ["padrao", "Padrão · 540 px", "Editar grupo"],
+  ["amplo", "Ampla · 680 px", "Editar detalhes do grupo"],
+] as const;
+
+function JanelasDeExemplo() {
+  const [janela, abrir] = useState<typeof janelas[number]>();
+  const [grupo, guardar] = useState({ nome: "Estúdio", area: "Catálogo", descricao: "" });
+  const fechar = () => abrir(undefined);
+  return <section className="bloco-painel space-y-4">
+    <h2>Janelas</h2>
+    <p className="text-[13px] text-[#687080]">Teste os três tamanhos. As alterações ficam só neste exemplo.</p>
+    <div className="acoes-painel">
+      {janelas.map(item => <button type="button" key={item[0]} aria-haspopup="dialog"
+        className={tema.botaoSecundario} onClick={() => abrir(item)}>{item[1]}</button>)}
+    </div>
+    <p className="text-sm" role="status">{grupo.nome} · {grupo.area}</p>
+    {janela && <ModalDoPainel tamanho={janela[0]} title={janela[2]} onClose={fechar}>
+      <form onSubmit={e => {
+        e.preventDefault();
+        const dados = new FormData(e.currentTarget);
+        guardar({
+          nome: String(dados.get("nome")).trim() || grupo.nome,
+          area: String(dados.get("area") ?? "").trim() || grupo.area,
+          descricao: String(dados.get("descricao") ?? grupo.descricao),
+        });
+        fechar();
+      }}>
+        <div className="corpo-modal campos-modal">
+          <div className={janela[0] === "amplo" ? "dupla-campos" : undefined}>
+            <label className={tema.rotulo}>Nome do grupo
+              <input required name="nome" className={tema.campo} defaultValue={grupo.nome} maxLength={60} />
+            </label>
+            {janela[0] === "amplo" && <label className={tema.rotulo}>Subdivisão
+              <input required name="area" className={tema.campo} defaultValue={grupo.area} maxLength={60} />
+            </label>}
+          </div>
+          {janela[0] !== "compacto" && <label className={tema.rotulo}>Descrição
+            <textarea name="descricao" className={tema.campo} defaultValue={grupo.descricao} rows={3} />
+          </label>}
+        </div>
+        <footer className="rodape-modal">
+          <button type="button" className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
+          <button type="submit" className={tema.botaoPrimario}>Salvar</button>
+        </footer>
+      </form>
+    </ModalDoPainel>}
+  </section>;
 }

@@ -152,6 +152,7 @@ export function Pool({ dados, salvar }: TelaProps) {
       )}
       {modal && (
         <ModalDoPainel
+          tamanho={modal === "plano" ? "amplo" : "compacto"}
           title={
             {
               adicionar: "Adicionar checkout",
@@ -186,7 +187,7 @@ export function Pool({ dados, salvar }: TelaProps) {
             <>
               <div className="corpo-modal grid gap-4">
                 {plano.map((p, i) => (
-                  <div key={i} className="grid gap-2 rounded-xl bg-[#f6f7fa] p-3">
+                  <div key={i} className="grid gap-3 rounded-xl bg-[#f6f7fa] p-3 sm:grid-cols-2">
                     <Campo label={"Checkout da parada " + (i + 1)}>
                       <select
                         className={tema.campo}
@@ -213,7 +214,7 @@ export function Pool({ dados, salvar }: TelaProps) {
                         }
                       />
                     </Campo>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="col-span-full flex flex-wrap items-center justify-end gap-2">
                       {[-1, 1].map((dir) => (
                         <button
                           key={dir}

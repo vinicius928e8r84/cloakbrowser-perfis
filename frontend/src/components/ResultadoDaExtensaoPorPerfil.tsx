@@ -22,25 +22,25 @@ export function ResultadoDaExtensaoPorPerfil({
   const nome = (id: string) => perfis.find((p) => p.id === id)?.name ?? id;
   const faltaram = resultados.filter(faltou).length;
   return (
-    <div className="mt-2 space-y-1 rounded-md bg-surface-3 px-3 py-2 text-xs">
-      <p className="font-medium text-gray-200">
-        {rotulo}: {resultados.length - faltaram} feito(s){faltaram > 0 && `, ${faltaram} sem a mudança`}
-      </p>
-      {resultados.map((resultado) => (
-        <p key={resultado.profile_id} className={resultado.result === "falhou" ? "text-red-400" : resultado.result === "pulado" ? "text-amber-400" : "text-gray-300"}>
-          {resultado.result === "pulado" ? "🔒" : resultado.result === "falhou" ? "⚠️" : "✅"} {nome(resultado.profile_id)} · {resultado.mensagem}
+    <>
+      <div className="corpo-modal space-y-3">
+        <p className="font-medium">
+          {rotulo}: {resultados.length - faltaram} feito(s){faltaram > 0 && `, ${faltaram} sem a mudança`}
         </p>
-      ))}
-      <div className="flex gap-2 pt-1">
-        {faltaram > 0 && (
-          <button type="button" className="btn-secondary text-xs" disabled={ocupado} onClick={onTentarDeNovo}>
-            Tentar de novo nos que faltaram
-          </button>
-        )}
-        <button type="button" className="btn-secondary text-xs" disabled={ocupado} onClick={onFechar}>
+        {resultados.map((resultado) => (
+          <p key={resultado.profile_id} className={resultado.result === "falhou" ? "text-red-400" : resultado.result === "pulado" ? "text-amber-400" : undefined}>
+            {resultado.result === "pulado" ? "🔒" : resultado.result === "falhou" ? "⚠️" : "✅"} {nome(resultado.profile_id)} · {resultado.mensagem}
+          </p>
+        ))}
+      </div>
+      {faltaram > 0 && <footer className="rodape-modal">
+        <button type="button" className="btn-secondary" disabled={ocupado} onClick={onFechar}>
           Fechar
         </button>
-      </div>
-    </div>
+        <button type="button" className="btn-primary" disabled={ocupado} onClick={onTentarDeNovo}>
+          Tentar de novo nos que faltaram
+        </button>
+      </footer>}
+    </>
   );
 }

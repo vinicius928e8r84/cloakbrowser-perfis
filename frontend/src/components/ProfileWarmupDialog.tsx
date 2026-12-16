@@ -126,8 +126,8 @@ export function ProfileWarmupDialog({ batch, setBatch, hidden, selectedProfiles,
             </button>
           )}
       {!hidden && batch && selectedProfiles.length > 0 && (
-        <ModalDoPainel title="Aquecimento de sessão" onClose={() => { if (!startingBatch) setBatch(false); }} wide>
-          <div className="space-y-4 bg-[#101827] p-5">
+        <ModalDoPainel title="Aquecimento de sessão" onClose={() => { if (!startingBatch) setBatch(false); }} tamanho="amplo">
+          <div className="corpo-modal grid">
             <NomesDosPerfis perfis={selectedProfiles} />
             <label className="flex items-center gap-2 text-sm text-slate-200">
               <input type="checkbox" checked={usarEmail} disabled={consultando} onChange={e => definirConsulta({ selecao, usarEmail: e.target.checked })} />
@@ -175,13 +175,13 @@ export function ProfileWarmupDialog({ batch, setBatch, hidden, selectedProfiles,
             {defaultUrls && <UrlsDoAquecimento resumido total={shownUrlTotal} onAvailable={setAvailableUrls} />}
             <p className="text-xs text-slate-400">{defaultUrls ? "Usa os endereços da lista exibida." : "Usa até o total indicado, conforme a lista do país ou a lista geral."} Tempo estimado por perfil, sem contar o carregamento. Não envia e-mails.</p>
             {batchError && <p role="alert" className="text-sm text-red-300">{batchError}</p>}
-            <div data-rodape-expansao="" className="flex justify-end gap-2 border-t border-slate-700 pt-4">
-              <button type="button" className="btn-secondary" disabled={startingBatch} onClick={() => setBatch(false)}>Cancelar</button>
-              <button type="button" className="btn-primary flex items-center gap-2" disabled={consultando || startingBatch || !shownUrlTotal || (defaultUrls && availableUrls === null)} onClick={() => void startBatch()}>
-                <Play size={15} /> {startingBatch ? "Iniciando…" : "Começar"}
-              </button>
-            </div>
           </div>
+          <footer className="rodape-modal" data-rodape-expansao="">
+            <button type="button" className="btn-secondary" disabled={startingBatch} onClick={() => setBatch(false)}>Cancelar</button>
+            <button type="button" className="btn-primary" disabled={consultando || startingBatch || !shownUrlTotal || (defaultUrls && availableUrls === null)} onClick={() => void startBatch()}>
+              <Play size={15} aria-hidden="true" /> {startingBatch ? "Iniciando…" : "Começar"}
+            </button>
+          </footer>
         </ModalDoPainel>
       )}
   </>;

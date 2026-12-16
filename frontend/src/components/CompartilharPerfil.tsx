@@ -65,15 +65,17 @@ export function CompartilharPerfil({ id, nome, fechar }: { id: string; nome: str
       </select></label>
       {acessos.map(a => <div className="flex items-center justify-between gap-3" key={a.pessoa_id}>
         <span>{a.nome} · {a.nivel}</span>
-        <button className={tema.botaoSecundario} disabled={ocupado} onClick={() => void salvar(a.pessoa_id, "pessoa")}>Revogar acesso</button>
+        <button type="button" className={tema.botaoSecundario} disabled={ocupado} onClick={() => void salvar(a.pessoa_id, "pessoa")}>Revogar acesso</button>
       </div>)}
       {grupos.map(g => <div className="flex items-center justify-between gap-3" key={g.id}>
         <span>{g.nome} · {g.nivel}</span>
-        <button className={tema.botaoSecundario} disabled={ocupado} onClick={() => void salvar(g.id, "grupo")}>Revogar acesso</button>
+        <button type="button" className={tema.botaoSecundario} disabled={ocupado} onClick={() => void salvar(g.id, "grupo")}>Revogar acesso</button>
       </div>)}
       {erro && <p role="alert">{erro}</p>}
     </div>
-    <footer className="rodape-modal"><button className={tema.botaoSecundario} onClick={fechar}>Fechar</button>
-      <button className={tema.botaoPrimario} disabled={!pessoa || ocupado} onClick={() => void salvar()}>Compartilhar</button></footer>
+    <footer className="rodape-modal">
+      <button type="button" className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
+      <button type="button" className={tema.botaoPrimario} disabled={!pessoa || ocupado} onClick={() => void salvar()}>Compartilhar</button>
+    </footer>
   </ModalDoPainel>;
 }

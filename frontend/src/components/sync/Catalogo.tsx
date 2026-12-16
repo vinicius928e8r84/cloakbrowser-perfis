@@ -24,7 +24,7 @@ function Editor({ p, fechar, gravar }: { p: Produto; fechar: () => void; gravar:
     );
   }
   return (
-    <ModalDoPainel title={p.titulo} onClose={fechar} wide>
+    <ModalDoPainel title="Editar produto" onClose={fechar} tamanho="amplo">
       <div className="corpo-modal grid gap-5">
         <Segmentado rotulo="Detalhes do produto" className="ui-abas-operacao" itens={["Geral", "Variantes", "Imagens"]} valor={aba} alterar={tab} />
         {aba === "Geral" && (
@@ -270,6 +270,7 @@ export function Mapeamento({ dados, salvar }: TelaProps) {
       {modal && (
         <ModalDoPainel
           title={modal === "novo" ? "Novo mapeamento" : "Excluir mapeamento"}
+          tamanho="compacto"
           onClose={() => abrir("")}
         >
           {modal === "novo" ? (

@@ -31,10 +31,6 @@
 .texto-vazio {font-size:14px; color:#687080; padding:40px 12px; text-align:center}
 .abas-loja {width:fit-content; max-width:100%; flex-wrap:wrap}
 .abas-loja button:disabled {opacity:.55}
-dialog.modal-painel.max-w-md[open]:not(.modal-tarefa) {max-width:min(100% - 24px,470px)}
-dialog.modal-painel[open] {overflow-wrap:anywhere}
-dialog.modal-painel[open] > header {border-bottom:0}
-dialog.modal-painel[open] > header button[aria-label=Fechar] {background:#f2f4f7; border-radius:50%}
 @media (max-width:1110px) {
   .grade-comercio {grid-template-columns:repeat(2,minmax(0,1fr))}
   .tres-campos {grid-template-columns:minmax(0,1fr)}

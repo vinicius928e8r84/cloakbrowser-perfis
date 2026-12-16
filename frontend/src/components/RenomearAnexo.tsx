@@ -24,7 +24,7 @@ export function RenomearAnexo({ inicial, pasta, salvar, fechar }: {
       aguardar(false);
     }
   }
-  return createPortal(<ModalDoPainel title={pasta ? "Renomear pasta" : "Renomear arquivo"}
+  return createPortal(<ModalDoPainel tamanho="compacto" title={pasta ? "Renomear pasta" : "Renomear arquivo"}
     onClose={() => { if (!ocupado) fechar(); }}>
     <form onSubmit={evento => { evento.preventDefault(); evento.stopPropagation(); void confirmar(); }}>
       <div className="corpo-modal campos-modal">

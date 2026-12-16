@@ -20,7 +20,7 @@ export function useConfirmacao() {
     responder.current = undefined;
     mostrar(undefined);
   }
-  const dialogo = pergunta && <ModalDoPainel title={pergunta.titulo} onClose={() => concluir(false)}>
+  const dialogo = pergunta && <ModalDoPainel tamanho="compacto" title={pergunta.titulo} onClose={() => concluir(false)}>
     <p className="corpo-modal whitespace-pre-line leading-relaxed text-[#535c6a]">{pergunta.mensagem}</p>
     <footer className="rodape-modal">
       <button type="button" className={tema.botaoSecundario} onClick={() => concluir(false)}>Cancelar</button>

@@ -48,15 +48,15 @@ export function MembrosPorGrupo({ pessoas, local, fechar }: Props) {
     }
   }
 
-  if (avancado) return <ModalDoPainel title="Grupos e contatos" onClose={fechar} wide>
-    <div className="grid gap-5 p-5">
+  if (avancado) return <ModalDoPainel title="Grupos e contatos" onClose={fechar} tamanho="amplo">
+    <div className="corpo-modal grid">
       <p className="text-sm text-[#626c7a]">Os grupos e seus membros são compartilhados com a equipe. Contatos sem conta não recebem acesso.</p>
       <GestaoDeGrupos pessoas={pessoas} />
       <GestaoDeUsuarios permitirCadastro />
     </div>
   </ModalDoPainel>;
 
-  return <ModalDoPainel title="Membros por grupo" className="modal-painel" onClose={fechar}>
+  return <ModalDoPainel title="Membros por grupo" onClose={fechar}>
     <div className="corpo-modal">
       <label><span className="label">Grupo</span>
         <select className="input" value={grupo} onChange={e => setGrupo(e.target.value)}>

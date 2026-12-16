@@ -71,7 +71,10 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
         </tr>;
       })}</tbody>
     </table></TabelaOperacao>
-    {item && dialogo && <ModalDoPainel title={dialogo.acao === "Ver transação" ? "Ver transação" : dialogo.acao + " " + entidade} onClose={() => abrir(null)}>
+    {item && dialogo && <ModalDoPainel
+      title={dialogo.acao === "Ver transação" ? "Detalhes da transação" : dialogo.acao + " " + entidade}
+      tamanho={dialogo.acao === "Excluir" ? "compacto" : dialogo.acao === "Editar" ? "amplo" : "padrao"}
+      onClose={() => abrir(null)}>
       {dialogo.acao === "Editar" ? <form onSubmit={editar}>
         <div className="corpo-modal space-y-4"><CamposLancamento despesa={despesa} item={item} lojas={lojas} simbolo={simbolo} inicial={item.vencimento}/>
           {item.data && <div className="grid gap-3 sm:grid-cols-2">
@@ -81,7 +84,7 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
         </div><footer className="rodape-modal"><button type="button" className={tema.botaoSecundario} onClick={() => abrir(null)}>Cancelar</button>
           <button className={tema.botaoPrimario}>Salvar</button></footer>
       </form> : dialogo.acao === "Excluir" ? <>
-        <p className="corpo-modal">Excluir a {entidade} “{item.titulo}” de {dinheiro(item.previsto)}?</p>{mensagem}
+        <div className="corpo-modal campos-modal"><p>Excluir a {entidade} “{item.titulo}” de {dinheiro(item.previsto)}?</p>{mensagem}</div>
         <footer className="rodape-modal"><button className={tema.botaoSecundario} onClick={() => abrir(null)}>Cancelar</button>
           <button className={tema.botaoPerigo} onClick={() => gravar(item.id, () => null)}>Excluir {entidade}</button></footer>
       </> : <div className="corpo-modal"><dl className="ui-lista dados-transacao">

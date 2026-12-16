@@ -64,7 +64,7 @@ export function SaudeDaConexao({ nome, tipo, resultado, testar, testando, monito
   const recente = amostraAtual(dados, resultado);
   const ok = recente ? Boolean(recente.ip) : resultado?.ok;
   const estado = testando ? "Testando…" : ok == null ? "Sem medição" : ok ? "Conectada" : "Falha na conexão";
-  return <ModalDoPainel title="Saúde da conexão" wide onClose={fechar}>
+  return <ModalDoPainel title="Saúde da conexão" tamanho="amplo" onClose={fechar}>
     <div className="corpo-modal space-y-5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">

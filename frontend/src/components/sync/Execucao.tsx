@@ -91,7 +91,7 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
         </div>
       </section>
       {previa && (
-        <ModalDoPainel title="Prévia da sincronização" onClose={() => mostrar(false)}>
+        <ModalDoPainel title="Prévia da sincronização" tamanho="amplo" onClose={() => mostrar(false)}>
           <div className="corpo-modal grid gap-3">
             <p>Destino · {dados.ativo}</p>
             {!!dados.vitrine.length && <ul className="ui-lista">
@@ -109,7 +109,7 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
         </ModalDoPainel>
       )}
       {aberto && (
-        <ModalDoPainel title="Nova sincronização" onClose={() => abrir(false)}>
+        <ModalDoPainel title="Nova sincronização" tamanho="amplo" onClose={() => abrir(false)}>
           <div className="corpo-modal grid gap-4">
             <Campo label="Checkout de destino">
               <select className={tema.campo} value={destino} onChange={(e) => escolher(e.target.value)}>

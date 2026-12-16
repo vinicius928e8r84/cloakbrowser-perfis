@@ -23,7 +23,7 @@ export function ContaDaDespesa({ metodo, inicial = "" }: { metodo: string; inici
       </>}
     </PainelSeletorLoja>
     <input type="hidden" name="conta" value={conta}/>
-    {adicionando && createPortal(<ModalDoPainel title="Adicionar conta" onClose={() => abrir(false)}>
+    {adicionando && createPortal(<ModalDoPainel title="Adicionar conta" tamanho="compacto" onClose={() => abrir(false)}>
       <form onSubmit={e => {
         e.preventDefault(); e.stopPropagation();
         const texto = nome.trim();

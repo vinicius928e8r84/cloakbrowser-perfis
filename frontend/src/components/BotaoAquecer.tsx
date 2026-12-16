@@ -7,13 +7,14 @@ interface BotaoAquecerProps {
   profileId: string;
   rodando: boolean;
   naBarra?: boolean;
+  erro?: string;
   onErro: (mensagem: string | null) => void;
   onResultado: (mensagem: string) => void;
 }
 
 const INTERVALO_MS = 2000;
 
-export function BotaoAquecer({ profileId, rodando, naBarra = false, onErro, onResultado }: BotaoAquecerProps) {
+export function BotaoAquecer({ profileId, rodando, naBarra = false, erro, onErro, onResultado }: BotaoAquecerProps) {
   const [estado, setEstado] = useState<EstadoDoAquecimento | null>(null);
   const [pedindo, setPedindo] = useState(false);
   const aquecendo = pedindo || estado?.andamento != null;
@@ -64,7 +65,12 @@ export function BotaoAquecer({ profileId, rodando, naBarra = false, onErro, onRe
     <Square size={15} />Parar agente
   </button>;
 
-  if (rodando && !estado?.andamento) return <>{pararAgente}{naBarra && estado && <span className="text-xs">{estado.marca?.texto || "Sem aquecimento em andamento"}</span>}</>;
+  const aviso = erro && <p className="text-sm text-red-600" role="alert">{erro}</p>;
+  if (rodando && !estado?.andamento && !naBarra) return <div className="corpo-modal">
+    {aviso || "Feche o perfil antes de iniciar o aquecimento."}
+  </div>;
+
+  if (rodando && !estado?.andamento) return <>{pararAgente}{estado && <span className="text-xs">{estado.marca?.texto || "Sem aquecimento em andamento"}</span>}</>;
 
   const marca = estado?.marca?.texto;
   const marcaNaTela = marca && (
@@ -75,32 +81,35 @@ export function BotaoAquecer({ profileId, rodando, naBarra = false, onErro, onRe
     return (
       <>
         {pararAgente}
-        <button disabled className="btn-secondary opacity-60 cursor-not-allowed flex items-center gap-1.5">
+        {!naBarra && <div className="corpo-modal">{aviso || rotuloDoAquecimento(estado.andamento)}</div>}
+        {naBarra && <button disabled className="btn-secondary opacity-60 cursor-not-allowed flex items-center gap-1.5">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           <span>{rotuloDoAquecimento(estado.andamento)}</span>
-        </button>
-        {!naBarra && estado.andamento.pode_mostrar_janela && (
-          <button className="btn-secondary flex items-center gap-1.5" onClick={() =>
-            aquecimentoApi.mostrar(profileId).catch(erro => onErro(erro instanceof Error ? erro.message : "Não consegui abrir a janela."))
-          }>
-            <ExternalLink className="h-3.5 w-3.5" />
-            Abrir perfil
-          </button>
-        )}
-        {estado.andamento.fase === "pausado" && (
-          <button
-            onClick={() => aquecimentoApi.assumir(profileId).catch(() => {})}
-            className="btn-secondary flex items-center gap-1.5"
-            title="Passa a usar esta janela como um perfil aberto comum. O aquecimento não conta."
-          >
-            <Hand className="h-3.5 w-3.5" />
-            <span>Assumir esta janela</span>
-          </button>
-        )}
-        {!naBarra && <button onClick={() => aquecimentoApi.parar(profileId).catch(() => {})} className="btn-danger flex items-center gap-1.5">
-          <Square className="h-3.5 w-3.5" />
-          <span>Parar agora</span>
         </button>}
+        <div className={naBarra ? "contents" : "rodape-modal"}>
+          {!naBarra && estado.andamento.pode_mostrar_janela && (
+            <button className="btn-secondary flex items-center gap-1.5" onClick={() =>
+              aquecimentoApi.mostrar(profileId).catch(erro => onErro(erro instanceof Error ? erro.message : "Não consegui abrir a janela."))
+            }>
+              <ExternalLink className="h-3.5 w-3.5" />
+              Abrir perfil
+            </button>
+          )}
+          {estado.andamento.fase === "pausado" && (
+            <button
+              onClick={() => aquecimentoApi.assumir(profileId).catch(() => {})}
+              className="btn-secondary flex items-center gap-1.5"
+              title="Passa a usar esta janela como um perfil aberto comum. O aquecimento não conta."
+            >
+              <Hand className="h-3.5 w-3.5" />
+              <span>Assumir esta janela</span>
+            </button>
+          )}
+          {!naBarra && <button onClick={() => aquecimentoApi.parar(profileId).catch(() => {})} className="btn-danger flex items-center gap-1.5">
+            <Square className="h-3.5 w-3.5" />
+            <span>Parar agora</span>
+          </button>}
+        </div>
       </>
     );
   }
@@ -108,22 +117,27 @@ export function BotaoAquecer({ profileId, rodando, naBarra = false, onErro, onRe
   return (
     <>
       {pararAgente}
-      {marcaNaTela}
-      <CronogramaDoPerfil
-        profileId={profileId}
-        valor={estado?.cronograma ?? null}
-        onMudou={(cronograma) => setEstado((atual) => (atual ? { ...atual, cronograma } : atual))}
-        onErro={onErro}
-      />
-      <button
-        onClick={aquecer}
-        disabled={pedindo}
-        className="btn-secondary flex items-center gap-1.5"
-        title="Visita alguns sites do país do perfil, como uma pessoa, para o perfil ganhar histórico"
-      >
-        {pedindo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Flame className="h-3.5 w-3.5" />}
-        <span>{pedindo ? "Preparando…" : estado?.ultimo?.janela_fechada ? "Aquecer de novo" : "Aquecer"}</span>
-      </button>
+      <div className={naBarra ? "contents" : "corpo-modal campos-modal"}>
+        {marcaNaTela}
+        <CronogramaDoPerfil
+          profileId={profileId}
+          valor={estado?.cronograma ?? null}
+          onMudou={(cronograma) => setEstado((atual) => (atual ? { ...atual, cronograma } : atual))}
+          onErro={onErro}
+        />
+        {aviso}
+      </div>
+      <div className={naBarra ? "contents" : "rodape-modal"}>
+        <button
+          onClick={aquecer}
+          disabled={pedindo}
+          className={naBarra ? "btn-secondary" : "btn-primary"}
+          title="Visita alguns sites do país do perfil, como uma pessoa, para o perfil ganhar histórico"
+        >
+          {pedindo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Flame className="h-3.5 w-3.5" />}
+          <span>{pedindo ? "Preparando…" : estado?.ultimo?.janela_fechada ? "Aquecer de novo" : "Aquecer"}</span>
+        </button>
+      </div>
     </>
   );
 }

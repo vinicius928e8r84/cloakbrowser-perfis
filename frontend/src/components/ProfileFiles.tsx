@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetSt
 import { api } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 import { capturarAnexos, processarAnexos, type DraftAttachment, type SelecaoAnexo } from "../lib/anexosDoPerfil";
+import { CabecalhoModal } from "./ModalDoPainel";
 import { SeletorDeAnexos } from "./SeletorDeAnexos";
 
 export type { DraftAttachment } from "../lib/anexosDoPerfil";
@@ -200,23 +201,13 @@ export function ProfileFilesButton({
       {open && (
         <div
           role="dialog"
-          aria-label="Profile files"
+          aria-label="Arquivos do perfil"
           ref={listaRef} className="ui-popover arquivos-sessao"
         >
-          <div data-cabecalho className="flex items-center justify-between border-b border-border px-3 py-2">
-            <span className="text-sm font-medium">Files for this profile</span>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                triggerRef.current?.focus();
-              }}
-              className={tema.botaoIcone + " p-1"}
-              aria-label="Close"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          <CabecalhoModal flutuante title="Arquivos do perfil" onClose={() => {
+            setOpen(false);
+            triggerRef.current?.focus();
+          }} />
 
           {error && (
             <div className="flex items-start justify-between gap-2 border-b border-border bg-red-600/10 px-3 py-2">
@@ -282,7 +273,11 @@ export function ProfileFilesButton({
             )}
           </div>
 
-          <div className="border-t border-border px-3 py-2">
+          <p className="px-3 py-2 text-[11px] leading-snug text-gray-500">
+            In the page's file dialog, pick{" "}
+            <span className="text-gray-400">Uploads — {profileName}</span> in the sidebar.
+          </p>
+          <footer className="rodape-modal">
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
@@ -292,11 +287,7 @@ export function ProfileFilesButton({
               <FileUp className="h-3.5 w-3.5" />
               <span>{uploading ? "Uploading..." : "Upload a file"}</span>
             </button>
-            <p className="mt-2 text-[11px] leading-snug text-gray-500">
-              In the page's file dialog, pick{" "}
-              <span className="text-gray-400">Uploads — {profileName}</span> in the sidebar.
-            </p>
-          </div>
+          </footer>
         </div>
       )}
     </div>

@@ -56,7 +56,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
           );
         })}
       </ul>
-      {detalhe && <ModalDoPainel title={`Detalhes de ${detalhe.nome}`} className="modal-processo" onClose={() => setDetalhe(null)}>
+      {detalhe && <ModalDoPainel title={`Detalhes de ${detalhe.nome}`} className="modal-processo" tamanho="compacto" onClose={() => setDetalhe(null)}>
         <div className="corpo-modal">
           <p role="status">{detalhe.nome} {situacao(userInfo, detalhe.campo)}</p>
           <p>A busca consulta apenas os dados da seção Usuário deste perfil.</p>

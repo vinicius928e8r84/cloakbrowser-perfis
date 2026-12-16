@@ -1,9 +1,9 @@
 import { abrirAbaixo } from "../lib/abrirAbaixo";
-import { Bell, CheckCheck, ChevronRight, Clock, MessageSquare, X } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, Clock, MessageSquare } from "lucide-react";
 import { tema } from "../lib/temaClocap";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { crmApi, type PessoaDoCrm } from "../lib/crmApi";
-import { ModalDoPainel } from "./ModalDoPainel";
+import { CabecalhoModal, ModalDoPainel } from "./ModalDoPainel";
 import { PainelDaTarefa } from "./PainelDaTarefa";
 
 const tipos: Record<string, string> = {
@@ -37,10 +37,7 @@ function PainelDeAvisos({ sino, fechar, children }: { sino?: HTMLButtonElement; 
     onKeyDown={e => {
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); voltar(); }
     }}>
-    <header data-cabecalho className="flex items-center justify-between gap-2 border-b border-(--ui-borda) px-4 py-3">
-      <h2 className="text-base font-semibold">Notificações</h2>
-      <button type="button" className={tema.botaoIcone} aria-label="Fechar" onClick={voltar}><X size={16} /></button>
-    </header>
+    <CabecalhoModal flutuante title="Notificações" onClose={voltar} />
     {children}
   </div>;
 }

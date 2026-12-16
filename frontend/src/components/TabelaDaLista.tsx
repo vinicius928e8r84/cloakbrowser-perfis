@@ -122,13 +122,13 @@ export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: 
         </p>
       )}
 
-      {editar && !somenteLeitura && <ModalDoPainel title="Endereço da lista" onClose={() => definir(undefined)}>
+      {editar && !somenteLeitura && <ModalDoPainel tamanho="compacto" title="Endereço da lista" onClose={() => definir(undefined)}>
         <div className="corpo-modal campos-modal"><label><span className="label">URL</span>
           <input className="input" value={editar.texto} onChange={e => definir({ ...editar, texto: e.target.value })} />
         </label></div>
         <footer className="rodape-modal">
-          <button className="btn-secondary" onClick={() => definir(undefined)}>Cancelar</button>
-          <button className="btn-primary" disabled={!editar.texto.trim()} onClick={() => {
+          <button type="button" className="btn-secondary" onClick={() => definir(undefined)}>Cancelar</button>
+          <button type="button" className="btn-primary" disabled={!editar.texto.trim()} onClick={() => {
             mudarItem(editar.indice, { texto: editar.texto.trim() });
             definir(undefined);
           }}>Salvar</button>

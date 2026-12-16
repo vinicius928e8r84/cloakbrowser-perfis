@@ -136,7 +136,7 @@ describe("panel steadiness", () => {
   it("gives its controls a real hit target, not a 14px one", () => {
     renderButton();
     fireEvent.click(screen.getByTitle("Files available to this profile"));
-    for (const label of ["Close", "Remove weekly report.csv"]) {
+    for (const label of ["Fechar", "Remove weekly report.csv"]) {
       expect(screen.getByLabelText(label).className).toContain("p-1");
     }
   });
@@ -145,7 +145,7 @@ describe("panel steadiness", () => {
     renderButton();
     const trigger = screen.getByTitle("Files available to this profile");
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByLabelText("Close"));
+    fireEvent.click(screen.getByLabelText("Fechar"));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });

@@ -112,7 +112,7 @@ export function EntrarNaConta({ fechar, primeira = false, trocar = false, cadast
   );
 
   if (fechar) {
-    return <ModalDoPainel title={primeira ? "Criar primeira conta Admin" : trocar ? "Trocar de conta" : "Entrar com e-mail"}
+    return <ModalDoPainel tamanho="compacto" title={primeira ? "Criar primeira conta Admin" : trocar ? "Trocar de conta" : "Entrar com e-mail"}
       onClose={() => { if (!ocupado) fechar(); }}>{formulario}</ModalDoPainel>;
   }
 
@@ -147,7 +147,7 @@ export function AlterarSenha({ obrigatoria, fechar }: { obrigatoria: boolean; fe
       bloquear(false);
     }
   }
-  return <ModalDoPainel title={obrigatoria ? "Substitua a senha temporária" : "Alterar senha"} onClose={() => { if (!ocupado) fechar(); }}>
+  return <ModalDoPainel tamanho="compacto" title={obrigatoria ? "Substitua a senha temporária" : "Alterar senha"} onClose={() => { if (!ocupado) fechar(); }}>
     <form onSubmit={enviar}>
       <div className="corpo-modal campos-modal">
         <label className={tema.rotulo}>Senha atual

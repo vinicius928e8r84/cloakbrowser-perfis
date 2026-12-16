@@ -3,10 +3,11 @@ import { FileUp, FolderPlus } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { selecionarArquivos, selecionarPastas, type SelecaoAnexo } from "../lib/anexosDoPerfil";
 
-export function SeletorDeAnexos({ disabled, onSelect, singleButton = false }: {
+export function SeletorDeAnexos({ disabled, onSelect, singleButton = false, noRodape = false }: {
   disabled: boolean;
   onSelect: (itens: SelecaoAnexo[]) => void;
   singleButton?: boolean;
+  noRodape?: boolean;
 }) {
   const arquivos = useRef<HTMLInputElement>(null);
   const pastas = useRef<HTMLInputElement>(null);
@@ -30,18 +31,19 @@ export function SeletorDeAnexos({ disabled, onSelect, singleButton = false }: {
     };
   }, [expanded, disabled]);
   const classe = singleButton ? "" : "btn-secondary inline-flex items-center gap-2";
-  const choices = (
-    <>
-      <button type="button" className={classe} disabled={disabled}
-        onClick={() => { setExpanded(false); arquivos.current?.click(); }}>
-        <FileUp size={16} aria-hidden="true" /> {singleButton ? "Arquivos" : "Anexar arquivos"}
-      </button>
-      <button type="button" className={classe} disabled={disabled}
-        onClick={() => { setExpanded(false); pastas.current?.click(); }}>
-        <FolderPlus size={16} aria-hidden="true" /> {singleButton ? "Pastas" : "Anexar pastas"}
-      </button>
-    </>
+  const anexarArquivos = (
+    <button type="button" className={noRodape ? "btn-primary" : classe} disabled={disabled}
+      onClick={() => { setExpanded(false); arquivos.current?.click(); }}>
+      <FileUp size={16} aria-hidden="true" /> {singleButton ? "Arquivos" : "Anexar arquivos"}
+    </button>
   );
+  const anexarPastas = (
+    <button type="button" className={classe} disabled={disabled}
+      onClick={() => { setExpanded(false); pastas.current?.click(); }}>
+      <FolderPlus size={16} aria-hidden="true" /> {singleButton ? "Pastas" : "Anexar pastas"}
+    </button>
+  );
+  const choices = noRodape ? <>{anexarPastas}{anexarArquivos}</> : <>{anexarArquivos}{anexarPastas}</>;
   return (
     <>
       <input ref={arquivos} type="file" multiple className="hidden" aria-label="Selecionar anexos" disabled={disabled}

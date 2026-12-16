@@ -187,7 +187,6 @@ textarea:is(.ui-campo, .input) { min-height: 80px; }
   .pagina-perfis .lista-perfis .descricao-na-lista { width: 100%; }
   .documentacao-web nav { gap: 2px; }
   .documentacao-web section { overflow-wrap: anywhere; }
-  dialog.modal-painel[open] { max-height: calc(100dvh - 32px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn-primary, .btn-secondary, .btn-danger, .ui-icone { transition: none; }

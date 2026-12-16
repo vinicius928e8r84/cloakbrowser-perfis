@@ -12,6 +12,17 @@ export function PastaDeDados({ fechar }: { fechar?: () => void }) {
     <p className="corpo-modal" role="status">{error || "Carregando pasta…"}</p>
   </ModalDoPainel> : null;
 
+  const acao = (
+    <button
+      onClick={() => move(other.trim() || undefined)}
+      disabled={busy || folder.pinned_by_env}
+      className={tema.botaoPrimario}
+    >
+      {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+      <span>{other.trim() ? "Mover para esta pasta" : "Mover a pasta de dados"}</span>
+    </button>
+  );
+
   const conteudo = (
     <div className="space-y-3">
       {fechar && <p className="text-sm">Pasta atual<small className="block break-all">{folder.path}</small></p>}
@@ -42,14 +53,7 @@ export function PastaDeDados({ fechar }: { fechar?: () => void }) {
               onChange={(e) => setOther(e.target.value)}
               placeholder={folder.standard_path}
             />
-            <button
-              onClick={() => move(other.trim() || undefined)}
-              disabled={busy || folder.pinned_by_env}
-              className={tema.botaoPrimario + " ml-auto"}
-            >
-              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>{other.trim() ? "Mover para esta pasta" : "Mover a pasta de dados"}</span>
-            </button>
+            {!fechar && acao}
           </div>
           <p className="text-xs text-gray-500">
             Escreva o caminho completo de uma pasta nova ou vazia, fora de nuvem e de rede. Em
@@ -76,5 +80,9 @@ export function PastaDeDados({ fechar }: { fechar?: () => void }) {
         <p>Mantenha este Mac ligado até o fim da transferência.</p>
       </div> : conteudo}
     </div>
+    {!busy && !moved && <footer className="rodape-modal">
+      <button type="button" className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
+      {acao}
+    </footer>}
   </ModalDoPainel>;
 }

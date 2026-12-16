@@ -1,14 +1,28 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
-export function ModalDoPainel({ title, children, onClose, wide = false, claro = true, className = "", actionRef }: {
+type Cabecalho = {
   title: string;
-  children: ReactNode;
   onClose: () => void;
-  wide?: boolean;
+};
+
+export function CabecalhoModal({ title, onClose, flutuante }: Cabecalho & {
+  flutuante?: boolean;
+}) {
+  return (
+    <header data-cabecalho={flutuante ? "" : undefined} className="cabecalho-modal">
+      <h2>{title}</h2>
+      <button type="button" className="ui-icone p-1" aria-label="Fechar" onClick={onClose}>
+        <X size={16} aria-hidden="true" />
+      </button>
+    </header>
+  );
+}
+
+export function ModalDoPainel({ title, children, onClose, tamanho = "padrao", className = "" }: Cabecalho & {
+  children: ReactNode;
+  tamanho?: "compacto" | "padrao" | "amplo";
   className?: string;
-  claro?: boolean;
-  actionRef?: (node: HTMLDivElement | null) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -33,15 +47,10 @@ export function ModalDoPainel({ title, children, onClose, wide = false, claro = 
       ref={ref}
       aria-label={title}
       onCancel={(event) => { event.preventDefault(); event.stopPropagation(); onClose(); }}
-      className={`${claro ? "modal-painel" : ""} ${className} fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-[20px] border shadow-2xl backdrop:bg-[#0f1620]/45 ${claro ? "border-[#e4e7ed] bg-white text-[#191d26]" : "border-slate-700 bg-[#141c29] text-slate-100"} ${wide ? "max-w-3xl" : "max-w-md"}`}
+      data-tamanho={tamanho}
+      className={`modal-painel fixed inset-0 m-auto overflow-y-auto rounded-[20px] ${className}`}
     >
-      <header className={`sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4 ${claro ? "border-[#e4e7ed] bg-white" : "border-slate-700 bg-[#141c29]"}`}>
-        <h2 className={`text-[21px] ${claro ? "font-semibold text-[#191d26]" : "font-semibold"}`}>{title}</h2>
-        <div className="ml-2 flex shrink-0 items-center gap-2">
-          {actionRef && <div ref={actionRef} />}
-          <button type="button" className="ui-icone" aria-label="Fechar" onClick={onClose}><X size={16} /></button>
-        </div>
-      </header>
+      <CabecalhoModal title={title} onClose={onClose} />
       {children}
     </dialog>
   );

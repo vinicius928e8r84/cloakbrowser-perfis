@@ -56,7 +56,7 @@ export function DuplicateProfileDialog({ duplicateProfile, onDuplicate, onCopied
       </div>
       <footer className="rodape-modal">
         <button className={tema.botaoSecundario} type="button" disabled={salvando} onClick={onClose}>{copia ? "Manter nome atual" : "Cancelar"}</button>
-        <button className={tema.botaoPrimario} disabled={salvando || !nome.trim() || !!duplicateProfile.trava}>{copia ? "Salvar nome" : "Duplicar"}</button>
+        <button type="submit" className={tema.botaoPrimario} disabled={salvando || !nome.trim() || !!duplicateProfile.trava}>{copia ? "Salvar nome" : "Duplicar"}</button>
       </footer>
     </form>
   </ModalDoPainel>;

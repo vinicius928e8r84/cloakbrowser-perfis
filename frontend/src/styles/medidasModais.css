@@ -1,26 +1,86 @@
 dialog.modal-painel[open] {
+  --largura-modal: 540px;
+  --altura-rodape: calc(var(--ui-altura) + 2 * var(--ui-espaco-campo) + 1px);
+  width: var(--largura-modal);
+  max-width: calc(100% - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-borda) transparent;
+  text-align: left;
   font-size: var(--ui-texto-corpo);
   line-height: 20px;
   scroll-padding-block: calc(var(--ui-recuo-modal) + var(--ui-tamanho-icone) + var(--ui-espaco-campo)) var(--ui-espaco-campo);
 }
 
-dialog.modal-painel[open][aria-label] > header {
+dialog.modal-painel[data-tamanho=compacto] { --largura-modal: 440px; }
+dialog.modal-painel[data-tamanho=amplo] { --largura-modal: 680px; }
+
+.cabecalho-modal {
+  display: flex;
   flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--ui-espaco-campo);
+  background: var(--ui-painel);
+  color: var(--ui-texto);
+}
+
+dialog.modal-painel[open] > .cabecalho-modal {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   padding: var(--ui-recuo-modal) var(--ui-recuo-modal) var(--ui-espaco-acao);
 }
 
-dialog.modal-painel[open] > header > h2 {
+dialog.modal-painel .info-painel:not(:has(> svg)) { display: block; }
+dialog.modal-painel .corpo-modal > label:has([aria-label="Cronograma de aquecimento"]) { width: 100%; }
+
+.cabecalho-modal > h2 {
   min-width: 0;
-  font-size: var(--ui-texto-modal);
-  line-height: 1.3;
+  padding-block: 3px;
+  max-height: max(58px, 26dvh);
+  overflow-y: auto;
   overflow-wrap: anywhere;
+  text-align: left;
+  font-size: var(--ui-texto-modal);
+  line-height: 26px;
+  letter-spacing: -.035em;
+  font-weight: 600;
 }
 
-dialog.modal-painel[open] > header > div {
-  margin-inline-start: 0;
-  gap: var(--ui-espaco-acao);
+.cabecalho-modal > button.ui-icone {
+  flex: none;
+  align-self: flex-start;
+  border-radius: 50%;
+  background: var(--ui-neutro);
+  color: var(--ui-rotulo);
 }
+
+.cabecalho-modal > button.ui-icone:hover { color: var(--ui-link); }
+.ui-popover .cabecalho-modal {
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ui-borda);
+}
+.ui-popover .cabecalho-modal h2 { font-size: var(--ui-texto-secao); }
+
+dialog.modal-painel .ajustes-painel .grade-ajustes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+dialog.modal-painel .ajustes-painel nav[aria-label] {
+  display: flex;
+  padding: 0;
+  gap: var(--ui-espaco-acao);
+  border: 0;
+}
+
+dialog.modal-painel .grade-ajustes > nav select.ajuste-compacto { display: block; flex: 1; }
+dialog.modal-painel .grade-ajustes > nav button:not([aria-haspopup]) { display: none; }
+dialog.modal-painel .grade-ajustes > nav button[aria-haspopup] { width: auto; margin: 0; }
 
 dialog.modal-painel[open][aria-label] .corpo-modal,
 dialog.modal-painel[open] > :is(.p-4, .p-5) {
@@ -45,10 +105,6 @@ dialog.modal-painel[open] .dupla-campos {
 @media (min-width: 640px) {
   dialog.modal-painel[open] .dupla-campos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  dialog.modal-painel.modal-conexao[open].max-w-md {
-    max-width: 560px;
   }
 }
 
@@ -99,6 +155,10 @@ dialog.modal-painel[open] :is(.corpo-modal, .p-5) > .flex:last-child:has(> .btn-
 }
 
 dialog.modal-painel[open] .rodape-modal {
+  flex: none;
+  margin: 0;
+  border-top: 1px solid var(--ui-borda);
+  background: var(--ui-painel);
   padding: var(--ui-espaco-campo) var(--ui-recuo-modal);
 }
 
@@ -111,7 +171,10 @@ dialog.modal-painel[open] .rodape-modal > .flex {
 
 dialog.modal-painel[open] .rodape-modal :is(.btn-primary, .btn-secondary, .btn-danger) {
   min-height: var(--ui-altura);
+  min-width: min(104px, 100%);
   font-size: var(--ui-texto-corpo);
+  white-space: normal;
+  text-wrap: balance;
 }
 
 dialog.modal-painel[open] .corpo-modal > .flex.items-end > label.w-24 {
@@ -179,34 +242,29 @@ dialog.modal-painel[open] .controles-aquecimento > .grid > .flex {
 }
 
 @media (max-width: 540px) {
-  dialog.modal-painel[open] .rodape-modal > :is(.btn-primary, .btn-secondary, .btn-danger),
-  dialog.modal-painel[open] .corpo-modal > .flex.justify-end > button {
+  dialog.modal-painel[open] .rodape-modal > :is(.btn-primary, .btn-secondary, .btn-danger) {
     flex: 1 1 auto;
     padding-inline: 10px;
   }
+  dialog.modal-painel[open] .rodape-modal > button { margin-inline: 0; }
+  dialog.modal-painel[open] .rodape-modal > .flex { margin-inline-start: auto; }
 }
 
 @media (min-height: 521px) {
   dialog.modal-painel[open]:has(.rodape-modal) {
-    scroll-padding-bottom: calc(var(--ui-altura) + 2 * var(--ui-espaco-campo) + var(--ui-espaco-acao));
+    scroll-padding-bottom: calc(var(--altura-rodape) + var(--ui-espaco-acao));
   }
 
   dialog.modal-painel[open] > .rodape-modal,
-  dialog.modal-painel[open] > form > .rodape-modal {
+  dialog.modal-painel[open] > :is(form, [role=alertdialog]) > .rodape-modal,
+  dialog.modal-painel[open] > form > fieldset > .rodape-modal {
     position: sticky;
     bottom: 0;
     z-index: 2;
-    background: var(--ui-painel);
-    border-top-color: var(--ui-borda);
   }
 }
 
 @media (max-height: 520px) {
-  dialog.modal-painel[open] {
-    scroll-padding-block: var(--ui-espaco-campo);
-  }
-
-  dialog.modal-painel[open] > header {
-    position: static;
-  }
+  dialog.modal-painel[open] { scroll-padding-block: var(--ui-espaco-campo); }
+  dialog.modal-painel[open] > .cabecalho-modal { position: static; }
 }

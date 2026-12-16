@@ -377,19 +377,20 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
           />}
         />
       </div>
-      {warmupId && <ModalDoPainel title="Aquecimento" onClose={() => setWarmupId(null)}>
-        <div className="flex flex-wrap items-center gap-3 p-5">
-          <BotaoAquecer key={warmupId} profileId={warmupId} rodando={profiles.some((profile) => profile.id === warmupId && profile.status === "running")} onErro={erroDoAquecimento} onResultado={setNotice} />
-          {launchError && <p className="w-full text-sm text-red-300" role="alert">{launchError.message}</p>}
-        </div>
+      {warmupId && <ModalDoPainel title="Aquecimento" tamanho="compacto" onClose={() => setWarmupId(null)}>
+        <BotaoAquecer key={warmupId} profileId={warmupId} rodando={profiles.some((profile) => profile.id === warmupId && profile.status === "running")}
+          erro={launchError?.message} onErro={erroDoAquecimento} onResultado={setNotice} />
       </ModalDoPainel>}
       <ProfileCreateDialogs view={view} setView={setView} criando={() => creating.current} somenteManual={essencial}
         error={error} handleCreate={handleCreate} importarLote={importarLote} systemStatus={systemStatus} />
 
           {view === "edit" && selected && selected.archived_at && (
-            <ModalDoPainel title={selected.name} onClose={() => setView("empty")} wide>
-              <div className="p-4"><UnarchiveButton onUnarchive={() => handleUnarchive(selected.id)} /></div>
+            <ModalDoPainel title={selected.name} onClose={() => setView("empty")} tamanho="amplo">
               <ArchivedProfileDetail profile={selected} />
+              <footer className="rodape-modal">
+                <button type="button" className="btn-secondary" onClick={() => setView("empty")}>Cancelar</button>
+                <UnarchiveButton onUnarchive={() => handleUnarchive(selected.id)} />
+              </footer>
             </ModalDoPainel>
           )}
 

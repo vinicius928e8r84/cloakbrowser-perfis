@@ -39,15 +39,20 @@ export function TagsEmLote({ perfis, tags, salvar, concluir }: Props) {
       <Tag size={15} /> Aplicar tags
     </button>
     {!!ids.length && <ModalDoPainel title="Adicionar tags" onClose={() => { if (!ocupado) setIds([]); }}>
-      <form className="space-y-4 p-5 text-sm" onSubmit={e => { e.preventDefault(); void aplicar(new FormData(e.currentTarget)); }}>
-        <p>{perfis.map(p => p.name).join(", ")}</p>
-        {alterada ? <p role="alert">A seleção mudou ou inclui um perfil bloqueado. Confira os perfis.</p> :
-          tags.map(t => <label key={t.tag} className="flex items-center gap-2">
-            <input disabled={ocupado} type="checkbox" name="tag" value={t.tag} />{t.tag}
-          </label>)}
-        {!tags.length && <p>Adicione uma tag ao grupo primeiro.</p>}
-        {erro && <p role="alert" className="text-red-400">{erro}</p>}
-        <button type="submit" disabled={ocupado || alterada || !tags.length} className={tema.botaoPrimario}>Aplicar tags</button>
+      <form onSubmit={e => { e.preventDefault(); void aplicar(new FormData(e.currentTarget)); }}>
+        <div className="corpo-modal campos-modal">
+          <p>{perfis.map(p => p.name).join(", ")}</p>
+          {alterada ? <p role="alert">A seleção mudou ou inclui um perfil bloqueado. Confira os perfis.</p> :
+            tags.map(t => <label key={t.tag} className="flex items-center gap-2">
+              <input disabled={ocupado} type="checkbox" name="tag" value={t.tag} />{t.tag}
+            </label>)}
+          {!tags.length && <p>Adicione uma tag ao grupo primeiro.</p>}
+          {erro && <p role="alert" className="text-red-400">{erro}</p>}
+        </div>
+        <footer className="rodape-modal">
+          <button type="button" className={tema.botaoSecundario} disabled={ocupado} onClick={() => setIds([])}>Cancelar</button>
+          <button type="submit" disabled={ocupado || alterada || !tags.length} className={tema.botaoPrimario}>Aplicar tags</button>
+        </footer>
       </form>
     </ModalDoPainel>}
   </>;

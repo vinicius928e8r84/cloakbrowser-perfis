@@ -187,8 +187,8 @@ export function MenuDaHome({ section, onSelect, onSettings, recolhida = false, l
       </aside>
       {(senha || conta?.senhaTemporaria) && <AlterarSenha fechar={conta?.senhaTemporaria ? sair : () => alterarSenha(false)} obrigatoria={!!conta?.senhaTemporaria} />}
       {entrar && <EntrarNaConta primeira={pessoas === 0} trocar={!!conta?.id} fechar={() => pedirConta(false)} />}
-      {aberta && conta && <ModalDoPainel className="modal-painel" title="Opções da conta" onClose={() => setAberta(false)}>
-        <div className="corpo-modal" style={{ paddingBottom: 10 }}>
+      {aberta && conta && <ModalDoPainel title="Opções da conta" onClose={() => setAberta(false)}>
+        <div className="corpo-modal">
           <div className="linha-painel">
             <span className="avatar-painel">{iniciais(conta.nome)}</span>
             <span>{conta.nome}<small>{rotuloDoPapel(conta.papel)}</small></span>

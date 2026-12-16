@@ -133,7 +133,7 @@ export function Caixa({ socioIds, socios, percentuais, salvarSocios, moeda, simb
   </div><div className="bloco-painel space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-semibold">{receita ? "Recebimentos" : "Contas e pagamentos"}</h2>
       <button className={tema.botaoPrimario} onClick={() => { abrirNovo(true); avisar(""); }}><Plus size={16}/>{receita ? "Adicionar receita" : "Adicionar despesa"}</button></div>
-    {novo && <ModalDoPainel title={receita ? "Nova receita" : "Nova despesa"} onClose={() => abrirNovo(false)}>
+    {novo && <ModalDoPainel title={receita ? "Nova receita" : "Nova despesa"} tamanho="amplo" onClose={() => abrirNovo(false)}>
       <form onSubmit={salvar}>
         <div className="corpo-modal">
           <CamposLancamento despesa={!receita} simbolo={simbolo} lojas={lojas} inicial={periodo.fim}/>

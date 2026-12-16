@@ -48,7 +48,7 @@ export function NovaConexao(props: (Novo | Editar) & { fechar: () => void }) {
       setOcupado(false);
     }
   }
-  return <ModalDoPainel title={edicao ? "Editar conexão" : "Nova conexão"} className={modo === "manual" ? "modal-conexao" : ""} onClose={() => { if (!ocupado) fechar(); }}>
+  return <ModalDoPainel title={edicao ? "Editar conexão" : "Nova conexão"} tamanho={modo === "manual" ? "amplo" : "padrao"} onClose={() => { if (!ocupado) fechar(); }}>
     {!modo ? <div className="corpo-modal grid gap-2">
       {([
         ["perfil", "Selecionar perfil", "Usar as credenciais salvas no perfil.", ContactRound],
@@ -61,8 +61,8 @@ export function NovaConexao(props: (Novo | Editar) & { fechar: () => void }) {
         <span className="flex-1">{titulo}<small id={"descricao-conexao-" + opcao}>{descricao}</small></span>
         <ChevronRight size={16} />
       </button>)}
-    </div> : <form onSubmit={confirmar}><fieldset disabled={ocupado} className="min-w-0">
-      <div className={"corpo-modal campos-modal " + (modo === "manual" ? "dupla-campos" : "")}>
+    </div> : <form onSubmit={confirmar}>
+      <fieldset disabled={ocupado} className={"corpo-modal campos-modal min-w-0" + (modo === "manual" ? " dupla-campos" : "")}>
       {modo === "perfil" ? <>
         <label><span className="label">Perfil com Redirect</span>
           <select className="input" required value={id} onChange={e => { setId(e.target.value); setFormato(""); setErro(""); }}>
@@ -87,9 +87,11 @@ export function NovaConexao(props: (Novo | Editar) & { fechar: () => void }) {
         <div className="col-span-full grid min-w-0 gap-3 rounded-xl border border-[#e4e7ed] bg-[#f8f9fb] p-3.5"><DadosDoRedirect /></div>
       </>}
       {erro && <p role="alert" className="col-span-full text-sm text-[#bf3854]">{erro}</p>}
-      </div>
-      <footer className="rodape-modal sticky bottom-0 bg-white"><button className={tema.botaoSecundario} type="button" onClick={() => { if (edicao) { fechar(); return; } setModo(null); setId(""); setFormato(""); setErro(""); }}>{edicao ? "Cancelar" : "Voltar"}</button>
-        <button className={tema.botaoPrimario} disabled={ocupado || (modo === "perfil" && !perfil) || !(perfil?.formato || formato)}>{edicao ? (ocupado ? "Salvando…" : "Salvar alterações") : (ocupado ? "Conectando…" : "Conectar Shopify")}</button></footer>
-    </fieldset></form>}
+      </fieldset>
+      <footer className="rodape-modal">
+        <button className={tema.botaoSecundario} type="button" disabled={ocupado} onClick={() => { if (edicao) { fechar(); return; } setModo(null); setId(""); setFormato(""); setErro(""); }}>{edicao ? "Cancelar" : "Voltar"}</button>
+        <button className={tema.botaoPrimario} disabled={ocupado || (modo === "perfil" && !perfil) || !(perfil?.formato || formato)}>{edicao ? (ocupado ? "Salvando…" : "Salvar alterações") : (ocupado ? "Conectando…" : "Conectar Shopify")}</button>
+      </footer>
+    </form>}
   </ModalDoPainel>;
 }

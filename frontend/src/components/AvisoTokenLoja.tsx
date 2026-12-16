@@ -75,7 +75,7 @@ export function AvisoTokenLoja({ mensagem, perfil, logins, fechar, abrirLogins, 
     : pronto ? "Aplicativo Loja online configurado."
       : falhou ? "A preparação automática parou." : mensagem;
   return <ModalDoPainel title="Token da Loja online" onClose={fechar}>
-    <div className="space-y-4 p-5 text-sm">
+    <div className="corpo-modal space-y-4">
       <p role="status">{titulo}</p>
       {!rodando && !pronto && !falhou && <>
         <p>Escolha como preparar as credenciais do aplicativo Loja online.</p>
@@ -91,22 +91,14 @@ export function AvisoTokenLoja({ mensagem, perfil, logins, fechar, abrirLogins, 
       {falhou && status?.manual && <p>Resolva a pendência na janela do perfil e tente novamente, ou configure manualmente.</p>}
       {erro && <p role="alert" className="text-red-400">{erro}</p>}
       {!temOutlook && !rodando && !pronto && <p role="status">Cadastre o e-mail e a senha do Outlook para gerar automaticamente.</p>}
-      {pronto ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-primary" onClick={fechar}>Fechar</button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {!rodando && (
-            <button type="button" className="btn-primary inline-flex items-center gap-2"
-              disabled={!temOutlook || iniciando} onClick={() => void iniciar()}>
-              {iniciando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <KeyRound size={16} />}
-              {falhou ? "Tentar novamente" : "Gerar automaticamente"}
-            </button>
-          )}
-          <button type="button" className="btn-secondary" onClick={() => abrirLogins(true)}>Configurar manualmente</button>
-        </div>
-      )}
     </div>
+    {!pronto && <footer className="rodape-modal">
+      <button type="button" className="btn-secondary" onClick={() => abrirLogins(true)}>Configurar manualmente</button>
+      {!rodando && <button type="button" className="btn-primary"
+        disabled={!temOutlook || iniciando} onClick={() => void iniciar()}>
+        {iniciando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <KeyRound size={16} />}
+        {falhou ? "Tentar novamente" : "Gerar automaticamente"}
+      </button>}
+    </footer>}
   </ModalDoPainel>;
 }

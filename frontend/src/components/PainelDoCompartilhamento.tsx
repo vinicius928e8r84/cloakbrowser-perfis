@@ -139,22 +139,23 @@ export function PainelDoCompartilhamento() {
                 )}
               </div>
               {confirmando === mac.id && (
-                <ModalDoPainel title={"Remover " + mac.nome + "?"} onClose={() => { if (!ocupado) setConfirmando(null); }}>
-                <div className="corpo-modal space-y-4 text-sm">
-                  <p>
-                    Marcar {mac.nome} como fora? Remova o aparelho da rede privada separadamente.
-                    Nenhum perfil é apagado.
-                  </p>
-                  <div className="flex gap-3">
-                    <button disabled={ocupado} onClick={() => tirar(mac.id)} className="btn-primary">
-                      Marcar como fora
-                    </button>
-                    <button disabled={ocupado} onClick={() => setConfirmando(null)} className="btn-secondary">
+                <ModalDoPainel tamanho="compacto" title={"Remover " + mac.nome + "?"} onClose={() => { if (!ocupado) setConfirmando(null); }}>
+                  <div className="corpo-modal space-y-4 text-sm">
+                    <p>
+                      Marcar {mac.nome} como fora? Remova o aparelho da rede privada separadamente.
+                      Nenhum perfil é apagado.
+                    </p>
+                    {erro && <p role="alert">{erro}</p>}
+                  </div>
+                  <footer className="rodape-modal">
+                    <button type="button" disabled={ocupado} onClick={() => setConfirmando(null)} className="btn-secondary">
                       Cancelar
                     </button>
-                  </div>
-                {erro && <p role="alert">{erro}</p>}
-                </div></ModalDoPainel>
+                    <button type="button" disabled={ocupado} onClick={() => tirar(mac.id)} className="btn-danger">
+                      Marcar como fora
+                    </button>
+                  </footer>
+                </ModalDoPainel>
               )}
             </li>
           ))}
@@ -178,47 +179,29 @@ export function PainelDoCompartilhamento() {
           <ModalDoPainel title="Folha de recuperação" onClose={() => {
             if (!ocupado) { setPedindoSenha(false); setSenhaDoMac(""); }
           }}>
-          <form className="corpo-modal campos-modal"
-            onSubmit={(e) => {
-              e.preventDefault();
-              imprimir();
-            }}
-          >
-            <div className="info-painel flex gap-3">
-              <KeyRound size={20} className="shrink-0" />
-              <p>A folha de recuperação contém os dados de acesso ao backup. Guarde a cópia impressa em um local seguro.</p>
-            </div>
-            <label className="label" htmlFor="senha-do-mac">
-              Senha deste Mac
-            </label>
-            <input
-              id="senha-do-mac"
-              type="password"
-              className="input"
-              autoComplete="off"
-              value={senhaDoMac}
-              onChange={(e) => setSenhaDoMac(e.target.value)}
-            />
-            <p className="text-xs text-gray-500">
-              A folha leva a senha do restic. Por isso o Manager pede a senha que você usa para entrar neste Mac.
-            </p>
-            <div className="flex gap-3">
-              <button type="submit" disabled={ocupado || !senhaDoMac} className="btn-primary">
-                Continuar
-              </button>
-              <button
-                type="button" disabled={ocupado}
-                onClick={() => {
-                  setPedindoSenha(false);
-                  setSenhaDoMac("");
-                }}
-                className="btn-secondary"
-              >
-                Cancelar
-              </button>
-            </div>
-          {erro && <p role="alert">{erro}</p>}
-          </form></ModalDoPainel>
+            <form onSubmit={(e) => { e.preventDefault(); imprimir(); }}>
+              <div className="corpo-modal campos-modal">
+                <div className="info-painel flex gap-3">
+                  <KeyRound size={20} className="shrink-0" />
+                  <p>A folha de recuperação contém os dados de acesso ao backup. Guarde a cópia impressa em um local seguro.</p>
+                </div>
+                <label>
+                  <span className="label">Senha deste Mac</span>
+                  <input id="senha-do-mac" type="password" className="input" autoComplete="off"
+                    value={senhaDoMac} onChange={(e) => setSenhaDoMac(e.target.value)} />
+                </label>
+                <p className="text-xs text-gray-500">
+                  A folha leva a senha do restic. Por isso o Manager pede a senha que você usa para entrar neste Mac.
+                </p>
+                {erro && <p role="alert">{erro}</p>}
+              </div>
+              <footer className="rodape-modal">
+                <button type="button" disabled={ocupado} className="btn-secondary"
+                  onClick={() => { setPedindoSenha(false); setSenhaDoMac(""); }}>Cancelar</button>
+                <button type="submit" disabled={ocupado || !senhaDoMac} className="btn-primary">Continuar</button>
+              </footer>
+            </form>
+          </ModalDoPainel>
         )}
       </div>
 

@@ -78,7 +78,7 @@ export function AssistenteDeEntrada({ situacao, onAgoraNao, onConcluida }: Props
   const propsDoPasso = { situacao, onPronto: marcarPronto };
 
   return (
-    <ModalDoPainel title="Entrada no compartilhamento" className="entrada-mac" wide
+    <ModalDoPainel title="Entrada no compartilhamento" className="entrada-mac" tamanho="amplo"
       onClose={() => { if (!ocupado) onAgoraNao(); }}>
         <div className="corpo-modal space-y-4">
           <div className="flex gap-2" aria-hidden="true">

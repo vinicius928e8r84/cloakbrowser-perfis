@@ -90,15 +90,17 @@ function LinhaConexao({ c, onEdit, atualizar, autorizar }: Acoes & { c: Linha })
       {botao(Trash2, "Remover conexão", !!c.id || !!c.cadastrada, () => { setErro(""); setModal("remover"); })}
     </div>
     {edicao && <NovaConexao fechar={() => setEdicao(null)} edicao={{ ...edicao, concluida: () => { setEdicao(null); setStatus(""); setProdutos("—"); atualizar(); } }} />}
-    {modal && <ModalDoPainel title={{ remover: "Remover conexão", webhooks: "Webhooks" }[modal]} onClose={() => { if (!ocupado) { setModal(null); setErro(""); } }}>
+    {modal && <ModalDoPainel title={modal === "remover" ? "Remover conexão" : "Webhooks"}
+      tamanho={modal === "remover" ? "compacto" : "padrao"} onClose={() => { if (!ocupado) { setModal(null); setErro(""); } }}>
       <div className="corpo-modal campos-modal">
         {modal === "webhooks" && <p className="whitespace-pre-line">{ocupado ? "Consultando…" : hooks}</p>}
         {modal === "remover" && <p>Remover a conexão de {c.nome} ({c.dominio}) deste painel? {c.id && "O perfil e suas credenciais serão preservados."}</p>}
         {erro && <p role="alert">{erro}</p>}
-        {modal !== "webhooks" && <div className="flex justify-end gap-2">
-          <button className={tema.botaoSecundario} disabled={ocupado} onClick={() => { setModal(null); setErro(""); }}>Cancelar</button>
-          <button className={tema.botaoPrimario} disabled={ocupado} onClick={() => void executar(modal)}>Remover</button>
-        </div>}
-      </div></ModalDoPainel>}
+      </div>
+      {modal === "remover" && <footer className="rodape-modal">
+        <button type="button" className={tema.botaoSecundario} disabled={ocupado} onClick={() => { setModal(null); setErro(""); }}>Cancelar</button>
+        <button type="button" className={tema.botaoPerigo} disabled={ocupado} onClick={() => void executar(modal)}>Remover</button>
+      </footer>}
+    </ModalDoPainel>}
     </td></tr>;
 }

@@ -51,7 +51,7 @@ function DialogoDaPasta({ grupo, sub, acao, fechar }: Props & { acao: Acao; fech
     catch (e) { avisar(e instanceof Error ? e.message : "Não foi possível salvar."); }
     finally { aguardar(false); }
   }
-  return <ModalDoPainel title={titulo} onClose={() => { if (!ocupado) fechar(); }}>
+  return <ModalDoPainel title={titulo} tamanho={acao === "membros" ? "padrao" : "compacto"} onClose={() => { if (!ocupado) fechar(); }}>
     <form onSubmit={e => {
       e.preventDefault();
       void executar(() => acao === "membros" ? adicionarPessoaAoGrupo(pessoa, grupo, sub)
@@ -88,8 +88,8 @@ function DialogoDaPasta({ grupo, sub, acao, fechar }: Props & { acao: Acao; fech
         {erro && <p role="alert" className="text-red-700">{erro}</p>}
       </div>
       <footer className="rodape-modal">
-        <button type="button" disabled={ocupado} className={tema.botaoSecundario} onClick={fechar}>{acao === "membros" ? "Fechar" : "Cancelar"}</button>
-        <button className={acao === "excluir" ? tema.botaoPerigo : tema.botaoPrimario} disabled={ocupado || (acao === "membros" && !pessoa) || (acao === "editar" && !nome.trim()) || (acao === "excluir" && temPerfis && !destino)}>
+        <button type="button" disabled={ocupado} className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
+        <button type="submit" className={acao === "excluir" ? tema.botaoPerigo : tema.botaoPrimario} disabled={ocupado || (acao === "membros" && !pessoa) || (acao === "editar" && !nome.trim()) || (acao === "excluir" && temPerfis && !destino)}>
           {acao === "membros" ? "Adicionar" : acao === "editar" ? "Salvar" : "Excluir"}
         </button>
       </footer>

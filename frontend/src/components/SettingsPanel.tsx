@@ -2,7 +2,7 @@ import { Amigos } from "./Amigos";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useConfirmacao } from "./useConfirmacao";
 import { useEffect, useState, type ReactNode } from "react";
-import { BrainCircuit, CreditCard, Flame, Folders, KeyRound, Laptop, Loader2, LogOut, Share2, UsersRound, UserRound, X } from "lucide-react";
+import { BrainCircuit, CreditCard, Flame, Folders, KeyRound, Laptop, Loader2, LogOut, Share2, UsersRound, UserRound } from "lucide-react";
 import { api, type ManagerSettings, type SystemStatus } from "../lib/api";
 import { VERSAO_DO_MANAGER } from "../lib/versao";
 import { PastaDeDados } from "./PastaDeDados";
@@ -133,17 +133,11 @@ export function SettingsPanel({ onClose, onSaved, inline, grupos, status, onQuit
     setSection(id);
     setCompararPlanos(false);
   }
-  const conteudo = <div className="pagina-painel ajustes-painel">
-    <header className="titulo-painel">
-      <h1>Configurações</h1>
-      <div className="acoes-painel">
-        {section === "este-mac" && <button onClick={handleSave} disabled={saving || !current} className={tema.botaoPrimario}>
-          {saving && <Loader2 size={16} className="animate-spin" />}
-          {saving ? "Aplicando…" : "Salvar"}
-        </button>}
-        {!inline && <button className={tema.botaoIcone} title="Fechar" onClick={onClose}><X size={18} /></button>}
-      </div>
-    </header>
+  const salvar = section === "este-mac" && <button type="button" onClick={handleSave} disabled={saving || !current} className={tema.botaoPrimario}>
+    {saving && <Loader2 size={16} className="animate-spin" />}
+    {saving ? "Aplicando…" : "Salvar"}
+  </button>;
+  const conteudo = <>
     <div className="grade-ajustes">
       <nav aria-label="Seções das configurações">
         <select className="ui-campo ajuste-compacto" aria-label="Seção das configurações" value={section}
@@ -192,7 +186,7 @@ export function SettingsPanel({ onClose, onSaved, inline, grupos, status, onQuit
                 <button className={tema.botaoSecundario} aria-haspopup="dialog" onClick={() => { setNovaChave(""); setLicenca(true); }}>Gerenciar</button>
               </div>
             </div>
-            {licenca && <ModalDoPainel title="Licença do navegador" onClose={() => { if (!saving) setLicenca(false); }}>
+            {licenca && <ModalDoPainel tamanho="compacto" title="Licença do navegador" onClose={() => { if (!saving) setLicenca(false); }}>
               <div className="corpo-modal campos-modal">
                 <label><span className="label">Substituir licença</span>
                   <input type="password" autoComplete="off" spellCheck={false} className="input" value={novaChave}
@@ -242,13 +236,20 @@ export function SettingsPanel({ onClose, onSaved, inline, grupos, status, onQuit
       </div>
     </div>
     {dialogo}
-  </div>;
+  </>;
 
-  if (inline) return conteudo;
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-    <div role="dialog" aria-modal="true" aria-label="Configurações"
-      className="max-h-full w-full max-w-6xl overflow-y-auto rounded-[20px] bg-white shadow-xl" onClick={e => e.stopPropagation()}>
-      {conteudo}
-    </div>
+  if (inline) return <div className="pagina-painel ajustes-painel">
+    <header className="titulo-painel">
+      <h1>Configurações</h1>
+      {salvar}
+    </header>
+    {conteudo}
   </div>;
+  return <ModalDoPainel tamanho="amplo" title="Configurações" onClose={onClose}>
+    <div className="corpo-modal ajustes-painel">{conteudo}</div>
+    {salvar && <footer className="rodape-modal">
+      <button type="button" className={tema.botaoSecundario} onClick={onClose} disabled={saving}>Cancelar</button>
+      {salvar}
+    </footer>}
+  </ModalDoPainel>;
 }

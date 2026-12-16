@@ -128,7 +128,7 @@ export function PagamentosSocios({compensados, registrarAporte, aportes, socioId
         {aviso && <p role="status">{aviso}</p>}
       </form>
     </section>
-    {aporteAberto && <ModalDoPainel title="Registrar aporte" onClose={() => { abrirAporte(false); avisar(""); }}>
+    {aporteAberto && <ModalDoPainel title="Registrar aporte" tamanho="compacto" onClose={() => { abrirAporte(false); avisar(""); }}>
       <form onSubmit={e => {
         e.preventDefault();
         const dados = new FormData(e.currentTarget);
@@ -148,7 +148,7 @@ export function PagamentosSocios({compensados, registrarAporte, aportes, socioId
           <button className={tema.botaoPrimario}>Salvar aporte</button></footer>
       </form>
     </ModalDoPainel>}
-    {rascunho && <ModalDoPainel title="Sócios da operação" onClose={() => editar(null)}>
+    {rascunho && <ModalDoPainel title="Sócios da operação" tamanho="amplo" onClose={() => editar(null)}>
       <form onSubmit={e => {
         e.preventDefault();
         if (rascunho.some(r => !r.nome.trim())) { avisar("Informe o nome de cada sócio."); return; }

@@ -51,7 +51,7 @@ export function DialogosDaHome(props: Props): ReactNode {
         onClose={onFecharDescricao}
         onSave={async (notes) => Boolean(await onUpdate(descriptionProfile.id, { notes }))}
       />}
-      {groupEditor && <ModalDoPainel className="modal-painel" title={groupEditor === "subdivision" ? "Nova subdivisão" : "Novo grupo"} onClose={onFecharGrupo}>
+      {groupEditor && <ModalDoPainel title={groupEditor === "subdivision" ? "Nova subdivisão" : "Novo grupo"} onClose={onFecharGrupo}>
         <form onSubmit={createGroup}>
           <div className="corpo-modal campos-modal">
             {groupEditor === "subdivision" && <label className="label">Grupo
@@ -102,11 +102,11 @@ function MoverPerfil({ id, local, mensagem, onMover, fechar, destinos }: {
           {opcoes.map(item => <option key={item}>{item}</option>)}
         </select>
       </label>
+      {mensagem && <p role="alert" className="text-sm text-red-700">{mensagem}</p>}
     </div>
     <footer className="rodape-modal">
-      <button className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
-      {mensagem && <p role="alert" className="text-sm text-red-700">{mensagem}</p>}
-      <button className={tema.botaoPrimario} disabled={!!grupo && (!local.groups.includes(grupo) || !opcoes.includes(divisao))}
+      <button type="button" className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
+      <button type="button" className={tema.botaoPrimario} disabled={!!grupo && (!local.groups.includes(grupo) || !opcoes.includes(divisao))}
         onClick={() => onMover(id, grupo, divisao || null)}>Mover</button>
     </footer>
   </ModalDoPainel>;

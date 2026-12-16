@@ -41,7 +41,7 @@ function PreviaDoAnexo({ profileId, fileId, path, name, onClose }: Anexo & { onC
   }, [profileId, fileId, path]);
 
   return (
-    <ModalDoPainel title={name} className="previa-anexo" onClose={onClose} wide>
+    <ModalDoPainel title={name} className="previa-anexo" onClose={onClose} tamanho="amplo">
       <div className="corpo-modal">
         {!previa && <p role="status">Abrindo arquivo…</p>}
         {previa?.tipo === "erro" && <p role="alert">{previa.valor}</p>}

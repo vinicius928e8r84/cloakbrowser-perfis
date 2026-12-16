@@ -118,7 +118,7 @@ export function PermissoesDoConvite({ email, atual, registrar, fechar, ator, edi
         onChange={e => alternar(acoes.map(item => item.id), e.target.checked)} />
     </div>;
   }
-  return <ModalDoPainel className="ui-permissoes open:flex flex-col overflow-hidden" title="Permissões do convidado" onClose={fechar}>
+  return <ModalDoPainel tamanho="amplo" className="ui-permissoes open:flex flex-col overflow-hidden" title="Permissões do convidado" onClose={fechar}>
     <form className="flex min-h-0 flex-col" onSubmit={e => {
       e.preventDefault();
       if (editando || acessos.length) registrar({ email, acessos, ...(escolherTipo && { papel: tipo }), registradoEm: new Date().toISOString() });
@@ -153,9 +153,9 @@ export function PermissoesDoConvite({ email, atual, registrar, fechar, ator, edi
           </div>
         </fieldset>
       </div>
-      <footer className="rodape-modal shrink-0 bg-white">
+      <footer className="rodape-modal shrink-0">
         <button type="button" className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
-        <button className={tema.botaoPrimario} disabled={!editando && !acessos.length}>{editando ? "Salvar permissões" : "Registrar permissões"}</button>
+        <button type="submit" className={tema.botaoPrimario} disabled={!editando && !acessos.length}>{editando ? "Salvar permissões" : "Registrar permissões"}</button>
       </footer>
     </form>
   </ModalDoPainel>;

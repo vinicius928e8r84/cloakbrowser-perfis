@@ -1,4 +1,3 @@
-import { Save } from "lucide-react";
 import { rotuloDoPapel } from "../lib/papeisDaConta";
 import { useState } from "react";
 import { readGroups, emailKey, saveGroups } from "../lib/localGroups";
@@ -101,7 +100,7 @@ export function FormularioDePessoa({ ator, pessoa, onFechar, onSalvo }: Props) {
         </div>
         <footer className="rodape-modal">
           <button type="button" className={tema.botaoSecundario} onClick={onFechar}>Cancelar</button>
-          <button type="submit" className={tema.botaoPrimario} disabled={salvando}><Save size={16} aria-hidden="true" />{salvando ? "Salvando" : "Salvar"}</button>
+          <button type="submit" className={tema.botaoPrimario} disabled={salvando}>{salvando ? "Salvando" : "Salvar"}</button>
         </footer>
       </form>
     </ModalDoPainel>

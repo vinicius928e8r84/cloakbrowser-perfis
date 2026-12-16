@@ -57,7 +57,7 @@ export function VersoesAnteriores({ versaoDaTela, somenteLeitura, naoSalvas, onF
   };
 
   return (
-    <ModalDoPainel title="Versões anteriores" onClose={() => { if (!gravando) onFechar(); }}>
+    <ModalDoPainel tamanho="amplo" title="Versões anteriores" onClose={() => { if (!gravando) onFechar(); }}>
     <aside aria-label="Versões anteriores" className="corpo-modal space-y-3">
       <p className="text-xs text-gray-500">
         Cada salvar é uma versão, guardada para sempre. “Voltar a esta” grava uma versão nova igual a ela; nada é apagado.
@@ -91,23 +91,26 @@ export function VersoesAnteriores({ versaoDaTela, somenteLeitura, naoSalvas, onF
               </button>
             )}
             {escolhida === v.versao && (
-              <ModalDoPainel title="Restaurar lista?" onClose={() => { if (!gravando) setEscolhida(null); }}>
-              <div role="alertdialog" className="corpo-modal space-y-3 text-sm">
-                <p className="font-medium">Voltar à versão {v.versao}?</p>
-                <p className="text-gray-400">
-                  As listas ficam como na versão {v.versao} e isso é gravado como uma versão nova. A versão de agora
-                  continua guardada.{aviso(naoSalvas)}
-                </p>
-                <div className="flex gap-2">
-                  <button className="btn-secondary" disabled={gravando} onClick={() => setEscolhida(null)}>
-                    Cancelar
-                  </button>
-                  <button className="btn-primary flex items-center gap-1.5" disabled={gravando} onClick={() => voltar(v.versao)}>
-                    {gravando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    <span>Restaurar</span>
-                  </button>
+              <ModalDoPainel tamanho="compacto" title="Restaurar lista?" onClose={() => { if (!gravando) setEscolhida(null); }}>
+                <div role="alertdialog" aria-label={`Restaurar versão ${v.versao}`}>
+                  <div className="corpo-modal space-y-3 text-sm">
+                    <p className="font-medium">Voltar à versão {v.versao}?</p>
+                    <p className="text-gray-400">
+                      As listas ficam como na versão {v.versao} e isso é gravado como uma versão nova. A versão de agora
+                      continua guardada.{aviso(naoSalvas)}
+                    </p>
+                  </div>
+                  <footer className="rodape-modal">
+                    <button type="button" className="btn-secondary" disabled={gravando} onClick={() => setEscolhida(null)}>
+                      Cancelar
+                    </button>
+                    <button type="button" className="btn-primary" disabled={gravando} onClick={() => voltar(v.versao)}>
+                      {gravando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      <span>Restaurar</span>
+                    </button>
+                  </footer>
                 </div>
-              </div></ModalDoPainel>
+              </ModalDoPainel>
             )}
           </li>
         ))}

@@ -47,9 +47,11 @@ export function CloudApi() {
       <div className="corpo-modal campos-modal">
         <label><span className="label">Token API</span><input className="input" type={copia === "manual" ? "text" : "password"} autoComplete="off" readOnly value={token} onFocus={e => e.currentTarget.select()} /></label>
         <p className="text-sm">Copie o token antes de fechar. Ele só é exibido uma vez.</p>
-        <BotaoDeCopia rotulo="Copiar token" formato="primario" copiado={copia === "copiado"} onClick={copiar} />
         {copia !== "pendente" && <p role="status">{copia === "copiado" ? "Token copiado." : "Selecione o token e copie manualmente."}</p>}
       </div>
+      <footer className="rodape-modal">
+        <BotaoDeCopia rotulo="Copiar token" formato="primario" copiado={copia === "copiado"} onClick={copiar} />
+      </footer>
     </ModalDoPainel>}
   </section>;
 }

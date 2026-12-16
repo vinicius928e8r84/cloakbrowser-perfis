@@ -68,3 +68,10 @@ Na instância isolada, entre com a conta Pro de teste do sistema e confira a pat
 - Compare Perfis, Tarefas, Metas, Lojas, Financeiro, Configurações, editor de perfil e Documentos nas larguras 1440, 768 e 390. Os títulos devem começar no mesmo recuo do conteúdo. Confira a escala de tipografia e a seção Espaçamentos e alturas no Guia visual.
 - Abra Configurações pelo nome na barra lateral. A seção Usuário deve começar pelos dados da conta sem o botão Minha conta. Volte à barra lateral e abra as setas ao lado do nome. Teste o retorno do foco ao fechar e o acesso ao Índice de telas.
 - Compare Identificação e Conexão no perfil. Em Nova tarefa e Nova receita, percorra os campos com Tab. Confira se os rótulos ficam acima dos campos e as ações permanecem acessíveis ao rolar. Abra o calendário e a lista de meses, e repita em uma janela baixa.
+
+## Janelas do painel
+
+- Em **Componentes → Janelas**, abra os três exemplos. Confira as larguras máximas de 440, 540 e 680 px, o título à esquerda e **Fechar** no canto superior direito.
+- Altere um nome e cancele. Ao reabrir, confira o valor original. Salve um nome novo e verifique a mudança apenas no exemplo. O foco retorna ao botão que abriu a janela.
+- Em **Financeiro → Despesas**, abra **Adicionar despesa** e **Adicionar conta**. Pressione Escape e confira que a despesa continua aberta com seus campos preservados.
+- Confira o rodapé de formulários e confirmações nos dois temas. **Cancelar** precede a ação principal. Em telas estreitas, os botões podem ocupar linhas separadas. Em telas baixas, role até o fim e verifique que nenhuma ação cobre os campos.

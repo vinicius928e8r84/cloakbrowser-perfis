@@ -76,7 +76,7 @@ export function AcoesDaSelecao({ perfis, acoes, concluir, lixeira, podeMover = t
         <Trash2 size={16} className="text-red-400" />
       </button>
     </>}
-    {acao && <ModalDoPainel title={acao + " perfis"} onClose={() => { if (!ocupado) fechar(); }}>
+    {acao && <ModalDoPainel title={acao + " perfis"} tamanho={acao === "Mover" ? "padrao" : "compacto"} onClose={() => { if (!ocupado) fechar(); }}>
       <div className="corpo-modal campos-modal">
         <p>{perfis.map(p => p.name).join(", ")}</p>
         {acao === "Mover" && <>
@@ -102,11 +102,12 @@ export function AcoesDaSelecao({ perfis, acoes, concluir, lixeira, podeMover = t
         {acao === "Arquivar" && <p>Você poderá restaurar os perfis na lixeira.</p>}
         {bloqueado && <p role="alert">Feche os perfis em uso antes de continuar.</p>}
         {erro && <p role="alert" className="text-red-400">{erro}</p>}
-        <div className="flex justify-end gap-2">
-          <button disabled={ocupado} className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
-          <button disabled={ocupado || bloqueado || (acao === "Mover" && !pessoais && !subdivisao)} className={tema.botaoPrimario} onClick={() => void executar()}>{acao}</button>
-        </div>
       </div>
+      <footer className="rodape-modal">
+        <button type="button" disabled={ocupado} className={tema.botaoSecundario} onClick={fechar}>Cancelar</button>
+        <button type="button" disabled={ocupado || bloqueado || (acao === "Mover" && !pessoais && !subdivisao)}
+          className={tema.botaoPrimario} onClick={() => void executar()}>{acao}</button>
+      </footer>
     </ModalDoPainel>}
   </>;
 }

@@ -252,27 +252,29 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
       )}
       {profile && lote && (
         <ModalDoPainel title="Aplicar extensão" onClose={() => { if (!busy) setLote(null); }}>
-        <div className="corpo-modal"><EscolhaDePerfisDaExtensao
-          key={`${lote.tipo}:${lote.entry ?? ""}:${lote.folder ?? ""}`}
-          titulo={TITULO_DO_LOTE[lote.tipo]}
-          perfis={candidatos(lote)}
-          marcadosNoInicio={lote.tipo === "copy" ? [] : lote.tipo === "add" ? [profile.id] : candidatos(lote).map((p) => p.id)}
-          ocupado={busy}
-          rotuloDoBotao={(n) => `${BOTAO_DO_LOTE[lote.tipo]} ${n} ${n === 1 ? "perfil" : "perfis"}`}
-          onAplicar={aplicar}
-          onCancelar={() => setLote(null)}
-        /></div></ModalDoPainel>
+          <EscolhaDePerfisDaExtensao
+            key={`${lote.tipo}:${lote.entry ?? ""}:${lote.folder ?? ""}`}
+            titulo={TITULO_DO_LOTE[lote.tipo]}
+            perfis={candidatos(lote)}
+            marcadosNoInicio={lote.tipo === "copy" ? [] : lote.tipo === "add" ? [profile.id] : candidatos(lote).map((p) => p.id)}
+            ocupado={busy}
+            rotuloDoBotao={(n) => `${BOTAO_DO_LOTE[lote.tipo]} ${n} ${n === 1 ? "perfil" : "perfis"}`}
+            onAplicar={aplicar}
+            onCancelar={() => setLote(null)}
+          />
+        </ModalDoPainel>
       )}
       {profile && ultimo && verResultado && (
-        <ModalDoPainel title="Resultado da extensão" onClose={() => { if (!busy) setVerResultado(false); }}>
-        <div className="corpo-modal"><ResultadoDaExtensaoPorPerfil
-          rotulo={ultimo.rotulo}
-          resultados={ultimo.resultados}
-          perfis={profile ? [profile, ...others] : others}
-          ocupado={busy}
-          onTentarDeNovo={tentarDeNovo}
-          onFechar={() => setVerResultado(false)}
-        /></div></ModalDoPainel>
+        <ModalDoPainel title="Resultado da extensão" tamanho="amplo" onClose={() => { if (!busy) setVerResultado(false); }}>
+          <ResultadoDaExtensaoPorPerfil
+            rotulo={ultimo.rotulo}
+            resultados={ultimo.resultados}
+            perfis={profile ? [profile, ...others] : others}
+            ocupado={busy}
+            onTentarDeNovo={tentarDeNovo}
+            onFechar={() => setVerResultado(false)}
+          />
+        </ModalDoPainel>
       )}
       {!profile && (
         <label className="block text-xs text-gray-400 mb-2">

@@ -22,7 +22,7 @@ export function UnarchiveButton({ onUnarchive }: { onUnarchive: () => void }) {
 export function ArchivedProfileDetail({ profile }: { profile: Profile }) {
   const when = new Date(profile.archived_at ?? "").toLocaleDateString("pt-BR");
   return (
-    <div className="max-w-xl p-6 space-y-4">
+    <div className="corpo-modal space-y-4">
       <div className="flex items-center gap-2 text-sm text-gray-400">
         <Archive className="h-4 w-4" />
         <span>Perfil arquivado em {when}. Só leitura: para abrir ou mudar, desarquive.</span>

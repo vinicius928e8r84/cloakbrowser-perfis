@@ -8,7 +8,8 @@ import { ProfileFilesDraft } from "./ProfileFiles";
 type CriarPerfil = (dados: ProfileCreateData) => Promise<Profile | undefined>;
 type Importacao = PerfilImportado & { id?: string; pastaUser?: string; userSalvo: boolean };
 
-export function NovoPerfilAutomatico({ onCreate, onImport, onBack, nativePicker }: {
+export function NovoPerfilAutomatico({ onCreate, onImport, onBack, nativePicker, erroDaCriacao }: {
+  erroDaCriacao: string | null;
   onCreate: (dados: ProfileCreateData, concluir: (id: string) => Promise<boolean>) => Promise<boolean>;
   onImport: (executar: (criar: CriarPerfil) => Promise<{ concluidos: string[]; completo: boolean }>) => Promise<void>;
   onBack: () => void;
@@ -117,37 +118,40 @@ export function NovoPerfilAutomatico({ onCreate, onImport, onBack, nativePicker 
   }
 
   return (
-    <form className="space-y-4 p-5" onSubmit={(event) => { event.preventDefault(); void criar(); }}>
-      <label className="block">
-        <span className="label">Tipo de contingência</span>
-        <select className="input" required disabled={salvando || criado} value={categoria} onChange={(event) => {
-          setCategoria(categoriasContingencia.find(([id]) => id === event.target.value)?.[0] ?? "");
-        }}>
-          <option value="">Selecionar contingência</option>
-          {categoriasContingencia.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-        </select>
-      </label>
-      <ProfileFilesDraft profileName="Arquivos e pastas" attachments={anexos} onChange={setAnexos}
-        preparing={preparando} onPreparing={setPreparando} disabled={salvando || (criado && perfis.length > 0)} nativePicker={nativePicker} />
-      {!anexos.length && <p className="text-sm text-gray-400">Cada user.txt encontrado cria um perfil.</p>}
-      {lendo && <p role="status" className="text-sm text-gray-400">Procurando user.txt…</p>}
-      {resultado?.erro && <p role="alert" className="text-sm text-red-300">{resultado.erro}</p>}
-      {perfis.length > 0 && (
-        <ul aria-label="Perfis para importar" className="list-disc space-y-1 pl-5 text-sm text-gray-300">
-          {perfis.map(({ user, origem }, i) => (
-            <li key={i}>
-              {[user.first_name, user.last_name].filter(Boolean).join(" ") || origem}
-              {[user.city, user.address_region, user.address_country].some(Boolean)
-                && ` · ${[user.city, user.address_region, user.address_country].filter(Boolean).join(", ")}`}
-            </li>
-          ))}
-        </ul>
-      )}
-      {Boolean(resultado?.avulsos) && (
-        <p className="text-sm text-amber-300">Há anexos sem perfil associado. Coloque-os na pasta do user.txt correspondente para importá-los.</p>
-      )}
-      {erro && <p role="alert" className="whitespace-pre-line text-sm text-red-300">{erro}</p>}
-      <div className="flex flex-wrap justify-between gap-3">
+    <form onSubmit={(event) => { event.preventDefault(); void criar(); }}>
+      <div className="corpo-modal campos-modal">
+        {erroDaCriacao && <p role="alert" className="text-sm text-red-300">{erroDaCriacao}</p>}
+        <label className="block">
+          <span className="label">Tipo de contingência</span>
+          <select className="input" required disabled={salvando || criado} value={categoria} onChange={(event) => {
+            setCategoria(categoriasContingencia.find(([id]) => id === event.target.value)?.[0] ?? "");
+          }}>
+            <option value="">Selecionar contingência</option>
+            {categoriasContingencia.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+          </select>
+        </label>
+        <ProfileFilesDraft profileName="Arquivos e pastas" attachments={anexos} onChange={setAnexos}
+          preparing={preparando} onPreparing={setPreparando} disabled={salvando || (criado && perfis.length > 0)} nativePicker={nativePicker} />
+        {!anexos.length && <p className="text-sm text-gray-400">Cada user.txt encontrado cria um perfil.</p>}
+        {lendo && <p role="status" className="text-sm text-gray-400">Procurando user.txt…</p>}
+        {resultado?.erro && <p role="alert" className="text-sm text-red-300">{resultado.erro}</p>}
+        {perfis.length > 0 && (
+          <ul aria-label="Perfis para importar" className="list-disc space-y-1 pl-5 text-sm text-gray-300">
+            {perfis.map(({ user, origem }, i) => (
+              <li key={i}>
+                {[user.first_name, user.last_name].filter(Boolean).join(" ") || origem}
+                {[user.city, user.address_region, user.address_country].some(Boolean)
+                  && ` · ${[user.city, user.address_region, user.address_country].filter(Boolean).join(", ")}`}
+              </li>
+            ))}
+          </ul>
+        )}
+        {Boolean(resultado?.avulsos) && (
+          <p className="text-sm text-amber-300">Há anexos sem perfil associado. Coloque-os na pasta do user.txt correspondente para importá-los.</p>
+        )}
+        {erro && <p role="alert" className="whitespace-pre-line text-sm text-red-300">{erro}</p>}
+      </div>
+      <footer className="rodape-modal">
         <button type="button" className="btn-secondary inline-flex items-center gap-2" disabled={salvando || criado}
           onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Voltar</button>
         <button type="submit" className="btn-primary inline-flex items-center gap-2"
@@ -155,7 +159,7 @@ export function NovoPerfilAutomatico({ onCreate, onImport, onBack, nativePicker 
           <Plus size={16} aria-hidden="true" />
           {salvando ? "Salvando…" : criado ? "Tentar novamente" : perfis.length > 1 ? `Criar ${perfis.length} perfis` : "Criar perfil"}
         </button>
-      </div>
+      </footer>
     </form>
   );
 }
