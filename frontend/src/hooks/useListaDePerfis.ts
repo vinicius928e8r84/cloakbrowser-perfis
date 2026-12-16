@@ -1,3 +1,4 @@
+import { exemploDeAbertura } from "../lib/exemploDeAbertura";
 import { useEffect, useState } from "react";
 import type { Profile } from "../lib/api";
 import { tagsDoLocal, type LocalGroups } from "../lib/localGroups";
@@ -50,7 +51,7 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
     (!filtrosDeTag.length || p.tags.some(({ tag }) => filtrosDeTag.includes(tag))) &&
     [p.name, p.notes, localizacao(p), ...p.tags.map(({ tag }) => tag)].some(value => value?.toLocaleLowerCase("pt-BR").includes(search)),
   );
-  const porAba = visible.filter(p => aba === "todos" || (aba === "abertos") === (p.status === "running"));
+  const porAba = visible.filter(p => aba === "todos" || (aba === "abertos") === (p.status === "running" || exemploDeAbertura(p) === "Perfil aberto"));
   if (ordem) porAba.sort((a, b) => ordem * a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
   if (!trash) porAba.sort((a, b) => Number(fixados.includes(b.id)) - Number(fixados.includes(a.id)));
   const porPagina = grade ? 6 : 7;

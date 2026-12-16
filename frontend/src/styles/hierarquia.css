@@ -129,20 +129,25 @@ details.ui-expansivel > .ui-linha { font-weight: 400; padding-left: 36px; }
 details.ui-discreta > summary { min-height: 32px; font-size: 13px; padding: 4px; }
 details.ui-discreta > :where(div, ul, p) { padding: 4px 4px 8px 12px; }
 .acionar-perfil {
+  --cor-controle: var(--ui-sucesso);
   display: grid;
   place-items: center;
   flex: none;
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid var(--ui-borda);
-  background: var(--ui-painel);
-  color: var(--ui-link);
+  border: 1px solid color-mix(in srgb, var(--cor-controle) 40%, var(--ui-borda));
+  background: color-mix(in srgb, var(--cor-controle) 9%, var(--ui-painel));
+  color: var(--cor-controle);
   box-shadow: 0 1px 2px rgb(16 24 40 / .04);
 }
 .acionar-perfil svg.lucide-play { width: 14px; height: 14px; }
-.acionar-perfil[data-ativo] { background: var(--ui-selecao); border-color: transparent; }
-.acionar-perfil:enabled:hover { background: var(--ui-acao); border-color: var(--ui-acao); color: var(--ui-branco); }
+.acionar-perfil[data-ativo] { --cor-controle: light-dark(var(--ui-perigo), #ff858c); }
+.acionar-perfil[data-automacao] { --cor-controle: var(--ui-link); }
+.acionar-perfil:enabled:hover {
+  background: color-mix(in srgb, var(--cor-controle) 18%, var(--ui-painel));
+  border-color: var(--cor-controle);
+}
 .acionar-perfil:disabled { opacity: .5; }
 .lista-perfis .descricao-na-lista {
   background: transparent;
