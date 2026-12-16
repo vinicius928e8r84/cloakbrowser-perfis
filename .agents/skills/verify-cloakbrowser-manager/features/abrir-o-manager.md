@@ -42,7 +42,7 @@ Na instância isolada, entre com a conta Pro de teste do sistema e confira a pat
 
 ## Hierarquia e menus do painel
 
-- Em Perfis, abra o seletor de grupos. Expanda um grupo com subdivisões e confira que aparecem somente as subdivisões. Selecione uma delas e depois confira que clicar no nome de um grupo sem subdivisões o seleciona diretamente.
+- Em Perfis, abra o seletor de grupos. Expanda um grupo com subdivisões e selecione uma delas para acessar seus perfis. Confira que um grupo antigo sem subdivisões aparece sem ação e que criar um grupo pede a primeira subdivisão.
 - Em Perfis, abra os três pontos da primeira e da última linha. Verifique a posição, os separadores, o foco com as setas e a volta com Escape. Teste também o clique fora. A ação de mover para a lixeira fica em vermelho. Não a execute.
 - Confira Equipe e Lojas na barra lateral. Sync e Marketing podem ser recolhidos. Pixel abre diretamente. Em Documentos, a linha abre os detalhes.
 - Em Arquivos do perfil de teste, expanda e recolha as pastas. Confira tamanho, download e a prévia de um anexo de demonstração. Em Processos, verifique as duas linhas e o progresso sem expansão prévia.

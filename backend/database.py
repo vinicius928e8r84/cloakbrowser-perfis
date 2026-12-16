@@ -122,7 +122,7 @@ def init_db():
             create_artifacts_table(conn)
             crm_banco.garantir_dono_do_perfil(conn)
             crm_banco.criar_tabelas_crm(conn)
-            conn.execute("PRAGMA user_version = 1")
+            conn.execute("PRAGMA user_version = 2")
             conn.commit()
             return
         add_origin_os_column(conn, RUNTIME.host_os)
@@ -134,9 +134,9 @@ def init_db():
         create_artifacts_table(conn)
         crm_banco.garantir_dono_do_perfil(conn)
         crm_banco.criar_tabelas_crm(conn)
-        if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+        if conn.execute("PRAGMA user_version").fetchone()[0] < 2:
             subdivisoes_perfis.migrar(conn, _now())
-            conn.execute("PRAGMA user_version = 1")
+            conn.execute("PRAGMA user_version = 2")
         conn.commit()
 
 

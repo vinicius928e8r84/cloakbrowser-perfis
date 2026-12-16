@@ -98,3 +98,13 @@ def test_editar_grupo_com_subdivisao_inexistente_desfaz_toda_a_mudanca(app_clien
     dados["subdivisionMembership"][perfil] = "Outra"
     assert app_client.put("/api/grupos", json=inicial).status_code == 422
     assert app_client.get("/api/grupos").json()["versao"] == inicial["versao"]
+
+
+def test_grupo_conserva_a_ultima_subdivisao(app_client):
+    assert app_client.post("/api/grupos", json={"nome": "Loja", "primeira": "Operação"}).is_success
+    anterior = app_client.get("/api/grupos").json()
+    acao = {"versao": anterior["versao"], "grupo": "Loja", "sub": "Operação", "acao": "excluir"}
+    assert app_client.post("/api/grupos/acao", json=acao).status_code == 422
+    anterior["dados"]["subdivisions"]["Loja"] = []
+    assert app_client.put("/api/grupos", json=anterior).status_code == 422
+    assert app_client.get("/api/grupos").json()["dados"]["subdivisions"]["Loja"] == ["Operação"]

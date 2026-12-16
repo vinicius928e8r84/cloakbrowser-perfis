@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from .grupos_layout import gravar_layout, validar_nomes
 from .grupos_leitura import ler_grupos
 from .grupos_schema import Grupos, Alteracao
+from .subdivisoes_perfis import obter_destino
 
 from .crm_gestao_routes import proteger_conta
 from . import acesso_perfis, crm_erros, crm_identidade, database, pessoas, pasta_pessoal, planos
@@ -28,7 +29,7 @@ def _perfis(conn: sqlite3.Connection, dados: Grupos, ids: dict[str, str]) -> Non
         raise crm_erros.Invalido("Selecione o grupo da subdivisão.")
     for pid, grupo in dados.membership.items():
         divisao = dados.subdivisionMembership.get(pid)
-        if pid not in existentes or (divisao is not None and divisao not in dados.subdivisions.get(grupo, [])):
+        if pid not in existentes or divisao not in dados.subdivisions.get(grupo, []):
             raise crm_erros.Invalido("O perfil ou a subdivisão não existe mais. Atualize a lista.")
         conn.execute("""
             INSERT INTO profile_groups (profile_id, equipe_id, subdivisao) VALUES (?, ?, ?)
@@ -212,8 +213,6 @@ class MudancaDePerfil(BaseModel):
 
 @router.post("/mover-perfil")
 def mover_perfil(pedido: MudancaDePerfil, pessoa: Pessoa):
-    from .subdivisoes_perfis import obter_destino
-
     with crm_erros.traduzindo(), database.get_db() as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         if not acesso_perfis.pode_editar_perfil(conn, pessoa, pedido.profile_id) or not acesso_perfis.gerencia_grupo(conn, pessoa, pedido.grupo):
@@ -269,6 +268,8 @@ def alterar_pasta(conn, pedido, dados, equipe, ator):
             conn.execute("UPDATE profile_groups SET subdivisao=? WHERE equipe_id=? AND subdivisao=?", (nome, equipe, sub))
             conn.execute("UPDATE team_member_subdivisions SET subdivisao=? WHERE equipe_id=? AND subdivisao=?", (nome, equipe, sub))
     else:
+        if sub is not None and len(subs) == 1:
+            raise crm_erros.Invalido("O grupo precisa de pelo menos uma subdivisão.")
         for (pid,) in conn.execute("""SELECT pessoa_id FROM team_members WHERE equipe_id=? AND
             (? IS NULL OR pessoa_id IN (SELECT pessoa_id FROM team_member_subdivisions WHERE equipe_id=? AND subdivisao=?))""",
                                    (equipe, sub, equipe, sub)):
@@ -276,7 +277,6 @@ def alterar_pasta(conn, pedido, dados, equipe, ator):
                 proteger_conta(ator, pessoas.obter(conn, pid))
         filtro = "equipe_id=? AND (? IS NULL OR subdivisao=?)"
         if conn.execute("SELECT 1 FROM profile_groups WHERE " + filtro, (equipe, sub, sub)).fetchone():
-            from .subdivisoes_perfis import obter_destino
             if not pedido.destino or (pedido.destino[0] == grupo and sub in (None, pedido.destino[1])):
                 raise crm_erros.Invalido("Escolha outra subdivisão para receber os perfis.")
             destino = obter_destino(conn, *pedido.destino)

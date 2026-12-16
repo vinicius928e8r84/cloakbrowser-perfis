@@ -6,9 +6,9 @@ from .crm_erros import Invalido
 
 def obter_destino(conn, grupo, subdivisao):
     linha = conn.execute("""
-        SELECT t.id FROM teams t LEFT JOIN team_layout l ON l.equipe_id=t.id
-        WHERE t.nome=? AND (? IS NULL OR ? IN (SELECT value FROM json_each(l.subdivisoes)))
-    """, (grupo, subdivisao, subdivisao)).fetchone()
+        SELECT t.id FROM teams t JOIN team_layout l ON l.equipe_id=t.id
+        WHERE t.nome=? AND ? IN (SELECT value FROM json_each(l.subdivisoes))
+    """, (grupo, subdivisao)).fetchone()
     if not linha:
         raise Invalido("Selecione uma subdivisão existente.")
     return linha[0], subdivisao

@@ -45,11 +45,11 @@ it("limpa o filtro antes de fechar o seletor de grupos com Escape", () => {
   const campo = screen.getByRole("searchbox", { name: "Pesquisar grupos e subdivisões" });
   campo.focus();
   fireEvent.change(campo, { target: { value: "Loja" } });
-  expect(screen.queryByRole("button", { name: "Fotos" })).toBeNull();
+  expect(screen.queryByText("Fotos", { exact: true })).toBeNull();
   fireEvent.keyDown(campo, { key: "Escape" });
   expect(campo).toHaveValue("");
   expect(campo).toHaveFocus();
-  expect(screen.getByRole("button", { name: "Fotos" })).toBeVisible();
+  expect(screen.getByText("Fotos", { exact: true })).toBeVisible();
   fireEvent.keyDown(campo, { key: "Escape" });
   expect(campo).not.toBeInTheDocument();
   expect(abrir).toHaveFocus();

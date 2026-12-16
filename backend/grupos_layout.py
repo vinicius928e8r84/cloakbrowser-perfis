@@ -16,6 +16,7 @@ def validar_nomes(nomes: list[str]) -> None:
 
 def gravar_layout(conn: sqlite3.Connection, dados: Grupos, agora: str) -> dict[str, str]:
     ids = dict(conn.execute("SELECT nome, id FROM teams"))
+    com_divisoes = {r[0] for r in conn.execute("SELECT equipe_id FROM team_layout WHERE json_array_length(subdivisoes) > 0")}
     validar_nomes(dados.groups)
     nomes = set(dados.groups)
     usados = set(ids) | dados.members.keys() | dados.subdivisions.keys() | dados.tags.keys()
@@ -25,6 +26,8 @@ def gravar_layout(conn: sqlite3.Connection, dados: Grupos, agora: str) -> dict[s
         divisoes = dados.subdivisions.get(nome, [])
         if nome not in ids and not divisoes:
             raise Invalido("Informe a primeira subdivisão do grupo.")
+        if ids.get(nome) in com_divisoes and not divisoes:
+            raise Invalido("O grupo precisa de pelo menos uma subdivisão.")
         validar_nomes(divisoes)
         tags = [t.model_dump() for t in dados.tags.get(nome, [])]
         if nome not in ids:

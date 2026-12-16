@@ -14,7 +14,6 @@ interface Props {
   apenasGrupos?: boolean;
   lixeira?: boolean;
   groups: string[];
-  somenteSubgrupos?: string[];
   subdivisions: Record<string, string[]>;
   membership: Record<string, string>;
   subdivisionMembership: Record<string, string | null>;
@@ -35,7 +34,7 @@ export function SeletorDeGrupos({ ativo = true, onAbrir, ...props }: Props & { a
   </SeletorDoTopo>;
 }
 
-export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, administrar, somenteSubgrupos, lixeira = false, groups, subdivisions, membership, subdivisionMembership, profiles = [], group, subdivision, onSelect, onCreate }: Props & { ajustes?: boolean; administrar?: boolean }) {
+export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, administrar, lixeira = false, groups, subdivisions, membership, subdivisionMembership, profiles = [], group, subdivision, onSelect, onCreate }: Props & { ajustes?: boolean; administrar?: boolean }) {
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string[]>(subdivision ? [group] : []);
   const contagem = contarPerfis(profiles, {membership, subdivisionMembership}, lixeira);
@@ -67,12 +66,11 @@ export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, a
           <span>Todos os grupos{descricaoTodos && <small>{descricaoTodos}</small>}</span>
         </button>}
         {pastas.map(({ name, children }, index) => {
-          const podeSelecionarDireto = apenasGrupos || (!ajustes && !children.length && !somenteSubgrupos?.includes(name));
           const open = query ? !recolhidos.includes(name) : expanded.includes(name);
           const titulo = <><Folder size={17} aria-hidden="true" /><span>{name}</span></>;
           const listaId = id + "-" + index;
           return <article key={name} className={gerenciar ? "ui-pasta-gerenciavel" : undefined}>
-            {podeSelecionarDireto ? <button type="button" className="ui-linha" aria-current={group === name && !subdivision || undefined}
+            {apenasGrupos ? <button type="button" className="ui-linha" aria-current={group === name || undefined}
               onClick={() => onSelect(name, null)}>{titulo}</button>
             : !children.length ? <div className="ui-linha">{titulo}</div>
             : <details className="ui-expansivel" open={open}>

@@ -33,13 +33,14 @@ it("mostra o grupo da pasta encontrada e permite recolher e reabrir sem perder o
   expect(escolher).toHaveBeenCalledWith("Estúdio", "Revisão");
 });
 
-it("seleciona pelo nome um grupo sem subdivisões", () => {
+it("mostra um grupo sem subdivisões como organizador sem ação", () => {
   const escolher = vi.fn();
   render(<ListaDeGrupos {...grupos} onSelect={escolher} />);
-  const grupo = screen.getByRole("button", { name: "Loja" });
-  expect(grupo).not.toHaveAttribute("aria-expanded");
+  const grupo = screen.getByText("Loja", { exact: true });
+  expect(grupo).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Loja" })).toBeNull();
   fireEvent.click(grupo);
-  expect(escolher).toHaveBeenCalledWith("Loja", null);
+  expect(escolher).not.toHaveBeenCalled();
 });
 
 it("mantém a criação em destaque e separa a exclusão no menu da pasta", () => {
