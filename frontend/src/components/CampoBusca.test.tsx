@@ -42,7 +42,7 @@ it("limpa o filtro antes de fechar o seletor de grupos com Escape", () => {
     subdivisions={{}} membership={{}} subdivisionMembership={{}} onSelect={selecionar} />);
   const abrir = screen.getByRole("button", { name: "Todos os grupos" });
   fireEvent.click(abrir);
-  const campo = screen.getByRole("searchbox", { name: "Pesquisar grupos e subdivisões" });
+  const campo = screen.getByRole("searchbox", { name: "Pesquisar grupos e pastas" });
   campo.focus();
   fireEvent.change(campo, { target: { value: "Loja" } });
   expect(screen.queryByText("Fotos", { exact: true })).toBeNull();

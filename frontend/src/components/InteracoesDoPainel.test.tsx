@@ -20,14 +20,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("o nome expande o grupo e a subdivisão filtra os perfis", () => {
+it("o nome expande o grupo e a pasta filtra os perfis", () => {
   painel([...perfis.map(p => ({ ...p, archived_at: "2026-12-01" })), perfil("d", "Ativo", "pt-BR", "Loja")]);
   expect(botao("Todos os grupos")).toBeVisible();
   clicar("Lixeira");
   expect(screen.queryByText("Ativo")).toBeNull();
   expect(within(screen.getByRole("complementary")).queryByText("Grupos")).toBeNull();
   clicar("Todos os grupos");
-  const modal = within(screen.getByRole("region", { name: "Grupos e subdivisões" }));
+  const modal = within(screen.getByRole("region", { name: "Grupos e pastas" }));
   expect(modal.queryByText(/membros/i)).toBeNull();
   expect(modal.queryByText("Sul")).toBeNull();
   clicar("Equipe");
@@ -41,7 +41,7 @@ it("o nome expande o grupo e a subdivisão filtra os perfis", () => {
   expect(botao("Beta")).toBeVisible();
   expect(screen.queryByText("Gama")).toBeNull();
   expect(screen.queryByText("Alpha")).toBeNull();
-  fireEvent.click(within(screen.getByRole("region", {name: "Grupos e subdivisões"})).getByRole("button", { name: "Todos os grupos" }));
+  fireEvent.click(within(screen.getByRole("region", {name: "Grupos e pastas"})).getByRole("button", { name: "Todos os grupos" }));
   expect(botao("Alpha")).toBeVisible();
   clicar("Ver perfis");
   expect(botao("Ativo")).toBeVisible();
@@ -173,13 +173,13 @@ it("restringe o lote à página visível e desmarca ao mudar a página ou a aba"
   expect(botao("Visualização em grade")).toHaveAttribute("aria-pressed", "true");
 });
 
-it("move só os perfis marcados para a subdivisão escolhida", async () => {
+it("move só os perfis marcados para a pasta escolhida", async () => {
   painel();
   fireEvent.click(screen.getByLabelText("Selecionar Alpha"));
   clicar("Mover");
   const modal = within(screen.getByRole("dialog"));
   fireEvent.change(modal.getByLabelText("Grupo"), { target: { value: "Equipe" } });
-  fireEvent.change(modal.getByLabelText("Subdivisão"), { target: { value: "Sul" } });
+  fireEvent.change(modal.getByLabelText("Pasta"), { target: { value: "Sul" } });
   fireEvent.click(modal.getByRole("button", { name: "Mover" }));
   await waitFor(() => expect(readGroups().subdivisionMembership).toEqual({ a: "Sul", b: "Sul", c: "Norte" }));
   expect(readGroups().membership.a).toBe("Equipe");
@@ -308,10 +308,10 @@ it("abre a lixeira à direita das notificações e abre as configurações pelo 
   expect(settings).toHaveBeenCalledOnce();
 });
 
-it("conta perfis abertos e totais somente nas subdivisões", () => {
+it("conta perfis abertos e totais somente nas pastas", () => {
   painel(perfis.map(p => p.id === "b" ? { ...p, status: "running" } : p));
   clicar("Todos os grupos");
-  const modal = within(screen.getByRole("region", {name: "Grupos e subdivisões"}));
+  const modal = within(screen.getByRole("region", {name: "Grupos e pastas"}));
   expect(modal.getByRole("button", {name: "Todos os grupos"})).not.toHaveTextContent("1 / 3");
   expect(modal.getByRole("button", {name: "Equipe"})).not.toHaveTextContent("1 / 2");
   clicar("Equipe");
@@ -327,7 +327,7 @@ it("abre e recolhe a lista mantendo a página até escolher um grupo", () => {
   const seletor = topo.getByRole("button", {name: "Todos os grupos"});
   const perfis = topo.getByRole("button", {name: "Perfis"});
   fireEvent.click(seletor);
-  const lista = screen.getByRole("region", {name: "Grupos e subdivisões"});
+  const lista = screen.getByRole("region", {name: "Grupos e pastas"});
   expect(seletor.closest("header")).toContainElement(lista);
   expect(lista.closest("dialog")).toBeNull();
   expect(perfis).toHaveAttribute("aria-current", "page");
@@ -339,11 +339,11 @@ it("abre e recolhe a lista mantendo a página até escolher um grupo", () => {
   expect(seletor).toHaveAttribute("aria-expanded", "false");
   expect(perfis).toHaveAttribute("aria-current", "page");
   fireEvent.click(seletor);
-  fireEvent.click(within(screen.getByRole("region", {name: "Grupos e subdivisões"})).getByRole("button", {name: "Todos os grupos"}));
+  fireEvent.click(within(screen.getByRole("region", {name: "Grupos e pastas"})).getByRole("button", {name: "Todos os grupos"}));
   expect(screen.getByRole("heading", {name: "Todos os grupos"})).toBeVisible();
 });
 
-it("lembra a subdivisão ao navegar e ao alternar com os perfis pessoais", async () => {
+it("lembra a pasta ao navegar e ao alternar com os perfis pessoais", async () => {
   await simularGrupos({ ...grupo, ownedPersonalProfiles: ["a"] });
   painel();
   clicar("Todos os grupos");
@@ -358,7 +358,7 @@ it("lembra a subdivisão ao navegar e ao alternar com os perfis pessoais", async
   const seletor = within(screen.getByRole("banner")).getByRole("button", {name: "Equipe / Sul"});
   fireEvent.click(seletor);
   expect(screen.queryByText("Beta")).toBeNull();
-  const lista = within(screen.getByRole("region", {name: "Grupos e subdivisões"}));
+  const lista = within(screen.getByRole("region", {name: "Grupos e pastas"}));
   fireEvent.click(lista.getByRole("button", {name: "Equipe / Sul"}));
   expect(botao("Beta")).toBeVisible();
   fireEvent.click(seletor);

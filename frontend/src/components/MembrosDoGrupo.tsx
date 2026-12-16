@@ -114,10 +114,10 @@ export function MembrosDoGrupo({ group, members, subdivisions, onAdd, onClose }:
               </table>
             </div>
             <fieldset className="min-w-0 space-y-3">
-              <legend className="ui-subtitulo-ajuste">Acesso às subdivisões</legend>
+              <legend className="ui-subtitulo-ajuste">Acesso às pastas</legend>
               <label className="ui-opcao-ajuste">
-                <span>Todas as subdivisões</span>
-                <Toggle label="Todas as subdivisões" checked={access.allSubdivisions} onChange={(checked) => setAccess((previous) => ({ ...previous, allSubdivisions: checked }))} />
+                <span>Todas as pastas</span>
+                <Toggle label="Todas as pastas" checked={access.allSubdivisions} onChange={(checked) => setAccess((previous) => ({ ...previous, allSubdivisions: checked }))} />
               </label>
               {!access.allSubdivisions && <div className="ui-lista">
                 {subdivisions.map((name) => (
@@ -133,7 +133,7 @@ export function MembrosDoGrupo({ group, members, subdivisions, onAdd, onClose }:
                       }} />
                   </label>
                 ))}
-                {!subdivisions.length && <span className="ui-contexto-ajuste">Este grupo ainda não tem subdivisões.</span>}
+                {!subdivisions.length && <span className="ui-contexto-ajuste">Este grupo ainda não tem pastas.</span>}
               </div>}
             </fieldset>
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -151,7 +151,7 @@ export function MembrosDoGrupo({ group, members, subdivisions, onAdd, onClose }:
                   <div className="mt-2 grid gap-1">
                     <p>Funções: {options.filter(([key]) => member.access?.options[key]).map(([, label]) => label).join(", ") || "Nenhuma selecionada"}</p>
                     <p>Direitos: {actions.flatMap(([action, label]) => resources.filter(([resource]) => member.access?.rights[`${action}:${resource}`]).map(([, resource]) => `${label} · ${resource}`)).join(", ") || "Nenhum selecionado"}</p>
-                    <p>Subdivisões: {member.access.allSubdivisions ? "Todas" : member.access.subdivisions.join(", ") || "Nenhuma selecionada"}</p>
+                    <p>Pastas: {member.access.allSubdivisions ? "Todas" : member.access.subdivisions.join(", ") || "Nenhuma selecionada"}</p>
                   </div>
                 </details>}
               </li>

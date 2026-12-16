@@ -33,7 +33,7 @@ it("mostra o grupo da pasta encontrada e permite recolher e reabrir sem perder o
   expect(escolher).toHaveBeenCalledWith("Estúdio", "Revisão");
 });
 
-it("mostra um grupo sem subdivisões como organizador sem ação", () => {
+it("mostra um grupo sem pastas como organizador sem ação", () => {
   const escolher = vi.fn();
   render(<ListaDeGrupos {...grupos} onSelect={escolher} />);
   const grupo = screen.getByText("Loja", { exact: true });
@@ -75,7 +75,7 @@ it("recolhe o convite sem cadastrar nem manter as permissões alteradas", () => 
   render(<MembrosDoGrupo group="Estúdio" members={[]} subdivisions={["Revisão"]} onAdd={adicionar} onClose={vi.fn()} />);
   const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Adicionar membro" }));
   abrir();
-  const todas = () => screen.getByRole("switch", { name: "Todas as subdivisões" });
+  const todas = () => screen.getByRole("switch", { name: "Todas as pastas" });
   fireEvent.click(todas());
   expect(screen.getByRole("checkbox", { name: "Revisão" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));

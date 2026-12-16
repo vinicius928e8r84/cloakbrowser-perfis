@@ -33,7 +33,7 @@ function DialogoDaPasta({ grupo, sub, acao, fechar }: Props & { acao: Acao; fech
   const lista = dados.members[grupo] ?? [];
   const membros = lista.filter(m => sub ? m.subgrupos?.includes(sub) || m.raiz !== false : m.raiz !== false);
   const disponiveis = pessoas.filter(p => p.ativo && !membros.some(m => m.email.toLowerCase() === p.email.toLowerCase()));
-  const titulo = acao === "membros" ? "Adicionar membro" : (acao === "editar" ? "Editar " : "Excluir ") + (sub ? "subdivisão" : "grupo");
+  const titulo = acao === "membros" ? "Adicionar membro" : (acao === "editar" ? "Editar " : "Excluir ") + (sub ? "pasta" : "grupo");
   const temPerfis = Object.entries(dados.membership).some(([id, g]) => g === grupo && (!sub || dados.subdivisionMembership[id] === sub));
   const destinos = dados.groups.flatMap(g =>
     (dados.subdivisions[g] ?? []).filter(s => grupo !== g || (sub && s !== sub)).map(s => [g, s]));
@@ -61,10 +61,10 @@ function DialogoDaPasta({ grupo, sub, acao, fechar }: Props & { acao: Acao; fech
         {(acao !== "editar" || sub) && <p className="ui-contexto-ajuste">{[grupo, sub].filter(Boolean).join(" / ")}</p>}
         {acao === "editar" && <label className={tema.rotulo}>Nome<input required maxLength={80} className={tema.campo} value={nome} onChange={e => setNome(e.target.value)} /></label>}
         {acao === "excluir" && <>
-          <p>{sub ? "Excluir esta subdivisão e seus vínculos de membros?" : "Excluir este grupo, suas subdivisões e os vínculos de membros?"}</p>
+          <p>{sub ? "Excluir esta pasta e seus vínculos de membros?" : "Excluir este grupo, suas pastas e os vínculos de membros?"}</p>
           {temPerfis && <label className={tema.rotulo}>Mover os perfis para
             <select required className={tema.campo} value={destino} onChange={e => setDestino(e.target.value)}>
-              <option value="">{destinos.length ? "Selecione uma subdivisão" : "Crie outra subdivisão para receber os perfis"}</option>
+              <option value="">{destinos.length ? "Selecione uma pasta" : "Crie outra pasta para receber os perfis"}</option>
               {destinos.map(d => <option key={JSON.stringify(d)} value={JSON.stringify(d)}>{d.join(" / ")}</option>)}
             </select></label>}
         </>}

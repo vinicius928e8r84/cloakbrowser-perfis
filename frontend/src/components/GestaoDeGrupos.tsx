@@ -37,7 +37,7 @@ export function GestaoDeGrupos({ pessoas }: { pessoas: PessoaDoCrm[] }) {
     if (!target) return;
     if (Object.hasOwn(Object.prototype, target)) return setError("Escolha outro nome.");
     const primeira = String(new FormData(event.currentTarget).get("primeira") ?? "").trim();
-    if (!group && !primeira) return setError("Informe a primeira subdivisão.");
+    if (!group && !primeira) return setError("Informe a primeira pasta.");
     const latest = readGroups();
     if (!group && latest.groups.some((item) => item.toLowerCase() === target.toLowerCase())) {
       setError("Já existe um grupo com esse nome.");
@@ -76,7 +76,7 @@ export function GestaoDeGrupos({ pessoas }: { pessoas: PessoaDoCrm[] }) {
           {group ? <h4 className="text-sm font-medium">Membros de {group}</h4> : (
             <><label className="label">Nome do grupo
               <input className="input mt-1" value={name} required maxLength={60} onChange={(event) => setName(event.target.value)} />
-            </label><label className="label">Nome da primeira subdivisão
+            </label><label className="label">Nome da primeira pasta
               <input name="primeira" className="input mt-1" required maxLength={60} />
             </label></>
           )}

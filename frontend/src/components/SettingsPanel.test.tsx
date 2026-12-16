@@ -179,7 +179,7 @@ describe("SettingsPanel", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Salvar usuário" })).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Novo grupo" }));
     fireEvent.change(screen.getByLabelText("Nome do grupo"), { target: { value: "Equipe de teste" } });
-    fireEvent.change(screen.getByLabelText("Nome da primeira subdivisão"), { target: { value: "Principal" } });
+    fireEvent.change(screen.getByLabelText("Nome da primeira pasta"), { target: { value: "Principal" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /pessoa@example.com/ }));
     fireEvent.click(screen.getByRole("button", { name: "Criar grupo" }));
 

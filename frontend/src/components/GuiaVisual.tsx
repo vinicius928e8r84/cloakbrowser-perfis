@@ -234,7 +234,7 @@ function JanelasDeExemplo() {
             <label className={tema.rotulo}>Nome do grupo
               <input required name="nome" className={tema.campo} defaultValue={grupo.nome} maxLength={60} />
             </label>
-            {janela[0] === "amplo" && <label className={tema.rotulo}>Subdivisão
+            {janela[0] === "amplo" && <label className={tema.rotulo}>Pasta
               <input required name="area" className={tema.campo} defaultValue={grupo.area} maxLength={60} />
             </label>}
           </div>

@@ -35,10 +35,10 @@ export function PaginaDoPerfil({ local, perfis = [], destino, destinosPermitidos
         </select>
       </label>
       {aviso && <p role="alert">{aviso}</p>}
-      {grupo && <label className="label col-span-full">Subdivisão
+      {grupo && <label className="label col-span-full">Pasta
         <select className="input mt-1" disabled={!opcoes.length} value={subdivisao ?? ""}
           onChange={(event) => setSubdivisao(event.target.value || null)}>
-          <option value="">Selecione uma subdivisão</option>
+          <option value="">Selecione uma pasta</option>
           {opcoes.map(nome => <option key={nome}>{nome}</option>)}
         </select>
       </label>}
@@ -46,7 +46,7 @@ export function PaginaDoPerfil({ local, perfis = [], destino, destinosPermitidos
     onSave={async (dados, concluir, abrirLoja) => {
       if (!editor.profile) return onCriar({ ...dados, grupo: destino.grupo, subdivisao: destino.subdivisao ?? undefined }, concluir, abrirLoja);
       if (compartilhado) return onSalvar(dados);
-      if ((grupo !== destino.grupo || subdivisao !== destino.subdivisao) && grupo && (!subdivisao || !opcoes.includes(subdivisao))) { setAviso("Selecione uma subdivisão para salvar."); return false; }
+      if ((grupo !== destino.grupo || subdivisao !== destino.subdivisao) && grupo && (!subdivisao || !opcoes.includes(subdivisao))) { setAviso("Selecione uma pasta para salvar."); return false; }
       if (!await onSalvar(dados)) return false;
       if (grupo !== destino.grupo || subdivisao !== destino.subdivisao) return (await onDestino({ grupo, subdivisao })) !== false;
       return true;

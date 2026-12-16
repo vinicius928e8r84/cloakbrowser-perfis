@@ -91,9 +91,9 @@ export function AcoesDaSelecao({ perfis, acoes, concluir, lixeira, podeMover = t
               {local.groups.map(item => <option key={item}>{item}</option>)}
             </select>
           </label>
-          <label className={tema.rotulo}>Subdivisão
+          <label className={tema.rotulo}>Pasta
             <select className="input mt-1" value={subdivisao} onChange={e => setSubdivisao(e.target.value)}>
-              <option value="">Selecione uma subdivisão</option>
+              <option value="">Selecione uma pasta</option>
               {local.subdivisions[grupo]?.map(item => <option key={item}>{item}</option>)}
             </select>
           </label>

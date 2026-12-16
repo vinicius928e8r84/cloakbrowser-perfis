@@ -48,7 +48,7 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSe
   function membros(grupo: string, sub: string | null) {
     const lista = (local.members[grupo] ?? []).filter(m => sub ? m.subgrupos?.includes(sub) : m.raiz !== false).filter(m =>
       [nomes.get(emailKey(m.email)), m.email].some(v => v?.toLocaleLowerCase("pt-BR").includes(busca)));
-    if (!lista.length) return busca ? null : <p className="mt-2 text-[13px] auxiliar-equipe">Nenhum membro neste subgrupo.</p>;
+    if (!lista.length) return busca ? null : <p className="mt-2 text-[13px] auxiliar-equipe">Nenhum membro nesta pasta.</p>;
     return <ul className="membros-do-grupo">{lista.map(m => {
       const p = pessoas.find(item => emailKey(item.email) === emailKey(m.email));
       const podeRetirar = p && !sub && gerencia(grupo) && ["essencial", "operador", "leitor"].includes(p.papel);
@@ -117,7 +117,7 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupoSelecionado, subSe
       <form onSubmit={e => { e.preventDefault(); void adicionar(); }}>
         <div className="corpo-modal campos-modal">
           <p className="font-semibold">{[destino.grupo, destino.sub].filter(Boolean).join(" / ")}</p>
-          <p className="text-sm">{destino.sub ? "Este vínculo dá acesso somente a este subgrupo." : "Este vínculo dá acesso à pasta principal e a todos os subgrupos."}</p>
+          <p className="text-sm">{destino.sub ? "Este vínculo dá acesso somente a esta pasta." : "Este vínculo dá acesso a todas as pastas do grupo."}</p>
           <label><span className="label">Membro</span>
             <select className="input" required value={id} onChange={e => {
               const selecionada = candidatas.find(p => p.id === e.target.value);

@@ -23,7 +23,7 @@ export function aoCriarGrupo({ name, groupEditor, local, setMessage, changeLocal
       const parent = String(new FormData(event.currentTarget).get("parent") || general);
       const existing = local.subdivisions[parent] ?? [];
       if (existing.some((value) => value.toLowerCase() === target.toLowerCase())) {
-        setMessage("Já existe uma subdivisão com esse nome neste grupo.");
+        setMessage("Já existe uma pasta com esse nome neste grupo.");
         return;
       }
       if (!await changeLocal((previous) => ({
@@ -40,7 +40,7 @@ export function aoCriarGrupo({ name, groupEditor, local, setMessage, changeLocal
     }
     const primeira = String(new FormData(event.currentTarget).get("primeira") ?? "").trim();
     if (!primeira || Object.hasOwn(Object.prototype, primeira)) {
-      setMessage("Informe um nome válido para a primeira subdivisão.");
+      setMessage("Informe um nome válido para a primeira pasta.");
       return;
     }
     try {

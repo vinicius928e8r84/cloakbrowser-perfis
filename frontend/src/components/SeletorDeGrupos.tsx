@@ -2,7 +2,7 @@ import { CampoBusca } from "./CampoBusca";
 import { SeletorDoTopo } from "./SeletorDoTopo";
 import { AcoesDaPasta } from "./AcoesDaPasta";
 import { ContagemDePerfis, contarPerfis } from "./ContagemDePerfis";
-import { Folder, Layers } from "lucide-react";
+import { Folder, Folders, Layers } from "lucide-react";
 import { useId, useState } from "react";
 import type { Profile } from "../lib/api";
 import { tema } from "../lib/temaClocap";
@@ -42,9 +42,9 @@ export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, a
   const id = useId();
   const query = search.trim().toLocaleLowerCase("pt-BR");
   const permiteBusca = groups.length > 6 || !apenasGrupos && groups.some(name => (subdivisions[name]?.length ?? 0) > 6);
-  const buscaRotulo = apenasGrupos ? "Pesquisar grupos" : "Pesquisar grupos e subdivisões";
+  const buscaRotulo = apenasGrupos ? "Pesquisar grupos" : "Pesquisar grupos e pastas";
   const acoes = onCreate && <>
-    {groups.length > 0 && <button type="button" className={tema.botaoSecundario} onClick={() => onCreate("subdivision")}>Nova subdivisão</button>}
+    {groups.length > 0 && <button type="button" className={tema.botaoSecundario} onClick={() => onCreate("subdivision")}>Nova pasta</button>}
     <button type="button" className={tema.botaoPrimario} onClick={() => onCreate("group")}>Novo grupo</button>
   </>;
   const coincide = (nome: string) => nome.toLocaleLowerCase("pt-BR").includes(query);
@@ -55,7 +55,7 @@ export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, a
   });
   const mostrarTodos = !ajustes && !query;
   const gerenciar = ajustes && administrar;
-  return <section aria-label={apenasGrupos ? "Grupos" : "Grupos e subdivisões"} className="ui-grupos">
+  return <section aria-label={apenasGrupos ? "Grupos" : "Grupos e pastas"} className="ui-grupos">
     {ajustes && <div className="barra-painel"><h2 className="ui-titulo-ajuste">Grupos</h2><div className="acoes-painel">{acoes}</div></div>}
     <div className="corpo-modal lista-grupos">
       {permiteBusca && <CampoBusca rotulo={buscaRotulo} valor={search}
@@ -67,7 +67,7 @@ export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, a
         </button>}
         {pastas.map(({ name, children }, index) => {
           const open = query ? !recolhidos.includes(name) : expanded.includes(name);
-          const titulo = <><Folder size={17} aria-hidden="true" /><span>{name}</span></>;
+          const titulo = <><Folders size={17} aria-hidden="true" /><span>{name}</span></>;
           const listaId = id + "-" + index;
           return <article key={name} className={gerenciar ? "ui-pasta-gerenciavel" : undefined}>
             {apenasGrupos ? <button type="button" className="ui-linha" aria-current={group === name || undefined}
@@ -84,7 +84,10 @@ export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, a
                 {children.map(child => <div key={child} className="ui-subpasta">
                   <button className="ui-linha" type="button" aria-label={name + " / " + child}
                     onClick={() => onSelect(name, child)} aria-current={group === name && subdivision === child || undefined}>
-                    <span>{child}</span>
+                    <span className="inline-flex min-w-0 items-center gap-2">
+                      <Folder size={16} className="shrink-0" aria-hidden="true" />
+                      <span className="truncate">{child}</span>
+                    </span>
                     <ContagemDePerfis valor={contagem.pasta(name, child)} />
                   </button>
                   {gerenciar && <AcoesDaPasta grupo={name} sub={child} />}
@@ -95,7 +98,7 @@ export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, a
           </article>;
         })}
       </div>}
-      {!mostrarTodos && !pastas.length && <p className="texto-vazio">{!query ? "Nenhum grupo criado." : apenasGrupos ? "Nenhum grupo encontrado." : "Nenhum grupo ou subdivisão encontrado."}</p>}
+      {!mostrarTodos && !pastas.length && <p className="texto-vazio">{!query ? "Nenhum grupo criado." : apenasGrupos ? "Nenhum grupo encontrado." : "Nenhum resultado para esta busca."}</p>}
     </div>
     {!ajustes && !lixeira && acoes && <footer className="rodape-modal">{acoes}</footer>}
   </section>;

@@ -51,7 +51,7 @@ export function DialogosDaHome(props: Props): ReactNode {
         onClose={onFecharDescricao}
         onSave={async (notes) => Boolean(await onUpdate(descriptionProfile.id, { notes }))}
       />}
-      {groupEditor && <ModalDoPainel title={groupEditor === "subdivision" ? "Nova subdivisão" : "Novo grupo"} onClose={onFecharGrupo}>
+      {groupEditor && <ModalDoPainel title={groupEditor === "subdivision" ? "Nova pasta" : "Novo grupo"} onClose={onFecharGrupo}>
         <form onSubmit={createGroup}>
           <div className="corpo-modal campos-modal">
             {groupEditor === "subdivision" && <label className="label">Grupo
@@ -60,17 +60,17 @@ export function DialogosDaHome(props: Props): ReactNode {
               </select>
             </label>}
             <label className="block text-sm">
-              {groupEditor === "subdivision" ? "Nome da subdivisão" : "Nome do grupo"}
+              {groupEditor === "subdivision" ? "Nome da pasta" : "Nome do grupo"}
               <input className="input mt-1" value={name} maxLength={60} required onChange={(event) => setName(event.target.value)} />
             </label>
-            {groupEditor === "group" && <label className="block text-sm">Nome da primeira subdivisão
+            {groupEditor === "group" && <label className="block text-sm">Nome da primeira pasta
               <input name="primeira" className="input mt-1" required maxLength={60} />
             </label>}
             {message && <p role="alert" className="text-sm text-amber-800">{message}</p>}
           </div>
           <footer className="rodape-modal">
             <button type="button" className={tema.botaoSecundario} onClick={onFecharGrupo}>Cancelar</button>
-            <button className={tema.botaoPrimario} type="submit">{groupEditor === "subdivision" ? "Criar subdivisão" : "Criar grupo"}</button>
+            <button className={tema.botaoPrimario} type="submit">{groupEditor === "subdivision" ? "Criar pasta" : "Criar grupo"}</button>
           </footer>
         </form>
       </ModalDoPainel>}
@@ -96,9 +96,9 @@ function MoverPerfil({ id, local, mensagem, onMover, fechar, destinos }: {
           {(destinos ?? local.groups).map(item => <option key={item}>{item}</option>)}
         </select>
       </label>
-      <label><span className="label">Subdivisão</span>
+      <label><span className="label">Pasta</span>
         <select className="input" value={divisao} onChange={e => setDivisao(e.target.value)}>
-          <option value="" disabled>Selecione uma subdivisão</option>
+          <option value="" disabled>Selecione uma pasta</option>
           {opcoes.map(item => <option key={item}>{item}</option>)}
         </select>
       </label>

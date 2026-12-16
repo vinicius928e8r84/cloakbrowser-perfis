@@ -2,7 +2,7 @@ import { readGroups, type LocalGroups } from "./localGroups";
 
 export async function moverPerfil(id: string, target: string, section: string | null, changeLocal: (change: (data: LocalGroups) => LocalGroups) => Promise<boolean>, setMessage: (message: string) => void, setMoving: (id: null) => void) {
   const dados = readGroups();
-  if (target && (!section || !dados.subdivisions[target]?.includes(section))) { setMessage("Selecione uma subdivisão."); return false; }
+  if (target && (!section || !dados.subdivisions[target]?.includes(section))) { setMessage("Selecione uma pasta."); return false; }
   if ((dados.membership[id] ?? "") === target && (dados.subdivisionMembership[id] ?? null) === section) {
     setMoving(null);
     return true;
