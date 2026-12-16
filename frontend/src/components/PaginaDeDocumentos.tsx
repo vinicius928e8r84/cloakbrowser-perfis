@@ -1,5 +1,6 @@
+import { CampoBusca } from "./CampoBusca";
 import { useState } from "react";
-import { ChevronRight, Download, Files, FileText, Folder, Image, Search, Upload } from "lucide-react";
+import { ChevronRight, Download, Files, FileText, Folder, Image, Upload } from "lucide-react";
 import { api, type Profile, type ProfileFile } from "../lib/api";
 import type { DraftAttachment } from "../lib/anexosDoPerfil";
 import { formatSize } from "../lib/profileFileSize";
@@ -124,10 +125,7 @@ export function PaginaDeDocumentos({ perfis, nativo, onEdit, onNew }: {
         <div className="barra-painel">
           <h2>{ativa?.name ?? "Arquivos recentes"}</h2>
           {ativa && <button className={tema.botaoSecundario} onClick={() => { setPasta(""); setLimite(30); }}>Todos os arquivos</button>}
-          <label className="busca-painel">
-            <Search size={16} />
-            <input type="search" placeholder="Buscar arquivos" aria-label="Buscar arquivos" value={busca} onChange={e => { setBusca(e.target.value); setLimite(30); }} />
-          </label>
+          <CampoBusca rotulo="Buscar arquivos" valor={busca} alterar={texto => { setBusca(texto); setLimite(30); }} />
         </div>
         {!!falhas.length && <p role="alert" className="my-3 text-sm text-red-700">Algumas pastas não carregaram. <button onClick={recarregar} className="underline">Tentar novamente</button></p>}
         {carregando && <p role="status" className="texto-vazio">Carregando arquivos…</p>}

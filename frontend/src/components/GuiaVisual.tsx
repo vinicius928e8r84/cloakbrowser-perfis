@@ -1,6 +1,8 @@
+import { CampoBusca } from "./CampoBusca";
+import { CampoData } from "./CampoData";
 import { MenuDeAcoes } from "./MenuDeAcoes";
 import { useState } from "react";
-import { ArrowRight, Check, Download, FileText, Flame, Folder, LayoutGrid, Info, Palette, Play, Plus, Power, Search, Store, X } from "lucide-react";
+import { ArrowRight, Check, Download, FileText, Flame, Folder, LayoutGrid, Info, Palette, Play, Plus, Power, Store, X } from "lucide-react";
 import { tema } from "../lib/temaClocap";
 import { Etiqueta } from "./LinhaDaHome";
 import type { SecaoDaHome } from "./MenuDaHome";
@@ -74,6 +76,7 @@ function Amostras() {
   const [filtro, selecionar] = useState("Todos");
   const [aba, abrir] = useState("Perfil");
   const [busca, buscar] = useState("");
+  const [data, escolherData] = useState("");
   const [nome, alterar] = useState("Aurora Studio");
   const [estado, mudar] = useState("Aberto");
   const [aviso, informar] = useState("");
@@ -102,9 +105,7 @@ function Amostras() {
           <button key={f} aria-pressed={filtro === f} onClick={() => selecionar(f)}>{f}</button>)}</div>
         <div className="mb-5 flex gap-5 border-b border-border">{["Perfil","Logins","Usuário","Loja"].map(a =>
           <button key={a} className="h-12 border-b-2 border-transparent aria-pressed:border-[#0672ea] aria-pressed:text-[#0672ea]" aria-pressed={a===aba} onClick={() => abrir(a)}>{a}</button>)}</div>
-        <label className="relative block max-w-[250px]"><Search size={16} className="absolute left-3 top-3" />
-          <input type="search" aria-label="Buscar perfis de exemplo" className="input" style={{ paddingLeft: 36 }} value={busca} placeholder="Buscar perfis" onChange={e => buscar(e.target.value)} />
-        </label>
+        <CampoBusca rotulo="Buscar perfis de exemplo" dica="Buscar perfis" valor={busca} alterar={buscar} className="busca-ampla" />
       </section>
       <section className="bloco-painel">
         <h2 className="mb-4">Listas e detalhes</h2>
@@ -121,6 +122,7 @@ function Amostras() {
           <label><span className="label">Nome</span><input className="input" value={nome} onChange={e => alterar(e.target.value)} /></label>
           <label><span className="label">Grupo</span><select className="input"><option>Operações</option><option>Marketing</option><option>Parceiros</option></select></label>
         </div>
+        <CampoData rotulo="Prazo" valor={data} onChange={escolherData} />
         {[true,false].map(ativo => <label key={String(ativo)} className="linha-painel justify-between">{ativo ? "Ativado" : "Desativado"}<input type="checkbox" defaultChecked={ativo} /></label>)}
       </section>
     </div>

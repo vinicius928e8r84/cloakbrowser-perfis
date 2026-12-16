@@ -1,3 +1,4 @@
+import { CampoData } from "./CampoData";
 import { Save } from "lucide-react";
 import { useState } from "react";
 import { ModalDoPainel } from "./ModalDoPainel";
@@ -81,10 +82,7 @@ export function FormularioDeMeta({ meta, grupo, onFechar, onSalvo }: Props) {
               <input className="input mt-1" inputMode="decimal" value={alvo} required placeholder="10" onChange={(evento) => setAlvo(evento.target.value)} />
             </label>
           </div>
-          <label className={tema.rotulo}>
-            Prazo
-            <input type="date" className="input mt-1" value={fim ?? ""} onChange={(evento) => setFim(evento.target.value)} />
-          </label>
+          <CampoData rotulo="Prazo" valor={fim ?? ""} onChange={setFim} />
           <div className="dupla-campos">
             <label className={tema.rotulo}>
               Métrica

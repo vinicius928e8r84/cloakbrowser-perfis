@@ -1,3 +1,4 @@
+import { CampoBusca } from "./CampoBusca";
 import { rotuloDoPapel } from "../lib/papeisDaConta";
 import type { Profile } from "../lib/api";
 import { createPortal } from "react-dom";
@@ -7,7 +8,6 @@ import { AcoesDoMembro } from "./AcoesDoMembro";
 import { useConfirmacao } from "./useConfirmacao";
 import { atualizarGrupos, readGroups, emailKey, groupsChanged } from "../lib/localGroups";
 import { useCallback, useEffect, useState } from "react";
-import { Search } from "lucide-react";
 import { crmApi, type PessoaDoCrm } from "../lib/crmApi";
 import { FormularioDePessoa } from "./FormularioDePessoa";
 
@@ -77,9 +77,7 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
         <h1>Membros <span className="contagem">{grupo ? emails.size : pessoas.length}</span></h1>
       </header>
       <div className="barra-painel">
-        <label className="busca-painel"><Search size={16} />
-          <input type="search" aria-label="Pesquisar membros" placeholder="Buscar membros" value={busca} onChange={e => setBusca(e.target.value)} />
-        </label>
+        <CampoBusca rotulo="Pesquisar membros" dica="Buscar membros" valor={busca} alterar={setBusca} />
       </div>
       {erro && <p role="alert">{erro}</p>}
       {aviso && <p role="status">{aviso}</p>}

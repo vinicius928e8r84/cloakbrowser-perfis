@@ -1,15 +1,60 @@
 const seletor = "select:not([multiple]):enabled";
 
+export function ancorarLista(campo: HTMLElement, lista: HTMLElement, minimo = 160) {
+  const altura = campo.getAttribute("name") === "tag" ? 318 : 340;
+  const viewport = window.visualViewport;
+  function posicionar() {
+    const rect = campo.getBoundingClientRect();
+    const esquerda = (viewport?.offsetLeft ?? 0) + 8;
+    const topo = (viewport?.offsetTop ?? 0) + 8;
+    const direita = esquerda + (viewport?.width ?? window.innerWidth) - 16;
+    const base = topo + (viewport?.height ?? window.innerHeight) - 16;
+    const largura = Math.min(direita - esquerda, Math.max(minimo, rect.width));
+    lista.style.width = largura + "px";
+    const abaixo = Math.max(topo, rect.bottom + 6);
+    const acima = Math.min(base, rect.top - 6);
+    const conteudo = lista.scrollHeight ? lista.scrollHeight + 2 : 12 + lista.childElementCount * 34;
+    const subir = base - abaixo < Math.min(altura, conteudo) && acima - topo > base - abaixo;
+    const espaco = subir ? acima - topo : base - abaixo;
+    const reserva = Math.min(132, conteudo);
+    const maximo = Math.min(altura, base - topo, Math.max(reserva, espaco));
+    Object.assign(lista.style, {
+      left: Math.max(esquerda, Math.min(rect.left, direita - largura)) + "px",
+      top: subir ? "auto" : Math.min(abaixo, base - maximo) + "px",
+      bottom: subir ? window.innerHeight - Math.max(acima, topo + maximo) + "px" : "auto",
+      maxHeight: maximo + "px",
+    });
+  }
+  posicionar();
+  const mudancas = new AbortController();
+  const opcoes = { signal: mudancas.signal };
+  window.addEventListener("resize", posicionar, opcoes);
+  viewport?.addEventListener("resize", posicionar, opcoes);
+  viewport?.addEventListener("scroll", posicionar, opcoes);
+  window.addEventListener("scroll", e => {
+    if (!(e.target instanceof Node) || !lista.contains(e.target)) posicionar();
+  }, { ...opcoes, capture: true });
+  return () => mudancas.abort();
+}
+
+function bloqueada(opcao: HTMLOptionElement) {
+  return opcao.disabled || !!opcao.closest("optgroup[disabled]");
+}
+
+function oculta(opcao: HTMLOptionElement) {
+  return opcao.hidden || !!opcao.closest("optgroup[hidden]");
+}
+
 function abrirLista(campo: HTMLSelectElement, fechar: () => void) {
   const lista = document.createElement("div");
-  lista.className = "lista-suspensa";
+  lista.className = "lista-suspensa ui-popover ui-opcoes";
   lista.id = "opcoes-do-painel";
   lista.setAttribute("role", "listbox");
   lista.setAttribute("aria-label", campo.getAttribute("aria-label") || campo.labels?.[0]?.firstChild?.textContent || "Opções");
   const opcoes = Array.from(campo.options);
   const itens = opcoes.map((opcao, indice) => {
     const grupo = opcao.parentElement;
-    if (grupo instanceof HTMLOptGroupElement && grupo.firstElementChild === opcao) {
+    if (grupo instanceof HTMLOptGroupElement && grupo.firstElementChild === opcao && !grupo.hidden) {
       const titulo = document.createElement("div");
       titulo.textContent = grupo.label;
       titulo.setAttribute("role", "presentation");
@@ -20,8 +65,8 @@ function abrirLista(campo: HTMLSelectElement, fechar: () => void) {
     item.textContent = opcao.label;
     item.setAttribute("role", "option");
     item.setAttribute("aria-selected", String(opcao.selected));
-    item.setAttribute("aria-disabled", String(opcao.matches(":disabled") || (grupo instanceof HTMLOptGroupElement && grupo.disabled)));
-    item.hidden = opcao.hidden;
+    item.setAttribute("aria-disabled", String(bloqueada(opcao)));
+    item.hidden = oculta(opcao);
     item.onpointermove = () => destacar(indice);
     item.onclick = () => escolher(indice);
     lista.append(item);
@@ -29,7 +74,10 @@ function abrirLista(campo: HTMLSelectElement, fechar: () => void) {
   });
 
   let atual = campo.selectedIndex;
-  const disponivel = (i: number) => itens[i]?.getAttribute("aria-disabled") === "false" && !itens[i]?.hidden;
+  function disponivel(i: number) {
+    const opcao = opcoes[i];
+    return opcao && campo.options[i] === opcao && !oculta(opcao) && !bloqueada(opcao);
+  }
   function destacar(i: number, rolar = false) {
     if (!disponivel(i)) return;
     itens[atual]?.classList.remove("destaque");
@@ -46,7 +94,7 @@ function abrirLista(campo: HTMLSelectElement, fechar: () => void) {
     }
   }
   function escolher(i: number) {
-    if (!disponivel(i)) return;
+    if (!lista.isConnected || !campo.isConnected || !disponivel(i)) return;
     fechar();
     if (campo.options[i] !== opcoes[i] || !campo.matches(seletor) || campo.selectedIndex === i) return;
     campo.selectedIndex = i;
@@ -57,50 +105,29 @@ function abrirLista(campo: HTMLSelectElement, fechar: () => void) {
   campo.setAttribute("aria-expanded", "true");
   campo.setAttribute("aria-controls", lista.id);
   lista.onmousedown = (event) => event.preventDefault();
-  const modal = campo.closest("dialog, [role=dialog]");
+  const modal = campo.closest("dialog, [role=dialog], [popover]");
   (modal ?? document.body).append(lista);
-  if (lista.showPopover) {
+  if (typeof lista.showPopover === "function") {
     lista.popover = "manual";
     lista.showPopover();
   }
-  const toque = window.matchMedia?.("(max-width:735px), (pointer:coarse)").matches;
-  const limiteDaLista = campo.closest(".editor-perfil") ? 156 : campo.name === "tag" ? 318 : 340;
-  const altura = Math.min(limiteDaLista, 12 + opcoes.length * (toque ? 44 : 34));
-  const espaco = () => window.innerHeight - campo.getBoundingClientRect().bottom - 14;
-  const restaurar: Array<() => void> = [];
-  for (let pai = campo.parentElement; pai && espaco() < altura; pai = pai.parentElement) {
-    if (!/auto|scroll/.test(getComputedStyle(pai).overflowY)) continue;
-    const falta = altura - espaco();
-    const antes = pai.scrollTop;
-    const margem = pai.style.paddingBottom;
-    const limite = Math.max(0, campo.getBoundingClientRect().top - Math.max(0, pai.getBoundingClientRect().top) - 10);
-    const delta = Math.min(falta, limite);
-    if (!delta) continue;
-    if (pai.scrollHeight - pai.clientHeight - antes < delta) {
-      pai.style.paddingBottom = parseFloat(getComputedStyle(pai).paddingBottom) + delta + "px";
-      const alvo = pai;
-      restaurar.push(() => { alvo.style.paddingBottom = margem; });
-    }
-    pai.scrollTop += delta;
-  }
-  function posicionar() {
-    const rect = campo.getBoundingClientRect();
-    const largura = Math.min(window.innerWidth - 16, Math.max(160, rect.width));
-    Object.assign(lista.style, {
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - largura - 8)) + "px",
-      top: rect.bottom + 6 + "px",
-      width: largura + "px",
-      maxHeight: Math.max(0, Math.min(altura, espaco())) + "px",
-    });
-  }
-  posicionar();
+  const soltar = ancorarLista(campo, lista);
   destacar(atual, true);
-  const observar = new MutationObserver(() => {
-    if (!campo.isConnected || campo.disabled || !lista.isConnected || campo.options.length !== opcoes.length || opcoes.some((opcao, i) => campo.options[i] !== opcao || opcao.label !== itens[i]?.textContent)) fechar();
+  const observar = new MutationObserver(mudancas => {
+    if (!campo.isConnected || !campo.matches(seletor) || campo.size > 1 || !lista.isConnected) return fechar();
+    if (!mudancas.some(m => campo.contains(m.target))) return;
+    if (campo.options.length !== opcoes.length || opcoes.some((opcao, i) =>
+      campo.options[i] !== opcao || opcao.label !== itens[i]?.textContent || oculta(opcao) !== itens[i]?.hidden)) return fechar();
+    itens.forEach((item, i) => item.setAttribute("aria-disabled", String(bloqueada(opcoes[i]!))));
+    if (!disponivel(atual)) {
+      itens[atual]?.classList.remove("destaque");
+      campo.removeAttribute("aria-activedescendant");
+      atual = -1;
+    }
   });
   observar.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
-  window.addEventListener("resize", posicionar);
-  window.addEventListener("scroll", posicionar, true);
+  observar.observe(campo, { childList: true, subtree: true, characterData: true, attributes: true,
+    attributeFilter: ["disabled", "hidden", "multiple", "size", "label", "value"] });
   let prefixo = "";
   let ultimaTecla = 0;
   return {
@@ -109,7 +136,7 @@ function abrirLista(campo: HTMLSelectElement, fechar: () => void) {
       if (tecla === "Escape") return fechar();
       if (tecla === "Enter" || tecla === " ") return escolher(atual);
       const direcao = tecla === "ArrowUp" || tecla === "End" ? -1 : 1;
-      const inicio = tecla === "Home" ? -1 : tecla === "End" ? itens.length : atual;
+      const inicio = tecla === "Home" ? -1 : tecla === "End" || (atual === -1 && direcao < 0) ? itens.length : atual;
       const busca = tecla.length === 1;
       if (busca) {
         prefixo = (Date.now() - ultimaTecla < 650 ? prefixo : "") + tecla.toLocaleLowerCase();
@@ -125,13 +152,11 @@ function abrirLista(campo: HTMLSelectElement, fechar: () => void) {
     },
     limpar() {
       observar.disconnect();
-      window.removeEventListener("resize", posicionar);
-      window.removeEventListener("scroll", posicionar, true);
+      soltar();
       campo.removeAttribute("aria-expanded");
       campo.removeAttribute("aria-controls");
       campo.removeAttribute("aria-activedescendant");
       lista.remove();
-      restaurar.forEach((fn) => fn());
     },
   };
 }

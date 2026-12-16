@@ -1,4 +1,3 @@
-import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { tema } from "../../lib/temaClocap";
 export function Abas({
@@ -18,29 +17,6 @@ export function Abas({
         </button>
       ))}
     </div>
-  );
-}
-export function Busca({
-  valor,
-  alterar,
-  dica = "Buscar produto",
-}: {
-  valor: string;
-  alterar: (v: string) => void;
-  dica?: string;
-}) {
-  return (
-    <label className="busca-painel">
-      <Search size={16} />
-      <input
-        type="search"
-        aria-label={dica}
-        placeholder={dica}
-        className="min-w-0 bg-transparent text-sm"
-        value={valor}
-        onChange={(e) => alterar(e.target.value)}
-      />
-    </label>
   );
 }
 export function TabelaOperacao({ nome, children }: { nome: string; children: ReactNode }) {

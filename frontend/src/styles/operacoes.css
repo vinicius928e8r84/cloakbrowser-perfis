@@ -107,12 +107,6 @@
   text-align: right;
 }
 
-.ui-calendario-caixa {
-  border-color: var(--ui-borda);
-  background: var(--ui-painel);
-  color: var(--ui-texto);
-}
-
 .ui-financeiro button.input.flex {
   display: flex;
   min-height: var(--ui-altura);

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Check } from "lucide-react";
+import { Plus } from "lucide-react";
 import { tema } from "../lib/temaClocap";
-import { PainelSeletorLoja } from "./SeletorLoja";
+import { OpcaoSeletorLoja, PainelSeletorLoja } from "./SeletorLoja";
 import { ModalDoPainel } from "./ModalDoPainel";
 
 export function ContaDaDespesa({ metodo, inicial = "" }: { metodo: string; inicial?: string }) {
@@ -16,10 +16,9 @@ export function ContaDaDespesa({ metodo, inicial = "" }: { metodo: string; inici
   return <div className="min-w-0">
     <PainelSeletorLoja campo="Conta" resumo={conta || "Selecione a conta"} bloqueado={!metodo} pesquisavel={contas.length > 6}>
       {(coincide, _filtrando, fechar) => <>
-        {contas.filter(n => coincide(n)).map(n => <button type="button" key={n} aria-pressed={conta === n}
-          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[#f2f4f7]"
-          onClick={() => { selecionar(n); fechar(); }}>{n}{conta === n && <Check size={14}/>}</button>)}
-        <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-[#0672ea] hover:bg-[#e7f1ff]"
+        {contas.filter(n => coincide(n)).map(n =>
+          <OpcaoSeletorLoja key={n} nome={n} selecionada={conta === n} escolher={() => { selecionar(n); fechar(); }} />)}
+        <button type="button" className="acao-seletor"
           onClick={() => { fechar(); escrever(""); avisar(""); abrir(true); }}><Plus size={15}/>Adicionar conta</button>
       </>}
     </PainelSeletorLoja>

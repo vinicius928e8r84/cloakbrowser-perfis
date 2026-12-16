@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { FiltroFinanceiro, periodoPronto, type Periodo } from "./FiltroFinanceiro";
 import { Caixa } from "./Caixa";
-import { ChartNoAxesCombined, ChevronDown, Store } from "lucide-react";
+import { ChartNoAxesCombined, Store } from "lucide-react";
 import { useOperacoes, type Operacao } from "./SeletorDeOperacoes";
 import { tema } from "../lib/temaClocap";
 import { Abas, Bloco, Selo, TabelaOperacao } from "./sync/ui";
@@ -56,7 +56,6 @@ export function PaginaFinanceiro() {
       }}>
       {moedas.map(m => <option key={m}>{m}</option>)}
     </select>
-    <ChevronDown aria-hidden size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"/>
   </label>;
   const [periodo, aplicar] = useState(() => periodoPronto());
   const [aba, selecionarAba] = useState("Visão geral");

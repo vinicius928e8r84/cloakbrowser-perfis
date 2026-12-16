@@ -12,10 +12,10 @@ import { categorias, exemplos, lerLancamentos, proximaParcela, type Tipo, type L
 const soma = (itens: Lancamento[]) => itens.reduce((s, i) => s + (i.realizado ?? i.previsto), 0);
 const opcoes = ["Todos", "Concluídos", "Pendentes", "Atrasados"];
 function Total({ titulo, valor, Icone, cor, abrir }: { titulo: string; valor: string; Icone: typeof Wallet; cor: string; abrir?: () => void }) {
-  const conteudo = <><span className="flex items-center gap-2 text-sm font-medium"><span className={"rounded-lg p-2 " + cor}><Icone size={17}/></span>{titulo}{abrir && <ChevronRight size={15} className="ml-auto text-slate-400"/>}</span>
+  const conteudo = <><span className="flex items-center gap-2 text-sm font-medium"><Icone aria-hidden="true" size={18} className={"shrink-0 " + cor}/>{titulo}{abrir && <ChevronRight size={15} className="ml-auto text-slate-400"/>}</span>
     <strong className="mt-3 block text-2xl font-semibold tracking-tight tabular-nums">{valor}</strong></>;
   const classe = tema.cartao + " p-4 text-left";
-  return abrir ? <button onClick={abrir} className={classe + " hover:border-blue-300"}>{conteudo}</button> : <div className={classe}>{conteudo}</div>;
+  return abrir ? <button onClick={abrir} className={classe + " hover:border-(--ui-link)"}>{conteudo}</button> : <div className={classe}>{conteudo}</div>;
 }
 
 export function Caixa({ socioIds, socios, percentuais, salvarSocios, moeda, simbolo, lojas, operacao, demo, periodo, aba, selecionar, checkout, children }: {
@@ -43,7 +43,7 @@ export function Caixa({ socioIds, socios, percentuais, salvarSocios, moeda, simb
     filtrar(situacao); categorizar(cat); abrirNovo(false); selecionar(tipo);
   }
   const entrada = soma(grupo("Receitas", "Concluídos")), saida = soma(grupo("Despesas", "Concluídos"));
-  const verde = "bg-emerald-50 text-emerald-700", rosa = "bg-rose-50 text-rose-700", azul = "bg-blue-50 text-blue-700";
+  const verde = "text-(--ui-sucesso)", rosa = "text-(--ui-destrutivo)", azul = "text-(--ui-link)";
   function saldoCaixa(lista: Lancamento[]) {
     return lista.reduce((saldo,i) => !i.data ? saldo : saldo + (i.tipo === "Receitas" ? 1 : -1) * (i.realizado ?? i.previsto), 0);
   }
@@ -95,7 +95,7 @@ export function Caixa({ socioIds, socios, percentuais, salvarSocios, moeda, simb
         <Total titulo="Resultado de caixa" valor={dinheiro(entrada-saida)} Icone={Wallet} cor={azul}/>
       </div>
       <div className="ui-pendencias grid gap-3">{(["Receitas","Despesas"] as const).map(tipo =>
-        <button key={tipo} className={tema.cartao + " flex items-center gap-3 p-4 text-left hover:border-blue-300"} onClick={() => abrir(tipo,"Pendentes")}>
+        <button key={tipo} className={tema.cartao + " flex items-center gap-3 p-4 text-left hover:border-(--ui-link)"} onClick={() => abrir(tipo,"Pendentes")}>
           <Clock3 size={19} className="text-slate-500"/><span className="flex-1"><strong>{tipo === "Receitas" ? "A receber" : "A pagar"}</strong>
           <small className="block text-slate-500">Vencimento no período · {grupo(tipo,"Atrasados").length} em atraso</small></span>
           <b>{dinheiro(soma(grupo(tipo,"Pendentes")))}</b><ChevronRight size={15}/></button>)}</div>
@@ -129,7 +129,7 @@ export function Caixa({ socioIds, socios, percentuais, salvarSocios, moeda, simb
   return <section aria-label={aba} className="space-y-4"><div className="ui-totais-financeiros grid gap-3">
     <Total titulo={receita ? "Recebido no período" : "Pago no período"} valor={dinheiro(soma(grupo(tipo,"Concluídos")))} Icone={receita ? ArrowDownLeft : ArrowUpRight} cor={receita ? verde : rosa} abrir={() => abrir(tipo,"Concluídos")}/>
     <Total titulo={receita ? "A receber" : "A pagar"} valor={dinheiro(soma(grupo(tipo,"Pendentes")))} Icone={Clock3} cor={azul} abrir={() => abrir(tipo,"Pendentes")}/>
-    <Total titulo="Em atraso no período" valor={dinheiro(soma(grupo(tipo,"Atrasados")))} Icone={CircleAlert} cor="bg-amber-50 text-amber-700" abrir={() => abrir(tipo,"Atrasados")}/>
+    <Total titulo="Em atraso no período" valor={dinheiro(soma(grupo(tipo,"Atrasados")))} Icone={CircleAlert} cor="text-(--ui-alerta)" abrir={() => abrir(tipo,"Atrasados")}/>
   </div><div className="bloco-painel space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-semibold">{receita ? "Recebimentos" : "Contas e pagamentos"}</h2>
       <button className={tema.botaoPrimario} onClick={() => { abrirNovo(true); avisar(""); }}><Plus size={16}/>{receita ? "Adicionar receita" : "Adicionar despesa"}</button></div>

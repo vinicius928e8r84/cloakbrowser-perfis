@@ -157,6 +157,9 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     fireEvent.change(buscaFuso, { target: { value: "UTC +0:00" } });
     expect(screen.getByRole("button", { name: /^UTC — UTC\+00:00/ })).toBeTruthy();
     fireEvent.keyDown(buscaFuso, { key: "Escape" });
+    expect(buscaFuso).toHaveValue("");
+    expect(fuso).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(buscaFuso, { key: "Escape" });
     expect(fuso).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(screen.getByRole("button", { name: /^Idioma:/ }));
     fireEvent.change(screen.getByRole("searchbox", { name: "Pesquisar idioma" }), { target: { value: "portugues" } });

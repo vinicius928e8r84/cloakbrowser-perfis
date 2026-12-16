@@ -47,3 +47,11 @@ Na instância isolada, entre com a conta Pro de teste do sistema e confira a pat
 - Em Arquivos do perfil de teste, expanda e recolha as pastas. Confira tamanho, download e a prévia de um anexo de demonstração. Em Processos, verifique as duas linhas e o progresso sem expansão prévia.
 - Nas Configurações, confira Grupos e suas subdivisões, o menu de cada pasta e o formulário de criação. Compare o azul dos botões ativos Novo perfil, Novo grupo e Criar grupo. Cancele sem salvar.
 - Em Operações e em Membros, abra e feche os menus sem alterar dados. Confira os campos dos formulários de tarefa, meta e membro antes de qualquer interação.
+
+## Calendários e campos compartilhados
+
+- No perfil de teste, abra Usuário e compare Nascimento e Expiração com os calendários do Financeiro, de tarefas e de metas. Confira o campo dd/mm/aaaa, os atalhos Hoje e Limpar data e a escolha do mês e do ano. Digite 29022032 e depois 29022031. Só a primeira data é válida.
+- Em Financeiro, selecione Personalizado no filtro de período. Confira se a Data final bloqueia dias anteriores à Data inicial, inclusive ao digitar. Aplique um intervalo válido e reabra pelo botão com as datas. Cancele e confira que o intervalo aplicado foi mantido.
+- Em Receitas e Despesas, abra Vencimento no formulário de criação e Data efetiva ao editar um lançamento concluído. A data efetiva bloqueia o futuro. Teste a lista de Origem e a de Conta. Cancele sem alterar os lançamentos.
+- Confira Prazo em Nova tarefa, nos detalhes de uma tarefa e em Nova meta. Nos detalhes há gravação automática. Teste ali apenas a abertura e o fechamento. Com Alt e seta para baixo, abra o calendário. Use as setas, atravesse o fim do mês e confira a volta do foco com Escape sem fechar o formulário.
+- Repita com os dois temas, em tela estreita e larga. Confira se as listas e o calendário ficam dentro da janela. Com a lista de meses aberta, Escape fecha primeiro a lista. Verifique também Limpar busca e o retorno do foco em Perfis e Tarefas. Teste copiar e mostrar usando apenas valores fictícios.

@@ -1,3 +1,4 @@
+import { CampoBusca } from "./CampoBusca";
 import {
   DndContext,
   PointerSensor,
@@ -9,7 +10,7 @@ import {
 } from "@dnd-kit/core";
 import { estiloDoSelo } from "../lib/temaClocap";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarDays, MessageSquare, Plus, Search, SlidersHorizontal, Target } from "lucide-react";
+import { CalendarDays, MessageSquare, Plus, SlidersHorizontal, Target } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "../lib/api";
 import {
@@ -270,16 +271,8 @@ export function QuadroDeTarefas({ grupo, gruposDosPerfis, perfis, usuarioId, onM
         </div>
       </div>
       {filtros && <div className="filtros-tarefas">
-        <label className="busca-painel">
-          <Search size={16} aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Pesquisar tarefas"
-            placeholder="Buscar tarefas"
-            value={filtro.busca}
-            onChange={(evento) => setFiltro({ ...filtro, busca: evento.target.value })}
-          />
-        </label>
+        <CampoBusca rotulo="Pesquisar tarefas" dica="Buscar tarefas" valor={filtro.busca}
+          alterar={busca => setFiltro({ ...filtro, busca })} />
         {!minhas && <select
           aria-label="Filtrar por responsável"
           className="input"

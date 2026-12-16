@@ -15,6 +15,9 @@ import "./styles/hierarquia.css";
 import "./styles/arquivos.css";
 import "./styles/ajustes.css";
 import "./styles/organizacao.css";
+import "./styles/buscas.css";
+import "./styles/seletores.css";
+import "./styles/calendario.css";
 import { instalarListas } from "./lib/listasSuspensas";
 import { instalarFoco } from "./lib/focoDoDialogo";
 

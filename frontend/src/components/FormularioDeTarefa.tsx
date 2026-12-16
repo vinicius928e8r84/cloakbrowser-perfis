@@ -1,3 +1,4 @@
+import { CampoData } from "./CampoData";
 import { Save } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { groupsChanged, readGroups } from "../lib/localGroups";
@@ -136,9 +137,7 @@ export function FormularioDeTarefa({
                 </>}
               </select>
             </label>
-            <label><span className="label">Prazo</span>
-              <input className="input" type="date" value={prazo} onChange={e => setPrazo(e.target.value)} />
-            </label>
+            <CampoData rotulo="Prazo" valor={prazo} onChange={setPrazo} />
             <label><span className="label">Etapa</span>
               <select className="input" value={estado} onChange={e => setEstado(e.target.value as EstadoDaTarefa)}>
                 {estados.map(item => <option key={item.valor} value={item.valor}>

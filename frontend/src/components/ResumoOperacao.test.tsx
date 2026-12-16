@@ -97,10 +97,13 @@ it("salva uma receita com checkout escolhido e vencimento do calendário", () =>
   clicar(/^Origem:/);
   clicar("Checkout Demo B");
   fireEvent.change(screen.getByRole("spinbutton", { name: "Valor previsto" }), {target: {value:"91.50"}});
-  clicar(/^Vencimento /);
+  clicar("Calendário de Vencimento");
   clicar("Próximo mês");
-  const primeiro = within(screen.getByRole("group",{name:"Calendário de vencimento"})).getByRole("button",{name:/^01\//});
-  const data = primeiro.getAttribute("aria-label")!.split("/").reverse().join("-");
+  const calendario = screen.getByRole("dialog", { name: "Calendário de Vencimento" });
+  const agora = new Date();
+  const proximo = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
+  const data = periodoPronto("Hoje", proximo).inicio;
+  const primeiro = within(calendario).getByRole("button", { name: proximo.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }) });
   fireEvent.click(primeiro);
   clicar("Salvar");
   expect(JSON.parse(localStorage.getItem("clocap.caixa.v1.demo-local")!)).toContainEqual(expect.objectContaining({

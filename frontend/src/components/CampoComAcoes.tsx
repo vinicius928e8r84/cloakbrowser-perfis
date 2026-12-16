@@ -1,4 +1,4 @@
-import { Check, Copy, Eye, EyeOff } from "lucide-react";
+import { BotaoDeCopia, BotaoDeVisibilidade } from "./AcoesDoCampo";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 
 interface CampoProps {
@@ -8,15 +8,10 @@ interface CampoProps {
   children: (id: string, revelar: boolean) => ReactNode;
 }
 
-const botao = "ui-icone";
-
 export function CampoComAcoes({ rotulo, valor, protegido, children }: CampoProps) {
   const id = useId();
   const [revelar, setRevelar] = useState(false);
   const [status, setStatus] = useState<"copiado" | "erro" | null>(null);
-  const IconeVisibilidade = revelar ? EyeOff : Eye;
-  const IconeCopia = status === "copiado" ? Check : Copy;
-  const acaoVisibilidade = `${revelar ? "Ocultar" : "Mostrar"} ${rotulo}`;
 
   async function copiar() {
     try {
@@ -32,18 +27,11 @@ export function CampoComAcoes({ rotulo, valor, protegido, children }: CampoProps
       <label className="label" htmlFor={id}>{rotulo}</label>
       <div className="flex items-center gap-1">
         <div className="min-w-0 flex-1" onChange={() => setStatus(null)}>{children(id, revelar)}</div>
-        {protegido && (
-          <button type="button" className={botao} aria-label={acaoVisibilidade} title={acaoVisibilidade}
-            aria-controls={id} onClick={() => setRevelar(!revelar)}>
-            <IconeVisibilidade aria-hidden="true" className="h-4 w-4" />
-          </button>
-        )}
-        <button type="button" className={botao} disabled={!valor} aria-label={`Copiar ${rotulo}`}
-          title={status === "copiado" ? "Copiado" : `Copiar ${rotulo}`} onClick={() => void copiar()}>
-          <IconeCopia aria-hidden="true" className="h-4 w-4" />
-        </button>
+        {protegido && <BotaoDeVisibilidade campo={id} rotulo={rotulo} visivel={revelar}
+          onClick={() => setRevelar(!revelar)} />}
+        <BotaoDeCopia rotulo={`Copiar ${rotulo}`} disabled={!valor} copiado={status === "copiado"} onClick={copiar} />
       </div>
-      <span role="status" className={status === "erro" ? "text-xs text-red-400" : "sr-only"}>
+      <span role="status" className={status === "erro" ? "text-xs text-(--ui-destrutivo)" : "sr-only"}>
         {status === "copiado" ? "Copiado." : status === "erro" ? "Não foi possível copiar." : ""}
       </span>
     </div>

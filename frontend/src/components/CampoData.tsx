@@ -1,83 +1,112 @@
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import "../styles/calendario.css";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { dataCivil, dataLocal, digitarData, exibirData, lerData } from "../lib/datasDoPainel";
 
 const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-const semana = ["D", "S", "T", "Q", "Q", "S", "S"];
-const nomesSemana = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
-
-function dataLocal(ano: number, mes: number, dia: number) {
-  const data = new Date(0);
-  data.setHours(12, 0, 0, 0);
-  data.setFullYear(ano, mes, dia);
-  return data;
-}
-
-function iso(data: Date) {
-  return `${String(data.getFullYear()).padStart(4, "0")}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
-}
-
-function exibir(valor: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor.split("-").reverse().join("/") : valor;
-}
-
-function ler(texto: string) {
-  const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);
-  if (!partes) return "";
-  const [, dia, mes, ano] = partes;
-  const valor = `${ano}-${mes}-${dia}`;
-  return Number(ano) > 0 && iso(dataLocal(Number(ano), Number(mes) - 1, Number(dia))) === valor ? valor : "";
-}
+const semana = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+const rotuloDia = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 
 interface Props {
-  id: string;
+  id?: string;
   rotulo: string;
+  acessivel?: string;
   valor: string;
-  disabled: boolean;
+  disabled?: boolean;
+  required?: boolean;
+  min?: string;
+  max?: string;
+  name?: string;
   onChange: (valor: string) => void;
 }
 
-export function CampoData({ id, rotulo, valor, disabled, onChange }: Props) {
-  const [edicao, editar] = useState({ valor, texto: exibir(valor) });
-  const texto = edicao.valor === valor ? edicao.texto : exibir(valor);
+export function DataDoLancamento({ inicial, ...props }: Omit<Props, "onChange" | "valor"> & { inicial: string }) {
+  const [valor, mudar] = useState(inicial);
+  return <CampoData {...props} valor={valor} onChange={mudar} />;
+}
+
+export function CampoData({ id, rotulo, acessivel, valor, disabled, required, min, max, name, onChange }: Props) {
+  const gerado = useId();
+  const campoId = id ?? gerado;
+  const [rascunho, editar] = useState({ valor, texto: exibirData(valor) });
+  const texto = rascunho.valor === valor ? rascunho.texto : exibirData(valor);
   const [aberto, abrir] = useState(false);
-  const [foco, focar] = useState(() => iso(new Date()));
+  const [foco, focar] = useState(() => dataLocal(new Date()));
   const [mes, mudarMes] = useState(() => new Date());
-  const [posicao, posicionar] = useState({ left: 0, top: 0 });
+  const [anoDigitado, digitarAno] = useState<string | null>(null);
+  const [avisar, mostrarErro] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
   const calendario = useRef<HTMLDivElement>(null);
   const gatilho = useRef<HTMLButtonElement>(null);
-  const invalida = Boolean(texto) && !ler(texto);
-  const erro = "Informe uma data válida no formato dd/mm/aaaa.";
-
-  useEffect(() => { campo.current?.setCustomValidity(invalida ? erro : ""); }, [invalida]);
-  useEffect(() => { if (disabled) abrir(false); }, [disabled]);
-  useEffect(() => {
-    if (!aberto) return;
+  const hoje = dataLocal(new Date());
+  const dataLida = lerData(texto);
+  const minimo = min || "0001-01-01";
+  const maximo = max || "9999-12-31";
+  const limitar = (dia: string) => dia < minimo ? minimo : dia > maximo ? maximo : dia;
+  const erro = texto && !dataLida ? "Informe uma data válida no formato dd/mm/aaaa."
+    : dataLida && dataLida < minimo ? "Use uma data a partir de " + exibirData(minimo) + "."
+    : dataLida && dataLida > maximo ? "Use uma data até " + exibirData(maximo) + "."
+    : !texto && required ? "Informe a data." : "";
+  const exibirErro = erro && (avisar || texto.length === 10);
+  useLayoutEffect(() => { campo.current?.setCustomValidity(erro); }, [erro]);
+  useLayoutEffect(() => { if (disabled) abrir(false); }, [disabled]);
+  useLayoutEffect(() => {
+    const painel = calendario.current;
+    const referencia = campo.current;
+    if (!aberto || !painel || !referencia) return;
+    if (typeof painel.showPopover === "function") {
+      painel.popover = "manual";
+      painel.showPopover();
+    }
     const fora = (e: Event) => { if (!raiz.current?.contains(e.target as Node)) abrir(false); };
+    const viewport = window.visualViewport;
     const ajustar = () => {
-      const rect = campo.current!.getBoundingClientRect();
-      const altura = calendario.current!.offsetHeight;
-      const largura = calendario.current!.offsetWidth;
-      posicionar({
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - largura - 8)),
-        top: Math.max(8, rect.bottom + altura + 14 <= window.innerHeight ? rect.bottom + 6 : rect.top - altura - 6),
-      });
+      const r = referencia.getBoundingClientRect();
+      const topoVisivel = (viewport?.offsetTop ?? 0) + 8;
+      const inicioVisivel = (viewport?.offsetLeft ?? 0) + 8;
+      const alturaVisivel = (viewport?.height ?? window.innerHeight) - 16;
+      const larguraVisivel = (viewport?.width ?? window.innerWidth) - 16;
+      painel.style.maxHeight = alturaVisivel + "px";
+      painel.style.maxWidth = larguraVisivel + "px";
+      const altura = painel.offsetHeight;
+      const largura = painel.offsetWidth;
+      const limiteY = topoVisivel + alturaVisivel - altura;
+      const limiteX = inicioVisivel + larguraVisivel - largura;
+      const abaixo = r.bottom + 6;
+      const rotulo = referencia.labels?.[0]?.getBoundingClientRect();
+      const acima = (rotulo && rotulo.top - altura - 6 >= topoVisivel ? rotulo.top : r.top) - altura - 6;
+      const dialogo = referencia.closest("dialog");
+      const rodape = dialogo?.querySelector(".rodape-modal")?.getBoundingClientRect();
+      const cobreAcoes = rodape && abaixo < rodape.bottom && abaixo + altura > rodape.top;
+      let topo = abaixo;
+      let esquerda = Math.max(r.left, r.right - largura);
+      if (abaixo > limiteY || cobreAcoes) {
+        if (acima >= topoVisivel) topo = acima;
+        else if (r.right + 8 <= limiteX || r.left >= inicioVisivel + largura + 8) {
+          esquerda = r.right + 8 <= limiteX ? r.right + 8 : r.left - largura - 8;
+          topo = (r.top + r.bottom - altura) / 2;
+        } else if (abaixo > limiteY) topo = acima;
+      }
+      painel.style.left = Math.max(inicioVisivel, Math.min(esquerda, limiteX)) + "px";
+      painel.style.top = Math.max(topoVisivel, Math.min(topo, limiteY)) + "px";
     };
     ajustar();
-    document.addEventListener("pointerdown", fora);
+    document.addEventListener("pointerdown", fora, true);
     document.addEventListener("focusin", fora);
     window.addEventListener("resize", ajustar);
-    window.addEventListener("scroll", ajustar, true);
+    viewport?.addEventListener("resize", ajustar);
+    viewport?.addEventListener("scroll", ajustar);
+    document.addEventListener("scroll", ajustar, true);
     return () => {
-      document.removeEventListener("pointerdown", fora);
+      document.removeEventListener("pointerdown", fora, true);
       document.removeEventListener("focusin", fora);
       window.removeEventListener("resize", ajustar);
-      window.removeEventListener("scroll", ajustar, true);
+      viewport?.removeEventListener("resize", ajustar);
+      viewport?.removeEventListener("scroll", ajustar);
+      document.removeEventListener("scroll", ajustar, true);
     };
   }, [aberto]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (aberto) calendario.current?.querySelector<HTMLButtonElement>(`[data-dia="${foco}"]`)?.focus({ preventScroll: true });
   }, [aberto, foco]);
 
@@ -85,83 +114,111 @@ export function CampoData({ id, rotulo, valor, disabled, onChange }: Props) {
     abrir(false);
     gatilho.current?.focus({ preventScroll: true });
   }
-
   function escolher(novo: string) {
-    editar({ valor: novo, texto: exibir(novo) });
+    editar({ valor: novo, texto: exibirData(novo) });
+    mostrarErro(false);
     onChange(novo);
     fechar();
   }
-
   function mostrar() {
     if (aberto) return fechar();
-    const atual = ler(texto) ? new Date(`${ler(texto)}T12:00:00`) : new Date();
-    mudarMes(atual);
-    focar(iso(atual));
+    const dia = limitar(dataLida || hoje);
+    mudarMes(new Date(dia + "T12:00:00"));
+    digitarAno(null);
+    focar(dia);
     abrir(true);
   }
-
   function navegar(e: KeyboardEvent<HTMLButtonElement>, data: Date) {
     const saltos: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -data.getDay(), End: 6 - data.getDay() };
     if (e.key in saltos) data.setDate(data.getDate() + saltos[e.key]!);
-    else if (e.key === "PageUp" || e.key === "PageDown") data = dataLocal(data.getFullYear(), data.getMonth() + (e.key === "PageUp" ? -1 : 1), 1);
+    else if (e.key === "PageUp" || e.key === "PageDown") data = dataCivil(data.getFullYear(), data.getMonth() + (e.key === "PageUp" ? -1 : 1), 1);
     else return;
     e.preventDefault();
     if (data.getFullYear() < 1 || data.getFullYear() > 9999) return;
-    mudarMes(data);
-    focar(iso(data));
+    const alvo = limitar(dataLocal(data));
+    mudarMes(new Date(alvo + "T12:00:00"));
+    focar(alvo);
   }
-
-  const inicio = dataLocal(mes.getFullYear(), mes.getMonth(), 1);
+  const ano = mes.getFullYear();
+  const indice = mes.getMonth();
+  const inicio = dataCivil(ano, indice, 1);
+  const primeiro = dataLocal(inicio);
+  const ultimo = dataLocal(dataCivil(ano, indice + 1, 0));
+  const ativo = foco >= primeiro && foco <= ultimo ? limitar(foco) : limitar(primeiro);
   inicio.setDate(1 - inicio.getDay());
-  const hoje = iso(new Date());
-  return <div ref={raiz} className="campo-data">
-    <input ref={campo} id={id} className="input" type="text" inputMode="numeric" autoComplete="off"
-      placeholder="dd/mm/aaaa" maxLength={10} disabled={disabled} value={texto}
-      aria-invalid={invalida || undefined} aria-describedby={invalida ? `${id}-erro` : undefined}
-      onKeyDown={e => { if (e.key === "ArrowDown" && e.altKey) { e.preventDefault(); mostrar(); } }}
-      onChange={e => {
-        const novo = e.target.value;
-        const data = ler(novo);
-        editar({ valor: data || valor, texto: novo });
-        if (!novo || data) onChange(data);
-      }} />
-    <div className="acoes-data">
-      {texto && <button type="button" disabled={disabled} aria-label={`Limpar ${rotulo}`} title={`Limpar ${rotulo}`}
-        onClick={() => escolher("")}><X size={15} aria-hidden="true" /></button>}
-      <button ref={gatilho} type="button" disabled={disabled} aria-label={`Calendário de ${rotulo}`} title={`Calendário de ${rotulo}`}
-        aria-haspopup="dialog" aria-expanded={aberto} aria-controls={aberto ? `${id}-calendario` : undefined}
-        onClick={mostrar}><CalendarDays size={17} aria-hidden="true" /></button>
-    </div>
-    {invalida && <span id={`${id}-erro`} className="erro-data">{erro}</span>}
-    {aberto && <div ref={calendario} id={`${id}-calendario`} role="dialog" aria-label={`Calendário de ${rotulo}`}
-      className="calendario" style={posicao} onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fechar(); } }}>
-      <header>
-        <button type="button" aria-label="Mês anterior" disabled={mes.getFullYear() === 1 && mes.getMonth() === 0}
-          onClick={() => mudarMes(dataLocal(mes.getFullYear(), mes.getMonth() - 1, 1))}><ChevronLeft size={17} /></button>
-        <select aria-label="Mês" value={mes.getMonth()} onChange={e => mudarMes(dataLocal(mes.getFullYear(), Number(e.target.value), 1))}>
-          {meses.map((nome, i) => <option key={nome} value={i}>{nome}</option>)}
-        </select>
-        <input aria-label="Ano" type="number" min={1} max={9999} value={mes.getFullYear()}
-          onChange={e => { const ano = Number(e.target.value); if (ano >= 1 && ano <= 9999) mudarMes(dataLocal(ano, mes.getMonth(), 1)); }} />
-        <button type="button" aria-label="Próximo mês" disabled={mes.getFullYear() === 9999 && mes.getMonth() === 11}
-          onClick={() => mudarMes(dataLocal(mes.getFullYear(), mes.getMonth() + 1, 1))}><ChevronRight size={17} /></button>
-      </header>
-      <div className="dias-calendario">
-        {semana.map((dia, i) => <span key={i} title={nomesSemana[i]}>{dia}</span>)}
-        {Array.from({ length: 42 }, (_, i) => {
-          const data = dataLocal(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i);
-          const valorDia = iso(data);
-          return <button key={valorDia} type="button" data-dia={valorDia} data-fora={data.getMonth() !== mes.getMonth()}
-            disabled={data.getFullYear() < 1 || data.getFullYear() > 9999}
-            aria-label={data.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}
-            aria-pressed={valorDia === valor} aria-current={valorDia === hoje ? "date" : undefined}
-            onKeyDown={e => navegar(e, data)} onClick={() => escolher(valorDia)}>{data.getDate()}</button>;
-        })}
+  function irPara(a: number, m: number) {
+    const dia = limitar(dataLocal(dataCivil(a, m, 1)));
+    mudarMes(new Date(dia + "T12:00:00"));
+  }
+  return <div className={id ? "min-w-0" : "data-rotulada"}>
+    {!id && <label htmlFor={campoId} className="label">{rotulo}</label>}
+    <div ref={raiz} className="campo-data" onKeyDown={e => {
+      if (aberto && e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault();
+        e.stopPropagation();
+        fechar();
+      }
+    }}>
+      <input ref={campo} id={campoId} className="input" type="text" inputMode="numeric" autoComplete="off"
+        placeholder="dd/mm/aaaa" maxLength={10} disabled={disabled} required={required} value={texto}
+        aria-label={acessivel} aria-invalid={exibirErro || undefined} aria-describedby={exibirErro ? campoId + "-erro" : undefined}
+        onBlur={() => mostrarErro(true)} onInvalid={() => mostrarErro(true)}
+        onKeyDown={e => { if (e.key === "ArrowDown" && e.altKey) { e.preventDefault(); mostrar(); } }}
+        onChange={e => {
+          const novo = digitarData(e.target.value);
+          const data = lerData(novo);
+          editar({ valor: data || valor, texto: novo });
+          mostrarErro(false);
+          if (!novo || data) onChange(data);
+        }} />
+      {name && <input type="hidden" name={name} disabled={disabled} value={erro ? "" : dataLida} />}
+      <div className="acoes-data">
+        {texto && <button type="button" disabled={disabled} aria-label={`Limpar ${rotulo}`} title={`Limpar ${rotulo}`}
+          onClick={() => escolher("")}><X size={15} aria-hidden="true" /></button>}
+        <button ref={gatilho} type="button" disabled={disabled} aria-label={`Calendário de ${rotulo}`} title={`Calendário de ${rotulo}`}
+          aria-haspopup="dialog" aria-expanded={aberto} aria-controls={aberto ? campoId + "-calendario" : undefined}
+          onClick={mostrar}><CalendarDays size={17} aria-hidden="true" /></button>
       </div>
-      <footer>
-        <button type="button" onClick={() => escolher(hoje)}>Hoje</button>
-        <button type="button" onClick={() => escolher("")}>Limpar data</button>
-      </footer>
-    </div>}
+      {exibirErro && <span id={campoId + "-erro"} className="erro-data">{erro}</span>}
+      {aberto && <div ref={calendario} id={campoId + "-calendario"} role="dialog" aria-modal="false" aria-label={`Calendário de ${rotulo}`}
+        className="calendario" onKeyDown={e => {
+          if (e.key === "Enter" && e.target instanceof HTMLInputElement) { e.preventDefault(); e.currentTarget.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus(); }
+        }}>
+        <header>
+          <button type="button" aria-label="Mês anterior" disabled={primeiro <= minimo}
+            onClick={() => irPara(ano, indice - 1)}><ChevronLeft size={17} /></button>
+          <select aria-label="Mês" value={indice} onChange={e => irPara(ano, Number(e.target.value))}>
+            {meses.map((nome, i) => <option key={nome} value={i}
+              disabled={dataLocal(dataCivil(ano, i + 1, 0)) < minimo || dataLocal(dataCivil(ano, i, 1)) > maximo}>{nome}</option>)}
+          </select>
+          <input aria-label="Ano" type="text" inputMode="numeric" maxLength={4} value={anoDigitado ?? String(ano).padStart(4, "0")}
+            onFocus={e => e.target.select()} onBlur={() => digitarAno(null)}
+            onChange={e => {
+              const texto = e.target.value;
+              if (!/^\d{0,4}$/.test(texto)) return;
+              digitarAno(texto);
+              if (texto.length === 4 && Number(texto)) irPara(Number(texto), indice);
+            }} />
+          <button type="button" aria-label="Próximo mês" disabled={ultimo >= maximo}
+            onClick={() => irPara(ano, indice + 1)}><ChevronRight size={17} /></button>
+        </header>
+        <div className="dias-calendario">
+          {semana.map(dia => <span key={dia} title={dia}>{dia[0]}</span>)}
+          {Array.from({ length: 42 }, (_, i) => {
+            const data = dataCivil(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i);
+            const dia = dataLocal(data);
+            return <button key={dia} type="button" data-dia={dia} data-fora={data.getMonth() !== indice}
+              disabled={data.getFullYear() < 1 || data.getFullYear() > 9999 || limitar(dia) !== dia}
+              tabIndex={dia === ativo ? 0 : -1} aria-label={rotuloDia.format(data)}
+              aria-pressed={dia === dataLida} aria-current={dia === hoje ? "date" : undefined}
+              onKeyDown={e => navegar(e, data)} onClick={() => escolher(dia)}>{data.getDate()}</button>;
+          })}
+        </div>
+        <footer>
+          <button type="button" disabled={limitar(hoje) !== hoje} onClick={() => escolher(hoje)}>Hoje</button>
+          <button type="button" onClick={() => escolher("")}>Limpar data</button>
+        </footer>
+      </div>}
+    </div>
   </div>;
 }

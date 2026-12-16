@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowRight, Clock3, Copy, RefreshCw } from "lucide-react";
+import { ArrowRight, Clock3, RefreshCw } from "lucide-react";
+import { BotaoDeCopia } from "../AcoesDoCampo";
 import { tema } from "../../lib/temaClocap";
 import { ModalDoPainel } from "../ModalDoPainel";
 import { Abas, Bloco, Campo, RodapeSync, Selo } from "./ui";
@@ -166,6 +167,8 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
     </>
   );
 }
+const exemploCopiado = "Exemplo copiado.";
+
 export function Script({ op, dados, salvar }: TelaProps) {
   const [aba, tab] = useState(op.tipo === "Site externo" ? "Site externo" : "Vitrine"),
     [status, ver] = useState(false),
@@ -232,20 +235,15 @@ export function Script({ op, dados, salvar }: TelaProps) {
           </form>
           <p>Exemplo para o &lt;head&gt; do site. O endereço do script é ilustrativo.</p>
           <pre className="max-w-full overflow-x-auto rounded-xl bg-(--ui-neutro) p-4 text-xs" tabIndex={0}>{trecho}</pre>
-          <button
-            className={tema.botaoSecundario}
+          <BotaoDeCopia rotulo="Copiar exemplo" formato="secundario" copiado={msg === exemploCopiado}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(trecho);
-                avisar("Exemplo copiado.");
+                avisar(exemploCopiado);
               } catch {
                 avisar("Selecione e copie o trecho acima.");
               }
-            }}
-          >
-            <Copy size={15} />
-            Copiar exemplo
-          </button>
+            }} />
           <p role="status">{msg}</p>
         </Bloco>
       )}

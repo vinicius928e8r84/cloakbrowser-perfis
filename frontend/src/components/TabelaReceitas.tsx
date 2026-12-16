@@ -1,3 +1,5 @@
+import { DataDoLancamento } from "./CampoData";
+import { exibirData } from "../lib/datasDoPainel";
 import { useState, type FormEvent } from "react";
 import { Eye, Pencil, Trash2 } from "lucide-react";
 import { CamposLancamento } from "./CamposNovaReceita";
@@ -9,7 +11,7 @@ import type { Lancamento } from "./caixaModelo";
 
 type Acao = "Ver transação" | "Editar" | "Excluir";
 type Alteracao = (item: Lancamento) => Lancamento | null;
-const dia = (iso?: string) => iso ? iso.split("-").reverse().join("/") : "—";
+const dia = (iso?: string) => iso ? exibirData(iso) : "—";
 
 export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinheiro, alterar }: {
   despesa: boolean; linhas: Lancamento[]; lojas: string[]; hoje: string; simbolo: string;
@@ -74,7 +76,7 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
         <div className="corpo-modal space-y-4"><CamposLancamento despesa={despesa} item={item} lojas={lojas} simbolo={simbolo} inicial={item.vencimento}/>
           {item.data && <div className="grid gap-3 sm:grid-cols-2">
             <label className={tema.rotulo}>{despesa ? "Valor pago" : "Valor recebido"} ({simbolo})<input name="recebido" type="number" min=".01" step=".01" required className={tema.campo} defaultValue={(item.realizado ?? item.previsto)/100}/></label>
-            <label className={tema.rotulo}>Data efetiva<input name="efetiva" type="date" required max={hoje} className={tema.campo} defaultValue={item.data}/></label>
+            <DataDoLancamento rotulo="Data efetiva" name="efetiva" required max={hoje} inicial={item.data} />
           </div>}{mensagem}
         </div><footer className="rodape-modal"><button type="button" className={tema.botaoSecundario} onClick={() => abrir(null)}>Cancelar</button>
           <button className={tema.botaoPrimario}>Salvar</button></footer>

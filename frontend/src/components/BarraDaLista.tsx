@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { CampoBusca } from "./CampoBusca";
+import { useId, useRef, useState } from "react";
 import { AcoesDaSelecao, type AcoesDePerfis } from "./AcoesDaSelecao";
 import { BotaoTags, FiltrosDaLista, type Filtros } from "./FiltrosDaLista";
 import { TagsEmLote } from "./TagsEmLote";
-import { LayoutGrid, List as ListIcon, Search, X } from "lucide-react";
+import { LayoutGrid, List as ListIcon, X } from "lucide-react";
 import { ProfileWarmupDialog } from "./ProfileWarmupDialog";
 import type { Profile } from "../lib/api";
 import { tema } from "../lib/temaClocap";
@@ -37,18 +38,6 @@ export function BarraDaLista({
   onNovaTag, trash, mensagem, selecionados, batch, setBatch, selectedProfiles,
   iniciarLote, onLoteIniciado, podeEditarSelecao = true, podeMoverSelecao = true,
 }: Props) {
-  const busca = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    function focar(event: KeyboardEvent) {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "f" ||
-          !busca.current?.offsetWidth || document.querySelector('dialog[open]')) return;
-      event.preventDefault();
-      busca.current.focus();
-      busca.current.select();
-    }
-    document.addEventListener("keydown", focar);
-    return () => document.removeEventListener("keydown", focar);
-  }, []);
   const [aberto, abrir] = useState(true);
   const id = useId();
   const botao = useRef<HTMLButtonElement>(null);
@@ -81,18 +70,8 @@ export function BarraDaLista({
               ))}
             </div>}
 
-            <label className="busca-painel busca-perfis ml-auto">
-              <Search size={17} aria-hidden="true" />
-              <input
-                ref={busca} type="search"
-                aria-label="Pesquisar perfis"
-                placeholder="Buscar perfis"
-                className="h-full w-full bg-transparent"
-                value={query}
-                onChange={(event) => { onQuery(event.target.value); onPagina(1); }}
-              />
-              <kbd className="atalho-busca">⌘ F</kbd>
-            </label>
+            <CampoBusca rotulo="Pesquisar perfis" dica="Buscar perfis" className="busca-perfis ml-auto" atalho
+              valor={query} alterar={texto => { onQuery(texto); onPagina(1); }} />
 
             <BotaoTags id={id} ref={botao} aberto={aberto} alternar={() => abrir(!aberto)}
               filtrando={filtrosDeTag.length > 0} />

@@ -1,4 +1,5 @@
-import { Plus, Search, Monitor } from "lucide-react";
+import { CampoBusca } from "./CampoBusca";
+import { Plus, Monitor } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
   DndContext,
@@ -219,17 +220,7 @@ export function ProfileList({ profiles: allProfiles, selectedId, onSelect, onNew
             {runningCount} em execução
           </div>
         )}
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
-          <input
-            type="text"
-            placeholder="Buscar perfis"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="input pl-8 py-1.5 text-xs"
-          />
-        </div>
+        <CampoBusca rotulo="Buscar perfis" className="busca-ampla" valor={search} alterar={setSearch} />
         {allProfiles.length > 0 && (
           <div
             role="group"

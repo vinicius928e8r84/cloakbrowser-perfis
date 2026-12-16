@@ -1,3 +1,4 @@
+import { CampoData } from "./CampoData";
 import { Pencil, Save } from "lucide-react";
 import { tema } from "../lib/temaClocap";
 import { FormularioDeTarefa } from "./FormularioDeTarefa";
@@ -126,12 +127,11 @@ export function PainelDaTarefa({
                 {pessoas.map((pessoa) => <option key={pessoa.id} value={pessoa.id}>{pessoa.nome}</option>)}
               </select>
             </label>
-            <label className={tema.rotulo}>Prazo
-              <input disabled={!podeGerenciar} className="input mt-1" type="date" aria-label="Prazo da tarefa"
-                value={tarefa.prazo ? tarefa.prazo.slice(0, 10) : ""}
-                onChange={(evento) => void salvar({ prazo: evento.target.value || null })} />
+            <div className="min-w-0">
+              <CampoData disabled={!podeGerenciar} rotulo="Prazo" acessivel="Prazo da tarefa"
+                valor={tarefa.prazo?.slice(0, 10) ?? ""} onChange={prazo => void salvar({ prazo: prazo || null })} />
               <span className="mt-1 block text-[12px] auxiliar-equipe">{prazoCurto(tarefa.prazo)}</span>
-            </label>
+            </div>
           </div>
 
           {tarefa.links.length > 0 && (

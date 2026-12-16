@@ -1,4 +1,5 @@
-import { Copy, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { BotaoDeCopia } from "./AcoesDoCampo";
 import { useState, type FormEvent } from "react";
 import { ApiError, request } from "../lib/api";
 
@@ -64,8 +65,10 @@ export function ProxiesEvomi({ habilitado }: { habilitado: boolean }) {
   async function copiar() {
     try {
       await navigator.clipboard.writeText(proxies.join("\n"));
+      setErro("");
       setAviso("Proxies copiados.");
     } catch {
+      setAviso("");
       setErro("Não consegui copiar os proxies. Verifique a permissão de área de transferência.");
     }
   }
@@ -118,8 +121,8 @@ export function ProxiesEvomi({ habilitado }: { habilitado: boolean }) {
       {proxies.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-gray-300">{proxies.length} {proxies.length === 1 ? "proxy recebido" : "proxies recebidos"}</span>
-          <button type="button" className="btn-secondary flex items-center gap-2" disabled={!habilitado || ocupado}
-            onClick={() => void copiar()}><Copy size={14} aria-hidden="true" /> Copiar proxies</button>
+          <BotaoDeCopia rotulo="Copiar proxies" formato="secundario" disabled={!habilitado || ocupado}
+            copiado={Boolean(aviso)} onClick={copiar} />
         </div>
       )}
       {(ocupado || aviso) && <p role="status" className="text-xs text-gray-300">{ocupado ? "Consultando a Evomi…" : aviso}</p>}

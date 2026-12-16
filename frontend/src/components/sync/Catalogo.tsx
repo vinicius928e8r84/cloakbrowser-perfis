@@ -1,8 +1,9 @@
+import { CampoBusca } from "../CampoBusca";
 import { useRef, useState } from "react";
 import { ArrowRight, Package, Plus, Trash2 } from "lucide-react";
 import { tema } from "../../lib/temaClocap";
 import { ModalDoPainel } from "../ModalDoPainel";
-import { Abas, Bloco, Busca, Campo, Metricas, RodapeSync, Selo, TabelaOperacao } from "./ui";
+import { Abas, Bloco, Campo, Metricas, RodapeSync, Selo, TabelaOperacao } from "./ui";
 import { moeda, type Produto, type TelaProps } from "./modelo";
 
 function Editor({ p, fechar, gravar }: { p: Produto; fechar: () => void; gravar: (p: Produto) => void }) {
@@ -108,7 +109,7 @@ export function Produtos({ dados, salvar, op }: TelaProps) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Abas itens={["Vitrine", "Checkout"]} valor={lado} alterar={trocar} />
-        <Busca valor={q} alterar={buscar} />
+        <CampoBusca rotulo="Buscar produto" valor={q} alterar={buscar} />
       </div>
       <p className="text-sm text-[#687080]">
         {origem ? op.vitrine?.nome || "Site externo" : dados.ativo} · {filtrados.length} produtos
@@ -200,7 +201,7 @@ export function Mapeamento({ dados, salvar }: TelaProps) {
   return (
     <>
       <div className="flex flex-wrap justify-between gap-2">
-        <Busca valor={q} alterar={buscar} dica="Buscar por título ou ID" />
+        <CampoBusca rotulo="Buscar por título ou ID" valor={q} alterar={buscar} />
         <button
           className={tema.botaoPrimario}
           onClick={() => {
@@ -343,7 +344,7 @@ export function Comparacao({ dados }: TelaProps) {
           ["Preço diferente", ligados.filter((x) => x.c?.preco !== x.p.preco).length],
         ]}
       />
-      <Busca valor={q} alterar={buscar} />
+      <CampoBusca rotulo="Buscar produto" valor={q} alterar={buscar} />
       {filtrados.map(({ p, c }) => (
         <div key={p.id} className={tema.cartao + " p-4"}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Code2 } from "lucide-react";
+import { BotaoDeCopia } from "./AcoesDoCampo";
 
 interface CdpEndpointButtonProps {
   cdpUrl: string | null;
@@ -19,12 +19,6 @@ export function CdpEndpointButton({ cdpUrl }: CdpEndpointButtonProps) {
   };
 
   return (
-    <button
-      onClick={copyEndpoint}
-      className={`p-1 ${copied ? "text-emerald-400" : "text-gray-500 hover:text-gray-300"}`}
-      title={copied ? "Copied!" : "Copy CDP endpoint URL"}
-    >
-      <Code2 className="h-3.5 w-3.5" />
-    </button>
+    <BotaoDeCopia rotulo="Copy CDP endpoint URL" confirmacao="Copied!" copiado={copied} onClick={copyEndpoint} />
   );
 }

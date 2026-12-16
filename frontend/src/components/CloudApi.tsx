@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy } from "lucide-react";
+import { BotaoDeCopia } from "./AcoesDoCampo";
 import { request } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 import { ModalDoPainel } from "./ModalDoPainel";
@@ -47,7 +47,7 @@ export function CloudApi() {
       <div className="corpo-modal campos-modal">
         <label><span className="label">Token API</span><input className="input" type={copia === "manual" ? "text" : "password"} autoComplete="off" readOnly value={token} onFocus={e => e.currentTarget.select()} /></label>
         <p className="text-sm">Copie o token antes de fechar. Ele só é exibido uma vez.</p>
-        <button type="button" className={tema.botaoPrimario} onClick={copiar}><Copy size={16} />Copiar token</button>
+        <BotaoDeCopia rotulo="Copiar token" formato="primario" copiado={copia === "copiado"} onClick={copiar} />
         {copia !== "pendente" && <p role="status">{copia === "copiado" ? "Token copiado." : "Selecione o token e copie manualmente."}</p>}
       </div>
     </ModalDoPainel>}

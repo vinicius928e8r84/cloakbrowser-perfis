@@ -128,7 +128,6 @@ dialog.modal-tarefa[open] { max-width:min(100% - 24px,650px) }
   .coluna-tarefas { min-height:128px }
   .dupla-campos { grid-template-columns:minmax(0,1fr); gap:16px }
   .campos-modal,.grade-ajustes { grid-template-columns:minmax(0,1fr) }
-  .campos-modal input[type=date] { min-width:0; width:100%; appearance:none }
   .pagina-painel .acoes-painel { max-width:100% }
   .pagina-painel select { max-width:100% }
   .pagina-painel .barra-painel { gap:8px }

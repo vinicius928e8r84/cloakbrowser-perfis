@@ -1,7 +1,8 @@
+import { CampoBusca } from "./CampoBusca";
 import { SeletorDoTopo } from "./SeletorDoTopo";
 import { AcoesDaPasta } from "./AcoesDaPasta";
 import { ContagemDePerfis, contarPerfis } from "./ContagemDePerfis";
-import { Folder, Layers, Search } from "lucide-react";
+import { Folder, Layers } from "lucide-react";
 import { useId, useState } from "react";
 import type { Profile } from "../lib/api";
 import { tema } from "../lib/temaClocap";
@@ -58,11 +59,8 @@ export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, a
   return <section aria-label={apenasGrupos ? "Grupos" : "Grupos e subdivisões"} className="ui-grupos">
     {ajustes && <div className="barra-painel"><h2 className="ui-titulo-ajuste">Grupos</h2><div className="acoes-painel">{acoes}</div></div>}
     <div className="corpo-modal lista-grupos">
-      {permiteBusca && <label className="busca-painel">
-        <Search size={16} />
-        <input aria-label={buscaRotulo} type="search" placeholder={buscaRotulo} value={search}
-          onChange={event => { setSearch(event.target.value); recolher([]); }} />
-      </label>}
+      {permiteBusca && <CampoBusca rotulo={buscaRotulo} valor={search}
+        alterar={texto => { setSearch(texto); recolher([]); }} />}
       {(mostrarTodos || pastas.length > 0) && <div className="ui-lista ui-pastas">
         {mostrarTodos && <button type="button" className="ui-linha" aria-label="Todos os grupos" aria-current={!group || undefined} onClick={() => onSelect("", null)}>
           <Layers size={17} aria-hidden="true" />

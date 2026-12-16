@@ -13,7 +13,7 @@ export function instalarFoco() {
       anteriores.delete(dialogo);
       if (anterior instanceof HTMLElement && anterior.isConnected) anterior.focus({ preventScroll: true });
     }
-    for (const dialogo of document.querySelectorAll('[role="dialog"]')) {
+    for (const dialogo of document.querySelectorAll('[role="dialog"]:not([aria-modal="false"])')) {
       if (anteriores.has(dialogo)) continue;
       anteriores.set(dialogo, document.activeElement);
       if (!dialogo.contains(document.activeElement)) controles(dialogo)[0]?.focus({ preventScroll: true });
@@ -21,7 +21,7 @@ export function instalarFoco() {
   }
   function teclado(evento: KeyboardEvent) {
     if (evento.defaultPrevented || (evento.key !== "Tab" && evento.key !== "Escape")) return;
-    const dialogo = document.activeElement?.closest('dialog[open], [role="dialog"]') ??
+    const dialogo = document.activeElement?.closest('dialog[open], [role="dialog"]:not([aria-modal="false"])') ??
       document.querySelector("dialog[open]") ?? [...anteriores.keys()].at(-1);
     if (!dialogo) return;
     if (evento.key === "Escape") {

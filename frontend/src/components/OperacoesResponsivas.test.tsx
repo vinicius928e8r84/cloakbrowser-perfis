@@ -23,11 +23,11 @@ it("mantém o calendário no lugar até terminar o clique de cancelamento", () =
   render(<PaginaFinanceiro />);
   fireEvent.click(screen.getByRole("button", { name: "Receitas" }));
   fireEvent.click(screen.getByRole("button", { name: "Adicionar receita" }));
-  const vencimento = screen.getByRole("button", { name: /^Vencimento / });
+  const vencimento = screen.getByRole("button", { name: "Calendário de Vencimento" });
   const cancelar = screen.getByRole("button", { name: "Cancelar" });
   fireEvent.click(vencimento);
   fireEvent.blur(vencimento, { relatedTarget: cancelar });
-  expect(screen.getByRole("group", { name: "Calendário de vencimento" })).toBeVisible();
+  expect(screen.getByRole("dialog", { name: "Calendário de Vencimento" })).toBeVisible();
   fireEvent.click(cancelar);
   expect(screen.queryByRole("dialog")).toBeNull();
 });

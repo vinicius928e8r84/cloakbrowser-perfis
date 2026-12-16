@@ -1,4 +1,5 @@
-import { ArrowRight, ArrowUpRight, Globe, Package, Palette, Plus, Search, Store } from "lucide-react";
+import { CampoBusca } from "./CampoBusca";
+import { ArrowRight, ArrowUpRight, Globe, Package, Palette, Plus, Store } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type GeracaoLoja, type Profile } from "../lib/api";
 import type { RascunhoLoja } from "../lib/rascunhoLoja";
@@ -35,9 +36,7 @@ function Cartoes({ lojas, editar }: { lojas: Loja[]; editar: Abrir }) {
       <div className="segmentos">
         {["Todas", "Prontas", "Rascunhos"].map(f => <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{f}</button>)}
       </div>
-      <label className="busca-painel"><Search size={16} />
-        <input type="search" aria-label="Buscar lojas" placeholder="Buscar lojas" value={busca} onChange={e => setBusca(e.target.value)} />
-      </label>
+      <CampoBusca rotulo="Buscar lojas" valor={busca} alterar={setBusca} />
     </div>
     <div className="grade-comercio">
       {visiveis.map(loja => <article key={loja.perfil.id} className="cartao-loja">

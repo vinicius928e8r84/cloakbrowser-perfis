@@ -1,3 +1,4 @@
+import { CampoBusca } from "./CampoBusca";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useState } from "react";
 import { Pencil, X } from "lucide-react";
@@ -89,13 +90,7 @@ export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: 
         ))}
       </div>
 
-      <input
-        className="input"
-        aria-label="Procurar na lista"
-        placeholder="Procurar na lista"
-        value={procura}
-        onChange={(e) => setProcura(e.target.value)}
-      />
+      <CampoBusca rotulo="Procurar na lista" className="busca-ampla" valor={procura} alterar={setProcura} />
 
       <div className="flex flex-wrap gap-1" aria-label="Filtro por tipo">
         <button
