@@ -27,7 +27,7 @@ def permissoes_de_membros(j):
     ajustes.click()
     botao("Grupos").click()
 
-    def adicionar(destino, nivel, rotulo):
+    def adicionar(destino, nivel):
         botao(f"Ações de {destino}").click()
         botao("Adicionar membro").click()
         modal = pagina.get_by_role("dialog", name="Adicionar membro")
@@ -39,15 +39,15 @@ def permissoes_de_membros(j):
         permissao.select_option(nivel)
         modal.get_by_role("button", name="Adicionar", exact=True).click()
         expect(pessoa).to_have_value("")
-        espere = modal.locator("small").filter(has_text=re.compile(f"^{re.escape(rotulo)}$"))
-        if j.ver(f"{destino} exibe a permissão salva", espere):
+        menu = modal.get_by_role("button", name="Opções de Operador de Demonstração")
+        if j.ver(f"{destino} exibe o membro com menu de ações", menu):
             j.fotografar(f"permissao-{nivel}")
         modal.get_by_role("button", name="Fechar", exact=True).click()
 
     grupo = "Grupo de demonstração"
-    adicionar(grupo, "usar", "Visualizar e abrir perfis")
+    adicionar(grupo, "usar")
     botao(grupo).click()
-    adicionar(f"{grupo} / Operações", "ver", "Visualizar perfis")
+    adicionar(f"{grupo} / Operações", "ver")
     membros = pagina.request.get(url + "api/grupos").json()["dados"]["members"][grupo]
     membro = next(m for m in membros if m["email"] == "operador@example.test")
     resultado = {"grupo": membro["permissaoPerfis"], "pastas": membro["permissoesDasPastas"]}

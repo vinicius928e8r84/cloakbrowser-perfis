@@ -5,7 +5,7 @@ import { adicionarPessoaAoGrupo, gerenciarPasta, readGroups, type PermissaoDePer
 import { tema } from "../lib/temaClocap";
 import { MenuDeAcoes } from "./MenuDeAcoes";
 import { ModalDoPainel } from "./ModalDoPainel";
-import { PermissaoDosPerfis, rotulosDasPermissoes } from "./PermissaoDosPerfis";
+import { PermissaoDosPerfis } from "./PermissaoDosPerfis";
 
 type Acao = "editar" | "membros" | "excluir";
 type Props = { grupo: string; sub: string | null };
@@ -82,16 +82,16 @@ function DialogoDaPasta({ grupo, sub, acao, fechar }: Props & { acao: Acao; fech
             {!membros.length && <p className="ui-contexto-ajuste">Nenhum membro.</p>}
             {!!membros.length && <div className="ui-lista">
               {membros.map(m => {
-                const nivel = (sub ? m.permissoesDasPastas?.[sub] : undefined) ?? m.permissaoPerfis;
+                const nomeDoMembro = pessoas.find(p => p.email === m.email)?.nome || m.email;
                 const herdado = sub && m.raiz !== false && !m.subgrupos?.includes(sub);
                 return <div key={m.email} className="ui-linha justify-between">
-                <span className="min-w-0 break-all">{pessoas.find(p => p.email === m.email)?.nome || m.email}
-                  {nivel && <small className="block">{rotulosDasPermissoes[nivel]}</small>}
-                </span>
-                {herdado ? <small>Acesso pelo grupo</small> :
-                  <button type="button" disabled={ocupado} aria-label={"Remover " + m.email} className={tema.botaoSecundario}
-                    onClick={() => void executar(() => gerenciarPasta({ grupo, sub, acao: "remover", email: m.email }))}>Remover</button>}
-              </div>; })}
+                  <span className="min-w-0 break-all">{nomeDoMembro}</span>
+                  {!herdado && <MenuDeAcoes rotulo={"Opções de " + nomeDoMembro} desativado={ocupado} itens={[
+                    { title: "Remover", icon: Trash2, perigo: true,
+                      action: () => executar(() => gerenciarPasta({ grupo, sub, acao: "remover", email: m.email })) },
+                  ]} />}
+                </div>;
+              })}
             </div>}
           </section>
         </>}

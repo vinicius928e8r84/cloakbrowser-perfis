@@ -8,7 +8,7 @@ import { usePlano } from "../lib/planoDaConta";
 import type { PessoaDoCrm } from "../lib/crmApi";
 import { tema } from "../lib/temaClocap";
 import { ModalDoPainel } from "./ModalDoPainel";
-import { PermissaoDosPerfis, rotulosDasPermissoes } from "./PermissaoDosPerfis";
+import { PermissaoDosPerfis } from "./PermissaoDosPerfis";
 
 type Ator = { papel: string; id?: string; virtual?: boolean } | null;
 type Destino = { grupo: string; sub: string | null };
@@ -52,12 +52,10 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, busca, nomes, p
     if (!lista.length) return <p className="mt-2 text-[13px] auxiliar-equipe">Nenhum membro nesta pasta.</p>;
     return <ul className="membros-do-grupo">{lista.map(m => {
       const p = pessoas.find(item => emailKey(item.email) === emailKey(m.email));
-      const nivel = (sub ? m.permissoesDasPastas?.[sub] : undefined) ?? m.permissaoPerfis;
       const podeRetirar = p && !sub && gerencia(grupo) && ["essencial", "operador", "leitor"].includes(p.papel);
       return <li key={m.email} title={m.email} className="ui-linha">
         {p ? acoes(p, podeRetirar ? () => void retirar(p, grupo) : undefined)
           : <span className="text-sm">{nomes.get(emailKey(m.email)) || m.email}</span>}
-        {nivel && nivel !== "usar" && <small>{rotulosDasPermissoes[nivel]}</small>}
       </li>;
     })}</ul>;
   }

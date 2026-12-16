@@ -1,10 +1,10 @@
 import type { PermissaoDePerfis } from "../lib/localGroups";
 import { tema } from "../lib/temaClocap";
 
-export const rotulosDasPermissoes: Record<PermissaoDePerfis, string> = {
-  ver: "Visualizar perfis",
-  usar: "Visualizar e abrir perfis",
-  gerenciar: "Gerenciar perfis existentes",
+const rotulosDasPermissoes: Record<PermissaoDePerfis, string> = {
+  ver: "Somente leitura",
+  usar: "Leitura e abertura",
+  gerenciar: "Edição e lixeira",
 };
 
 export function PermissaoDosPerfis({ valor, mudar, papel, pasta }: {
