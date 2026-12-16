@@ -144,7 +144,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
             <button
               type="button"
               disabled={!podeUsar || locked || runningAction || Boolean(exemplo)}
-              aria-label={exemplo ? exemplo + " · " + profile.name : \`${automatico ? "Ver janela de" : running ? "Parar" : "Abrir"} ${profile.name}${automatico ? " (em automação)" : ""}\`}
+              aria-label={exemplo ? exemplo + " · " + profile.name : `${automatico ? "Ver janela de" : running ? "Parar" : "Abrir"} ${profile.name}${automatico ? " (em automação)" : ""}`}
               title={!podeUsar ? "Acesso somente para visualizar" : exemplo ? exemplo + " (demonstração)" : automatico ? "Ver janela da automação" : running ? "Fechar perfil" : "Abrir perfil"}
               onClick={() => void toggleRun()}
               className="acionar-perfil" data-ativo={running || automatico || undefined} data-automacao={automatico || undefined} data-exemplo={exemplo ? "" : undefined}
