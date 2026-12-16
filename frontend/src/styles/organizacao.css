@@ -34,7 +34,10 @@
 }
 .membros-do-grupo { margin-top: 8px; }
 .membros-do-grupo > .ui-linha { padding-inline: 0; }
-.membros-do-grupo > li + li { border-top: 1px solid var(--ui-borda); }
+.membros-do-grupo + .subgrupo-equipe {
+  border-top: 1px solid var(--ui-borda);
+  padding-block-start: var(--ui-espaco-acao);
+}
 .membros-do-grupo > li:last-child { padding-bottom: 0; }
 .pagina-equipe .ui-resumo > span { vertical-align: middle; }
 

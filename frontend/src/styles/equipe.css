@@ -118,7 +118,7 @@
 .atualizacoes-metas { margin-top: 18px; }
 .atualizacoes-metas time { color: var(--ui-auxiliar); font-size: 13px; font-variant-numeric: tabular-nums; }
 
-.subgrupo-equipe { margin-top: 16px; padding-left: 14px; border-left: 2px solid var(--ui-borda); }
+.subgrupo-equipe { margin-top: 16px; padding-left: 14px; }
 .subgrupo-equipe > div { margin-bottom: 10px; }
 
 @media (max-width: 767px) {
