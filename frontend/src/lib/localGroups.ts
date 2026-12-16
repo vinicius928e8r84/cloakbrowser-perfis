@@ -10,6 +10,8 @@ export type LocalGroups = {
   gruposGerenciados?: string[];
   membership: Record<string, string>;
   tags: Record<string, Profile["tags"]>;
+  tagsPastas?: Record<string, Record<string, Profile["tags"]>>;
+  tagsPerfis?: Profile["tags"];
   subdivisions: Record<string, string[]>;
   members: Record<string, Membro[]>;
   subdivisionMembership: Record<string, string | null>;
@@ -19,6 +21,10 @@ export type LocalGroups = {
 export const general = "Geral";
 export const groupsChanged = "cloakbrowser-groups-changed";
 export const emailKey = (email: string) => email.trim().toLowerCase();
+
+export function tagsDoLocal(dados: LocalGroups, grupo: string, pasta: string | null): Profile["tags"] {
+  return grupo ? (pasta ? dados.tagsPastas?.[grupo]?.[pasta] ?? [] : []) : dados.tagsPerfis ?? [];
+}
 
 type Estado = { versao: string; dados: LocalGroups };
 const vazio: LocalGroups = {

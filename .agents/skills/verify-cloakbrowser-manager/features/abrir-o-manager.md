@@ -43,6 +43,7 @@ Na instância isolada, entre com a conta Pro de teste do sistema e confira a pat
 ## Hierarquia e menus do painel
 
 - Em Perfis, abra o seletor de grupos e pastas. Expanda um grupo e selecione uma pasta para acessar seus perfis. Confira o ícone de pastas empilhadas no grupo, o ícone de pasta simples no destino, o botão Nova pasta e o campo Nome da primeira pasta ao criar um grupo.
+- Crie uma tag na lista Perfis, outra em uma pasta e outra pelo editor de tags de um perfil. Confirme que as duas primeiras aparecem apenas nos filtros das respectivas listas, que a terceira fica no perfil e que uma pasta vizinha tem seu próprio conjunto de tags após recarregar.
 - Em Perfis, abra os três pontos da primeira e da última linha. Verifique a posição, os separadores, o foco com as setas e a volta com Escape. Teste também o clique fora. A ação de mover para a lixeira fica em vermelho. Não a execute.
 - Confira Equipe e Lojas na barra lateral. Sync e Marketing podem ser recolhidos. Pixel abre diretamente. Em Documentos, a linha abre os detalhes.
 - Em Arquivos do perfil de teste, expanda e recolha as pastas. Confira tamanho, download e a prévia de um anexo de demonstração. Em Processos, verifique as duas linhas e o progresso sem expansão prévia.

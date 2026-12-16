@@ -1,7 +1,7 @@
 import { Check, Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { Profile } from "../lib/api";
-import { general, readGroups, saveGroups, type LocalGroups } from "../lib/localGroups";
+import { readGroups, saveGroups, tagsDoLocal, type LocalGroups } from "../lib/localGroups";
 import { tema, coresDeTag } from "../lib/temaClocap";
 import { Etiqueta } from "./LinhaDaHome";
 import { ModalDoPainel } from "./ModalDoPainel";
@@ -13,15 +13,16 @@ type Tag = Profile["tags"][number];
 interface Props {
   perfil?: Profile;
   grupo: string;
+  pasta: string | null;
   local: LocalGroups;
-  ativos: Profile[];
   salvar: (id: string, dados: Pick<Profile, "tags">) => Promise<Profile | undefined>;
   onClose: () => void;
   onAlterar: (anterior: string, proxima: string | null) => void;
 }
 
-export function ProfileTagDialog({ perfil, grupo, local, ativos, salvar, onClose, onAlterar }: Props) {
-  const [destino, setDestino] = useState(perfil ? local.membership[perfil.id] ?? general : grupo || local.groups[0] || general);
+export function ProfileTagDialog({ perfil, grupo, pasta, local, salvar, onClose, onAlterar }: Props) {
+  const destinoGrupo = perfil ? local.membership[perfil.id] ?? "" : grupo;
+  const destinoPasta = perfil ? local.subdivisionMembership[perfil.id] ?? null : pasta;
   const [selecionadas, selecionar] = useState(perfil?.tags ?? []);
   const [editando, editar] = useState<Tag>();
   const [nome, setNome] = useState("");
@@ -29,10 +30,7 @@ export function ProfileTagDialog({ perfil, grupo, local, ativos, salvar, onClose
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const { confirmar, dialogo } = useConfirmacao();
-  const integrantes = ativos.filter(p => (local.membership[p.id] ?? general) === destino);
-  const disponiveis = perfil && !grupo
-    ? [...Object.values(local.tags).flat(), ...ativos.flatMap(p => p.tags)]
-    : [...(local.tags[destino] ?? []), ...integrantes.flatMap(p => p.tags)];
+  const disponiveis = [...tagsDoLocal(local, destinoGrupo, destinoPasta), ...(perfil?.tags ?? [])];
   const tags = Array.from(new Map(disponiveis.map(item => [item.tag, item])).values());
 
   function iniciar(item?: Tag) {
@@ -53,16 +51,15 @@ export function ProfileTagDialog({ perfil, grupo, local, ativos, salvar, onClose
     if (ocupado || (!excluir && !tag && !perfil)) return;
     if (!excluir && tag && tags.some(t => t.tag !== editando?.tag &&
       t.tag.toLocaleLowerCase("pt-BR") === tag.toLocaleLowerCase("pt-BR"))) {
-      setErro("Já existe uma tag com esse nome neste grupo.");
+      setErro("Já existe uma tag com esse nome aqui.");
       return;
     }
-    const alvos = editando ? integrantes.filter(p => p.tags.some(t => t.tag === editando.tag)) : [];
-    if (perfil?.trava || alvos.some(p => p.trava)) {
+    if (perfil?.trava) {
       setErro("Feche os perfis em uso antes de alterar as tags.");
       return;
     }
     if (excluir && (!editando || !await confirmar("Excluir tag?",
-      "Remover “" + editando.tag + "” dos perfis ativos do grupo " + destino + "?", "Excluir"))) return;
+      "Remover “" + editando.tag + "” da lista de tags?", "Excluir"))) return;
 
     setErro("");
     setOcupado(true);
@@ -71,24 +68,22 @@ export function ProfileTagDialog({ perfil, grupo, local, ativos, salvar, onClose
       if (perfil) {
         const novas = tag ? [...selecionadas, nova] : selecionadas;
         if (!await salvar(perfil.id, { tags: novas })) { setErro("Não foi possível salvar as tags."); return; }
-      }
-      for (const alvo of alvos) {
-        const alteradas = alvo.tags.flatMap(t => t.tag !== editando?.tag ? [t] : excluir ? [] : [nova]);
-        if (!await salvar(alvo.id, { tags: alteradas })) {
-          setErro("Não foi possível concluir. Confira as tags dos perfis antes de tentar de novo.");
-          return;
-        }
-      }
-      if (tag || excluir) {
+      } else {
         const dados = readGroups();
-        const outras = (dados.tags[destino] ?? []).filter(t => t.tag !== editando?.tag);
-        dados.tags[destino] = excluir ? outras : [...outras, nova];
+        const outras = tagsDoLocal(dados, grupo, pasta).filter(t => t.tag !== editando?.tag);
+        const atualizadas = excluir ? outras : [...outras, nova];
+        if (grupo && pasta) {
+          const grupos = dados.tagsPastas ??= {};
+          grupos[grupo] = { ...grupos[grupo], [pasta]: atualizadas };
+        } else {
+          dados.tagsPerfis = atualizadas;
+        }
         await saveGroups(dados);
+        if (editando && (excluir || editando.tag !== tag)) onAlterar(editando.tag, null);
       }
-      if (editando) onAlterar(editando.tag, excluir ? null : tag);
       onClose();
     } catch {
-      setErro("A alteração pode ter ficado incompleta. Confira as tags deste grupo.");
+      setErro("Não foi possível salvar a tag. Tente novamente.");
     } finally { setOcupado(false); }
   }
 
@@ -101,11 +96,7 @@ export function ProfileTagDialog({ perfil, grupo, local, ativos, salvar, onClose
   return <ModalDoPainel title={titulo} onClose={() => { if (!ocupado) onClose(); }}>
     <form onSubmit={enviar}>
       <fieldset disabled={ocupado} className="corpo-modal campos-modal min-w-0">
-        {!grupo && !perfil && !editando && <label><span className="label">Grupo</span>
-          <select className="input" value={destino} onChange={e => { setDestino(e.target.value); iniciar(); }}>
-            {local.groups.map(item => <option key={item}>{item}</option>)}
-          </select>
-        </label>}
+        {!perfil && <p className="text-sm">{pasta ? grupo + " / " + pasta : "Perfis"}</p>}
         {!editando && !!tags.length && <div className="flex flex-wrap gap-2">
           {tags.map(item => {
             const ativa = selecionadas.some(t => t.tag === item.tag);

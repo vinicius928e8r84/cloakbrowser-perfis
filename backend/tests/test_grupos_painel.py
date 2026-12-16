@@ -108,3 +108,28 @@ def test_grupo_conserva_a_ultima_subdivisao(app_client):
     anterior["dados"]["subdivisions"]["Loja"] = []
     assert app_client.put("/api/grupos", json=anterior).status_code == 422
     assert app_client.get("/api/grupos").json()["dados"]["subdivisions"]["Loja"] == ["Operação"]
+
+
+def test_catalogos_de_tags_por_conta_e_pasta(app_client):
+    c = app_client
+    criar_primeiro_admin(c)
+    membro = criar_pessoa(c, "Membro", "membro@example.test")
+    for grupo in ("Estúdio", "Loja"):
+        assert c.post("/api/grupos", json={"nome": grupo, "primeira": "Entrada"}).is_success
+    foto = c.get("/api/grupos").json()
+    pessoal = [{"tag": "Privada", "color": None}]
+    estudio = [{"tag": "Revisar", "color": None}]
+    loja = [{"tag": "Vendas", "color": None}]
+    pastas = {"Estúdio": {"Entrada": estudio}, "Loja": {"Entrada": loja}}
+    foto["dados"].update(tagsPerfis=pessoal, tagsPastas=pastas)
+    assert c.put("/api/grupos", json=foto).is_success
+    legado = c.get("/api/grupos").json()
+    assert legado["dados"].pop("tagsPerfis") == pessoal
+    assert legado["dados"].pop("tagsPastas") == pastas
+    assert c.put("/api/grupos", json=legado).is_success
+    assert c.post("/api/grupos/membros", json={"grupo": "Estúdio", "subgrupo": "Entrada",
+                                             "pessoa_id": membro["id"]}).is_success
+    assert entrar(c, membro["email"]).is_success
+    visiveis = c.get("/api/grupos").json()["dados"]
+    assert visiveis["tagsPerfis"] == []
+    assert visiveis["tagsPastas"] == {"Estúdio": {"Entrada": estudio}}

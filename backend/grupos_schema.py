@@ -20,6 +20,8 @@ class Grupos(BaseModel):
     groups: list[str]
     subdivisions: dict[str, list[str]]
     tags: dict[str, list[Tag]]
+    tagsPastas: dict[str, dict[str, list[Tag]]] | None = None
+    tagsPerfis: list[Tag] | None = None
     users: list[Contato]
     members: dict[str, list[Membro]]
     membership: dict[str, str]

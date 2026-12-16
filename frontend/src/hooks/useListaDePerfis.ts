@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Profile } from "../lib/api";
-import { type LocalGroups } from "../lib/localGroups";
+import { tagsDoLocal, type LocalGroups } from "../lib/localGroups";
 
 const chaveDosFixados = "cloakbrowser.home.pinned.v1";
 
@@ -42,8 +42,7 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
   });
   const active = integrantes.filter(p => !p.archived_at);
   const archived = integrantes.filter(p => p.archived_at);
-  const disponiveis = group ? local.tags[group] ?? [] : Object.values(local.tags).flat();
-  const tags = Array.from(new Map([...disponiveis, ...(trash ? archived : active).flatMap(p => p.tags)].map(tag => [tag.tag, tag])).values());
+  const tags = escopo === "grupos" && !group ? [] : tagsDoLocal(local, group, subdivision);
   const filtrosDeTag = escolhidas.filter(nome => tags.some(t => t.tag === nome));
   const search = query.trim().toLocaleLowerCase("pt-BR");
   const origem = (trash ? archived : active).filter(p => !subdivision || local.subdivisionMembership[p.id] === subdivision);

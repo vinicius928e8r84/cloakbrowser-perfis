@@ -95,6 +95,8 @@ def ler(resposta: Response, pessoa: Pessoa):
         dados["subdivisions"] = {g: [s for s in dados["subdivisions"].get(g, [])
                                      if acesso_perfis.permite_pasta(pastas, g, s)] for g in pastas}
         dados["tags"] = {g: dados["tags"].get(g, []) for g in pastas if None in pastas[g]}
+        dados["tagsPastas"] = {g: {s: tags for s, tags in dados["tagsPastas"].get(g, {}).items() if s in dados["subdivisions"][g]}
+                              for g in pastas}
         membros = {}
         for g in pastas:
             membros[g] = []
@@ -123,7 +125,7 @@ def salvar(pedido: Alteracao, pessoa: Pessoa):
             agora = datetime.datetime.now(datetime.timezone.utc).isoformat()
             try:
                 pasta_pessoal.preparar_gravacao(conn, pedido.dados, pessoa["id"])
-                ids = gravar_layout(conn, pedido.dados, agora)
+                ids = gravar_layout(conn, pedido.dados, agora, pessoa["id"])
                 _perfis(conn, pedido.dados, ids)
                 if conn.execute("""
                     SELECT 1 FROM profile_groups g LEFT JOIN team_layout l ON l.equipe_id=g.equipe_id
@@ -267,6 +269,7 @@ def alterar_pasta(conn, pedido, dados, equipe, ator):
         else:
             conn.execute("UPDATE profile_groups SET subdivisao=? WHERE equipe_id=? AND subdivisao=?", (nome, equipe, sub))
             conn.execute("UPDATE team_member_subdivisions SET subdivisao=? WHERE equipe_id=? AND subdivisao=?", (nome, equipe, sub))
+            conn.execute("UPDATE folder_tags SET subdivisao=? WHERE equipe_id=? AND subdivisao=?", (nome, equipe, sub))
     else:
         if sub is not None and len(subs) == 1:
             raise crm_erros.Invalido("O grupo precisa de pelo menos uma subdivisão.")
@@ -284,6 +287,7 @@ def alterar_pasta(conn, pedido, dados, equipe, ator):
         if sub is None:
             conn.execute("DELETE FROM teams WHERE id=?", (equipe,))
         else:
+            conn.execute("DELETE FROM folder_tags WHERE equipe_id=? AND subdivisao=?", (equipe, sub))
             conn.execute("DELETE FROM team_member_subdivisions WHERE equipe_id=? AND subdivisao=?", (equipe, sub))
             conn.execute("""DELETE FROM team_members WHERE equipe_id=? AND raiz=0 AND pessoa_id NOT IN
                 (SELECT pessoa_id FROM team_member_subdivisions WHERE equipe_id=?)""", (equipe, equipe))

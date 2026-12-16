@@ -10,6 +10,8 @@ def test_acoes_da_pasta(app_client):
     foto = c.get("/api/grupos").json()
     dados = foto["dados"]
     dados["subdivisions"]["Geral"] = ["Origem", "Destino"]
+    tag = {"tag": "Revisar", "color": "#0672ea"}
+    dados["tagsPastas"]["Geral"] = {"Origem": [tag]}
     dados["membership"][pid] = "Geral"
     dados["subdivisionMembership"][pid] = "Origem"
     assert c.put("/api/grupos", json=foto).is_success
@@ -27,6 +29,7 @@ def test_acoes_da_pasta(app_client):
     assert "Geral" not in d["groups"]
     assert d["membership"][pid] == "Equipe"
     assert d["subdivisionMembership"][pid] == "Norte"
+    assert d["tagsPastas"] == {"Equipe": {"Norte": [tag]}}
     assert set(d["members"]["Equipe"][0]["subgrupos"]) == {"Norte", "Destino"}
     for sub in (None, "Norte"):
         r = acao("Equipe", sub, "remover", email=pessoa["email"])
@@ -36,6 +39,7 @@ def test_acoes_da_pasta(app_client):
     assert acao("Equipe", "Norte", "excluir").status_code == 422
     d = acao("Equipe", "Norte", "excluir", destino=["Equipe", "Destino"]).json()["dados"]
     assert d["subdivisionMembership"][pid] == "Destino"
+    assert d["tagsPastas"] == {}
     foto = c.get("/api/grupos").json()
     foto["dados"]["groups"].append("Recepção")
     foto["dados"]["subdivisions"]["Recepção"] = ["Perfis"]

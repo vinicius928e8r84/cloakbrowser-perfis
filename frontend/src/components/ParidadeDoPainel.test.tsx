@@ -1,5 +1,6 @@
 import { ProfileTagDialog } from "./ProfileTagDialog";
 import { readGroups } from "../lib/localGroups";
+import { simularGrupos } from "../lib/gruposDeTeste";
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -104,12 +105,14 @@ it("marca as notificações exibidas e preserva os lembretes de prazo", async ()
   expect(screen.getByText("Vencida")).toBeVisible();
 });
 
-it("edita só as tags do grupo escolhido e permite cancelar a exclusão", async () => {
+it("edita só o catálogo da pasta e permite cancelar a exclusão", async () => {
   const perfil = { ...profile("stopped"), tags: [{ tag: "Azul", color: "#0672ea" }] };
   const atualizar = vi.fn().mockResolvedValue(perfil);
-  const local = { ...readGroups(), groups: ["Geral", "Equipe"], membership: { p2: "Equipe" } };
-  render(<ProfileTagDialog grupo="" ativos={[perfil, { ...perfil, id: "p2" }]} local={local}
-    salvar={atualizar} onAlterar={vi.fn()} onClose={vi.fn()} />);
+  await simularGrupos({ groups: ["Equipe"], subdivisions: { Equipe: ["Norte", "Sul"] },
+    tagsPastas: { Equipe: { Norte: perfil.tags, Sul: perfil.tags } } });
+  const fechar = vi.fn();
+  render(<ProfileTagDialog grupo="Equipe" pasta="Norte" local={readGroups()}
+    salvar={atualizar} onAlterar={vi.fn()} onClose={fechar} />);
   fireEvent.click(screen.getByLabelText("Editar tag Azul"));
   fireEvent.click(screen.getByLabelText("Excluir tag"));
   fireEvent.click(within(screen.getByRole("dialog", { name: "Excluir tag?" })).getByText("Cancelar"));
@@ -117,6 +120,7 @@ it("edita só as tags do grupo escolhido e permite cancelar a exclusão", async 
   fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Verde" } });
   fireEvent.click(screen.getByLabelText("Verde"));
   fireEvent.click(screen.getByText("Salvar"));
-  await waitFor(() => expect(atualizar).toHaveBeenCalledWith("p1", { tags: [{ tag: "Verde", color: "#25ac74" }] }));
-  expect(atualizar).toHaveBeenCalledOnce();
+  await waitFor(() => expect(fechar).toHaveBeenCalledOnce());
+  expect(readGroups().tagsPastas?.Equipe).toEqual({ Norte: [{ tag: "Verde", color: "#25ac74" }], Sul: perfil.tags });
+  expect(atualizar).not.toHaveBeenCalled();
 });

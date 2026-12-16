@@ -271,7 +271,7 @@ export function HomePerfis(props: HomePerfisProps) {
         </main>}
         <main hidden={!!props.ajustes} key={props.detalhe ? "detalhe" : props.editor ? "editor" : section} className="min-h-0 flex-1 overflow-y-auto bg-white">
           {props.detalhe ? props.detalhe : props.editor ? (
-            <PaginaDoPerfil key={perfil?.id ?? "novo"} {...props.editor} local={local} perfis={props.profiles} destino={destino}
+            <PaginaDoPerfil key={perfil?.id ?? "novo"} {...props.editor} local={local} destino={destino}
               destinosPermitidos={administra ? undefined : gruposGerenciados ?? []}
               cronograma={perfil ? () => void props.onWarmup(perfil.id) : undefined}
               onDestino={alvo => {
@@ -291,7 +291,7 @@ export function HomePerfis(props: HomePerfisProps) {
               gruposGerenciados={gruposGerenciados} podeEditarPerfil={podeEditarPerfil} podeCriarPerfil={podeCriarPerfil}
               confirmar={confirmar} mensagem={tagEditor || groupEditor ? "" : message} setMessage={setMessage}
               onNew={novoPerfil} onCriarGrupo={opcoesGrupos.onCreate && (() => opcoesGrupos.onCreate?.("group"))}
-              onVoltar={() => navegar("Overview")} onNovaTag={administra ? () => openEditor() : undefined}
+              onVoltar={() => navegar("Overview")} onNovaTag={administra && (!gruposAtivos || subdivision) ? () => openEditor() : undefined}
               onTag={openEditor} onDescricao={setDescriptionId} onDuplicar={setDuplicateId} onMover={setMoving}
               onTarefa={perfil => { setMessage(""); setTarefaDe(perfil); }}
             />
@@ -301,7 +301,7 @@ export function HomePerfis(props: HomePerfisProps) {
 
       {dialogo}
       {tagEditor && (!tagEditor.profileId || tagProfile) && <ProfileTagDialog
-        perfil={tagProfile} ativos={active} local={local} grupo={group} salvar={props.update}
+        perfil={tagProfile} local={local} grupo={group} pasta={subdivision} salvar={props.update}
         onAlterar={atualizarTag}
         onClose={() => setTagEditor(null)} />}
       <DialogosDaHome
