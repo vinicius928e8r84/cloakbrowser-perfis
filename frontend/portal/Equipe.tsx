@@ -11,7 +11,7 @@ export function Dispositivos({ itens, atualizar }: { itens: Aparelho[]; atualiza
       <div><strong>{d.aparelho}</strong><small>Último uso em {data(d.ultimo_uso_em || d.criado_em)}</small></div></div>
       {d.atual ? <span className="estado">Este dispositivo</span> : <button onClick={() => selecionar(d)}><LogOut/>Desconectar</button>}
     </div>)}
-    {alvo && <Dialogo titulo="Desconectar dispositivo?" sair={() => selecionar(undefined)}>
+    {alvo && <Dialogo compacto titulo="Desconectar dispositivo?" sair={() => selecionar(undefined)}>
       <p>O acesso de {alvo.aparelho} será encerrado. Alterações ainda não enviadas poderão se perder.</p>
       <footer><button onClick={() => selecionar(undefined)}>Cancelar</button><button className="perigo" onClick={async () => {
         try {await api("/dispositivos/"+alvo.id,"DELETE"); selecionar(undefined); atualizar("Dispositivo desconectado.");}
@@ -53,7 +53,7 @@ export function Equipe({ painel, atualizar }: { painel: Painel; atualizar: Avisa
           <button className="icone" title="Remover acesso" onClick={() => abrir({g,id:m.id})}><UserRoundMinus/></button></span>
       </div>)}
     </div>)}
-    {modal && <Dialogo titulo={modal.id ? "Remover acesso?" : modal.g ? "Definir acesso" : "Novo grupo"} sair={fechar}>
+    {modal && <Dialogo compacto titulo={modal.id ? "Remover acesso?" : modal.g ? "Definir acesso" : "Novo grupo"} sair={fechar}>
       <form onSubmit={salvar}>
         {modal.id ? <p>A pessoa perderá acesso aos perfis deste grupo. Os arquivos que ela já baixou continuam com ela.</p> :
           modal.g ? <><label>E-mail da conta Clocap<input type="email" name="email" maxLength={254} required/></label>

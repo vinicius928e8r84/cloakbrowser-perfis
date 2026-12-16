@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import { History, ArrowDownToLine, ArrowUpFromLine, Search, Plus, Layers, Pencil, Eye, RotateCcw, LockKeyhole, FileBox } from "lucide-react";
+import { History, ArrowDownToLine, ArrowUpFromLine, Search, Plus, Layers, Pencil, Eye, RotateCcw, LockKeyhole, FileBox, X } from "lucide-react";
 import { api, data, erro, liberar, perfilUrl, reservar, volume, type Avisar, type Painel, type Perfil, type Trava, type Versao } from "./api";
 import { Dialogo } from "./Dialogo";
 
@@ -9,6 +9,11 @@ const cores = ["azul", "lilas", "verde", "laranja"];
 
 export function Perfis({ painel, atualizar }: Props) {
   const [filtro, filtrar] = useState("");
+  const busca = useRef<HTMLInputElement>(null);
+  function limpar() {
+    filtrar("");
+    busca.current?.focus({ preventScroll: true });
+  }
   const [modal, abrir] = useState<Janela>();
   const [pendente, esperar] = useState(false);
   const [falha, avisar] = useState("");
@@ -24,8 +29,13 @@ export function Perfis({ painel, atualizar }: Props) {
   }
   return <section className="caixa">
     <header className="linha ferramentas"><div><h2>Perfis na nuvem <span className="numero">{painel.perfis.length}</span></h2></div>
-      <div className="acoes"><label className="busca"><Search /><input type="search" aria-label="Buscar perfis" value={filtro}
-        onChange={e => filtrar(e.target.value)} placeholder="Buscar perfil" /></label>
+      <div className="acoes"><div className="busca" onKeyDown={e => {
+        if (e.key === "Escape" && filtro && !e.nativeEvent.isComposing) { e.preventDefault(); limpar(); }
+      }}>
+        <Search aria-hidden="true"/><input ref={busca} type="search" aria-label="Buscar perfis" value={filtro}
+          onChange={e => filtrar(e.target.value)} placeholder="Buscar perfil" autoComplete="off"/>
+        {filtro && <button type="button" className="icone" aria-label="Limpar busca" onClick={limpar}><X/></button>}
+      </div>
       <button className="primario" onClick={() => abrir({modo:"edicao"})}><Plus />Novo perfil</button></div>
     </header>
     {falha && <p role="alert">{falha}</p>}
@@ -33,7 +43,7 @@ export function Perfis({ painel, atualizar }: Props) {
     {!lista.length && <div className="vazio"><Layers size={30}/><h3>{filtro ? "Nenhum perfil encontrado" : "Seu primeiro perfil na nuvem"}</h3>
       <p>{filtro ? "Tente outro nome ou grupo." : "Crie um perfil para salvar versões e compartilhar com sua equipe."}</p></div>}
     {lista.map((p,i) => <div className="tabela registro" key={p.id}>
-      <div className="par"><span className={"tile " + cores[i%4]}><Layers /></span><div className="corte"><strong>{p.nome}</strong>
+      <div className="par"><span className={"tile " + cores[i%4]}><Layers /></span><div className="corte"><strong title={p.nome}>{p.nome}</strong>
         <small>{p.tags || (p.meu ? "Meu perfil" : p.editar ? "Edição" : "Leitura")}</small></div></div>
       <span>{p.equipe || "Pessoal"}</span><div>{data(p.quando)}<small>Versão {p.atual}</small></div>
       <span className={"estado " + (p.ocupado ? "ocupado" : "")}>{p.ocupado ? <><LockKeyhole />Em uso</> : "Sincronizado"}</span>
@@ -111,7 +121,7 @@ function Operacao({ janela, painel, atualizar }: Props & { janela: Janela }) {
         <label>Notas<textarea name="notas" maxLength={8000} rows={4} defaultValue={p?.notas} /></label>
       </fieldset>
       <p>Ao compartilhar, o grupo poderá ver os dados e o pacote atual do perfil.</p>
-      <footer><button type="button" onClick={sair}>Fechar</button>{!leitura && <button disabled={ocupado || perdeu} className="primario">Salvar e sincronizar</button>}</footer>
+      <footer><button type="button" onClick={sair}>{leitura ? "Fechar" : "Cancelar"}</button>{!leitura && <button disabled={ocupado || perdeu} className="primario">Salvar e sincronizar</button>}</footer>
     </form>}
     {modo === "historico" && p && <>
       <p>{p.nome} · A recuperação cria uma nova versão e preserva as anteriores.</p>
@@ -134,7 +144,7 @@ function Operacao({ janela, painel, atualizar }: Props & { janela: Janela }) {
       }}>
         <label>Arquivo de backup<input type="file" ref={arquivo} required /></label>
         <p>Envie um arquivo de até 32 MiB. O site guarda o conteúdo sem executá-lo. Não inclua senhas ou sessões de navegador.</p>
-        <footer><button className="primario" disabled={ocupado}><ArrowUpFromLine/>Enviar pacote</button></footer>
+        <footer><button type="button" onClick={sair}>Cancelar</button><button className="primario" disabled={ocupado}><ArrowUpFromLine/>Enviar pacote</button></footer>
       </form>}
     </>}
     {falha && <div role="alert">{falha}</div>}
