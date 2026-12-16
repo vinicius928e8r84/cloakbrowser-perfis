@@ -7,7 +7,7 @@ import { OpcaoSeletorLoja, PainelSeletorLoja } from "./SeletorLoja";
 export function CamposLancamento({ despesa = false, lojas, inicial, simbolo, item }: { despesa?: boolean; item?: Lancamento; simbolo: string; lojas: string[]; inicial: string }) {
   const [metodo, selecionarMetodo] = useState(item?.metodoPagamento ?? "");
   const [origem, selecionarOrigem] = useState(item?.origem ?? "");
-  return <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 min-[480px]:grid-cols-[minmax(0,7fr)_minmax(0,6fr)]">
+  return <div className="dupla-campos">
     <label className="min-w-0"><span className="label">{despesa ? "Nome" : "Título"}</span>
       <input required autoFocus name="titulo" defaultValue={item?.titulo} placeholder={despesa ? "Ex. Assinatura mensal" : "Ex. Repasse de vendas"} className="input"/>
     </label>
@@ -38,9 +38,9 @@ export function CamposLancamento({ despesa = false, lojas, inicial, simbolo, ite
       </span>
     </label>
     <DataDoLancamento rotulo="Vencimento" inicial={inicial} name="data" required />
-    <label className="min-[480px]:col-span-2"><span className="label">Descrição</span>
+    <label className="col-span-full"><span className="label">Descrição</span>
       <textarea name="descricao" defaultValue={item?.descricao} rows={2} className="input resize-y" />
     </label>
-    {despesa && item && <label className="flex items-center gap-2 min-[480px]:col-span-2"><input name="mensal" type="checkbox" role="switch" defaultChecked={!!item?.diaMensal}/>Repetir mensalmente após cada pagamento</label>}
+    {despesa && item && <label className="flex items-center gap-2 col-span-full"><input name="mensal" type="checkbox" role="switch" defaultChecked={!!item?.diaMensal}/>Repetir mensalmente após cada pagamento</label>}
   </div>;
 }

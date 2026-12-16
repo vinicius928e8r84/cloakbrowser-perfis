@@ -25,34 +25,34 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
   };
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-[#f6f7fa] p-4">
-      <div className="w-full max-w-[420px] rounded-[20px] border border-border bg-white p-8 shadow-sm">
-        <div className="flex flex-col items-center mb-6">
+    <main className="acesso-clocap min-h-dvh grid place-items-center bg-[#f6f7fa] p-4">
+      <section className="w-full max-w-[420px] rounded-[20px] border border-border bg-white text-[#191d26] shadow-sm">
+        <header className="flex flex-col items-center">
           <img src="/clocap.svg" alt="" width="44" height="44" className="mb-3" />
-          <h1 className="text-[24px] tracking-tight font-semibold text-[#191d26]">
+          <h1 className="text-center font-semibold">
             Entrar no Clocap
           </h1>
           <p className="text-sm text-[#717885] mt-1">Digite seu token de acesso</p>
-        </div>
+        </header>
         <form onSubmit={handleSubmit}>
-          <input
-            type="password"
-            className="input mb-3"
-            aria-label="Token de acesso" placeholder="Token de acesso"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            autoFocus
-          />
-          {error && <p className="text-red-400 text-xs mb-3">{error}</p>}
-          <button
-            type="submit"
-            disabled={loading || !token}
-            className="btn-primary w-full disabled:opacity-50"
-          >
-            {loading ? "Autenticando…" : "Entrar"}
-          </button>
+          <div className="corpo-modal campos-modal">
+            <input
+              type="password"
+              className="input"
+              aria-label="Token de acesso" placeholder="Token de acesso"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              autoFocus
+            />
+            {error && <p role="alert" className="text-red-400 text-xs">{error}</p>}
+          </div>
+          <footer className="rodape-modal">
+            <button type="submit" disabled={loading || !token} className="btn-primary disabled:opacity-50">
+              {loading ? "Autenticando…" : "Entrar"}
+            </button>
+          </footer>
         </form>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

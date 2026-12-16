@@ -180,7 +180,7 @@ export function ExtensionsSection({ profile, copyFrom, folders, onCreateChange }
   return (
     <section>
       {dialogo}
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Extensões</h3>
+      <h3>Extensões</h3>
       {profile?.status === "running" && (
         <p className="text-xs text-amber-400 mb-2">Vale na próxima vez que você abrir este perfil.</p>
       )}

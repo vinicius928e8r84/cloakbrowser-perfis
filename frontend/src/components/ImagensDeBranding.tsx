@@ -75,7 +75,7 @@ export function ImagensDeBranding({ profileId, modos, identidade, logoAnterior, 
       {!podeGerar && <p className="mb-3 text-sm text-gray-400">Defina o nome da marca e o nicho para gerar imagens.</p>}
       {erro && <p role="alert" className="mb-3 text-sm text-red-400">{erro}</p>}
       <p role="status" className="sr-only">{status}</p>
-      <div className="grid gap-[18px] sm:grid-cols-2 xl:grid-cols-3">
+      <div className="imagens-editor-loja grid sm:grid-cols-2 xl:grid-cols-3">
         {imagensDeBranding.map(([imagem, rotulo]) => {
           const anterior = imagem === "logo" && /^https?:\/\//i.test(logoAnterior ?? "") ? logoAnterior : undefined;
           const modo = modos?.[imagem] ?? (anterior ? "manual" : "auto");

@@ -37,7 +37,7 @@ function Cartoes({ lojas, editar }: { lojas: Loja[]; editar: Abrir }) {
       <Segmentado rotulo="Situação das lojas" itens={["Todas", "Prontas", "Rascunhos"]} valor={filtro} alterar={setFiltro} />
       <CampoBusca rotulo="Buscar lojas" valor={busca} alterar={setBusca} />
     </div>
-    <div className="grade-comercio">
+    <div className="grade-comercio ui-lojas">
       {visiveis.map(loja => <article key={loja.perfil.id} className="cartao-loja">
         <img src={paisagem(loja.indice)} alt="" loading="lazy" />
         <div>
@@ -62,7 +62,7 @@ function Fabrica({ lojas, editar }: { lojas: Loja[]; editar: Abrir }) {
   const perfil = lojas.find(l => l.perfil.id === id)?.perfil ?? lojas[0]?.perfil;
   const recentes = [...lojas].sort((a,b) => Date.parse(b.perfil.updated_at) - Date.parse(a.perfil.updated_at)).slice(0,3);
   const etapasLoja = [[Globe, "Conta e mercado"], [Palette, "Marca e imagens"], [Store, "Catálogo e marketing"]] as const;
-  return <div className="divisao-painel">
+  return <div className="divisao-painel ui-fabrica">
     <form className="bloco-painel campos-modal" onSubmit={event => {
       event.preventDefault();
       if (perfil && !perfil.trava) editar(perfil.id, { loja: { ...opcao, brand: opcao.brand?.trim(), niche: opcao.niche?.trim() } });
@@ -96,7 +96,7 @@ function Fabrica({ lojas, editar }: { lojas: Loja[]; editar: Abrir }) {
       {perfil?.trava && <p className="info-painel">O perfil está em uso em outro Mac.</p>}
       <button className={tema.botaoPrimario + " ml-auto"} disabled={!perfil || !!perfil.trava}>Configurar loja<ArrowRight size={17} /></button>
     </form>
-    <aside className="space-y-[18px]">
+    <aside>
       <section className="bloco-painel linhas-ajustes">
         <h2>Criações recentes</h2>
         {recentes.map(l => <button key={l.perfil.id} className="linha-painel" onClick={() => editar(l.perfil.id, "Loja")}>

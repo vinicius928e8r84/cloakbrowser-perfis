@@ -50,15 +50,15 @@ export function ListaDaHome({
     totalDePaginas, paginaAtual, paginaVisivel, visibleIds, selectedProfiles, allChecked,
   } = lista;
   return (
-    <div className="pagina-perfis space-y-5 px-9 py-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-[31px] font-semibold leading-tight tracking-tight text-[#191d26]">
+    <div className="pagina-perfis">
+      <div className="titulo-painel">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1>
             {trash ? "Lixeira" : subdivision || group || (gruposAtivos ? "Todos os grupos" : "Perfis")}
           </h1>
           <span className="contagem">{porAba.length}</span>
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="acoes-painel">
           {!trash && !local.groups.length && onCriarGrupo && <button type="button" className={podeCriarPerfil ? tema.botaoSecundario : tema.botaoPrimario} onClick={onCriarGrupo}><Plus size={17} aria-hidden="true" />Novo grupo</button>}
           {trash ? (
             <button className={tema.botaoSecundario} onClick={onVoltar}>Ver perfis</button>

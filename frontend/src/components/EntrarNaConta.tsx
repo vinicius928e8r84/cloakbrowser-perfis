@@ -116,11 +116,11 @@ export function EntrarNaConta({ fechar, primeira = false, trocar = false, cadast
       onClose={() => { if (!ocupado) fechar(); }}>{formulario}</ModalDoPainel>;
   }
 
-  return <main className="min-h-dvh grid place-items-center bg-[#f6f7fa] p-4">
+  return <main className="acesso-clocap min-h-dvh grid place-items-center bg-[#f6f7fa] p-4">
     <section className="w-full max-w-[420px] rounded-[20px] border border-border bg-white text-[#191d26] shadow-sm">
-      <header className="flex flex-col items-center gap-3 px-6 pt-8">
+      <header className="flex flex-col items-center gap-3">
         <img src="/clocap.svg" alt="" width="44" height="44" />
-        <h1 className="text-2xl font-semibold tracking-tight">{cadastro ? "Criar conta no Clocap" : "Entrar no Clocap"}</h1>
+        <h1 className="text-center font-semibold">{cadastro ? "Criar conta no Clocap" : "Entrar no Clocap"}</h1>
       </header>
       {formulario}
     </section>

@@ -115,7 +115,7 @@ export function Produtos({ dados, salvar, op }: TelaProps) {
       <p className="text-sm text-[#687080]">
         {origem ? op.vitrine?.nome || "Site externo" : dados.ativo} · {filtrados.length} produtos
       </p>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4">
+      <div className="ui-produtos-sync grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4">
         {filtrados.map((p) => (
           <button
             key={p.id}
@@ -127,7 +127,7 @@ export function Produtos({ dados, salvar, op }: TelaProps) {
             ) : (
               <Package className="m-4" />
             )}
-            <div className="space-y-2 p-4">
+            <div>
               <span className="text-xs text-[#687080]">{p.tipo}</span>
               <h2 className="font-semibold">{p.titulo}</h2>
               <div className="flex justify-between text-sm">

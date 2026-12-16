@@ -12,13 +12,13 @@ export function FormularioCompleto({ profile, erro, systemStatus, aba, onFechar,
   const [actions, setActions] = useState<HTMLDivElement | null>(null);
   const titulo = profile ? "Perfil" : "Novo perfil";
   return (
-    <section aria-label={titulo} className="editor-perfil mx-auto max-w-[1280px] px-9 pb-10">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-white py-5">
+    <section aria-label={titulo} className="editor-perfil">
+      <header className="titulo-painel sticky top-0 z-10 bg-white">
         <div className="titulo-editor">
-          <h1 className="text-[30px] font-semibold tracking-tight">{titulo}</h1>
+          <h1>{titulo}</h1>
           {profile && <span title={profile.name} className="truncate">{profile.name}</span>}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="acoes-painel">
           <div ref={setActions} className="flex items-center gap-2" />
           <button type="button" className={tema.botaoIcone} disabled={salvando} onClick={onFechar} aria-label="Cancelar"><X size={16} /></button>
         </div>

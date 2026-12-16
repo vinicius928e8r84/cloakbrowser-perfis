@@ -89,8 +89,8 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
       </div>
       </div>
       <div className={fluxoAtual && comResumo ? "divisao-painel" : ""}>
-        <div className="min-w-0 space-y-4">
-      <div hidden={aba !== "Conta" && fluxoAtual} className="space-y-4">
+        <div className="conteudo-editor-loja min-w-0">
+      <div hidden={aba !== "Conta" && fluxoAtual} className="conta-editor-loja">
         {!fluxoAtual && (
         <div className="grid gap-3 sm:grid-cols-3">
           {campos.map(([campo, rotulo, opcoes]) => (
@@ -260,7 +260,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
           })} />
       )}
       {fluxoAtual && aba === "Produtos" && (
-        <div className="mt-4">
+        <div className="produtos-editor-loja">
           <ProdutosDaLoja dados={config.store_info} disabled={disabled}
             moeda={usarPadrao ? padraoLoja.currency : config.store_info?.currency || padraoLoja.currency}
             onChange={(alteracao) => onChange({

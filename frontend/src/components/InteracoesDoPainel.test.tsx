@@ -246,8 +246,9 @@ it("mostra a conta da sessão no rodapé e permite abrir a equipe", async () => 
   expect(conta).toHaveTextContent("Pessoa de teste");
   expect(conta).toHaveTextContent("Membro");
   fireEvent.click(conta);
-  clicar("Minha conta");
-  const menu = within(screen.getByRole("dialog", { name: "Minha conta" }));
+  expect(screen.queryByRole("button", { name: "Minha conta" })).not.toBeInTheDocument();
+  clicar("Opções da conta");
+  const menu = within(screen.getByRole("dialog", { name: "Opções da conta" }));
   await menu.findByText("0 membros");
   fireEvent.click(menu.getByRole("button", { name: /Minha equipe/ }));
   expect(await screen.findByRole("heading", { name: "Equipe" })).toBeVisible();
@@ -273,10 +274,10 @@ it("o guia visual oferece controles de exemplo que não alteram os perfis", asyn
   vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [] });
   vi.spyOn(crmApi, "listarTarefas").mockResolvedValue({ itens: [] });
   const update = painel();
-  fireEvent.click(await screen.findByRole("button", { name: /^Configurações,/ }));
-  clicar("Minha conta");
+  fireEvent.click(await screen.findByRole("button", { name: "Opções da conta" }));
   clicar(/Índice de telas/);
   expect(screen.getByText("Tipografia · Inter")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Espaçamentos e alturas" })).toBeVisible();
   clicar("Componentes");
   clicar("Arquivar");
   expect(screen.getByText(/Arquivado/)).toBeVisible();

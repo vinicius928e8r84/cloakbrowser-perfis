@@ -183,7 +183,6 @@ textarea:is(.ui-campo, .input) { min-height: 80px; }
 @media (max-width: 767px) {
   :is(.btn-primary, .btn-secondary, .btn-danger) { padding-inline: 12px; }
   .busca-painel.busca-perfis { width: 100%; }
-  .pagina-perfis > div:first-child { margin-bottom: 18px; }
   .pagina-perfis .atalho-busca { display: none; }
   .pagina-perfis .lista-perfis .descricao-na-lista { width: 100%; }
   .documentacao-web nav { gap: 2px; }

@@ -58,8 +58,6 @@ interface Props {
   section: SecaoDaHome;
   onSelect: (section: SecaoDaHome) => void;
   onSettings: () => void;
-  aberta: boolean;
-  setAberta: (aberta: boolean) => void;
   recolhida?: boolean;
   lixeira?: { aberta: boolean };
   tarefasEmAberto?: number;
@@ -73,8 +71,9 @@ export function acessivelNoEssencial(secao: SecaoDaHome) {
   return secao === "Overview" || secao === "Tarefas" || secao === "Metas";
 }
 
-export function MenuDaHome({ section, onSelect, onSettings, aberta, setAberta, recolhida = false, lixeira, tarefasEmAberto, conta, ajustes, onQuit, onLogout }: Props) {
+export function MenuDaHome({ section, onSelect, onSettings, recolhida = false, lixeira, tarefasEmAberto, conta, ajustes, onQuit, onLogout }: Props) {
   const essencial = usePlano().plano === "essencial";
+  const [aberta, setAberta] = useState(false);
   const [senha, alterarSenha] = useState(false);
   const [entrar, pedirConta] = useState(false);
   const [saindo, iniciarSaida] = useState(false);
@@ -170,22 +169,25 @@ export function MenuDaHome({ section, onSelect, onSettings, aberta, setAberta, r
         </nav>
 
         <div className="mt-auto space-y-1 border-t border-[#e4e7ed] px-[14px] pb-3 pt-3">
-          {conta && <button type="button" onClick={onSettings}
-            aria-label={"Configurações, " + conta.nome} title="Abrir configurações" className={recolhida ? "rodape-conta compacta" : "rodape-conta"}>
-            <span className="avatar-painel">{iniciais(conta.nome)}</span>
-            {!recolhida && <>
-              <span className="min-w-0 flex-1">
+          {conta && <div className={recolhida ? "rodape-conta compacta" : "rodape-conta"}>
+            <button type="button" onClick={onSettings} aria-label={"Configurações, " + conta.nome}
+              title="Abrir configurações" className="atalho-ajustes">
+              <span className="avatar-painel">{iniciais(conta.nome)}</span>
+              {!recolhida && <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-semibold">{conta.nome}</span>
                 <span className="block truncate text-xs text-[#717885]">{rotuloDoPapel(conta.papel)}</span>
-              </span>
-              <ChevronsUpDown size={15} className="shrink-0 text-[#717885]" />
-            </>}
-          </button>}
+              </span>}
+            </button>
+            {!recolhida && <button type="button" className={tema.botaoIcone} aria-label="Opções da conta"
+              title="Opções da conta" aria-haspopup="dialog" onClick={() => setAberta(true)}>
+              <ChevronsUpDown size={16} aria-hidden="true" />
+            </button>}
+          </div>}
         </div>
       </aside>
       {(senha || conta?.senhaTemporaria) && <AlterarSenha fechar={conta?.senhaTemporaria ? sair : () => alterarSenha(false)} obrigatoria={!!conta?.senhaTemporaria} />}
       {entrar && <EntrarNaConta primeira={pessoas === 0} trocar={!!conta?.id} fechar={() => pedirConta(false)} />}
-      {aberta && conta && <ModalDoPainel className="modal-painel" title="Minha conta" onClose={() => setAberta(false)}>
+      {aberta && conta && <ModalDoPainel className="modal-painel" title="Opções da conta" onClose={() => setAberta(false)}>
         <div className="corpo-modal" style={{ paddingBottom: 10 }}>
           <div className="linha-painel">
             <span className="avatar-painel">{iniciais(conta.nome)}</span>

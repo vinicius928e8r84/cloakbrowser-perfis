@@ -18,7 +18,6 @@ import { usePlano } from "../lib/planoDaConta";
 export interface SettingsPanelProps {
   gerenciaSistema?: boolean;
   inline?: boolean;
-  onMinhaConta?: () => void;
   grupos?: ReactNode;
   status?: SystemStatus | null;
   totalPerfis?: number;
@@ -43,7 +42,7 @@ type Section = typeof SECTIONS[number]["id"];
 
 const MAC_NAME_MAX = 60;
 
-export function SettingsPanel({ onClose, onSaved, onMinhaConta, inline, grupos, status, onQuit, onLogout, totalPerfis, gerenciaSistema = true }: SettingsPanelProps) {
+export function SettingsPanel({ onClose, onSaved, inline, grupos, status, onQuit, onLogout, totalPerfis, gerenciaSistema = true }: SettingsPanelProps) {
   const { confirmar, dialogo } = useConfirmacao();
   const [novaChave, setNovaChave] = useState("");
   const [licenca, setLicenca] = useState(false);
@@ -138,7 +137,6 @@ export function SettingsPanel({ onClose, onSaved, onMinhaConta, inline, grupos, 
     <header className="titulo-painel">
       <h1>Configurações</h1>
       <div className="acoes-painel">
-        {section === "usuario" && onMinhaConta && <button className={tema.botaoSecundario} onClick={onMinhaConta}>Minha conta</button>}
         {section === "este-mac" && <button onClick={handleSave} disabled={saving || !current} className={tema.botaoPrimario}>
           {saving && <Loader2 size={16} className="animate-spin" />}
           {saving ? "Aplicando…" : "Salvar"}

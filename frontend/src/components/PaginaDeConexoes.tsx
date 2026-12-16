@@ -25,7 +25,7 @@ export function PaginaDeConexoes({ perfis, onEdit }: {
   const visiveis = linhas.filter(c => (!plataforma || c.plataforma === plataforma) && (!formato || c.formato === formato));
   return <section className="pagina-painel">
     <header className="titulo-painel flex items-center justify-between"><h1>Conexões</h1>
-      <button className={tema.botaoPrimario} disabled={cotaOcupada} onClick={() => { setPerfilInicial(""); setNova(true); setAviso(""); }}><Plus size={16} />Nova Conexão</button></header>
+      <button className={tema.botaoPrimario} disabled={cotaOcupada} onClick={() => { setPerfilInicial(""); setNova(true); setAviso(""); }}><Plus size={16} />Nova conexão</button></header>
     {limite != null && <p className="mb-4 text-sm text-[#697180]">{total} de {limite} conexões{cotaOcupada && " · Desvincule uma conexão para liberar espaço. O perfil será preservado."}</p>}
     {nova && <NovaConexao perfilInicial={perfilInicial} perfis={opcoes} carregando={carregando} falhas={!!falhas.length} recarregar={recarregar}
       fechar={() => setNova(false)} salvar={c => {

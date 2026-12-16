@@ -1,0 +1,212 @@
+dialog.modal-painel[open] {
+  font-size: var(--ui-texto-corpo);
+  line-height: 20px;
+  scroll-padding-block: calc(var(--ui-recuo-modal) + var(--ui-tamanho-icone) + var(--ui-espaco-campo)) var(--ui-espaco-campo);
+}
+
+dialog.modal-painel[open][aria-label] > header {
+  flex: none;
+  gap: var(--ui-espaco-campo);
+  padding: var(--ui-recuo-modal) var(--ui-recuo-modal) var(--ui-espaco-acao);
+}
+
+dialog.modal-painel[open] > header > h2 {
+  min-width: 0;
+  font-size: var(--ui-texto-modal);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+dialog.modal-painel[open] > header > div {
+  margin-inline-start: 0;
+  gap: var(--ui-espaco-acao);
+}
+
+dialog.modal-painel[open][aria-label] .corpo-modal,
+dialog.modal-painel[open] > :is(.p-4, .p-5) {
+  min-width: 0;
+  padding: calc(var(--ui-espaco-secao) - var(--ui-espaco-acao)) var(--ui-recuo-modal) var(--ui-espaco-secao);
+}
+
+dialog.modal-painel[open] :is(.campos-modal, .dupla-campos, .corpo-modal.grid),
+dialog.modal-painel[open] .corpo-modal .grid.sm\:grid-cols-2 {
+  gap: var(--ui-espaco-campo);
+}
+
+dialog.modal-painel[open] .corpo-modal:is(.space-y-3, .space-y-5) > :not(:last-child) {
+  margin-block-end: var(--ui-espaco-campo);
+}
+
+dialog.modal-painel[open] .dupla-campos {
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 640px) {
+  dialog.modal-painel[open] .dupla-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  dialog.modal-painel.modal-conexao[open].max-w-md {
+    max-width: 560px;
+  }
+}
+
+dialog.modal-painel[open] :is(.campos-modal, .dupla-campos, .corpo-modal.grid) > *,
+dialog.modal-painel[open] .corpo-modal label {
+  min-width: 0;
+}
+
+dialog.modal-painel[open] .corpo-modal :is(.label, label:has(> :is(.input, .ui-campo))) {
+  font-size: var(--ui-texto-rotulo);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+dialog.modal-painel[open] .corpo-modal .label {
+  display: block;
+  margin: 0 0 6px;
+}
+
+dialog.modal-painel[open] .corpo-modal label > :is(input, select, textarea):is(.input, .ui-campo) {
+  display: block;
+  font-size: var(--ui-texto-corpo);
+  font-weight: 400;
+}
+
+dialog.modal-painel[open] .corpo-modal label:not(.grid, :has(> .label)) > :is(.ui-campo, .input) {
+  margin-block-start: 6px;
+}
+
+dialog.modal-painel[open] .corpo-modal label.grid:has(> :is(.ui-campo, .input)) {
+  gap: 6px;
+}
+
+dialog.modal-painel[open] .corpo-modal :is(.info-painel, [role=alert]) {
+  font-size: var(--ui-texto-rotulo);
+  line-height: 18px;
+}
+
+dialog.modal-painel[open] .rodape-modal,
+dialog.modal-painel[open] [data-rodape-expansao],
+dialog.modal-painel[open] .corpo-modal > .flex.justify-end,
+dialog.modal-painel[open] :is(.corpo-modal, .p-5) > .flex:last-child:has(> .btn-primary) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--ui-espaco-acao);
+}
+
+dialog.modal-painel[open] .rodape-modal {
+  padding: var(--ui-espaco-campo) var(--ui-recuo-modal);
+}
+
+dialog.modal-painel[open] .rodape-modal > .flex {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-espaco-acao);
+}
+
+dialog.modal-painel[open] .rodape-modal :is(.btn-primary, .btn-secondary, .btn-danger) {
+  min-height: var(--ui-altura);
+  font-size: var(--ui-texto-corpo);
+}
+
+dialog.modal-painel[open] .corpo-modal > .flex.items-end > label.w-24 {
+  width: 112px;
+}
+
+dialog.modal-painel[open] .corpo-modal > .flex.items-end > .ui-icone {
+  margin-bottom: calc((var(--ui-altura) - var(--ui-tamanho-icone)) / 2);
+}
+
+.modal-equipe .historico-tarefa ul:empty {
+  display: none;
+}
+
+.modal-equipe .historico-tarefa {
+  gap: var(--ui-espaco-campo);
+  padding: var(--ui-recuo);
+}
+
+.modal-equipe .historico-tarefa h3 {
+  font-size: var(--ui-texto-secao);
+  line-height: var(--ui-linha-secao);
+}
+
+.modal-equipe .comentario-tarefa {
+  gap: var(--ui-espaco-campo);
+  padding-top: var(--ui-espaco-campo);
+}
+
+.modal-equipe .historico-tarefa li .auxiliar-equipe {
+  font-size: var(--ui-texto-apoio);
+  line-height: 16px;
+}
+
+dialog.modal-lote[open] > :is(p, div),
+dialog.modal-lote[open] > ul > li {
+  padding-inline: var(--ui-recuo-modal);
+}
+
+dialog.modal-lote[open] > ul > li .flex {
+  flex-wrap: wrap;
+  gap: var(--ui-espaco-acao);
+}
+
+dialog.modal-painel[open] > .space-y-4:has(> [data-rodape-expansao]) {
+  gap: var(--ui-espaco-campo);
+}
+
+dialog.modal-painel[open] > .space-y-4:has(> [data-rodape-expansao]) > * {
+  margin-block: 0;
+}
+
+dialog.modal-painel[open] .controles-aquecimento {
+  gap: var(--ui-espaco-campo);
+}
+
+dialog.modal-painel[open] .controles-aquecimento > .grid {
+  gap: 6px;
+  font-size: var(--ui-texto-rotulo);
+  line-height: 18px;
+}
+
+dialog.modal-painel[open] .controles-aquecimento > .grid > .flex {
+  height: var(--ui-altura);
+}
+
+@media (max-width: 540px) {
+  dialog.modal-painel[open] .rodape-modal > :is(.btn-primary, .btn-secondary, .btn-danger),
+  dialog.modal-painel[open] .corpo-modal > .flex.justify-end > button {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+  }
+}
+
+@media (min-height: 521px) {
+  dialog.modal-painel[open]:has(.rodape-modal) {
+    scroll-padding-bottom: calc(var(--ui-altura) + 2 * var(--ui-espaco-campo) + var(--ui-espaco-acao));
+  }
+
+  dialog.modal-painel[open] > .rodape-modal,
+  dialog.modal-painel[open] > form > .rodape-modal {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--ui-painel);
+    border-top-color: var(--ui-borda);
+  }
+}
+
+@media (max-height: 520px) {
+  dialog.modal-painel[open] {
+    scroll-padding-block: var(--ui-espaco-campo);
+  }
+
+  dialog.modal-painel[open] > header {
+    position: static;
+  }
+}

@@ -1,0 +1,213 @@
+.ui-lojas,
+.ui-fabrica,
+.ui-fabrica > :is(aside, form.campos-modal),
+.ui-fabrica :is(.tres-campos, .dupla-campos),
+.ui-produtos-sync,
+.ui-checkouts,
+.ui-comparacao,
+.ui-totais-financeiros,
+.ui-pendencias,
+.ui-vendas,
+.ui-socios,
+.ui-grade-desempenho,
+.ui-sync > .grid:has(> .ui-cartao > strong) {
+  gap: var(--ui-espaco-campo);
+}
+
+.ui-lojas { align-items: stretch; }
+.ui-fabrica > aside { display: grid; }
+
+.cartao-loja,
+.ui-produtos-sync > button,
+.cartao-operacao,
+.ui-checkouts > .ui-cartao {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cartao-loja > div,
+.ui-produtos-sync > button > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ui-espaco-acao);
+  padding: var(--ui-recuo);
+}
+
+.cartao-loja > div { gap: var(--ui-espaco-campo); }
+.cartao-loja > img, .ui-produtos-sync > button > img { flex: none; }
+.ui-produtos-sync > button > svg { margin: auto; min-height: 128px; }
+
+.cartao-loja .linha-painel + .linha-painel,
+.ui-produtos-sync > button > div > div {
+  margin-top: auto;
+  padding-top: var(--ui-espaco-campo);
+  gap: var(--ui-espaco-acao);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ui-produtos-sync > button > div > div {
+  padding-top: var(--ui-espaco-acao);
+  font-variant-numeric: tabular-nums;
+}
+
+.cartao-loja .linha-painel:first-child,
+.ui-produtos-sync h2,
+.cartao-operacao h2,
+.ui-socios > section > h2,
+.ui-socios > section > header > h2,
+.ui-checkouts h2,
+.ui-desempenho .ui-cartao h2 {
+  font-size: var(--ui-texto-secao);
+  line-height: var(--ui-linha-secao);
+}
+
+.cartao-operacao,
+.ui-checkouts > .ui-cartao,
+.ui-sync > .ui-cartao:has(> .ui-comparacao),
+.ui-sync > .grid > .ui-cartao:has(> strong),
+.ui-financeiro > p.ui-cartao,
+:is(.ui-socios, .ui-totais-financeiros, .ui-pendencias) > .ui-cartao {
+  padding: var(--ui-recuo);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--ui-texto-corpo);
+}
+
+.cartao-operacao { gap: var(--ui-espaco-campo); }
+.cartao-operacao footer {
+  gap: var(--ui-espaco-acao);
+  padding-top: var(--ui-espaco-campo);
+}
+
+.cartao-operacao footer > button,
+.cartao-loja .estado-loja + button,
+.ui-socios > .ui-cartao > form > button,
+.ui-resumo-socios dd {
+  margin-inline-start: auto;
+}
+
+.ui-socios > .ui-cartao > form > button { display: flex; }
+.ui-resumo-socios dl > div,
+.ui-vendas > .bloco-painel > button > span.flex {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--ui-espaco-acao);
+}
+
+.ui-vendas > .bloco-painel > button { min-height: var(--ui-altura); }
+.ui-socios > .ui-cartao > form label > .ui-campo,
+.ui-sync > .bloco-painel > form label > .ui-campo { margin-top: 6px; }
+
+.ui-sync > .bloco-painel > form.flex > label { flex: 1 1 240px; }
+.ui-sync > .bloco-painel > .flex:has(> button),
+.ui-checkouts > .ui-cartao > .flex:has(> button),
+.ui-socios > .ui-cartao > header > div {
+  gap: var(--ui-espaco-acao);
+  justify-content: flex-end;
+}
+
+.ui-checkouts > .ui-cartao > .flex:has(> button) { margin-top: auto; }
+.ui-checkouts h2 { min-width: 0; }
+
+.ui-sync > .grid > .ui-cartao > strong,
+.ui-totais-financeiros > .ui-cartao > strong {
+  margin-top: var(--ui-espaco-acao);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-totais-financeiros > .ui-cartao > span,
+.ui-sync > .grid > .ui-cartao:has(> strong) > p,
+.cartao-operacao dt,
+.cartao-loja .estado-loja {
+  font-size: var(--ui-texto-rotulo);
+  line-height: 20px;
+}
+
+.cartao-loja small,
+.cartao-operacao header p,
+.ui-pendencias small,
+.ui-produtos-sync small,
+.ui-comparacao small,
+.ui-conexoes tbody > tr > :is(td, th) > small,
+.ui-tabela-operacao small {
+  font-size: var(--ui-texto-apoio);
+  line-height: 18px;
+}
+
+.ui-conexoes,
+.ui-tabela-operacao > table {
+  font-size: var(--ui-texto-tabela);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+:is(.ui-conexoes, .ui-tabela-operacao > table) > :is(thead, tbody) > tr > :is(th, td) {
+  height: 56px;
+  padding: var(--ui-espaco-acao) var(--ui-espaco-campo);
+  vertical-align: middle;
+}
+
+.ui-desempenho .ui-tabela-operacao > table :is(th, td) {
+  padding-inline: var(--ui-espaco-acao);
+}
+
+:is(.ui-conexoes, .ui-tabela-operacao > table) > thead > tr > th {
+  height: 44px;
+  font-size: var(--ui-texto-apoio);
+  font-weight: 600;
+}
+
+.ui-conexoes thead th:last-child,
+.ui-conexoes :is(th, td):nth-child(5),
+.ui-lancamentos :is(th, td):nth-child(3),
+.ui-sync .ui-tabela-operacao :is(th, td):last-child {
+  text-align: right;
+}
+
+.ui-lancamentos td > button[aria-pressed] {
+  min-height: var(--ui-altura);
+  padding-inline: var(--ui-espaco-campo);
+  font-size: var(--ui-texto-rotulo);
+}
+
+.ui-conexoes td:last-child > div.flex {
+  justify-content: flex-end;
+  gap: var(--ui-espaco-acao);
+}
+
+.ui-sync > .ui-cartao.text-center,
+.pagina-painel > div:has(> .titulo-painel) > section.ui-cartao.text-center {
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-espaco-acao);
+  padding: calc(var(--ui-espaco-secao) * 2) var(--ui-recuo);
+  font-size: var(--ui-texto-corpo);
+}
+
+:is(.ui-sync, .pagina-painel > div:has(> .titulo-painel)) > .ui-cartao.text-center > h2 {
+  margin-top: var(--ui-espaco-acao);
+  font-size: var(--ui-texto-secao);
+}
+
+:is(.ui-sync, .pagina-painel > div:has(> .titulo-painel)) > .ui-cartao.text-center > p {
+  max-width: 54ch;
+  margin-top: 0;
+  font-size: var(--ui-texto-corpo);
+}
+
+@container operacao (max-width: 440px) {
+  .ui-pendencias > button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--ui-espaco-acao);
+  }
+  .ui-pendencias > button > b { grid-area: 2 / 2; }
+  .ui-pendencias > button > svg:last-child { grid-area: 1 / 3 / span 2; }
+}

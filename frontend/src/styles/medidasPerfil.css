@@ -1,0 +1,281 @@
+.profile-edit-form {
+  font-size: var(--ui-texto-corpo);
+  line-height: 20px;
+}
+
+.editor-perfil .profile-edit-form > nav.secoes-perfil[aria-label] {
+  margin-bottom: var(--ui-espaco-secao);
+  gap: 0 var(--ui-espaco-secao);
+}
+
+.editor-perfil .profile-edit-form .secoes-perfil > button {
+  min-height: var(--ui-altura);
+  font-size: var(--ui-texto-corpo);
+}
+
+.profile-edit-form :is(.dados-perfil, .resumo-perfil, .corpo-perfil, .area-logins,
+  .dados-privados > .grid, .divisao-painel, .divisao-painel > aside) {
+  gap: var(--ui-espaco-secao);
+}
+
+.profile-edit-form .grupo-editor:not([hidden]),
+.profile-edit-form :is(.conteudo-editor-loja, .conta-editor-loja:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-espaco-secao);
+  align-content: start;
+}
+
+.profile-edit-form .corpo-perfil .grupo-editor > section + section,
+.profile-edit-form .conteudo-editor-loja > fieldset {
+  margin-top: 0;
+}
+
+.profile-edit-form :is(.resumo-perfil > section, .resumo-perfil .atalhos-perfil,
+  .corpo-perfil > section, .corpo-perfil > div > section, .dados-privados .cartao-form,
+  .arquivos-rascunho, .editor-loja .bloco-painel, .conteudo-editor-loja > fieldset,
+  .imagens-editor-loja > div, .conteudo-editor-loja > section) {
+  padding: var(--ui-recuo);
+}
+
+.profile-edit-form :is(.corpo-perfil, .resumo-perfil, .dados-privados, .arquivos-perfil,
+  .processos-perfil, .editor-loja, [aria-label="Contestação"]) :is(h2, h3):not(dialog *),
+.profile-edit-form .editor-loja :is(.bloco-painel, .conteudo-editor-loja > fieldset) > legend {
+  font-size: var(--ui-texto-secao);
+  font-weight: 600;
+  letter-spacing: -.025em;
+  line-height: var(--ui-linha-secao);
+}
+
+.profile-edit-form :is(.corpo-perfil, .dados-privados) section > h3,
+.profile-edit-form .dados-privados .cartao-form > h3,
+.profile-edit-form .editor-loja .bloco-painel > :is(h2, h3),
+.profile-edit-form .editor-loja :is(.bloco-painel, .conteudo-editor-loja > fieldset) > legend {
+  margin: 0 0 var(--ui-espaco-campo);
+}
+
+.profile-edit-form .label:not(dialog *, .ui-popover *) {
+  font-size: var(--ui-texto-rotulo);
+  font-weight: 500;
+  line-height: 18px;
+  margin-bottom: 6px;
+}
+
+.profile-edit-form label.label:has(> .input) { margin-bottom: 0; }
+.profile-edit-form label.label > .input { margin-top: 6px; }
+
+.profile-edit-form :is(input, select, button).input:not(dialog *, .ui-popover *) {
+  min-width: 0;
+  height: var(--ui-altura);
+  font-size: var(--ui-texto-corpo);
+  line-height: 20px;
+}
+
+.profile-edit-form :is(.text-xs, .aviso-chaveiro, .instrucao-anexos,
+  .pasta-principal > span, .nome-documento > span + span, .estado-documento):not(dialog *, .ui-popover *, button, .input, h2, h3) {
+  font-size: var(--ui-texto-apoio);
+  line-height: 16px;
+}
+
+.profile-edit-form :is(.resumo-perfil > section, .grade-login, .grade-usuario,
+  .corpo-perfil .grid-cols-2, .arquivos-perfil, .arquivos-rascunho,
+  .processos-perfil, .imagens-editor-loja, .editor-loja fieldset > .grid,
+  .conta-editor-loja > .grid, .marca-editor-loja > fieldset.grid) {
+  gap: var(--ui-espaco-campo);
+}
+
+.editor-perfil .profile-edit-form .corpo-perfil .grade-hardware {
+  gap: var(--ui-espaco-campo);
+}
+
+.profile-edit-form :is(.cartao-form .grade-login, .grade-usuario, .corpo-perfil .grid-cols-2,
+  .editor-loja fieldset > .grid:not(.imagens-editor-loja)) {
+  align-items: start;
+}
+
+.profile-edit-form :is(.grade-login, .grade-usuario, .grade-hardware, .corpo-perfil .grid-cols-2,
+  .editor-loja fieldset > .grid) > * { min-width: 0; }
+
+.profile-edit-form :is(.cabecalho-arquivos, .cabecalho-processos,
+  .acoes-arquivos, .acoes-pasta, .acoes-proxy-perfil, .acoes-editor-loja .btn-secondary,
+  .resumo-perfil section > .flex, .grade-hardware .flex, .editor-loja [data-expansao]) {
+  gap: var(--ui-espaco-acao);
+}
+
+.profile-edit-form .grade-hardware .flex:has(> .ui-icone) { align-items: center; }
+.profile-edit-form .corpo-perfil .acoes-proxy-perfil { align-items: center; }
+.profile-edit-form .corpo-perfil .acoes-proxy-perfil button { font-size: var(--ui-texto-corpo); }
+
+.profile-edit-form :is(.corpo-perfil, .editor-loja) section > .space-y-3 > :not(:last-child),
+.profile-edit-form .editor-loja .bloco-painel.space-y-3 > :not(:last-child),
+.profile-edit-form .imagens-editor-loja > div > :not(:last-child) {
+  margin-block: 0 var(--ui-espaco-campo);
+}
+
+.profile-edit-form .corpo-perfil > details.ui-expansivel { padding: 0; }
+.profile-edit-form .corpo-perfil > details.ui-expansivel > summary {
+  padding-inline: var(--ui-recuo);
+}
+.profile-edit-form .corpo-perfil > details.ui-expansivel > div {
+  padding: 0 var(--ui-recuo) var(--ui-recuo);
+}
+
+.editor-perfil .profile-edit-form :is(.corpo-perfil, .editor-loja) label:has(> input[role=switch]):not(.cabecalho-catalogo *, dialog *, .ui-popover *) {
+  min-height: var(--ui-altura);
+  font-size: var(--ui-texto-corpo);
+  gap: var(--ui-espaco-campo);
+}
+
+.profile-edit-form .corpo-perfil section > label:has(> input[role=switch]) + :is(label, div) {
+  margin-top: var(--ui-espaco-campo);
+}
+
+.profile-edit-form :is(.servicos-login, .atalhos-perfil) > div,
+.profile-edit-form .atalhos-perfil { gap: 4px; }
+
+.editor-perfil .profile-edit-form :is(.servicos-login, .atalhos-perfil) button {
+  min-height: var(--ui-altura);
+  padding: 10px 12px;
+  font-size: var(--ui-texto-corpo);
+  line-height: 20px;
+  gap: var(--ui-espaco-acao);
+}
+
+.profile-edit-form .dados-privados .alternar-login { margin-bottom: var(--ui-espaco-campo); }
+.profile-edit-form .aviso-chaveiro {
+  margin-top: var(--ui-espaco-campo);
+  padding-top: var(--ui-espaco-campo);
+  gap: var(--ui-espaco-acao);
+}
+
+.profile-edit-form .acoes-editor-loja {
+  gap: var(--ui-espaco-campo);
+  margin-bottom: var(--ui-espaco-secao);
+}
+.profile-edit-form .acoes-editor-loja > .flex { margin-left: auto; }
+
+.editor-perfil .profile-edit-form :is(.alternar-login, .abas-loja).ui-segmentado > button {
+  height: auto;
+  min-height: var(--ui-tamanho-icone);
+  font-size: var(--ui-texto-rotulo);
+  line-height: 18px;
+  padding-block: 5px;
+}
+
+.profile-edit-form .conteudo-editor-loja > fieldset > legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+.profile-edit-form .conteudo-editor-loja > fieldset > legend + * { clear: both; }
+.profile-edit-form .conteudo-editor-loja > fieldset > label { margin-bottom: var(--ui-espaco-campo); }
+
+.profile-edit-form .marca-editor-loja {
+  display: grid;
+  gap: var(--ui-espaco-campo);
+  grid-template-columns: minmax(0, 1fr);
+}
+.profile-edit-form .marca-editor-loja > fieldset { padding: var(--ui-espaco-campo); }
+.profile-edit-form .marca-editor-loja > fieldset > legend {
+  font-size: var(--ui-texto-corpo);
+  line-height: 20px;
+}
+.profile-edit-form .marca-editor-loja input[type=color] {
+  height: var(--ui-altura);
+  width: var(--ui-altura);
+}
+.profile-edit-form .marca-editor-loja button.mb-1 { margin-bottom: 0; }
+
+.profile-edit-form .marca-editor-loja > fieldset:first-of-type > .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 302px), 1fr));
+}
+.profile-edit-form .marca-editor-loja > fieldset:first-of-type > .grid > div > div {
+  flex-basis: 154px;
+}
+.profile-edit-form :is(.marca-editor-loja, .imagens-editor-loja) .flex > select.input {
+  max-width: 100%;
+  width: auto;
+}
+
+.profile-edit-form .imagens-editor-loja > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.profile-edit-form .imagens-editor-loja > div > :is(button, input[type=file]):last-child {
+  margin-top: auto;
+  align-self: flex-end;
+}
+
+.profile-edit-form .editor-loja .catalogo-loja .cabecalho-catalogo {
+  gap: var(--ui-espaco-campo);
+  margin-bottom: var(--ui-espaco-campo);
+}
+.profile-edit-form .editor-loja .cabecalho-catalogo label:has(> input[type=checkbox]) {
+  font-size: var(--ui-texto-rotulo);
+  gap: var(--ui-espaco-acao);
+}
+.profile-edit-form .catalogo-loja .remover-produto { margin-left: var(--ui-espaco-acao); }
+.profile-edit-form .catalogo-loja .lista-catalogo th { font-size: var(--ui-texto-apoio); }
+.editor-perfil .profile-edit-form .produtos-editor-loja .catalogo-loja + label {
+  margin-top: var(--ui-espaco-campo);
+}
+.profile-edit-form .catalogo-loja > .space-y-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--ui-espaco-campo);
+}
+.profile-edit-form .catalogo-loja > .space-y-2 > button { justify-self: end; }
+.profile-edit-form .corpo-perfil > div:not(.grupo-editor) > section > button.btn-secondary {
+  display: flex;
+  margin-top: var(--ui-espaco-campo);
+  margin-left: auto;
+  font-size: var(--ui-texto-corpo);
+}
+.profile-edit-form .catalogo-loja [data-expansao] { justify-content: flex-end; }
+
+@container (max-width: 680px) {
+  .profile-edit-form .lista-catalogo [data-padrao=false] tr {
+    gap: var(--ui-espaco-campo);
+    padding-block: var(--ui-espaco-campo);
+  }
+  .profile-edit-form .lista-catalogo [data-padrao=false] td[data-campo]::before {
+    font-size: var(--ui-texto-rotulo);
+  }
+}
+
+@media (min-width: 1131px) {
+  .profile-edit-form :is(.dados-perfil, .area-logins, .editor-loja .divisao-painel) {
+    grid-template-columns: minmax(0, 1.75fr) minmax(268px, 1fr);
+  }
+}
+
+@media (max-width: 1130px) {
+  .profile-edit-form .editor-loja .divisao-painel { grid-template-columns: minmax(0, 1fr); }
+  .editor-perfil .profile-edit-form .atalhos-perfil { padding: 4px; }
+  .editor-perfil .profile-edit-form :is(.atalhos-perfil, .servicos-login) button {
+    padding-inline: 10px;
+    font-size: var(--ui-texto-rotulo);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 979px) {
+  .editor-perfil .profile-edit-form > nav.secoes-perfil[aria-label] { column-gap: var(--ui-espaco-campo); }
+  .editor-perfil .profile-edit-form .secoes-perfil > button { font-size: var(--ui-texto-rotulo); }
+}
+
+@media (max-width: 767px) {
+  .profile-edit-form .dados-privados .cartao-form.servicos-login { padding: 0; }
+  .profile-edit-form .acoes-editor-loja > .flex { width: 100%; }
+}
+
+@media (max-width: 540px) {
+  .profile-edit-form .corpo-perfil .acoes-proxy-perfil {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profile-edit-form .acoes-proxy-perfil .input { grid-column: 1 / -1; }
+  .profile-edit-form .editor-loja .conta-editor-loja fieldset > .grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

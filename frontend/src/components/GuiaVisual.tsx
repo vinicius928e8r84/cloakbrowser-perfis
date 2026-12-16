@@ -10,11 +10,16 @@ import type { SecaoDaHome } from "./MenuDaHome";
 import { ModalDoPainel } from "./ModalDoPainel";
 
 const fontes = [
-  ["Perfis", "Título da página", 31, 600], ["Editar perfil", "Título do diálogo", 21, 600],
-  ["Identificação", "Título da seção", 16, 600], ["Aurora Studio", "Destaque na lista", 14, 600],
+  ["Perfis", "Título da página", 30, 600], ["Editar perfil", "Título do diálogo", 20, 600],
+  ["Identificação", "Título da seção", 17, 600], ["Aurora Studio", "Destaque na lista", 14, 600],
   ["Configurações", "Navegação", 14, 500], ["Novo perfil", "Botão principal", 14, 600],
   ["Cancelar", "Botão secundário", 14, 500], ["Nome", "Rótulo de campo", 13, 500],
   ["Último uso", "Texto auxiliar", 12, 400],
+] as const;
+const medidas = [
+  ["Entre ações", "espaco-acao", "8"], ["Entre campos", "espaco-campo", "16"],
+  ["Dentro dos cartões", "recuo", "20 / 16"], ["Entre seções", "espaco-secao", "24 / 20"],
+  ["Botão de ícone", "tamanho-icone", "32"], ["Campo e botão", "altura", "40"],
 ] as const;
 const cores = [
   ["Texto", "texto", "#191D26", "#F1F3F6"], ["Secundário", "auxiliar", "#687080", "#ADB6C4"],
@@ -52,9 +57,9 @@ export function GuiaVisual({ navegar, componentes }: {
     </ModalDoPainel>}
     {componentes ? <Amostras /> : <div className="divisao-painel">
       <section className="bloco-painel"><h2 className="mb-5">Tipografia · Inter</h2>
-        {fontes.map(([nome, uso, tamanho, peso]) => <div className="linha-painel justify-between" style={{ minHeight: 65 }} key={uso}>
-          <span style={{ fontSize: tamanho, fontWeight: peso, letterSpacing: tamanho > 20 ? "-.04em" : undefined }}>{nome}</span>
-          <span className="text-right text-[13px]">{uso}<small>{tamanho} px · {peso}</small></span>
+        {fontes.map(([nome, uso, tamanho, peso]) => <div className="linha-painel justify-between" key={uso}>
+          <span style={{ fontSize: tamanho === 30 ? "var(--ui-texto-titulo)" : tamanho, fontWeight: peso, letterSpacing: tamanho >= 20 ? "-.04em" : undefined }}>{nome}</span>
+          <span className="text-right text-[13px]">{uso}<small>{tamanho === 30 ? "30 / 24" : tamanho} px · {peso}</small></span>
         </div>)}
       </section>
       <section className="bloco-painel"><h2 className="mb-4">Paleta</h2>
@@ -64,6 +69,15 @@ export function GuiaVisual({ navegar, componentes }: {
             <span className="amostra-clara">{clara}</span><span className="amostra-escura">{escura}</span>
           </span>
         </div>)}
+      </section>
+      <section className="bloco-painel">
+        <h2>Espaçamentos e alturas</h2>
+        <p className="text-[13px] text-[#687080]">Os pares de medidas indicam computador e celular, nessa ordem.</p>
+        <dl className="medidas-guia mt-3">
+          {medidas.map(([nome, variavel, valor]) => <div key={variavel}>
+            <dt>{nome}</dt><dd><span style={{width: "var(--ui-" + variavel + ")"}} />{valor} px</dd>
+          </div>)}
+        </dl>
       </section>
     </div>}
   </div>;

@@ -13,7 +13,7 @@ const cabecalhos = ["Nome", "Domínio", "API Shopify", "Auth", "Produtos", "Stat
 
 export function TabelaConexoes({ linhas, ...acoes }: Acoes & { linhas: Linha[] }) {
   return <div className={tema.cartao + " overflow-x-auto " + tema.texto}>
-    <table aria-label="Conexões" className="w-full min-w-[850px] border-collapse text-left text-sm">
+    <table aria-label="Conexões" className="ui-conexoes w-full min-w-[850px] border-collapse text-left">
       <thead className="h-11 bg-[#f8f9fb] text-xs text-[#666f7d]">
         <tr>{cabecalhos.map(t => <th scope="col" className="px-4 py-3 font-medium" key={t}>{t}</th>)}</tr>
       </thead><tbody>{linhas.map(c => <LinhaConexao key={JSON.stringify([c.id, c.dominio, c.plataforma, !!c.cadastrada])} c={c} {...acoes} />)}</tbody>
@@ -74,7 +74,7 @@ function LinhaConexao({ c, onEdit, atualizar, autorizar }: Acoes & { c: Linha })
     return <button type="button" disabled={!ativo || ocupado} aria-label={rotulo + " · " + c.nome} title={rotulo}
       className={tema.botaoIcone + " disabled:opacity-35"} onClick={clicar}><Icone size={15} /></button>;
   }
-  return <tr className="h-[60px] border-t border-[#ebedf1] hover:bg-[#fafbfd]">
+  return <tr className="border-t border-[#ebedf1] hover:bg-[#fafbfd]">
     <th scope="row" className="px-4 py-3 font-semibold">{c.nome}{c.plataforma !== "Shopify" && <small className="block font-normal">{c.plataforma}</small>}</th>
     <td className="px-4 text-[13px] text-[#697180]">{c.dominio || "—"}</td>
     <td className="px-4 text-[13px] tabular-nums">{c.versao || "—"}</td>

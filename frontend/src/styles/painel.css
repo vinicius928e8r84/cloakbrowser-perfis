@@ -5,16 +5,12 @@
 .clocap > aside > div:last-child { border:0; padding-bottom:20px }
 .clocap > aside button[aria-label="Configurações"][aria-current] { color:#0672ea; background:#e5f0ff }
 .rodape-conta { border-top:1px solid #e4e7ed; padding:20px 10px 0; margin-top:12px; display:flex; align-items:center; width:100%; gap:11px; text-align:left }
-.rodape-conta:hover { color:#0672ea }
+.atalho-ajustes:hover { color:var(--ui-link) }
 .clocap > aside:has(.rodape-conta.compacta) > div:first-child, .rodape-conta.compacta { padding-inline:0; justify-content:center }
-.pagina-painel { padding:34px clamp(20px,3vw,42px) 42px; color:#191d26; font-size:14px }
 .titulo-painel,.barra-painel,.linha-painel,.rodape-modal,.acoes-painel { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
 .titulo-painel,.barra-painel { justify-content:space-between }
-.titulo-painel { min-height:40px; margin-bottom:27px }
-.titulo-painel h1 { display:flex; align-items:center; gap:12px; font-size:31px; letter-spacing:-.045em; line-height:1.25; font-weight:600 }
-.barra-painel { margin-bottom:19px }
-.bloco-painel { border:1px solid #e4e7ed; border-radius:15px; padding:23px 24px; min-width:0; background:white }
-.bloco-painel h2,.bloco-painel h3 { font-size:16px; font-weight:600; letter-spacing:-.025em }
+.bloco-painel { border:1px solid #e4e7ed; border-radius:15px; padding:var(--ui-recuo); min-width:0; background:white }
+.bloco-painel h2,.bloco-painel h3 { font-size:var(--ui-texto-secao); font-weight:600; letter-spacing:-.025em }
 .contagem { display:inline-flex; justify-content:center; align-items:center; padding:0 7px; font-size:12px; font-weight:500; letter-spacing:0; border-radius:7px; min-width:22px; height:22px; background:#e9ecf1; color:#657081 }
 h1 .contagem { min-width:28px; height:28px; font-size:14px; background:#f1f3f6 }
 .busca-painel { display:flex; align-items:center; gap:8px; height:var(--ui-altura); width:min(252px,100%); padding:0 12px; border:1px solid #dce1ea; border-radius:10px; color:#818895; background:white }
@@ -70,7 +66,7 @@ dialog.modal-tarefa[open] { max-width:min(100% - 24px,650px) }
 .giro-atualizar-pagina { animation: giro-atualizar-pagina 450ms ease-in-out 1 }
 .status-painel { display:flex; align-items:center; gap:7px; border-right:1px solid #e4e7ed; padding-right:19px; margin-right:5px; font-size:12px; color:#687080 }
 .status-painel i { width:7px; height:7px; border-radius:50%; background:#17b67c }
-.grade-ajustes { display:grid; grid-template-columns:213px minmax(0,1fr); gap:32px }
+.grade-ajustes { display:grid; grid-template-columns:213px minmax(0,1fr); gap:var(--ui-espaco-secao) }
 .grade-ajustes > nav { border-right:1px solid #e4e7ed; padding-right:18px }
 .grade-ajustes > nav button { width:100%; display:flex; align-items:center; gap:11px; padding:0 12px; height:41px; border-radius:10px; margin-bottom:4px; color:#454d5b; font-weight:500 }
 .grade-ajustes > nav button:hover { background:#f6f7fa }
@@ -102,17 +98,13 @@ dialog.modal-tarefa[open] { max-width:min(100% - 24px,650px) }
 .equipe-painel .barra-painel { margin-bottom:12px }
 .etiquetas-equipe { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; max-width:45% }
 @media(max-width:1100px) {
-  .grade-ajustes { grid-template-columns:1fr; gap:18px }
+  .grade-ajustes { grid-template-columns:1fr }
   .grade-ajustes > nav { display:flex; gap:4px; border:0; white-space:nowrap; padding:0; overflow-x:auto; min-width:0 }
   .grade-ajustes > nav button { flex-shrink:0; width:auto }
   .grade-metas,.quadro-tarefas { grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)) }
   .coluna-tarefas { min-height:200px }
 }
 @media(max-width:767px) {
-  .pagina-painel { padding:18px 14px 28px }
-  .titulo-painel { margin-bottom:18px }
-  .titulo-painel h1 { font-size:24px; gap:6px }
-  .bloco-painel { padding:16px }
   .bloco-painel .linha-painel { gap:9px; padding:12px 0; flex-wrap:wrap }
   .linhas-ajustes .linha-painel button { padding-inline:10px }
   .equipe-painel .linha-painel { display:grid; grid-template-columns:34px minmax(0,1fr) 32px }

@@ -33,7 +33,7 @@ export function PaginaDaSessao({ perfil, voltar, editar, acoes, children }: Prop
         <span className="estado-loja" data-etapa={aberto && !travado ? "ready" : ""}>{estado}</span>
       </div>
       <div className="acoes-painel">
-        {!lixeira && !travado && <button className={tema.botaoSecundario} onClick={editar}><Eye size={16} />Ver Perfil</button>}
+        {!lixeira && !travado && <button className={tema.botaoSecundario} onClick={editar}><Eye size={16} />Ver perfil</button>}
         {acoes}
       </div>
     </header>

@@ -53,7 +53,7 @@ export function LaunchButton({ profileId, status, emAutomacao, onObserve, onLaun
     <button disabled={loading || (aberto && !emAutomacao)} onClick={handleClick}
       className="btn-secondary flex items-center gap-1.5 disabled:opacity-50">
       {loading && !aberto ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play size={15} />}
-      {loading && !aberto ? rotuloDaAbertura(abertura) ?? "Abrindo…" : "Abrir Perfil"}
+      {loading && !aberto ? rotuloDaAbertura(abertura) ?? "Abrindo…" : "Abrir perfil"}
     </button>
     {podeCancelar && <button onClick={() => aberturaApi.cancelar(profileId).catch(() => {})} className="btn-secondary">Cancelar</button>}
   </>;

@@ -87,17 +87,19 @@ export const caminhoDocumentacao = "/documentacao/cloud-api";
 
 export function DocumentacaoCloud() {
   const base = window.location.origin + "/cloud-api/v1/perfis";
-  return <main className="documentacao-web min-h-dvh bg-surface-0 px-5 py-8 text-sm sm:px-10">
+  return <main className="documentacao-web min-h-dvh bg-surface-0">
     <div className="mx-auto max-w-5xl">
-      <a href="/" className="btn-secondary"><ArrowLeft size={16} />Home do Clocap</a>
-      <header className="mb-8 mt-6"><h1 className="text-3xl font-semibold tracking-tight">Documentação da Cloud API</h1></header>
-      <div className="grid items-start gap-8 md:grid-cols-[180px_1fr]">
+      <header className="titulo-painel">
+        <h1>Documentação da Cloud API</h1>
+        <a href="/" className="btn-secondary"><ArrowLeft size={16} />Home do Clocap</a>
+      </header>
+      <div className="indice-cloud grid items-start md:grid-cols-[180px_1fr]">
         <nav aria-label="Índice da documentação" className="flex flex-wrap gap-3 md:sticky md:top-6 md:flex-col">
           <a href="#autenticacao" className="flex items-center gap-2"><KeyRound size={16} />Autenticação</a>
           {grupos.map(({ id, titulo, Icone }) => <a key={id} className="flex items-center gap-2" href={"#" + id}><Icone size={16} />{titulo}</a>)}
           <a className="flex items-center gap-2" href="#aplicativo"><BookOpen size={16} />Ações do aplicativo</a>
         </nav>
-        <div className="min-w-0 space-y-7">
+        <div className="min-w-0 space-y-5">
           <section id="autenticacao" className="bloco-painel space-y-3">
             <h2>Autenticação</h2>
             <p>Gere um token em Configurações → APIs e envie-o em cada requisição. Tokens anteriores à gestão de perfis continuam válidos para a listagem. Para as novas ações, gere um token v4 em Configurações → APIs. A geração substitui o token anterior.</p>

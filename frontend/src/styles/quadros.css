@@ -5,10 +5,6 @@
 .clocap > aside > nav {padding-top:11px}
 .clocap .barra-superior {padding-inline:35px}
 .clocap .barra-superior button[aria-haspopup=dialog]:not(.status-painel) {font-size:13px;gap:9px;padding-inline:7px}
-.pagina-perfis {margin-inline:auto;max-width:1670px;padding-block:34px 25px}
-.pagina-perfis > div:first-child {margin-bottom:27px}
-.pagina-perfis > div:first-child h1 {letter-spacing:-.045em}
-.pagina-perfis > div:nth-child(2){margin-bottom:19px}
 .pagina-perfis [role=tablist]{gap:2px}
 .pagina-perfis [role=tab] {padding-inline:13px}
 .atalho-busca {font:11px Inter,sans-serif;color:#8b939f;padding:2px 5px;border:1px solid #e9ebef;background:#fafbfc;white-space:nowrap;border-radius:5px}
@@ -52,7 +48,6 @@ dialog.menu-do-perfil[open].modal-painel {max-width:min(330px,100% - 24px)}
  .lista-perfis:has(tr[data-arquivado]) tr {grid-template-columns:27px 1.52fr 1.11fr 1.05fr 1.53fr 121px}
  .lista-perfis button[aria-label="Restaurar perfil"] {display:flex;gap:6px;justify-content:center;width:100%;font-size:12.5px;border:1px solid #e4e7ed}
  .clocap .pagina-perfis:has(.perfil-lote) .lista-perfis tbody tr {min-height:68px}
- .pagina-perfis:has(.perfil-lote) > div:nth-child(2) {margin-bottom:15px}
 }
 @media(max-width:1000px){.clocap .barra-superior{padding-inline:14px}.pagina-perfis [role=tab]{padding-inline:10px}}
 
@@ -66,7 +61,6 @@ dialog.menu-do-perfil[open].modal-painel {max-width:min(330px,100% - 24px)}
 .lista-suspensa .destaque {box-shadow:none;background:#f2f4f8}
 .lista-suspensa [aria-selected=true],.painel-aberto [aria-pressed=true] {background:#eaf3ff;color:#075fc5;font-weight:500}
 @media(max-width:735px),(pointer:coarse){.lista-suspensa > div,.painel-aberto button{min-height:44px}}
-.pagina-perfis > div:nth-child(2){margin-bottom:17px}
 dialog.modal-painel[open].max-w-3xl {max-width:min(650px,100% - 24px)}
 dialog.modal-painel[open][data-coberto] {visibility:hidden}
 dialog.modal-painel[open][data-coberto]::backdrop {background:transparent}
@@ -94,8 +88,8 @@ dialog.modal-painel[aria-label="Endereços disponíveis"] .linha-painel {min-hei
 dialog.modal-painel[aria-label="Adicionar arquivo"] .border-dashed {min-height:300px;background:#fafbfc}
 dialog.modal-painel[aria-label="Sincronização"] .corpo-modal {min-height:300px}
 dialog.modal-painel[aria-label="Movendo pasta"] .corpo-modal {padding-block:44px}
-dialog.modal-painel[aria-label="Minha conta"] .linha-painel {min-height:71px}
-dialog.modal-painel[aria-label="Minha conta"] .avatar-painel {width:48px;height:48px}
+dialog.modal-painel[aria-label="Opções da conta"] .linha-painel {min-height:71px}
+dialog.modal-painel[aria-label="Opções da conta"] .avatar-painel {width:48px;height:48px}
 dialog.modal-painel[aria-label="Aplicar extensão"] .corpo-modal {max-height: min(450px,70dvh);overflow-y:auto}
 dialog.modal-painel[aria-label="Resultado da extensão"] .corpo-modal {padding-block:44px}
 dialog.modal-painel[aria-label="Versão combinada"] dl {font-size:14px;line-height:1.6;row-gap:15px}
@@ -129,10 +123,6 @@ dialog.modal-painel .campos-modal > .flex:has(> input[type=password]) > button {
 .janela-nativa.tem-previa img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;margin:0;border:none}
 .janela-nativa.tem-previa > div > :is(h2,p,svg) {display:none}
 .janela-nativa.tem-previa > div > div {position:absolute;bottom:12px;right:12px;background:#fff;border:1px solid #e4e7ed;border-radius:10px;padding:6px 10px}
-@media(min-width:980px) {
- .editor-perfil > header {padding-block:34px 27px}
- .editor-perfil > header h1 {line-height:39px;letter-spacing:-.045em}
-}
 @media(max-width:720px) {
  .editor-perfil .corpo-perfil .grade-hardware {grid-template-columns:minmax(0,1fr)}
  .grade-hardware > div:last-child {grid-row:auto;grid-column:auto}
@@ -162,7 +152,7 @@ dialog.modal-painel .campos-modal > .flex:has(> input[type=password]) > button {
 @media (prefers-reduced-motion:reduce) {.controle-tags,.controle-tags button:first-child svg:last-child,.faixa-tags {transition:none}}
 dialog.modal-painel[aria-label="Adicionar arquivo"] .border-dashed {min-height:min(302px,48dvh)}
 dialog.modal-painel[aria-label="Sincronização"] .corpo-modal {min-height:305px}
-dialog.modal-painel[aria-label="Minha conta"] .linha-painel:last-child {min-height:70px}
+dialog.modal-painel[aria-label="Opções da conta"] .linha-painel:last-child {min-height:70px}
 dialog.modal-painel[aria-label="Novo perfil · Automático"] section[aria-label="Arquivos"] {border-radius:15px}
 
 dialog.modal-painel[aria-label="Novo grupo"] .corpo-modal {padding:32px 24px 42px}

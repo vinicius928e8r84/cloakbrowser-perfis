@@ -83,7 +83,6 @@ export function HomePerfis(props: HomePerfisProps) {
   const [moving, setMoving] = useState<string | null>(null);
   const [tarefaDe, setTarefaDe] = useState<Profile | null>(null);
 
-  const [contaAberta, setContaAberta] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
   const [recolhida, setRecolhida] = useState(false);
   const { conta, contaCarregada, abertas, setAbertas } = useResumoDoPainel(section === "Tarefas" || !!tarefaDe, section === "Pessoas");
@@ -230,7 +229,7 @@ export function HomePerfis(props: HomePerfisProps) {
         onSelect={secao => navegar(secao)}
         onSettings={() => { setMenuAberto(false); props.onSettings(); }}
         recolhida={recolhida && !menuAberto}
-        conta={conta} aberta={contaAberta} setAberta={setContaAberta}
+        conta={conta}
         tarefasEmAberto={abertas}
         ajustes={!!props.ajustes}
         onQuit={administra ? props.onQuit : undefined}
@@ -266,7 +265,7 @@ export function HomePerfis(props: HomePerfisProps) {
         {sino && <NotificacoesDoPainel sino={sino} onTotal={avisos.receber} podeMarcar={!!conta.id} aviso={props.notification} onFechar={fecharAvisos} />}
 
         {props.ajustes && <main className="min-h-0 flex-1 overflow-y-auto bg-white">
-          <SettingsPanel {...props.ajustes} onMinhaConta={conta ? () => setContaAberta(true) : undefined} inline onQuit={props.onQuit} totalPerfis={props.profiles.length} gerenciaSistema={administra}
+          <SettingsPanel {...props.ajustes} inline onQuit={props.onQuit} totalPerfis={props.profiles.length} gerenciaSistema={administra}
             onLogout={() => sairDaConta(true)}
             grupos={<ListaDeGrupos ajustes administrar={administra} {...opcoesGrupos} />} />
         </main>}

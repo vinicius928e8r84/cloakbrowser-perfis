@@ -23,7 +23,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
 
   return <>
     <section>
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Hardware</h3>
+      <h3>Hardware</h3>
       <div className="grade-hardware">
         <div>
           <label className="label">Resolução</label>
@@ -106,7 +106,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
     </section>
 
     <section>
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Comportamento</h3>
+      <h3>Comportamento</h3>
       <div className="space-y-3">
         <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
           <input
@@ -182,7 +182,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
     </section>
 
     <section>
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Compatibilidade</h3>
+      <h3>Compatibilidade</h3>
       <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
         <input
           type="checkbox" role="switch"

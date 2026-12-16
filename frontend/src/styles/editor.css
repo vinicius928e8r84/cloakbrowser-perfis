@@ -1,5 +1,5 @@
 .editor-perfil {
-  --altura-cabecalho: 101px;
+  --altura-cabecalho: calc(var(--ui-topo) + var(--ui-altura) + var(--ui-espaco-secao));
   color: var(--ui-texto);
 }
 
@@ -234,14 +234,13 @@
   .editor-perfil .atalhos-perfil { padding: 4px; gap: 2px; }
 }
 @media (max-width: 979px) {
-  .editor-perfil { --altura-cabecalho: 80px; }
   .editor-perfil .profile-edit-form > nav.secoes-perfil { gap: 2px 14px; }
   .editor-perfil .secoes-perfil > button { font-size: 13px; }
   .editor-loja .divisao-painel { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 767px) {
   .editor-perfil { --altura-cabecalho: 0px; }
-  .editor-perfil > header { height: auto; padding-bottom: 19px; }
+  .editor-perfil > header { height: auto; }
   .editor-perfil .profile-edit-form > nav.secoes-perfil[aria-label] {
     display: block;
     margin-bottom: 12px;

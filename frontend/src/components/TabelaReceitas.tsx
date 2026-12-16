@@ -45,7 +45,7 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
   const mensagem = erro && <p role="alert" className="p-2 text-sm text-rose-700">{erro}</p>;
   return <>
     {!dialogo && mensagem}
-    <TabelaOperacao nome={despesa ? "Lançamentos de despesas" : "Lançamentos de receitas"}><table className="w-full whitespace-nowrap text-left text-sm">
+    <TabelaOperacao nome={despesa ? "Lançamentos de despesas" : "Lançamentos de receitas"}><table className="ui-lancamentos w-full whitespace-nowrap text-left">
       <thead className="bg-slate-50 text-xs text-slate-600"><tr>
         {[nome,origem,despesa ? "Valor" : "Previsto","Vencimento","Data efetiva","Situação"].map(h => <th key={h} className="p-2.5">{h}</th>)}
         <th><span className="sr-only">Opções</span></th>

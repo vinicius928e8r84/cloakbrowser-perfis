@@ -78,7 +78,7 @@ describe("App com lote de aquecimento", () => {
     render(<App />);
     await screen.findByRole("button", { name: /🔥 1 de 2/ });
     fireEvent.click(screen.getByRole("button", { name: /^Configurações,/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Minha conta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opções da conta" }));
     fireEvent.click(screen.getByTitle("Sair do Manager (para o servidor)"));
 
     expect(screen.getByRole("dialog", { name: "Encerrar o Clocap?" }).textContent).toContain("lote de aquecimento andando");
@@ -92,7 +92,7 @@ describe("App com lote de aquecimento", () => {
     render(<App />);
     await screen.findByRole("table");
     fireEvent.click(screen.getByRole("button", { name: /^Configurações,/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Minha conta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opções da conta" }));
     fireEvent.click(screen.getByTitle("Sair do Manager (para o servidor)"));
 
     expect(screen.getByRole("dialog", { name: "Encerrar o Clocap?" }).textContent).not.toContain("lote");

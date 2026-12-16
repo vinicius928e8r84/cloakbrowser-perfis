@@ -48,7 +48,7 @@ export function NovaConexao(props: (Novo | Editar) & { fechar: () => void }) {
       setOcupado(false);
     }
   }
-  return <ModalDoPainel title={edicao ? "Editar conexão" : "Nova Conexão"} className={modo === "manual" ? "sm:max-w-[560px]" : ""} onClose={() => { if (!ocupado) fechar(); }}>
+  return <ModalDoPainel title={edicao ? "Editar conexão" : "Nova conexão"} className={modo === "manual" ? "modal-conexao" : ""} onClose={() => { if (!ocupado) fechar(); }}>
     {!modo ? <div className="corpo-modal grid gap-2">
       {([
         ["perfil", "Selecionar perfil", "Usar as credenciais salvas no perfil.", ContactRound],
@@ -62,7 +62,7 @@ export function NovaConexao(props: (Novo | Editar) & { fechar: () => void }) {
         <ChevronRight size={16} />
       </button>)}
     </div> : <form onSubmit={confirmar}><fieldset disabled={ocupado} className="min-w-0">
-      <div className={"corpo-modal campos-modal " + (modo === "manual" ? "sm:grid-cols-2" : "")}>
+      <div className={"corpo-modal campos-modal " + (modo === "manual" ? "dupla-campos" : "")}>
       {modo === "perfil" ? <>
         <label><span className="label">Perfil com Redirect</span>
           <select className="input" required value={id} onChange={e => { setId(e.target.value); setFormato(""); setErro(""); }}>
@@ -81,7 +81,7 @@ export function NovaConexao(props: (Novo | Editar) & { fechar: () => void }) {
             <option value="">{modo === "manual" ? "Selecionar tipo" : "Selecionar formato"}</option><option value="vitrine">Vitrine</option><option value="checkout">Checkout</option>
           </select></label>}
       {modo === "manual" && <>
-        <label className="sm:col-span-2"><span className="label">Domínio Shopify</span><input className="input" name="domain" defaultValue={edicao?.dados.domain} placeholder="loja.myshopify.com" required /></label>
+        <label className="col-span-full"><span className="label">Domínio Shopify</span><input className="input" name="domain" defaultValue={edicao?.dados.domain} placeholder="loja.myshopify.com" required /></label>
         <label><span className="label">Client ID</span><input className="input" name="client_id" defaultValue={edicao?.dados.client_id} autoComplete="off" required /></label>
         <label><span className="label">Client Secret</span><input className="input" name="client_secret" defaultValue={edicao?.dados.client_secret} type="password" autoComplete="new-password" required /></label>
         <div className="col-span-full grid min-w-0 gap-3 rounded-xl border border-[#e4e7ed] bg-[#f8f9fb] p-3.5"><DadosDoRedirect /></div>

@@ -38,7 +38,7 @@ Na instância isolada, entre com a conta Pro de teste do sistema e confira a pat
 - Em Tarefas, abra um cartão e depois uma nova tarefa. Compare o rodapé com os de Metas e Documentos. Confira se as ações continuam acessíveis após rolar.
 - Abra um perfil e role Preferências. O cabeçalho deve ficar acima das abas. No celular, escolha Loja no seletor de seções, abra Produtos e edite o primeiro produto. Feche sem salvar.
 - No Financeiro de demonstração, confira os valores no resumo e abra Receitas e Despesas. A tabela pode rolar internamente. A página deve manter a largura da janela. Com o calendário aberto em Adicionar receita, um clique em Cancelar fecha o diálogo.
-- Confira o seletor de seções nas Configurações do celular. Em Minha conta, abra Índice de telas, troque o tema no Guia visual e compare os códigos da paleta com as amostras. Teste os botões de Componentes sem enviar dados.
+- Confira o seletor de seções nas Configurações do celular. Nas setas de Opções da conta, ao lado do nome na barra lateral, abra Índice de telas, troque o tema no Guia visual e compare os códigos da paleta com as amostras. Teste os botões de Componentes sem enviar dados.
 
 ## Hierarquia e menus do painel
 
@@ -62,3 +62,9 @@ Na instância isolada, entre com a conta Pro de teste do sistema e confira a pat
 - No período personalizado do Financeiro, abra os dois calendários e, em cada um, abra a lista de meses. Os dois níveis abrem para baixo. A lista e o calendário têm rolagens independentes. Mês, ano e cabeçalho dos dias continuam visíveis. Confira também Expiração no perfil e Prazo em tarefas e metas.
 - Abra Desempenho da operação, as preferências avançadas do perfil e uma pasta de Arquivos. Confira a rolagem da área expandida, o cabeçalho e a ausência de barras extras em seções curtas. Abra Renomear pasta e Editar nome de um anexo ou de um item de subpasta. Confira o nome inicial e cancele sem salvar.
 - No índice de telas, abra Componentes. Compare as abas, o filtro de Perfis, os interruptores e os controles de seleção com os de Tarefas, Loja e Financeiro. Teste setas, Início e Fim nas abas e compare os estados marcado, desmarcado, parcial e bloqueado das opções.
+
+## Medidas do painel
+
+- Compare Perfis, Tarefas, Metas, Lojas, Financeiro, Configurações, editor de perfil e Documentos nas larguras 1440, 768 e 390. Os títulos devem começar no mesmo recuo do conteúdo. Confira a escala de tipografia e a seção Espaçamentos e alturas no Guia visual.
+- Abra Configurações pelo nome na barra lateral. A seção Usuário deve começar pelos dados da conta sem o botão Minha conta. Volte à barra lateral e abra as setas ao lado do nome. Teste o retorno do foco ao fechar e o acesso ao Índice de telas.
+- Compare Identificação e Conexão no perfil. Em Nova tarefa e Nova receita, percorra os campos com Tab. Confira se os rótulos ficam acima dos campos e as ações permanecem acessíveis ao rolar. Abra o calendário e a lista de meses, e repita em uma janela baixa.

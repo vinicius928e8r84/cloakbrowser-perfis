@@ -75,7 +75,7 @@ export function BrandingDaLoja({ dados, disabled, manuais, onModo, onChange }: P
     <PainelSeletorLoja expandido campo="Branding" resumo={preenchido ? "Ver identidade da marca" : "Configurar identidade da marca"}
       bloqueado={disabled} pesquisavel={false} rolagem={false}>
       {() => (
-        <div className="space-y-4 p-2">
+        <div className="marca-editor-loja">
           {branding.generated_brand && branding.generated_niche && (
             <p className="text-sm text-slate-200">{branding.generated_brand} · {branding.generated_niche}</p>
           )}

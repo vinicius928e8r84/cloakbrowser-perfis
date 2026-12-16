@@ -305,7 +305,7 @@ describe("App", () => {
     render(<App />);
 
     fireEvent.click(await screen.findByRole("button", { name: /^Configurações,/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Minha conta" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Opções da conta" }));
     fireEvent.click(await screen.findByTitle("Sair do Manager (para o servidor)"));
 
     expect(screen.getByText(PERGUNTA_DE_SAIR)).toBeTruthy();

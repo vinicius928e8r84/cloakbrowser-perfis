@@ -22,11 +22,11 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
   const fuso = form.timezone ?? (form.geoip ? proxyTest?.timezone : null) ?? "";
   return <>
     <section>
-      <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Conexão</h3>
+      <h3>Conexão</h3>
       <div className="space-y-3">
         <div>
           <label className="label" htmlFor={`${formId}-proxy`}>Proxy</label>
-          <div className="flex gap-2">
+          <div className="acoes-proxy-perfil flex gap-2">
             <input
               className="input min-w-0 flex-1"
               id={`${formId}-proxy`}
