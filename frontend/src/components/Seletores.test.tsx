@@ -2,6 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { instalarListas } from "../lib/listasSuspensas";
+import { ModalDoPainel } from "./ModalDoPainel";
+import { ContaDaDespesa } from "./ContaDaDespesa";
 import { CampoData } from "./CampoData";
 import { OpcoesSeletorLoja, PainelSeletorLoja } from "./SeletorLoja";
 
@@ -125,4 +127,19 @@ it("descarta o filtro e não reabre sozinho quando um seletor volta a ficar disp
   expect(gatilho).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(gatilho);
   expect(screen.getByRole("searchbox")).toHaveValue("");
+});
+
+it("cancela a nova conta sem fechar o formulário da despesa nem perder o rascunho", () => {
+  const fechar = vi.fn();
+  render(<ModalDoPainel title="Adicionar despesa" onClose={fechar}>
+    <input aria-label="Nome" defaultValue="Assinatura" />
+    <ContaDaDespesa metodo="Pix" />
+  </ModalDoPainel>);
+  fireEvent.click(screen.getByRole("button", { name: /^Conta:/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar conta" }));
+  const conta = screen.getByRole("dialog", { name: "Adicionar conta" });
+  fireEvent(conta, new Event("cancel", { cancelable: true }));
+  expect(conta).not.toBeInTheDocument();
+  expect(fechar).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Nome")).toHaveValue("Assinatura");
 });
