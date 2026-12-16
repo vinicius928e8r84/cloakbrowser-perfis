@@ -127,7 +127,7 @@ describe("VersaoCombinada", () => {
     abrir({
       ...igual,
       estado: "sem_chave",
-      mensagem: "A versão exata do navegador depende da chave Pro. Coloque a chave em Configurações › Este Mac e tente de novo.",
+      mensagem: "A versão exata do navegador depende da chave Pro. Coloque a chave em Configurações › Software › Este Mac e tente de novo.",
       local: { manager: "1.0.0", navegador: null },
     });
     expect(await screen.findByText(/depende da chave Pro/)).toBeTruthy();
@@ -198,7 +198,7 @@ describe("opção de compartilhamento neste Mac", () => {
       .spyOn(versaoCombinadaApi, "conferir")
       .mockResolvedValue({ ...igual, estado: "desligado", ligado: false });
     vi.spyOn(versaoCombinadaApi, "novidades").mockResolvedValue(semNovidades);
-    render(<Compartilhamento />);
+    render(<Compartilhamento permiteTailscale />);
 
     const caixa = (await screen.findByLabelText("Usar o compartilhamento neste Mac")) as HTMLInputElement;
     expect(caixa.checked).toBe(false);

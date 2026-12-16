@@ -51,7 +51,7 @@ export function AtualizacaoAutomatica() {
   if (!estado) return null;
 
   return (
-    <div className="space-y-2 border-t border-gray-800 pt-4">
+    <div className="ui-lista ui-conteudo-ajuste space-y-2">
       <h3 className="text-sm font-semibold">Atualização automática</h3>
       <label className="flex items-center gap-2 text-sm" htmlFor="atualizacao-automatica">
         <input

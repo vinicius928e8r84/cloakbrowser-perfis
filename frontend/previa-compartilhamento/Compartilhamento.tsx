@@ -14,6 +14,9 @@ import {
 import { tema } from "../src/lib/temaClocap";
 import { request } from "../src/lib/api";
 import { ModalDoPainel } from "../src/components/ModalDoPainel";
+
+import { Compartilhamento as Software, type CompartilhamentoProps } from "../src/components/Compartilhamento";
+import { ServidorHttps } from "../src/components/ServidorHttps";
 import { Administracao, type Infra } from "./Administracao";
 import "./compartilhamento.css";
 
@@ -22,7 +25,12 @@ type Conta = { conta: string; papel: "admin" | "fundador"; usado: number; limite
 type Dados = { conta: Conta; sessoes: Sessao[] | null; servidor: Infra | null };
 const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-export function Compartilhamento() {
+export function Compartilhamento(props: CompartilhamentoProps) {
+  if (props.demonstracao || !props.permiteTailscale) return <Software {...props} simularAtualizacao />;
+  return <PreviaDoCompartilhamento esteMac={props.esteMac} armazenamento={props.armazenamento} />;
+}
+
+function PreviaDoCompartilhamento({ esteMac, armazenamento }: Pick<CompartilhamentoProps, "esteMac" | "armazenamento">) {
   const [dados, definir] = useState<Dados | null>(null);
   const [erro, avisar] = useState(false);
   const [tentativa, repetir] = useState(0);
@@ -66,7 +74,7 @@ export function Compartilhamento() {
   }, [tentativa]);
   if (dados)
     return (
-      <Conteudo key={dados.conta.conta + dados.conta.papel} {...dados} atualizar={() => repetir((i) => i + 1)} />
+      <Conteudo key={dados.conta.conta + dados.conta.papel} {...dados} esteMac={esteMac} armazenamento={armazenamento} atualizar={() => repetir((i) => i + 1)} />
     );
   return erro ? (
     <div role="alert">
@@ -136,7 +144,8 @@ function Atualizacao({ chave }: { chave: string }) {
   );
 }
 
-export function Conteudo({ conta, sessoes, servidor, atualizar }: Dados & { atualizar: () => void }) {
+export function Conteudo({ conta, sessoes, servidor, atualizar, esteMac, armazenamento }:
+  Dados & Pick<CompartilhamentoProps, "esteMac" | "armazenamento"> & { atualizar: () => void }) {
   const chave = "previa-compartilhamento-" + conta.conta;
   const [auto, trocar] = useState(() => preferencia(chave));
   const [ultima, registrar] = useState(hora);
@@ -161,86 +170,94 @@ export function Conteudo({ conta, sessoes, servidor, atualizar }: Dados & { atua
     trocar(!auto);
   }
   return (
-    <section ref={bloco} aria-label="Compartilhamento" className="previa-compartilhamento">
+    <section ref={bloco} aria-label="Software" className="previa-compartilhamento">
       <header className="previa-titulo">
-        <h2 className="ui-titulo-ajuste">Compartilhamento</h2>
         <span className="etiqueta-painel" title="A nuvem e as atualizações são simuladas">Prévia de teste</span>
       </header>
-      <div className="bloco-painel resumo-compartilhamento">
-        <div className="previa-linha">
-          <div className="previa-estado">
-            <span className="icone-tile">{auto ? <CloudCheck size={25} /> : <CloudOff size={25} />}</span>
-            <div aria-live="polite">
-              <h3>{auto ? "Sincronização ativa" : "Sincronização pausada"}</h3>
-              <small>Última sincronização às {ultima}</small>
+      {esteMac}
+      <section className="space-y-3" aria-labelledby="previa-software-atualizacao">
+        <h2 id="previa-software-atualizacao" className="ui-titulo-ajuste">Sistema</h2>
+        <Atualizacao chave={chave + "-atualizacao"} />
+      </section>
+      {armazenamento}
+      <section className="space-y-3" aria-labelledby="previa-software-compartilhamento">
+        <h2 id="previa-software-compartilhamento" className="ui-titulo-ajuste">Compartilhamento</h2>
+        <ServidorHttps />
+        <div className="bloco-painel resumo-compartilhamento">
+          <div className="previa-linha">
+            <div className="previa-estado">
+              <span className="icone-tile">{auto ? <CloudCheck size={25} /> : <CloudOff size={25} />}</span>
+              <div aria-live="polite">
+                <h3>{auto ? "Sincronização ativa" : "Sincronização pausada"}</h3>
+                <small>Última sincronização às {ultima}</small>
+              </div>
             </div>
+            <label>
+              Automática
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label="Sincronização automática"
+                checked={auto}
+                onChange={alternar}
+              />
+            </label>
           </div>
-          <label>
-            Automática
-            <input
-              type="checkbox"
-              role="switch"
-              aria-label="Sincronização automática"
-              checked={auto}
-              onChange={alternar}
-            />
-          </label>
+          <dl className="previa-metricas">
+            <div>
+              <dt>
+                <HardDrive />
+                Armazenamento
+              </dt>
+              <dd>
+                <strong>{conta.usado.toLocaleString("pt-BR")} GB</strong> <span>de {conta.limite} GB</span>
+              </dd>
+              <progress value={percentual} max="100" aria-label={percentual + "% de armazenamento utilizado"} />
+            </div>
+            <div>
+              <dt>
+                <History />
+                Versões salvas
+              </dt>
+              <dd>
+                <strong>{conta.versoes}</strong>
+              </dd>
+              <small>A cada alteração salva</small>
+            </div>
+            <div>
+              <dt>
+                <MonitorSmartphone />
+                Dispositivos
+              </dt>
+              <dd>
+                <strong>{sessoes?.length ?? "—"}</strong>
+              </dd>
+              <button
+                type="button"
+                className={tema.botaoSecundario}
+                onClick={() => {
+                  atualizar();
+                  mostrar(true);
+                }}
+                aria-haspopup="dialog"
+              >
+                Ver sessões <ArrowRight size={14} />
+              </button>
+            </div>
+          </dl>
         </div>
-        <dl className="previa-metricas">
-          <div>
-            <dt>
-              <HardDrive />
-              Armazenamento
-            </dt>
-            <dd>
-              <strong>{conta.usado.toLocaleString("pt-BR")} GB</strong> <span>de {conta.limite} GB</span>
-            </dd>
-            <progress value={percentual} max="100" aria-label={percentual + "% de armazenamento utilizado"} />
-          </div>
-          <div>
-            <dt>
-              <History />
-              Versões salvas
-            </dt>
-            <dd>
-              <strong>{conta.versoes}</strong>
-            </dd>
-            <small>A cada alteração salva</small>
-          </div>
-          <div>
-            <dt>
-              <MonitorSmartphone />
-              Dispositivos
-            </dt>
-            <dd>
-              <strong>{sessoes?.length ?? "—"}</strong>
-            </dd>
-            <button
-              type="button"
-              className={tema.botaoSecundario}
-              onClick={() => {
-                atualizar();
-                mostrar(true);
-              }}
-              aria-haspopup="dialog"
-            >
-              Ver sessões <ArrowRight size={14} />
-            </button>
-          </div>
-        </dl>
-      </div>
-      <Atualizacao chave={chave + "-atualizacao"} />
-      {conta.papel === "fundador" &&
-        (servidor ? (
-          <Administracao dados={servidor} />
-        ) : (
-          <p role="alert">
-            Não foi possível consultar o servidor.{" "}
-            <button type="button" className={tema.botaoSecundario} onClick={atualizar}>
-              Tentar de novo
-            </button>
-          </p>
-        ))}
+        {conta.papel === "fundador" &&
+          (servidor ? (
+            <Administracao dados={servidor} />
+          ) : (
+            <p role="alert">
+              Não foi possível consultar o servidor.{" "}
+              <button type="button" className={tema.botaoSecundario} onClick={atualizar}>
+                Tentar de novo
+              </button>
+            </p>
+          ))}
+      </section>
       {aberto && (
         <ModalDoPainel title="Dispositivos" onClose={() => mostrar(false)}>
           <div className="corpo-modal campos-modal previa-sessoes">

@@ -65,7 +65,7 @@ describe("navegador parado", () => {
     render(<SettingsPanel onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await waitFor(() => expect(chamadas).toContain("/api/settings"));
-    fireEvent.click(screen.getByRole("button", { name: "Este Mac" }));
+    fireEvent.click(screen.getByRole("button", { name: "Software" }));
     expect(await screen.findByDisplayValue("Mac de teste")).toBeTruthy();
     expect(screen.getByLabelText("Licença do CloakBrowser")).toBeTruthy();
     expect(screen.queryByText(/canal/i)).toBeNull();

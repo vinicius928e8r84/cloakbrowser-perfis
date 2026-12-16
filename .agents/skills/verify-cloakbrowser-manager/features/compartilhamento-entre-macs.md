@@ -1,6 +1,6 @@
 # Sharing profiles between two Macs
 
-With Compartilhamento on in both Macs, a profile lives on the sharing server and is lent to one Mac at a time: opening it downloads it and takes the lock (`trava`), closing it sends it back and frees the lock. On the other Mac the profile shows **Em uso** and a read-only notice naming the Mac that holds it. Configurações › Compartilhamento lists the Macs that joined and the sends in progress.
+With Compartilhamento on in both Macs, a profile lives on the sharing server and is lent to one Mac at a time: opening it downloads it and takes the lock (`trava`), closing it sends it back and frees the lock. On the other Mac the profile shows **Em uso** and a read-only notice naming the Mac that holds it. Configurações › Software › Compartilhamento lists the Macs that joined and the sends in progress.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ With Compartilhamento on in both Macs, a profile lives on the sharing server and
 
 ## How to get to it (user POV)
 
-- Configurações › Compartilhamento › `Usar o compartilhamento neste Mac`, then the profiles in the sidebar.
+- Configurações › Software › Compartilhamento › `Usar o compartilhamento neste Mac`, then the profiles in the sidebar.
 
 ## Driving it with verificar.py and Playwright
 

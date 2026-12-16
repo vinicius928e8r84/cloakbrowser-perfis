@@ -286,7 +286,7 @@ describe("Entrada no compartilhamento", () => {
     vi.spyOn(versaoCombinadaApi, "novidades").mockResolvedValue({ navegador_novo: null, manager_novo: null, url_do_manager: null });
     const avisou = vi.fn();
     window.addEventListener(EVENTO_DA_ENTRADA, avisou);
-    render(<Compartilhamento />);
+    render(<Compartilhamento permiteTailscale />);
 
     const caixa = (await screen.findByLabelText("Usar o compartilhamento neste Mac")) as HTMLInputElement;
     expect(caixa.checked).toBe(false);

@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
 from .banco import agora, evento
-from .contas import Conta, vigente, gravar_cookie
+from .contas import Conta, vigente, gravar_cookie, permite_tailscale
 
 router = APIRouter()
 RECEBER = "/v1/conexao/receber"
@@ -42,8 +42,9 @@ def hash_texto(texto):
 def estado(request: Request, a: Conta):
     cfg = request.app.state
     linha = a.c.execute("SELECT via FROM preferencia_conexao WHERE pessoa=?", (a.id,)).fetchone()
-    return {"ativa": cfg.via, "preferida": linha[0] if linha else cfg.via,
-            "alternativa": cfg.outra or None, "simulacao": not cfg.https}
+    return {"ativa": cfg.via, "preferida": linha[0] if linha and a.tailscale else cfg.via,
+            "alternativa": (cfg.outra or None) if a.tailscale else None,
+            "tailscale": a.tailscale, "simulacao": not cfg.https}
 
 
 @router.get("/conexao/verificar")
@@ -74,6 +75,8 @@ def trocar(request: Request, a: Conta):
     cfg = request.app.state
     if not cfg.outra:
         raise HTTPException(409, "Conexão alternativa não configurada.")
+    if not a.tailscale:
+        raise HTTPException(403, "Use o servidor HTTPS para acessar o Clocap.")
     codigo = secrets.token_urlsafe(32)
     t = int(time.time())
     a.c.execute("DELETE FROM troca_conexao WHERE vence<=?", (t,))
@@ -99,6 +102,8 @@ async def receber(request: Request):
           (hash_texto(codigo), cfg.origem, int(time.time()), agora(), cfg.via)).fetchone()
         if not p or not vigente(c, p):
             raise HTTPException(401, "Troca expirada. Volte ao perfil e tente novamente.")
+        if cfg.via == "tailscale" and not permite_tailscale(p):
+            raise HTTPException(403, "Use o servidor HTTPS para acessar o Clocap.")
         token = secrets.token_urlsafe(32)
         c.execute("DELETE FROM troca_conexao WHERE sessao=?", (p["sid"],))
         c.execute("UPDATE via_sessao SET via=? WHERE sessao=?", (cfg.via, p["sid"]))

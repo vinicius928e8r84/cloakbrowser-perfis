@@ -1,13 +1,13 @@
 # Configurações
 
-The gear in the header opens the **Configurações** window, with three sections on the left (`Seções das configurações`): **Este Mac** (the Mac's name, the CloakBrowser license key, the data folder and the Manager's version), **Compartilhamento** (whether this Mac uses profile sharing, the server address and the files account, Testar conexão) and **Aquecimento** (the Chave da IA and the warm-up lists). **Salvar** saves and closes, **Cancelar** and the `Fechar` cross close without saving.
+The gear opens **Configurações**. In **Software**, the sections are **Este Mac** (computer name and license), **Sistema** (version and updates) and **Armazenamento** (data directory, profiles and attachments). Admin also sees **Compartilhamento** below. **Salvar** saves and closes, and **Cancelar** and **Fechar** close without saving.
 
 ## Sub-features
 
 - `config-open` the gear titled `Configurações` opens the dialog `Configurações`; `Fechar` closes it.
-- `config-este-mac` `Nome deste Mac` saved with Salvar: it comes back on reopening and is in the data folder's `settings.json`; the data folder shown is the one in use; the field `Chave de licença do CloakBrowser` is present.
-- `config-compartilhamento` the section opens with `Usar o compartilhamento neste Mac` (off on a new data folder), `Endereço do servidor`, `Conta de arquivos`, `Testar conexão`. Turning it on needs the server and two Macs: [`compartilhamento-entre-macs.md`](./compartilhamento-entre-macs.md).
-- `previa-compartilhamento` **(no journey)** Prévia web optativa. Pro vê armazenamento, versões, sessões da própria conta e atualização automática. O Admin também vê o servidor privado, a versão combinada, os computadores, a recuperação, o monitoramento e os backups de exemplo.
+- `config-este-mac` `Nome do computador` saved with Salvar: it comes back on reopening and is in the data folder's `settings.json`; the data folder shown is the one in use; the field `Licença do CloakBrowser` is present.
+- `config-compartilhamento` Admin sees Compartilhamento below Armazenamento. Servidor privado starts collapsed and can be opened to show `Usar o compartilhamento neste Mac` (off on a new data folder), `Endereço do servidor`, `Conta de arquivos`, `Testar conexão`. Turning it on needs the server and two Macs: [`compartilhamento-entre-macs.md`](./compartilhamento-entre-macs.md).
+- `previa-compartilhamento` **(no journey)** Prévia web optativa. Pro vê Este Mac, Sistema e Armazenamento em Software. A compilação de teste permite simular download e reinstalação com uma versão fictícia. O Admin também vê o servidor privado, a versão combinada, os computadores, a recuperação, o monitoramento e os backups de exemplo.
 - `config-aquecimento` the section shows `Chave da IA` and the `Aquecimento` lists (`País da lista nova`).
 - `cloud-api` Em Configurações → APIs, a conta Pro abre a home da documentação. A jornada usa um token para criar um perfil pessoal nos dados de teste, consultar suas abas, editar e limpar a descrição, compartilhar e mover entre grupos de teste, consultar o aquecimento, conferir no painel uma tag e a fixação feitas pela API, criar uma tarefa, anexar e baixar um arquivo e enviar o perfil de teste para a Lixeira. A emissão seguinte substitui o token anterior da conta. Rode `verificar.py dirigir <run-id> cloud-api` com a conta de teste Pro do sistema provisionada nos dados isolados.
 - `config-license-key` **(no journey; licensed engine only)** typing a license key and seeing the tier change.
@@ -21,7 +21,7 @@ The gear in the header opens the **Configurações** window, with three sections
 
 Preconditions: `doctor <run-id>` green.
 
-- **The three sections and saving the name (`config-open`, `config-este-mac`, `config-compartilhamento`, `config-aquecimento`).** `verificar.py dirigir <run-id> configuracoes`. Observable: the dialog opens; Este Mac shows `Nome deste Mac`, the key field and the run's data folder; typing `Mac de verificação` and Salvar closes the dialog, `/api/settings` and `settings.json` have it, reopening shows it; Compartilhamento and Aquecimento open with their headings; Fechar closes. Evidence: `configuracoes/01-este-mac.png`, `02-compartilhamento.png`, `03-aquecimento.png`; `efeitos.json` › `mac_name`.
+- **The settings sections and saving the name (`config-open`, `config-este-mac`, `config-compartilhamento`, `config-aquecimento`).** `verificar.py dirigir <run-id> configuracoes`. Observable: the dialog opens; Este Mac shows `Nome do computador`, the key field and the run's data folder; typing `Mac de verificação` and Salvar closes the dialog, `/api/settings` and `settings.json` have it, reopening shows it; Compartilhamento and Aquecimento open with their headings; Fechar closes. Evidence: `configuracoes/01-este-mac.png`, `02-compartilhamento.png`, `03-aquecimento.png`; `efeitos.json` › `mac_name`.
 
 - **Prévia de Compartilhamento**. Siga o [roteiro isolado](../../../../frontend/previa-compartilhamento/README.md). Entre pelo menu normal de Configurações. Verifique a conta Pro do sistema antes de interagir. Abra Ver sessões, confirme Este navegador e volte com Esc. Confira os dois interruptores e o botão Conferir agora. A visão Admin é testada com dados fictícios no Vitest.
 

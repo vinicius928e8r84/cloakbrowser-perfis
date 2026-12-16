@@ -11,7 +11,7 @@ Duração: uns 45 minutos. Mac 1 é o do dono; Mac 2, o do sócio. Os comandos v
 - Só um perfil de teste, criado para isto. Nenhum perfil de uso é aberto, copiado ou mexido.
 - Nada de conta real: os sites abaixo são públicos e de teste.
 - Nada é apagado. O perfil de teste pode ficar onde está no fim.
-- Não troque a versão do navegador nem deixe nada se atualizar. Se o Manager oferecer atualizar, recuse. A atualização automática vem ligada assim que o compartilhamento liga: logo depois de ligar a opção, em cada Mac, desmarque "Atualizar este Mac sozinho" (Configurações › Compartilhamento) e confira que ficou desmarcada.
+- Não troque a versão do navegador nem deixe nada se atualizar. Se o Manager oferecer atualizar, recuse. A atualização automática vem ligada assim que o compartilhamento liga: logo depois de ligar a opção, em cada Mac, desmarque "Atualizar este Mac sozinho" (Configurações › Software › Atualização) e confira que ficou desmarcada.
 - O compartilhamento fica desligado em cada Mac pela opção do próprio Mac. Ligue a opção nos dois Macs só para este teste e desligue de novo se o resultado for "segura".
 - O teste só vale quando o Manager já empresta perfis (trava, enviar ao fechar, baixar ao abrir). Antes disso, os passos 3 em diante não têm como rodar; os passos 0, 1 e 2 já servem.
 

@@ -10,10 +10,10 @@ O pacote instala uma cópia independente para homologação. A aplicação local
 |---|---|---|
 | Todos, inclusive os dois sócios | `https://app.cloacapbrowser.online` | Caddy → serviço local na porta 19073 |
 | API do site | `https://app.cloacapbrowser.online/v1/` | Mesmo serviço, sessão e origem do site |
-| Tailscale opcional em Meu perfil | `https://NOME-DO-NO.REDE.ts.net:9443` | Mesma aplicação de cliente e mesma base, via serviço local na porta 19075 |
+| Tailscale opcional em Meu perfil para Admin | `https://NOME-DO-NO.REDE.ts.net:9443` | Mesma aplicação de cliente e mesma base, via serviço local na porta 19075 |
 | Manutenção da VPS | Rede privada do Tailscale | Terminal da VPS, restrito aos operadores autorizados |
 
-O acesso ao produto é o mesmo para todos. Cada pessoa entra com seu próprio e-mail e senha. O portal só oferece planos Essencial, Plus e Pro. Não há modo Admin, console de fundadores ou rota para trocar a assinatura de outra conta. A API confere a sessão e os direitos sobre cada perfil. Nem o Tailscale nem a identidade de fundador concedem acesso a dados de terceiros.
+O Servidor HTTPS atende todas as contas. O Admin também pode usar Tailscale quando a segunda origem estiver configurada. Cada pessoa entra com seu próprio e-mail e senha. O portal só oferece planos Essencial, Plus e Pro. Não há modo Admin, console de fundadores ou rota para trocar a assinatura de outra conta. A API confere a sessão e os direitos sobre cada perfil. Nem o Tailscale nem a identidade de fundador concedem acesso a dados de terceiros.
 
 Use duas contas Pro individuais para os sócios. O código interno legado `admin` corresponde ao plano Pro. Uma conta antiga marcada como `fundador` recebe somente o papel `pro` na sessão web. Isso preserva o identificador da conta e os perfis associados, sem editar dados do app original. Sessões do console privado antigo não são aceitas. Uma instalação nova não precisa criar fundadores.
 
@@ -147,7 +147,7 @@ O [HTTPS automático do Caddy](https://caddyserver.com/docs/automatic-https) dep
 ## 6. Aceite antes de dados reais
 
 - [ ] Verificar o login no site sem Tailscale e manter conectado após recarregar. Usar a conta Pro de teste correspondente ao sistema e conferir o nome e a patente.
-- [ ] Em **Meu perfil → Conexão**, passar de Servidor para Tailscale, recarregar e voltar para Servidor. Testar com o aparelho conectado e depois sem a rede. Se o navegador pedir permissão para alcançar a rede local, ela é necessária para a verificação do destino privado. Quando a verificação falhar, a conexão ativa deve continuar.
+- [ ] Em **Meu perfil → Conexão**, confira que a conta Pro vê somente Servidor HTTPS. Para validar a troca nas duas direções, use uma conta Admin em ambiente isolado. Testar com o aparelho conectado e depois sem a rede. Se o navegador pedir permissão para alcançar a rede local, ela é necessária para a verificação do destino privado. Quando a verificação falhar, a conexão ativa deve continuar.
 - [ ] Confirmar que a troca, feita por POST com autorização de uso único de 30 segundos, mantém a identidade, o plano e os mesmos dados. A sessão anterior deve deixar de funcionar. A preferência fica registrada na conta. Abrir um endereço diretamente usa a rede daquele endereço. Em caso de perda da rede privada, abra o endereço público e faça login.
 - [ ] Criar dois perfis fictícios. Compartilhar um em grupo, validar leitura e edição com outra conta de teste. O perfil pessoal precisa permanecer oculto.
 - [ ] Abrir o mesmo perfil em dois navegadores. A segunda edição deve aparecer bloqueada. Salvar na primeira janela, atualizar a segunda e conferir a nova versão.

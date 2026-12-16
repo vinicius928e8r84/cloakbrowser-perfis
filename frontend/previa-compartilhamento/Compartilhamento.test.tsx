@@ -33,7 +33,7 @@ function preparar(papel: string) {
     if (path === "/api/sessao/aparelhos") return { itens };
     throw new Error("Rota inesperada");
   });
-  render(<Compartilhamento />);
+  render(<Compartilhamento permiteTailscale />);
 }
 
 describe("Prévia de Compartilhamento", () => {
@@ -108,7 +108,7 @@ describe("Prévia de Compartilhamento", () => {
       if (++leituras <= 2) throw new Error("Indisponível");
       return { itens };
     });
-    render(<Compartilhamento />);
+    render(<Compartilhamento permiteTailscale />);
     fireEvent.click(await screen.findByRole("button", { name: "Ver sessões" }));
     const janela = screen.getByRole("dialog", { name: "Dispositivos" });
     await waitFor(() => expect(leituras).toBe(2));

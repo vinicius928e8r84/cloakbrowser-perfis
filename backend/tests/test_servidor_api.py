@@ -9,9 +9,22 @@ from backend import servidor_routes
 from backend.pasta_servidor import PastaServidor, TravaOcupada
 from backend.servidor_transporte import TransporteLocal
 
+from .apoio_crm import criar_pessoa, criar_primeiro_admin, entrar
 from .apoio_servidor import criar_perfil_com_arquivos, escrever, ler_arvore
 
 ID_QUALQUER = "11111111-2222-3333-4444-555555555555"
+
+
+def test_configuracao_do_tailscale_exige_admin_na_sessao(app_client: TestClient):
+    criar_primeiro_admin(app_client)
+    pro = criar_pessoa(app_client, "Pro", "pro@exemplo.com", "admin")
+    assert app_client.get("/api/servidor").status_code == 200
+
+    assert entrar(app_client, pro["email"]).status_code == 200
+    assert app_client.get("/api/servidor").status_code == 403
+    assert app_client.put("/api/servidor", json={}).status_code == 403
+    assert app_client.post("/api/servidor/testar-conexao").status_code == 403
+    assert app_client.put("/api/compartilhamento", json={"ligado": True}).status_code == 403
 
 
 def test_pegar_a_trava_duas_vezes_falha_na_segunda(
