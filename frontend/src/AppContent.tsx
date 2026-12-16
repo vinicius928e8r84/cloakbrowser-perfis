@@ -46,7 +46,9 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [launchError, setLaunchError] = useState<LaunchDenial | null>(null);
   const [abaDoPerfil, setAbaDoPerfil] = useState<AbaDoPerfil>("Perfil");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const demonstraSoftwareAdmin = import.meta.env.VITE_PREVIA_ATUALIZACAO === "1"
+    && window.location.hash === "#software-admin";
+  const [settingsOpen, setSettingsOpen] = useState(demonstraSoftwareAdmin);
   const [salvandoPerfil, setSalvandoPerfil] = useState(false);
   const [warmupId, setWarmupId] = useState<string | null>(null);
   const [destinoNovo, setDestinoNovo] = useState<Destino>({ grupo: "", subdivisao: null });
@@ -310,6 +312,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
           onSettings={() => setSettingsOpen(true)}
           ajustes={settingsOpen ? {
             onClose: () => setSettingsOpen(false), onSaved: setSystemStatus, status: systemStatus,
+            demonstraSoftwareAdmin,
           } : undefined}
           onQuit={handleQuit}
           onLogout={authRequired ? onLogout : undefined}

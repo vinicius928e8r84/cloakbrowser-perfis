@@ -234,13 +234,13 @@ def test_recusar_historico_pessoal_anterior_ao_grupo(base):
 REDE = "https://portal.equipe.ts.net:9443"
 
 
-def par_de_conexoes(base):
+def par_de_conexoes(base, nome="c"):
     db, cli, contas = base
     publico = TestClient(criar(db, ORIGEM, outra=REDE), base_url=ORIGEM,
                          headers={"Origin": ORIGEM, "X-Clocap":"web"})
     rede = TestClient(criar(db, REDE, via="tailscale", outra=ORIGEM), base_url=REDE,
                       headers={"Origin": REDE, "X-Clocap":"web"})
-    r = publico.post("/v1/sessao", json={"email":contas["c"]["email"],"senha":cli.senha,
+    r = publico.post("/v1/sessao", json={"email":contas[nome]["email"],"senha":cli.senha,
                                           "aparelho":"Teste","manter":True})
     assert r.status_code == 200 and r.json()["papel"] == "pro"
     return publico, rede
@@ -270,6 +270,29 @@ def test_troca_mantem_dados_e_permissoes_sem_admin(base):
         assert para.get("/v1/administracao").status_code == 404
         assert [p["nome"] for p in para.get("/v1/painel").json()["perfis"]] == ["Projeto"]
         assert len(para.get("/v1/dispositivos").json()) == 1
+
+
+def test_usuario_pro_fica_no_servidor_https(base):
+    _, cli, contas = base
+    web, rede = par_de_conexoes(base, "a")
+    assert web.get("/v1/conexao").json() == {
+        "ativa": "servidor", "preferida": "servidor", "alternativa": None,
+        "tailscale": False, "simulacao": False,
+    }
+    assert web.post("/v1/conexao/trocar", json={}).status_code == 403
+    login = {"email": contas["a"]["email"], "senha": cli.senha, "aparelho": "Teste"}
+    assert rede.post("/v1/sessao", json=login).status_code == 403
+    assert web.get("/v1/painel").status_code == 200
+
+
+def test_troca_para_tailscale_reconfere_papel(base):
+    db, _, contas = base
+    web, rede = par_de_conexoes(base)
+    codigo = web.post("/v1/conexao/trocar", json={}).json()
+    with db.abrir() as c:
+        c.execute("UPDATE people SET papel='admin' WHERE id=?", (contas["c"]["id"],))
+    assert enviar(rede, ORIGEM, codigo).status_code == 403
+    assert web.get("/v1/sessao").status_code == 200
 
 
 def test_recusa_envio_expirado_revogado_e_sem_destino(base):

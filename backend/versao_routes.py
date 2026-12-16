@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from . import atualizacao, servidor_routes, versao_combinada
@@ -24,7 +24,8 @@ async def ler_opcao():
     return {"ligado": versao_combinada.ligado()}
 
 
-@router.put("/api/compartilhamento", response_model=Opcao)
+@router.put("/api/compartilhamento", response_model=Opcao,
+            dependencies=[Depends(servidor_routes.exigir_gestao_tailscale)])
 async def gravar_opcao(pedido: Opcao):
     return {"ligado": versao_combinada.ligar(pedido.ligado)}
 

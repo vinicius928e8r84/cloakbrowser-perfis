@@ -266,6 +266,7 @@ export function HomePerfis(props: HomePerfisProps) {
 
         {props.ajustes && <main className="min-h-0 flex-1 overflow-y-auto bg-white">
           <SettingsPanel {...props.ajustes} inline onQuit={props.onQuit} totalPerfis={props.profiles.length} gerenciaSistema={administra}
+            permiteTailscale={conta.papel === "fundador" || (contaCarregada && !conta.id && administra)}
             onLogout={() => sairDaConta(true)}
             grupos={<ListaDeGrupos ajustes administrar={administra} {...opcoesGrupos} />} />
         </main>}

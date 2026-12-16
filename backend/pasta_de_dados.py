@@ -178,7 +178,7 @@ def current_restriction(host_os: str, fresh: bool = False) -> Forbidden | None:
 def refusal_message(found: Forbidden) -> str:
     return (
         f"{found.message} Por isso o perfil não foi aberto. "
-        "Em Configurações › Este Mac, use \"Mover a pasta de dados\"."
+        "Em Configurações › Software › Armazenamento, abra \"Mover pasta\" e use \"Mover a pasta de dados\"."
     )
 
 

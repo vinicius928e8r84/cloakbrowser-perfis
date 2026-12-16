@@ -27,7 +27,7 @@ VERSAO_VALIDA = re.compile(r"^\d+(\.\d+){1,5}$")
 DESLIGADO = "O compartilhamento está desligado neste Mac, então não há versão combinada a conferir."
 SEM_CHAVE_PRO = (
     "A versão exata do navegador depende da chave Pro. "
-    "Coloque a chave em Configurações › Este Mac e tente de novo."
+    "Coloque a chave em Configurações › Software › Este Mac e tente de novo."
 )
 SEM_COMBINADA = (
     "Ainda não há versão combinada no servidor. "

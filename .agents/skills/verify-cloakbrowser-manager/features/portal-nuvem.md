@@ -7,7 +7,7 @@ O site da nuvem mantém os perfis, grupos, versões, dispositivos e planos em um
 - Criar grupo, cadastrar perfis, editar, reservar e restaurar versões.
 - Acompanhar armazenamento, sessões, validade e sincronização.
 - Login único de cliente e ausência de painel administrativo. A manutenção da VPS é externa ao portal.
-- Em Meu perfil, alternar entre Servidor e Tailscale usando a mesma conta, com a mesma base. No teste local, a segunda origem apenas simula a rede privada.
+- Em Meu perfil, clientes veem Servidor HTTPS. O Admin pode alternar entre Servidor HTTPS e Tailscale usando a mesma conta e a mesma base. A API testa a troca com duas origens isoladas.
 - Conferir as telas do portal nos temas claro e escuro do sistema, em computador e celular. Testar pelo teclado os seletores de conexão, limpar a busca e abrir e fechar formulários, devolvendo o foco à ação original.
 
 ## How to get to it (user POV)

@@ -49,6 +49,10 @@ def vigente(c, p):
             and (not ate or ate >= agora()[:10]))
 
 
+def permite_tailscale(pessoa):
+    return pessoa["papel"] == "fundador"
+
+
 def cliente(pessoa):
     return {"id": pessoa["id"], "nome": pessoa["nome"], "papel": PAPEIS_WEB[pessoa["papel"]]}
 
@@ -74,6 +78,7 @@ class Acesso:
     c: sqlite3.Connection
     pessoa: dict
     sessao: str
+    tailscale: bool
 
     @property
     def id(self):
@@ -90,7 +95,9 @@ def autenticado(request: Request):
         p = sessoes.procurar(c, token)
         if not p or not vigente(c, p) or not sessao_web(c, p["sessao_id"], cfg.via):
             raise HTTPException(401, "Sessão encerrada ou plano vencido.")
-        yield Acesso(cfg.db, c, cliente(p), p["sessao_id"])
+        if cfg.via == "tailscale" and not permite_tailscale(p):
+            raise HTTPException(403, "Use o servidor HTTPS para acessar o Clocap.")
+        yield Acesso(cfg.db, c, cliente(p), p["sessao_id"], permite_tailscale(p))
 
 
 Conta = Annotated[Acesso, Depends(autenticado, scope="function")]
@@ -111,6 +118,8 @@ def entrar(body: Login, request: Request, response: Response):
         valido = pessoas_senha.conferir(body.senha, p["senha_hash"] if p else cfg.limite.ficticio)
         if not valido or not p or not vigente(c, p):
             raise HTTPException(401, "Confira seus dados e a validade do acesso.")
+        if cfg.via == "tailscale" and not permite_tailscale(p):
+            raise HTTPException(403, "Use o servidor HTTPS para acessar o Clocap.")
         anterior = sessoes.procurar(c, request.cookies.get(cfg.cookie))
         if anterior and sessao_web(c, anterior["sessao_id"], cfg.via):
             encerrar(c, anterior["sessao_id"])

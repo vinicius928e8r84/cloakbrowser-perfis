@@ -4,9 +4,9 @@ import { api, erro, type Conta } from "./api";
 import { rotulo } from "./Infra";
 
 type Via = "servidor" | "tailscale";
-type Conexao = { ativa: Via; preferida: Via; alternativa: string | null; simulacao: boolean };
+type Conexao = { ativa: Via; preferida: Via; alternativa: string | null; simulacao: boolean; tailscale: boolean };
 const opcoes = {
-  servidor: { nome: "Servidor", icone: Cloud, texto: "Use sua internet normal, sem instalar o Tailscale." },
+  servidor: { nome: "Servidor HTTPS", icone: Cloud, texto: "Use sua internet normal, sem instalar o Tailscale." },
   tailscale: { nome: "Tailscale", icone: Network, texto: "Conecte este dispositivo à rede privada autorizada." },
 };
 
@@ -64,6 +64,7 @@ export function MeuPerfil({ conta }: { conta: Conta }) {
     </div>
     {info && <div className="divisao">
       <div className="linha"><h2>Conexão</h2><span className="estado">{opcoes[info.ativa].nome} em uso</span></div>
+      {info.tailscale ? <>
       <p>Escolha como acessar seus perfis neste dispositivo. Os dados e as permissões são os mesmos.</p>
       <fieldset aria-label="Conexão" className="vias" disabled={aguarda}>
         {(["servidor", "tailscale"] as const).map(id => {
@@ -85,6 +86,7 @@ export function MeuPerfil({ conta }: { conta: Conta }) {
             via === info.ativa ? "Salvar preferência" : <>Usar {via && opcoes[via].nome}<ArrowRight/></>}
         </button>
       </div>
+      </> : <p>Seus perfis ficam na VPS do Clocap e são acessados pelo servidor HTTPS.</p>}
     </div>}
     {falha && <p role="alert">{falha}</p>}{ok && <p role="status">{ok}</p>}
   </section>;

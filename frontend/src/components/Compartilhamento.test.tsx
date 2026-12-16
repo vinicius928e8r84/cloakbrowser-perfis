@@ -27,7 +27,7 @@ function abrir(config = { endereco: "", conta: "" }, ligado = false) {
     manager_novo: null,
     url_do_manager: null,
   });
-  render(<Compartilhamento />);
+  render(<Compartilhamento permiteTailscale />);
   fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
   return { gravar, testar };
 }
@@ -42,6 +42,22 @@ async function preencher(endereco: string, conta: string) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("Compartilhamento", () => {
+  it("mostra a visão Admin de demonstração sem chamar o servidor", () => {
+    const ler = vi.spyOn(servidorApi, "ler");
+    const gravar = vi.spyOn(servidorApi, "gravar");
+    const testar = vi.spyOn(servidorApi, "testarConexao");
+    const gravarOpcao = vi.spyOn(versaoCombinadaApi, "gravarOpcao");
+    render(<Compartilhamento demonstracao />);
+    fireEvent.click(screen.getByRole("switch", { name: "Usar o compartilhamento neste Mac" }));
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Testar conexão" }));
+    expect(screen.getByText("Conexão simulada com sucesso.")).toBeTruthy();
+    expect(ler).not.toHaveBeenCalled();
+    expect(gravar).not.toHaveBeenCalled();
+    expect(testar).not.toHaveBeenCalled();
+    expect(gravarOpcao).not.toHaveBeenCalled();
+  });
+
   it("com a opção ligada, mostra a conferência do compartilhamento; desligada, não", async () => {
     const conferir = vi.spyOn(compartilhamentoApi, "conferir").mockResolvedValue({
       ligado: true,

@@ -4,11 +4,11 @@ import asyncio
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from . import database as db
-from . import chaveiro, rede_privada, servidor_config
+from . import chaveiro, crm_identidade, rede_privada, servidor_config
 from .mac_settings import mac_name
 from .pasta_servidor import (
     PastaServidor,
@@ -27,7 +27,7 @@ from .settings_store import load_settings, save_settings
 
 router = APIRouter()
 
-SEM_SERVIDOR = "Preencha o endereço do servidor e a conta de arquivos em Configurações › Compartilhamento."
+SEM_SERVIDOR = "Preencha o endereço do servidor e a conta de arquivos em Configurações › Software › Compartilhamento › Tailscale."
 SEM_SENHA = "Este Mac ainda não tem a senha do restic. Ela é criada na entrada no compartilhamento."
 FORA_DO_ALCANCE = (
     "Não consegui falar com o servidor, então nada foi feito. "
@@ -114,12 +114,20 @@ async def _na_pasta_do_servidor(funcao):
         raise _traduzir(erro) from erro
 
 
-@router.get("/api/servidor", response_model=ServidorConfig)
+def exigir_gestao_tailscale(request: Request) -> None:
+    pessoa = crm_identidade.pessoa_atual(request)
+    if pessoa.get("virtual") and not crm_identidade.exige_login():
+        return
+    if pessoa.get("virtual") or pessoa["papel"] != "fundador":
+        raise HTTPException(403, "A configuração do Tailscale é exclusiva do Admin.")
+
+
+@router.get("/api/servidor", response_model=ServidorConfig, dependencies=[Depends(exigir_gestao_tailscale)])
 async def ler_configuracao():
     return servidor_config.ler(load_settings())
 
 
-@router.put("/api/servidor", response_model=ServidorConfig)
+@router.put("/api/servidor", response_model=ServidorConfig, dependencies=[Depends(exigir_gestao_tailscale)])
 async def gravar_configuracao(pedido: ServidorConfigUpdate):
     guardado = load_settings()
     try:
@@ -145,7 +153,7 @@ def _testar(pasta: PastaServidor, status: dict | None, endereco: str) -> str:
     return rede_privada.TUDO_CERTO
 
 
-@router.post("/api/servidor/testar-conexao")
+@router.post("/api/servidor/testar-conexao", dependencies=[Depends(exigir_gestao_tailscale)])
 async def testar_conexao():
     endereco = servidor_config.ler(load_settings())["endereco"]
     status = await asyncio.to_thread(ler_status_da_rede)
