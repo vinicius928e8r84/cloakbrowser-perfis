@@ -3,6 +3,15 @@ import re
 from playwright.sync_api import expect
 
 
+def avancar_dia(p):
+    intervalo = p.evaluate("""() => {
+        const amanha = new Date();
+        amanha.setHours(24,0,0,0);
+        return amanha.getTime()-Date.now()+1000;
+    }""")
+    p.clock.fast_forward(intervalo)
+
+
 def expiracao_usuario(j):
     p = j.pagina
     nome = "Verificação Expiração " + j.corrida.pasta.name
@@ -17,29 +26,43 @@ def expiracao_usuario(j):
     expect(campo).to_have_value("")
     tag = p.get_by_role("status", name="Validade dos dados pessoais", exact=True)
     expect(tag).to_have_count(0)
-    hoje, ontem = p.evaluate("""() => {
-        const data = new Date();
-        const local = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-        const hoje = local(data);
-        data.setDate(data.getDate()-1);
-        return [hoje, local(data)];
+    datas = p.evaluate("""() => {
+        const agora = new Date();
+        return Object.fromEntries([-1,0,1,15,30,31].map(dias => {
+            const data = new Date(agora);
+            data.setDate(data.getDate()+dias);
+            return [dias, `${data.getFullYear()}-${String(data.getMonth()+1).padStart(2,'0')}-${String(data.getDate()).padStart(2,'0')}`];
+        }));
     }""")
-    campo.fill(hoje)
+    campo.fill(datas["31"])
     expect(tag).to_have_text("Válida")
     expect(tag).to_have_attribute("class", re.compile(r"\btext-emerald-500\b"))
     j.fotografar("tag-valida")
-    campo.fill(ontem)
+    campo.fill(datas["-1"])
     expect(tag).to_have_text("Expirado")
     expect(tag).to_have_attribute("class", re.compile(r"\btext-red-500\b"))
     j.fotografar("tag-expirada")
-    campo.fill(hoje)
+    for dias in [30, 15, 1, 0]:
+        campo.fill(datas[str(dias)])
+        expect(tag).to_have_text(f"Expirando - {dias}D")
+        expect(tag).to_have_attribute("class", re.compile(r"\btext-yellow-500\b"))
+        j.conferir(f"a tag amarela mostra {dias} dia(s) restante(s)", True)
+        if dias == 15:
+            j.fotografar("tag-expirando")
+    campo.fill(datas["31"])
     expect(tag).to_have_text("Válida")
-    proximo_dia = p.evaluate("""() => {
-        const amanha = new Date();
-        amanha.setHours(24,0,0,0);
-        return amanha.getTime()-Date.now()+1000;
+    avancar_dia(p)
+    expect(tag).to_have_text("Expirando - 30D")
+    avancar_dia(p)
+    expect(tag).to_have_text("Expirando - 29D")
+    j.conferir("o aviso começa aos 30 dias e a contagem diminui sozinha diariamente", True)
+    hoje = p.evaluate("""() => {
+        const data = new Date();
+        return `${data.getFullYear()}-${String(data.getMonth()+1).padStart(2,'0')}-${String(data.getDate()).padStart(2,'0')}`;
     }""")
-    p.clock.fast_forward(proximo_dia)
+    campo.fill(hoje)
+    expect(tag).to_have_text("Expirando - 0D")
+    avancar_dia(p)
     expect(tag).to_have_text("Expirado")
     j.conferir("a tag respeita o dia local e muda sozinha após a meia-noite", True)
     campo.fill("2032-02-29")
