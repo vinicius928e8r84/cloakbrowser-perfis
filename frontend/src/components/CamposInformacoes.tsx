@@ -2,6 +2,7 @@ import { CampoComAcoes, EntradaComAcoes } from "./CampoComAcoes";
 import { userInfoFields, type DadosUsuario } from "../lib/api";
 import { camposEndereco, paisEndereco, paisesEndereco, separarEndereco } from "../lib/endereco";
 import { TagValidade } from "./TagValidade";
+import { CampoData } from "./CampoData";
 
 interface Props {
   userInfo: DadosUsuario;
@@ -68,6 +69,9 @@ export function CamposInformacoes({ userInfo, disabled, onChange, driveLink }: P
               <option key={sigla} value={sigla}>{nome === sigla ? nome : `${nome} (${sigla})`}</option>
             ))}
           </select>
+        ) : type === "date" ? (
+          <CampoData id={id} rotulo={label} valor={userInfo[field] ?? ""} disabled={disabled}
+            onChange={value => atualizarCampoUsuario(field, value)} />
         ) : (
           <input
             id={id}
