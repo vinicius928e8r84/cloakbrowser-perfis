@@ -114,6 +114,20 @@ _TABELAS = (
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS folder_tags (
+        equipe_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+        subdivisao TEXT NOT NULL,
+        tags TEXT NOT NULL,
+        PRIMARY KEY (equipe_id, subdivisao)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS personal_tags (
+        pessoa_id TEXT PRIMARY KEY,
+        tags TEXT NOT NULL
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS profile_groups (
         profile_id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
         equipe_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,

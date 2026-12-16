@@ -14,12 +14,12 @@ def validar_nomes(nomes: list[str]) -> None:
             raise Invalido("Escolha um nome válido de até 80 caracteres.")
 
 
-def gravar_layout(conn: sqlite3.Connection, dados: Grupos, agora: str) -> dict[str, str]:
+def gravar_layout(conn: sqlite3.Connection, dados: Grupos, agora: str, pessoa_id: str) -> dict[str, str]:
     ids = dict(conn.execute("SELECT nome, id FROM teams"))
     com_divisoes = {r[0] for r in conn.execute("SELECT equipe_id FROM team_layout WHERE json_array_length(subdivisoes) > 0")}
     validar_nomes(dados.groups)
     nomes = set(dados.groups)
-    usados = set(ids) | dados.members.keys() | dados.subdivisions.keys() | dados.tags.keys()
+    usados = set(ids) | dados.members.keys() | dados.subdivisions.keys() | dados.tags.keys() | (dados.tagsPastas or {}).keys()
     if not usados <= nomes or not set(dados.membership.values()) <= nomes:
         raise Invalido("Grupo ausente. Atualize a lista antes de tentar novamente.")
     for nome in dados.groups:
@@ -41,6 +41,23 @@ def gravar_layout(conn: sqlite3.Connection, dados: Grupos, agora: str) -> dict[s
             DELETE FROM team_member_subdivisions WHERE equipe_id=?
             AND subdivisao NOT IN (SELECT value FROM json_each(?))
         """, (ids[nome], json.dumps(divisoes)))
+        conn.execute("""
+            DELETE FROM folder_tags WHERE equipe_id=?
+            AND subdivisao NOT IN (SELECT value FROM json_each(?))
+        """, (ids[nome], json.dumps(divisoes)))
+        if dados.tagsPastas is not None:
+            pastas = dados.tagsPastas.get(nome, {})
+            if pastas.keys() - set(divisoes):
+                raise Invalido("A pasta das tags não existe mais. Atualize a lista.")
+            conn.execute("DELETE FROM folder_tags WHERE equipe_id=?", (ids[nome],))
+            conn.executemany("INSERT INTO folder_tags (equipe_id, subdivisao, tags) VALUES (?, ?, ?)", [
+                (ids[nome], pasta, json.dumps([t.model_dump() for t in lista])) for pasta, lista in pastas.items() if lista
+            ])
+    if dados.tagsPerfis is not None:
+        conn.execute("""
+            INSERT INTO personal_tags (pessoa_id, tags) VALUES (?, ?)
+            ON CONFLICT(pessoa_id) DO UPDATE SET tags=excluded.tags
+        """, (pessoa_id, json.dumps([t.model_dump() for t in dados.tagsPerfis])))
     return ids
 
 

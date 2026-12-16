@@ -10,6 +10,8 @@ export const grupo = {
   subdivisions: { Equipe: ["Sul", "Norte"] },
   membership: { b: "Equipe", c: "Equipe" },
   subdivisionMembership: { b: "Sul", c: "Norte" },
+  tagsPerfis: ["Loja", "Social", "Equipe Azul"].map(tag => ({ tag, color: null })),
+  tagsPastas: { Equipe: { Sul: [{ tag: "Loja", color: null }], Norte: [{ tag: "Social", color: null }] } },
 };
 export function perfil(id: string, name: string, locale: string, tag: string): Profile {
   return { id, name, locale, tags: [{ tag, color: null }], status: "stopped", creator_ip: "local" } as Profile;

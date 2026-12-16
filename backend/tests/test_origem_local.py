@@ -8,6 +8,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from backend import main
 from backend.runtime import RuntimeConfig
+from backend.tests.apoio_crm import criar_primeiro_admin
 
 SITE_DE_FORA = "https://site-qualquer.example"
 
@@ -54,6 +55,20 @@ def test_post_da_janela_do_manager_passa(nativo: TestClient, configuracoes_deste
     resposta = nativo.post("/api/entrada/adiar", headers=janela)
     assert resposta.status_code == 200
     assert resposta.json()["estado"] == "adiada"
+
+
+def test_salva_tag_com_origem_ipv6_da_propria_janela(nativo: TestClient):
+    criar_primeiro_admin(nativo)
+    janela = {"host": "[::1]:50792", "origin": "http://[::1]:50792"}
+    grupo = {"nome": "Estúdio", "primeira": "Revisão"}
+    assert nativo.post("/api/grupos", headers={"host": janela["host"]}, json=grupo).status_code == 201
+    estado = nativo.get("/api/grupos", headers=janela).json()
+    estado["dados"]["tags"]["Estúdio"] = [{"tag": "Revisar", "color": "#0672ea"}]
+    outra_porta = {**janela, "origin": "http://[::1]:50793"}
+    assert nativo.put("/api/grupos", headers=outra_porta, json=estado).status_code == 403
+    resposta = nativo.put("/api/grupos", headers=janela, json=estado)
+    assert resposta.status_code == 200, resposta.text
+    assert nativo.get("/api/grupos", headers=janela).json()["dados"]["tags"]["Estúdio"] == estado["dados"]["tags"]["Estúdio"]
 
 
 @pytest.mark.parametrize("metodo", ["PUT", "PATCH", "DELETE"])

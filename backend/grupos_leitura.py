@@ -22,6 +22,12 @@ def ler_grupos(conn: sqlite3.Connection, pessoa_id: str) -> dict:
     """):
         grupos[pid] = grupo
         destinos[pid] = divisao
+    tags_pastas = {}
+    for grupo, pasta, lista in conn.execute("""
+        SELECT t.nome, f.subdivisao, f.tags FROM folder_tags f JOIN teams t ON t.id=f.equipe_id
+    """):
+        tags_pastas.setdefault(grupo, {})[pasta] = json.loads(lista)
+    tags_perfis = conn.execute("SELECT tags FROM personal_tags WHERE pessoa_id=?", (pessoa_id,)).fetchone()
     proprios = [r[0] for r in conn.execute("SELECT profile_id FROM personal_profiles WHERE pessoa_id=?", (pessoa_id,))]
     subgrupos = {}
     permissoes_das_pastas = {}
@@ -54,7 +60,8 @@ def ler_grupos(conn: sqlite3.Connection, pessoa_id: str) -> dict:
     dados = {
         "ownedPersonalProfiles": proprios, "sharedPersonalProfiles": sorted(set(compartilhados) | pasta_pessoal.recebidos(conn, pessoa_id)),
         "groups": nomes, "membership": grupos, "subdivisionMembership": destinos, "subdivisions": divisoes,
-        "tags": tags, "members": membros, "users": usuarios,
+        "tags": tags, "tagsPastas": tags_pastas, "tagsPerfis": json.loads(tags_perfis[0]) if tags_perfis else [],
+        "members": membros, "users": usuarios,
     }
     versao = hashlib.sha256(json.dumps(dados, sort_keys=True).encode()).hexdigest()
     return {"versao": versao, "dados": dados}

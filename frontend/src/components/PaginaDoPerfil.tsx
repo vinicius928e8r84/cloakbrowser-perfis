@@ -1,19 +1,17 @@
-import type { Profile } from "../lib/api";
 import { useState } from "react";
 import type { Destino, EditorDePerfil } from "../lib/perfilEmEdicao";
-import type { LocalGroups } from "../lib/localGroups";
+import { tagsDoLocal, type LocalGroups } from "../lib/localGroups";
 import { FormularioCompleto } from "./FormularioCompleto";
 
 type Props = EditorDePerfil & {
   local: LocalGroups;
-  perfis?: Profile[];
   cronograma?: () => void;
   destino: Destino;
   destinosPermitidos?: string[];
   onDestino: (destino: Destino) => void | Promise<boolean>;
 };
 
-export function PaginaDoPerfil({ local, perfis = [], destino, destinosPermitidos, onDestino, onCriar, onSalvar, ...editor }: Props) {
+export function PaginaDoPerfil({ local, destino, destinosPermitidos, onDestino, onCriar, onSalvar, ...editor }: Props) {
   const [grupo, setGrupo] = useState(destino.grupo);
   const [subdivisao, setSubdivisao] = useState(destino.subdivisao);
   const opcoes = local.subdivisions[grupo] ?? [];
@@ -22,8 +20,7 @@ export function PaginaDoPerfil({ local, perfis = [], destino, destinosPermitidos
   const [aviso, setAviso] = useState("");
   return <FormularioCompleto {...editor}
     grupo={compartilhado ? "Compartilhado comigo" : subdivisao ? grupo + " / " + subdivisao : grupo}
-    availableTags={[...(local.tags[grupo] ?? []), ...perfis.filter(p =>
-      (local.membership[p.id] ?? "Geral") === grupo && !p.archived_at).flatMap(p => p.tags)]}
+    availableTags={tagsDoLocal(local, grupo, subdivisao)}
     groupFields={!editor.profile || destinosPermitidos?.length === 0 ? null : compartilhado ? <p>Compartilhado comigo</p> : <>
       <label className="label">Grupo
         <select className="input mt-1" value={grupo} onChange={(event) => {

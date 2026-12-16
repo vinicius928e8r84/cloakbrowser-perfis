@@ -125,7 +125,7 @@ it("reúne perfis com qualquer tag marcada e mantém todas as tags na faixa", ()
   expect(botao("Gama")).toBeVisible();
 });
 
-it("cria uma tag na faixa do grupo mesmo sem perfis associados", async () => {
+it("guarda a nova tag somente na pasta em que foi criada", async () => {
   painel();
   clicar("Todos os grupos");
   clicar("Equipe");
@@ -135,11 +135,20 @@ it("cria uma tag na faixa do grupo mesmo sem perfis associados", async () => {
   fireEvent.change(screen.getByLabelText("Nova tag"), { target: { value: "Urgente" } });
   clicar("Adicionar tag");
   expect(await screen.findByRole("button", { name: "Urgente" })).toBeVisible();
-  expect(readGroups().tags.Equipe?.map(t => t.tag)).toContain("Urgente");
+  expect(readGroups().tagsPastas?.Equipe.Norte.map(t => t.tag)).toContain("Urgente");
   clicar("Urgente");
   expect(screen.getByText("Nenhum perfil corresponde aos filtros.")).toBeVisible();
   clicar("Urgente");
   expect(botao("Gama")).toBeVisible();
+  clicar("Equipe / Norte");
+  clicar("Equipe / Sul");
+  expect(screen.queryByRole("button", { name: "Urgente" })).toBeNull();
+  clicar("Equipe / Sul");
+  fireEvent.click(within(screen.getByRole("region", { name: "Grupos e pastas" })).getByRole("button", { name: "Todos os grupos" }));
+  expect(screen.queryByRole("button", { name: "Urgente" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Nova tag" })).toBeNull();
+  fireEvent.click(within(screen.getByRole("complementary")).getByRole("button", { name: "Perfis" }));
+  expect(screen.queryByRole("button", { name: "Urgente" })).toBeNull();
 });
 
 it("editar as tags de uma linha ignora os demais perfis selecionados", async () => {

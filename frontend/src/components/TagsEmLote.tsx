@@ -46,7 +46,7 @@ export function TagsEmLote({ perfis, tags, salvar, concluir }: Props) {
             tags.map(t => <label key={t.tag} className="flex items-center gap-2">
               <input disabled={ocupado} type="checkbox" name="tag" value={t.tag} />{t.tag}
             </label>)}
-          {!tags.length && <p>Adicione uma tag ao grupo primeiro.</p>}
+          {!tags.length && <p>Adicione uma tag à lista atual primeiro.</p>}
           {erro && <p role="alert" className="text-red-400">{erro}</p>}
         </div>
         <footer className="rodape-modal">
