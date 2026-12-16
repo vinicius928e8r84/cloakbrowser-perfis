@@ -27,6 +27,7 @@
   position: absolute;
   inset-block-start: 9px;
   inset-inline-end: 34px;
+  border-top: 0;
 }
 .grupo-de-membros:has(> .adicionar-membro-grupo) > details > summary::after {
   margin-inline-start: calc(var(--ui-tamanho-icone) + var(--ui-espaco-acao));
