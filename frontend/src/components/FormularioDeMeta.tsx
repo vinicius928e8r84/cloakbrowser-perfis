@@ -1,3 +1,4 @@
+import { ChevronDown, Save } from "lucide-react";
 import { useState } from "react";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { crmApi, metricas, periodos, type MetaDoCrm } from "../lib/crmApi";
@@ -63,38 +64,38 @@ export function FormularioDeMeta({ meta, grupo, onFechar, onSalvo }: Props) {
   }
 
   return (
-    <ModalDoPainel className="modal-painel" title={meta ? "Editar meta" : "Nova meta"} onClose={onFechar}>
+    <ModalDoPainel className="modal-equipe" title={meta ? "Editar meta" : "Nova meta"} onClose={onFechar}>
       <form onSubmit={(evento) => void submeter(evento)}>
         <div className="corpo-modal campos-modal">
           <label className={tema.rotulo}>
             Objetivo
-            <input className={`${tema.campo} mt-1`} value={titulo} maxLength={200} required placeholder="Descreva a meta" onChange={(evento) => setTitulo(evento.target.value)} />
+            <input className="input mt-1" value={titulo} maxLength={200} required placeholder="Descreva a meta" onChange={(evento) => setTitulo(evento.target.value)} />
           </label>
           <div className="dupla-campos">
             <label className={tema.rotulo}>
               Atual
-              <input className={`${tema.campo} mt-1`} inputMode="decimal" value={atual} onChange={(evento) => setAtual(evento.target.value)} />
+              <input className="input mt-1" inputMode="decimal" value={atual} onChange={(evento) => setAtual(evento.target.value)} />
             </label>
             <label className={tema.rotulo}>
               Meta
-              <input className={`${tema.campo} mt-1`} inputMode="decimal" value={alvo} required placeholder="10" onChange={(evento) => setAlvo(evento.target.value)} />
+              <input className="input mt-1" inputMode="decimal" value={alvo} required placeholder="10" onChange={(evento) => setAlvo(evento.target.value)} />
             </label>
           </div>
           <label className={tema.rotulo}>
             Prazo
-            <input type="date" className={`${tema.campo} mt-1`} value={fim ?? ""} onChange={(evento) => setFim(evento.target.value)} />
+            <input type="date" className="input mt-1" value={fim ?? ""} onChange={(evento) => setFim(evento.target.value)} />
           </label>
-          <details><summary>Métrica e período</summary>
+          <details><summary>Métrica e período<ChevronDown size={16} aria-hidden="true" /></summary>
             <div className="dupla-campos">
               <label className={tema.rotulo}>
                 Métrica
-                <select className={`${tema.campo} mt-1`} value={metrica} onChange={(evento) => setMetrica(evento.target.value as MetaDoCrm["metrica"])}>
+                <select className="input mt-1" value={metrica} onChange={(evento) => setMetrica(evento.target.value as MetaDoCrm["metrica"])}>
                   {metricas.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
                 </select>
               </label>
               <label className={tema.rotulo}>
                 Período
-                <select className={`${tema.campo} mt-1`} value={periodo} onChange={(evento) => setPeriodo(evento.target.value as MetaDoCrm["periodo"])}>
+                <select className="input mt-1" value={periodo} onChange={(evento) => setPeriodo(evento.target.value as MetaDoCrm["periodo"])}>
                   {periodos.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
                 </select>
               </label>
@@ -104,7 +105,7 @@ export function FormularioDeMeta({ meta, grupo, onFechar, onSalvo }: Props) {
         </div>
         <footer className="rodape-modal">
           <button type="button" className={tema.botaoSecundario} onClick={onFechar}>Cancelar</button>
-          <button type="submit" className={tema.botaoPrimario} disabled={salvando}>{salvando ? "Salvando" : "Salvar"}</button>
+          <button type="submit" className={tema.botaoPrimario} disabled={salvando}><Save size={16} aria-hidden="true" />{salvando ? "Salvando" : "Salvar"}</button>
         </footer>
       </form>
     </ModalDoPainel>

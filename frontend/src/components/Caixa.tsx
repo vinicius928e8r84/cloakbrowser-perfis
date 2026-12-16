@@ -89,17 +89,17 @@ export function Caixa({ socioIds, socios, percentuais, salvarSocios, moeda, simb
     const gastos = categorias.map(nome => ({ nome, valor: soma(grupo("Despesas", "Concluídos").filter(i => i.categoria === nome)) }))
       .filter(c => c.valor > 0).sort((a,b) => b.valor - a.valor);
     return <section aria-label={aba} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="ui-totais-financeiros grid gap-3">
         <Total titulo="Entrou no período" valor={dinheiro(entrada)} Icone={ArrowDownLeft} cor={verde} abrir={() => abrir("Receitas","Concluídos")}/>
         <Total titulo="Saiu no período" valor={dinheiro(saida)} Icone={ArrowUpRight} cor={rosa} abrir={() => abrir("Despesas","Concluídos")}/>
         <Total titulo="Resultado de caixa" valor={dinheiro(entrada-saida)} Icone={Wallet} cor={azul}/>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">{(["Receitas","Despesas"] as const).map(tipo =>
+      <div className="ui-pendencias grid gap-3">{(["Receitas","Despesas"] as const).map(tipo =>
         <button key={tipo} className={tema.cartao + " flex items-center gap-3 p-4 text-left hover:border-blue-300"} onClick={() => abrir(tipo,"Pendentes")}>
           <Clock3 size={19} className="text-slate-500"/><span className="flex-1"><strong>{tipo === "Receitas" ? "A receber" : "A pagar"}</strong>
           <small className="block text-slate-500">Vencimento no período · {grupo(tipo,"Atrasados").length} em atraso</small></span>
           <b>{dinheiro(soma(grupo(tipo,"Pendentes")))}</b><ChevronRight size={15}/></button>)}</div>
-      <div className="grid items-start gap-4 lg:grid-cols-2">{checkout}<Bloco titulo="Despesas pagas por categoria">
+      <div className="ui-vendas grid items-start gap-4">{checkout}<Bloco titulo="Despesas pagas por categoria">
         {gastos.length ? gastos.map(g => <button className="block w-full rounded text-left hover:bg-slate-50" key={g.nome} onClick={() => abrir("Despesas","Concluídos",g.nome)}>
           <span className="flex justify-between"><span>{g.nome}</span><b>{dinheiro(g.valor)}</b></span>
           <span className="mt-2 block h-1.5 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-blue-500" style={{width: (100*g.valor/saida) + "%"}}/></span></button>) : <p>Nenhuma despesa paga no período.</p>}
@@ -126,11 +126,11 @@ export function Caixa({ socioIds, socios, percentuais, salvarSocios, moeda, simb
       localStorage.setItem(chave, JSON.stringify(novos)); definir(novos); abrirNovo(false); avisar(""); filtrar("Todos"); categorizar("");
     } catch { avisar("Não foi possível salvar neste navegador. Tente novamente."); }
   }
-  return <section aria-label={aba} className="space-y-4"><div className="grid gap-3 sm:grid-cols-3">
+  return <section aria-label={aba} className="space-y-4"><div className="ui-totais-financeiros grid gap-3">
     <Total titulo={receita ? "Recebido no período" : "Pago no período"} valor={dinheiro(soma(grupo(tipo,"Concluídos")))} Icone={receita ? ArrowDownLeft : ArrowUpRight} cor={receita ? verde : rosa} abrir={() => abrir(tipo,"Concluídos")}/>
     <Total titulo={receita ? "A receber" : "A pagar"} valor={dinheiro(soma(grupo(tipo,"Pendentes")))} Icone={Clock3} cor={azul} abrir={() => abrir(tipo,"Pendentes")}/>
     <Total titulo="Em atraso no período" valor={dinheiro(soma(grupo(tipo,"Atrasados")))} Icone={CircleAlert} cor="bg-amber-50 text-amber-700" abrir={() => abrir(tipo,"Atrasados")}/>
-  </div><div className={tema.cartao + " space-y-4 p-5"}>
+  </div><div className="bloco-painel space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-semibold">{receita ? "Recebimentos" : "Contas e pagamentos"}</h2>
       <button className={tema.botaoPrimario} onClick={() => { abrirNovo(true); avisar(""); }}><Plus size={16}/>{receita ? "Adicionar receita" : "Adicionar despesa"}</button></div>
     {novo && <ModalDoPainel title={receita ? "Nova receita" : "Nova despesa"} onClose={() => abrirNovo(false)}>

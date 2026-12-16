@@ -8,8 +8,6 @@
 .pagina-perfis {margin-inline:auto;max-width:1670px;padding-block:34px 25px}
 .pagina-perfis > div:first-child {margin-bottom:27px}
 .pagina-perfis > div:first-child h1 {letter-spacing:-.045em}
-.pagina-perfis > div:first-child button,.editor-perfil > header button {font-size:13.5px;padding-inline:15px}
-.pagina-perfis > div:first-child h1 + span {padding:0 9px;line-height:25px}
 .pagina-perfis > div:nth-child(2){margin-bottom:19px}
 .pagina-perfis [role=tablist]{gap:2px}
 .pagina-perfis [role=tab] {padding-inline:13px}
@@ -29,13 +27,12 @@
 .pagina-perfis td:nth-child(2) button+button {font-size:13px;line-height:18px;margin-top:2px}
 .pagina-perfis td:nth-child(4) button>span {padding:4px 8px;line-height:1.2}
 .paginacao-perfis {font-size:12.5px}
-.paginacao-perfis button {width:30px;height:30px;font-size:12.5px}
+.paginacao-perfis button {width:var(--ui-tamanho-icone);height:var(--ui-tamanho-icone);font-size:12.5px}
 .pagina-perfis .perfil-lote {background:#f0f6ff;border:none;gap:10px;padding:7px 14px;margin-top:19px}
 .perfil-lote > button[aria-haspopup=dialog] {order:-1}
 .perfil-lote > button[aria-label="Limpar seleção"] {order:-3}
 .perfil-lote > button[aria-label="Mover para a lixeira"] {order:1}
 .perfil-lote > span:first-of-type {order:-2;margin-right:auto;font-weight:600}
-.perfil-lote > button:not([aria-label]) {height:32px;font-size:12.5px}
 .clocap .grade-perfis tbody {gap:18px}
 .clocap .grade-perfis tr:not(:has(td[colspan])) {padding:20px;grid-template-areas:"check . ." "name name name" "status status status" "tags tags tags" "ip ip actions";row-gap:18px;border-radius:15px}
 .clocap .grade-perfis :is(td:nth-child(3),td:nth-child(6)) {padding-top:15px}
@@ -146,7 +143,7 @@ dialog.modal-painel .campos-modal > .flex:has(> input[type=password]) > button {
 .guia-visual .corpo-perfil > label {min-height:67px}
 .editor-loja .segmentos {max-width:100%;overflow-x:auto}
 .editor-loja .painel-aberto {background:white}
-.controle-tags {display:inline-flex;align-items:center;height:41px;max-width:100%;border:1px solid #e4e7ed;border-radius:10px;background:white;color:#303643;transition:background-color .16s,border-color .16s}
+.controle-tags {display:inline-flex;align-items:center;height:var(--ui-altura);max-width:100%;border:1px solid #e4e7ed;border-radius:10px;background:white;color:#303643;transition:background-color .16s,border-color .16s}
 .controle-tags button,.faixa-tags button {display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;font-weight:500}
 .controle-tags button:first-child {height:100%;padding:0 13px;font-size:14px;flex:none;border-radius:10px}
 .controle-tags button:first-child svg:last-child {transition:transform .18s}
@@ -194,7 +191,7 @@ dialog.modal-painel[aria-label="Folha de recuperação"] .corpo-modal .info-pain
 
 .clocap .grade-perfis td:nth-child(5) {justify-self:stretch}
 
-.descricao-na-lista {width:80%;padding:8px 10px;border:1px solid #dce1e8;border-radius:7px;background:#f0f2f5;color:#495363;min-height:38px}
+.descricao-na-lista {width:95%;padding:8px 10px;border:1px solid var(--ui-borda);border-radius:var(--ui-raio);background:var(--ui-neutro);color:var(--ui-rotulo);min-height:var(--ui-altura)}
 .descricao-na-lista:hover {background:#e8ecf1;border-color:#c6ced9}
 .lista-perfis td:last-child > .relative {display:flex;justify-content:flex-end}
 

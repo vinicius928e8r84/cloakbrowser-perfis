@@ -1,0 +1,190 @@
+.pagina-equipe, .modal-equipe {
+  min-width: 0;
+  color: var(--ui-texto);
+  overflow-wrap: anywhere;
+}
+
+.auxiliar-equipe, .pagina-equipe > p:not([role=alert]) { color: var(--ui-auxiliar); }
+.pagina-equipe .busca-painel { height: var(--ui-altura); max-width: 100%; }
+
+.filtros-tarefas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--ui-borda);
+  border-radius: var(--ui-raio-cartao);
+}
+
+.filtros-tarefas :is(select.input, .busca-painel) { flex: 1 1 215px; min-width: 0; width: auto; }
+.filtros-tarefas label:has(input[type=checkbox]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ui-altura);
+  color: var(--ui-rotulo);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pagina-equipe .quadro-tarefas {
+  align-items: start;
+  gap: 16px;
+}
+
+.pagina-equipe .coluna-tarefas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 150px;
+  padding: 9px;
+  border-radius: var(--ui-raio-cartao);
+  border: 1px solid transparent;
+  background: var(--ui-fundo);
+}
+
+.pagina-equipe .coluna-tarefas[data-recebe-tarefa] {
+  background: var(--ui-selecao);
+  border-color: var(--ui-acao);
+}
+
+.coluna-tarefas > header { min-height: 34px; height: auto; }
+.total-tarefas {
+  margin-left: auto;
+  min-width: 24px;
+  text-align: center;
+  color: var(--ui-auxiliar);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagina-equipe .cartao-tarefa {
+  min-height: 142px;
+  padding: 16px;
+  border-radius: var(--ui-raio-cartao);
+  border: 1px solid var(--ui-borda);
+  background: var(--ui-painel);
+}
+.cartao-tarefa:is(:focus-visible, :hover) { border-color: var(--ui-link); }
+.cartao-tarefa:focus-visible { outline: 2px solid var(--ui-acao); outline-offset: 2px; }
+
+.selos-tarefa, .resumo-tarefa { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.selos-tarefa { margin-bottom: 6px; }
+.selos-tarefa:empty { display: none; }
+.selos-tarefa > span {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.prioridade-tarefa::first-letter { text-transform: uppercase; }
+.resumo-tarefa { color: var(--ui-auxiliar); font-size: 12px; }
+.cartao-tarefa .avatar-painel { width: 34px; height: 34px; font-size: 12px; }
+
+.historico-tarefa {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--ui-raio-cartao);
+  border: 1px solid var(--ui-borda);
+  background: var(--ui-fundo);
+}
+.comentario-tarefa {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-borda);
+}
+
+.modal-equipe :is(textarea, input, select).input {
+  min-width: 0;
+  width: 100%;
+  font-weight: 400;
+}
+.modal-equipe .dupla-campos > label { min-width: 0; }
+.modal-equipe textarea.input { display: block; resize: vertical; }
+.modal-equipe .campos-modal [role=switch] > span { flex: none; }
+.modal-equipe .campos-modal [role=switch] > span > span { background: var(--ui-branco); }
+.modal-equipe .campos-modal details > label + label { margin-top: 12px; }
+
+.pagina-equipe .meta-vazia { padding: clamp(24px, 5vw, 54px) 16px; border-color: var(--ui-borda); }
+.pagina-equipe .grade-metas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.valores-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: auto; font-variant-numeric: tabular-nums; }
+.progresso-meta { height: 8px; overflow: hidden; border-radius: 8px; background: var(--ui-neutro); }
+.progresso-meta > div { height: 100%; border-radius: inherit; background: var(--ui-acao); }
+.atualizacoes-metas { margin-top: 18px; }
+.atualizacoes-metas time { color: var(--ui-auxiliar); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.grupos-equipe {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+
+.grupo-equipe, .acoes-membro, .modal-equipe .campos-modal details {
+  min-width: 0;
+  border-radius: var(--ui-raio-cartao);
+  background: var(--ui-painel);
+  border: 1px solid var(--ui-borda);
+}
+:is(.grupo-equipe, .acoes-membro, .modal-equipe .campos-modal details) > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: inherit;
+  color: var(--ui-rotulo);
+  font-size: 14px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+:is(.grupo-equipe, .acoes-membro, .modal-equipe .campos-modal details) > summary::-webkit-details-marker { display: none; }
+:is(.grupo-equipe, .acoes-membro, .modal-equipe .campos-modal details) > summary:hover { background: var(--ui-fundo); }
+:is(.grupo-equipe, .acoes-membro, .modal-equipe .campos-modal details)[open] > summary > svg { transform: rotate(180deg); }
+:is(.grupo-equipe, .acoes-membro, .modal-equipe) summary svg { flex: none; color: var(--ui-auxiliar); }
+
+.modal-equipe .campos-modal details[open] { padding: 0 16px 16px; }
+.modal-equipe .campos-modal details[open] > summary { margin-inline: -16px; margin-bottom: 10px; }
+.grupo-equipe > summary h3 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.corpo-grupo { border-top: 1px solid var(--ui-borda); padding: 16px; }
+.subgrupo-equipe { margin-top: 16px; padding-left: 14px; border-left: 2px solid var(--ui-borda); }
+.subgrupo-equipe > div { margin-bottom: 10px; }
+.lista-membros { display: grid; align-items: start; gap: 8px; margin-top: 12px; }
+.lista-membros > li { display: flex; align-items: start; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.acoes-membro { flex: 1 1 200px; max-width: 100%; border-radius: var(--ui-raio); }
+.acoes-membro > summary { min-height: var(--ui-altura); padding: 8px 12px; }
+.acoes-membro > div { border-top: 1px solid var(--ui-borda); }
+.acoes-membro > div > button { justify-content: flex-start; }
+.sem-grupo-equipe .linha-painel { padding-block: 12px; }
+
+@media (max-width: 767px) {
+  .pagina-equipe .quadro-tarefas:has(> :nth-child(4)) { grid-template-columns: minmax(0,1fr); }
+  .pagina-equipe .coluna-tarefas { min-height: 104px; }
+  .pagina-equipe .barra-painel .segmentos { width: 100%; flex-wrap: wrap; }
+  .pagina-equipe .segmentos button { flex: auto; }
+  .pagina-equipe .barra-painel .acoes-painel { margin-left: auto; }
+  .pagina-equipe .barra-painel .busca-painel { width: 100%; }
+  .filtros-tarefas { gap: 8px; padding: 12px; }
+  .filtros-tarefas label:has(input[type=checkbox]) { flex: 1 1 100%; }
+  .atualizacoes-metas .linha-painel { display: grid; grid-template-columns: 34px minmax(0,1fr); }
+  .atualizacoes-metas time { grid-column: 2; margin: 0; text-align: left; }
+}
+@media (max-width: 540px) {
+  .comentario-tarefa { grid-template-columns: minmax(0,1fr); justify-items: end; }
+  .comentario-tarefa > label { width: 100%; }
+  .corpo-grupo, .historico-tarefa { padding: 12px; }
+  .subgrupo-equipe { padding-left: 10px; }
+  .modal-equipe .rodape-modal button { flex: auto; }
+}

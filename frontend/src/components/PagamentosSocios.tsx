@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { tema } from "../lib/temaClocap";
+import { TabelaOperacao } from "./sync/ui";
 import { ModalDoPainel } from "./ModalDoPainel";
 
 type Props = {
@@ -50,8 +51,8 @@ export function PagamentosSocios({compensados, registrarAporte, aportes, socioId
   }
   const podeDividir = base.length > 0 && centavos <= saldo && (!compensar || ajusteValido);
   const caixa = tema.cartao + " min-w-0 space-y-4 p-5";
-  return <section aria-label="Pagamentos" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
-    <div className={caixa + " lg:col-start-1 lg:row-start-1"}>
+  return <section aria-label="Pagamentos" className="ui-socios grid min-w-0 grid-cols-1 gap-4">
+    <div className={caixa}>
       <form className="flex flex-wrap items-end gap-2" onSubmit={e => {
         e.preventDefault();
         const quantia = Math.round(Number(new FormData(e.currentTarget).get("reserva")) * 100);
@@ -62,13 +63,13 @@ export function PagamentosSocios({compensados, registrarAporte, aportes, socioId
         <button className={tema.botaoSecundario}>Aplicar reserva</button>
       </form>{erro && !rascunho && !aporteAberto && <p role="alert">{erro}</p>}
     </div>
-    <section className={caixa + " lg:col-start-1 lg:row-start-2"}>
+    <section className={caixa}>
       <header className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-base font-semibold">Sócios</h2>
         <div className="flex flex-wrap gap-2"><button className={tema.botaoPrimario} disabled={!socios.length} onClick={() => { avisar(""); abrirAporte(true); }}>
           <Plus size={14}/>Registrar aporte</button>
         <button className={tema.botaoSecundario} onClick={() => { avisar(""); editar(socios.length ? socios.map((n,i) => ({ ...linha(n,percentuais[i]?.toString()), id:socioIds[i]! })) : [linha()]); }}>
           <Pencil size={14}/>{socios.length ? "Editar sócios" : "Adicionar sócios"}</button></div></header>
-      {socios.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-600">
+      {socios.length ? <TabelaOperacao nome="Participação e balanço"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-600">
         <tr><th className="p-2">Nome</th><th className="p-2 text-right">Participação</th><th className="p-2 text-right">Aportado</th><th className="p-2 text-right">Recebido</th><th className="p-2 text-right" title="Recebido menos aportado">Balanço</th></tr></thead>
         <tbody>{socios.map((nome,i) => {
           const aportado = aportes[i] ?? 0;
@@ -80,10 +81,10 @@ export function PagamentosSocios({compensados, registrarAporte, aportes, socioId
           <td className="p-2 text-right tabular-nums">{dinheiro(aportado)}</td>
           <td className="p-2 text-right tabular-nums">{dinheiro(recebidoSocio)}</td>
           <td className={"whitespace-nowrap p-2 text-right font-medium tabular-nums " + cor}>{balanco > 0 ? "+" : ""}{dinheiro(balanco)}</td></tr>;
-        })}</tbody></table></div>
+        })}</tbody></table></TabelaOperacao>
         : <p className="text-sm text-slate-500">Nenhum sócio cadastrado nesta operação.</p>}
     </section>
-    <section className={caixa + " lg:col-start-2 lg:row-start-1 lg:row-span-2"}><h2 className="text-base font-semibold">Resumo do período</h2>
+    <section className={caixa + " ui-resumo-socios"}><h2 className="text-base font-semibold">Resumo do período</h2>
       {[{titulo:"Receitas", itens:[["Recebido",recebido],["A receber",aReceber]]}, {titulo:"Despesas",itens:[["Pago",pago],["A pagar",aPagar]]}].map(grupo =>
         <div key={grupo.titulo} className="space-y-2 border-b border-slate-100 pb-3"><h3 className="text-sm font-semibold">{grupo.titulo}</h3>
           <dl>{grupo.itens.map(([nome,valor]) => <div className="flex justify-between gap-2 py-1" key={nome}><dt className="text-slate-600">{nome}</dt><dd className="font-medium tabular-nums">{dinheiro(Number(valor))}</dd></div>)}</dl>

@@ -128,6 +128,12 @@ export function SettingsPanel({ onClose, onSaved, onMinhaConta, inline, grupos, 
   }
 
   const ativa = status?.license_tier === "pro" || status?.license_tier === "free";
+  const secoes = SECTIONS.filter(item => (gerenciaSistema || permitidas.includes(item.id))
+    && (item.id !== "grupos" || grupos));
+  function abrirSecao(id: Section) {
+    setSection(id);
+    setCompararPlanos(false);
+  }
   const conteudo = <div className="pagina-painel ajustes-painel">
     <header className="titulo-painel">
       <h1>Configurações</h1>
@@ -142,9 +148,12 @@ export function SettingsPanel({ onClose, onSaved, onMinhaConta, inline, grupos, 
     </header>
     <div className="grade-ajustes">
       <nav aria-label="Seções das configurações">
-        {SECTIONS.filter(item => (gerenciaSistema || permitidas.includes(item.id))
-          && (item.id !== "grupos" || grupos)).map(({ id, label, Icon }) => (
-          <button key={id} onClick={event => { setSection(id); setCompararPlanos(false); event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }} aria-current={section === id ? "page" : undefined}>
+        <select className="ui-campo ajuste-compacto" aria-label="Seção das configurações" value={section}
+          onChange={event => abrirSecao(event.target.value as Section)}>
+          {secoes.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select>
+        {secoes.map(({ id, label, Icon }) => (
+          <button key={id} onClick={event => { abrirSecao(id); event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }} aria-current={section === id ? "page" : undefined}>
             <Icon size={17} />{label}
           </button>
         ))}

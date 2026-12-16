@@ -56,7 +56,7 @@ export function ListaDaHome({
           <h1 className="text-[31px] font-semibold leading-tight tracking-tight text-[#191d26]">
             {trash ? "Lixeira" : subdivision || group || (gruposAtivos ? "Todos os grupos" : "Perfis")}
           </h1>
-          <span className="rounded-[8px] bg-[#f1f3f6] px-2.5 py-1 text-sm font-medium text-[#697282]">{porAba.length}</span>
+          <span className="contagem">{porAba.length}</span>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {!trash && !local.groups.length && onCriarGrupo && <button type="button" className={tema.botaoSecundario} onClick={onCriarGrupo}>Novo grupo</button>}
@@ -100,7 +100,7 @@ export function ListaDaHome({
 
       <div className={grade && !trash && !group ? "grade-perfis" : `lista-perfis overflow-hidden ${tema.cartao}`}>
         <table className="w-full table-fixed text-left">
-          <thead className="h-11 bg-[#f8f9fb] text-[12px] font-medium text-[#666f7d]">
+          <thead className="h-11 text-xs font-medium">
             <tr>
               <th className="w-12 pl-5 pr-2">
                 <input type="checkbox" aria-label="Selecionar todos os perfis visíveis" checked={allChecked} disabled={!porAba.length}

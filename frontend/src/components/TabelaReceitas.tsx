@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Eye, Pencil, Trash2 } from "lucide-react";
 import { CamposLancamento } from "./CamposNovaReceita";
 import { MenuDeAcoes } from "./MenuDeAcoes";
+import { TabelaOperacao } from "./sync/ui";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { tema } from "../lib/temaClocap";
 import type { Lancamento } from "./caixaModelo";
@@ -42,7 +43,7 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
   const mensagem = erro && <p role="alert" className="p-2 text-sm text-rose-700">{erro}</p>;
   return <>
     {!dialogo && mensagem}
-    <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-sm">
+    <TabelaOperacao nome={despesa ? "Lançamentos de despesas" : "Lançamentos de receitas"}><table className="w-full whitespace-nowrap text-left text-sm">
       <thead className="bg-slate-50 text-xs text-slate-600"><tr>
         {[nome,origem,despesa ? "Valor" : "Previsto","Vencimento","Data efetiva","Situação"].map(h => <th key={h} className="p-2.5">{h}</th>)}
         <th><span className="sr-only">Opções</span></th>
@@ -66,7 +67,7 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
             }))}/></td>
         </tr>;
       })}</tbody>
-    </table></div>
+    </table></TabelaOperacao>
     {item && dialogo && <ModalDoPainel title={dialogo.acao === "Ver transação" ? "Ver transação" : dialogo.acao + " " + entidade} onClose={() => abrir(null)}>
       {dialogo.acao === "Editar" ? <form onSubmit={editar}>
         <div className="corpo-modal space-y-4"><CamposLancamento despesa={despesa} item={item} lojas={lojas} simbolo={simbolo} inicial={item.vencimento}/>
@@ -79,7 +80,7 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
       </form> : dialogo.acao === "Excluir" ? <>
         <p className="corpo-modal">Excluir a {entidade} “{item.titulo}” de {dinheiro(item.previsto)}?</p>{mensagem}
         <footer className="rodape-modal"><button className={tema.botaoSecundario} onClick={() => abrir(null)}>Cancelar</button>
-          <button className="rounded-lg bg-rose-700 px-4 text-white" onClick={() => gravar(item.id, () => null)}>Excluir {entidade}</button></footer>
+          <button className={tema.botaoPerigo} onClick={() => gravar(item.id, () => null)}>Excluir {entidade}</button></footer>
       </> : <dl className="corpo-modal space-y-2">
         {Object.entries({[nome]:item.titulo, Descrição:item.descricao || "—", [origem]:despesa ? item.metodoPagamento || "Não informado" : item.origem, ...(despesa && item.origem ? {Fornecedor:item.origem} : {}), ...(despesa ? {Categoria:item.categoria, Conta:item.conta || "Não informada"} : {}), Previsto:dinheiro(item.previsto), Vencimento:dia(item.vencimento),
           Situação:item.data ? concluida : !despesa && item.vencimento < hoje ? "Em atraso" : "Pendente",

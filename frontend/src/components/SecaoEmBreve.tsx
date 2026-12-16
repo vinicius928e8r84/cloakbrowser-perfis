@@ -11,8 +11,8 @@ interface Props {
 export function SecaoEmBreve({ titulo, descricao, icone: Icone, acao }: Props) {
   return (
     <div className="space-y-5">
-      <h1 className="text-[31px] font-semibold leading-tight tracking-tight text-[#191d26]">{titulo}</h1>
-      <section className={`${tema.cartao} max-w-xl p-8 text-center`}>
+      <header className="titulo-painel"><h1>{titulo}</h1></header>
+      <section className={`${tema.cartao} mx-auto max-w-xl p-8 text-center`}>
         <span className="mx-auto grid size-12 place-items-center rounded-[12px] bg-[#eaf3ff]">
           <Icone size={22} aria-hidden="true" className="text-[#0672ea]" />
         </span>

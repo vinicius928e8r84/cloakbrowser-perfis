@@ -103,7 +103,7 @@ export function PaginaDeDocumentos({ perfis, nativo, onEdit, onNew }: {
     .sort((a,b) => Date.parse(b.arquivo.created_at) - Date.parse(a.arquivo.created_at));
   const [limite, setLimite] = useState(30);
 
-  return <div className="pagina-painel">
+  return <div className="pagina-painel ui-documentos">
     <header className="titulo-painel">
       <h1>Documentos</h1>
       <button className={tema.botaoPrimario} disabled={!perfis.length} onClick={() => setAdicionando(true)}><Upload size={17} />Adicionar arquivo</button>
@@ -124,7 +124,7 @@ export function PaginaDeDocumentos({ perfis, nativo, onEdit, onNew }: {
       <section className="bloco-painel mt-[18px] documentos">
         <div className="barra-painel">
           <h2>{ativa?.name ?? "Arquivos recentes"}</h2>
-          {ativa && <button className="text-[#0672ea]" onClick={() => { setPasta(""); setLimite(30); }}>Todos os arquivos</button>}
+          {ativa && <button className={tema.botaoSecundario} onClick={() => { setPasta(""); setLimite(30); }}>Todos os arquivos</button>}
           <label className="busca-painel">
             <Search size={16} />
             <input type="search" placeholder="Buscar arquivos" aria-label="Buscar arquivos" value={busca} onChange={e => { setBusca(e.target.value); setLimite(30); }} />
@@ -151,7 +151,7 @@ export function PaginaDeDocumentos({ perfis, nativo, onEdit, onNew }: {
         <div className="linha-painel justify-between">Perfil<span>{detalhes.perfil.name}</span></div>
         <div className="linha-painel justify-between">Adicionado em<span>{data(detalhes.arquivo,true)}</span></div>
       </div>
-      <footer className="rodape-modal">
+      <footer className="rodape-modal ui-acoes-documento">
         <button className={tema.botaoSecundario + " mr-auto"} onClick={() => onEdit(detalhes.perfil.id)}><Files size={16} />Ver perfil</button>
         {detalhes.arquivo.state === "ready" && <a className={tema.botaoPrimario} download href={api.profileFileUrl(detalhes.perfil.id, detalhes.arquivo.id)}><Download size={16} />Baixar</a>}
       </footer>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { tema } from "../../lib/temaClocap";
 import { ModalDoPainel } from "../ModalDoPainel";
-import { Abas, Bloco, Campo, Metricas, Selo } from "./ui";
+import { Abas, Bloco, Campo, Metricas, RodapeSync, Selo } from "./ui";
 import { hora, type TelaProps } from "./modelo";
 
 export function Pool({ dados, salvar }: TelaProps) {
@@ -36,7 +36,7 @@ export function Pool({ dados, salvar }: TelaProps) {
       </div>
       {aba === "Checkouts" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="ui-checkouts grid gap-4">
             {dados.pool.map((loja) => (
               <div key={loja} className={tema.cartao + " space-y-4 p-5"}>
                 <div className="flex items-center gap-3">
@@ -48,7 +48,7 @@ export function Pool({ dados, salvar }: TelaProps) {
                     {loja === dados.ativo ? "Ativo" : "Reserva"}
                   </Selo>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     disabled={loja === dados.ativo}
                     className={tema.botaoSecundario}
@@ -161,12 +161,14 @@ export function Pool({ dados, salvar }: TelaProps) {
           }
           onClose={() => abrir("")}
         >
-          <div className="grid gap-4 p-5">
-            {modal === "adicionar" ? (
-              <>
+          {modal === "adicionar" ? (
+            <>
+              <div className="corpo-modal grid gap-4">
                 <Campo label="Nome do checkout de teste">
                   <input className={tema.campo} value={nome} onChange={(e) => setNome(e.target.value)} />
                 </Campo>
+              </div>
+              <RodapeSync fechar={() => abrir("")}>
                 <button
                   className={tema.botaoPrimario}
                   disabled={!nome.trim() || dados.pool.includes(nome.trim())}
@@ -177,9 +179,11 @@ export function Pool({ dados, salvar }: TelaProps) {
                 >
                   Adicionar
                 </button>
-              </>
-            ) : modal === "plano" ? (
-              <>
+              </RodapeSync>
+            </>
+          ) : modal === "plano" ? (
+            <>
+              <div className="corpo-modal grid gap-4">
                 {plano.map((p, i) => (
                   <div key={i} className="grid gap-2 rounded-xl bg-[#f6f7fa] p-3">
                     <Campo label={"Checkout da parada " + (i + 1)}>
@@ -208,7 +212,7 @@ export function Pool({ dados, salvar }: TelaProps) {
                         }
                       />
                     </Campo>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {[-1, 1].map((dir) => (
                         <button
                           key={dir}
@@ -242,6 +246,8 @@ export function Pool({ dados, salvar }: TelaProps) {
                 >
                   Adicionar parada
                 </button>
+              </div>
+              <RodapeSync fechar={() => abrir("")}>
                 <button
                   className={tema.botaoPrimario}
                   disabled={plano.some((p) => !Number.isInteger(p.minutos) || p.minutos < 1)}
@@ -252,16 +258,20 @@ export function Pool({ dados, salvar }: TelaProps) {
                 >
                   Salvar plano
                 </button>
-              </>
-            ) : (
-              <>
+              </RodapeSync>
+            </>
+          ) : (
+            <>
+              <div className="corpo-modal grid gap-4">
                 <p>
                   {modal === "excluir"
                     ? "Excluir o plano desta operação?"
                     : "Remover " + nome + " do pool e das paradas?"}
                 </p>
+              </div>
+              <RodapeSync fechar={() => abrir("")}>
                 <button
-                  className={tema.botaoSecundario}
+                  className={tema.botaoPerigo}
                   onClick={() => {
                     const paradas = modal === "excluir" ? [] : dados.plano.filter((p) => p.loja !== nome);
                     salvar({
@@ -275,9 +285,9 @@ export function Pool({ dados, salvar }: TelaProps) {
                 >
                   Confirmar
                 </button>
-              </>
-            )}
-          </div>
+              </RodapeSync>
+            </>
+          )}
         </ModalDoPainel>
       )}
     </>

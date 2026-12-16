@@ -1,5 +1,6 @@
 import { aplicarRascunho, type RascunhoLoja } from "../lib/rascunhoLoja";
 import { usePlano } from "../lib/planoDaConta";
+import { SecoesDoPerfil, type SecaoDoPerfil } from "./SecoesDoPerfil";
 import { ResumoDoPerfil } from "./ResumoDoPerfil";
 import { TagsDoFormulario } from "./TagsDoFormulario";
 import { ProfileFormExtras } from "./ProfileFormExtras";
@@ -49,8 +50,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
   const isEdit = profile !== null;
   const [secao, setSecao] = useState("Geral");
   const essencial = usePlano().plano === "essencial";
-  const sections = ["Perfil", "Logins", "Usuário", "Loja", "Contestação", "Processos", "Arquivos"] as const;
-  const [secaoAtiva, setActiveSection] = useState<typeof sections[number]>(abrirLoja ? "Loja" : abrirArquivos ? "Arquivos" : "Perfil");
+  const [secaoAtiva, setActiveSection] = useState<SecaoDoPerfil>(abrirLoja ? "Loja" : abrirArquivos ? "Arquivos" : "Perfil");
   const activeSection = essencial && secaoAtiva !== "Logins" ? "Perfil" : secaoAtiva;
   const [avisoToken, setAvisoToken] = useState("");
   const [abrirLojaOnline, setAbrirLojaOnline] = useState(false);
@@ -370,7 +370,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
   const nameId = `${formId}-name`;
   const saveButton = (
     <button type="submit" form={formId} disabled={(!!rascunhoLoja && !userInfoLoaded) || saving || saved || sugerindoNome || preparingAttachments || pushingProxy || testingProxy || Boolean(profile?.trava)}
-      className={`btn-primary flex items-center gap-1.5 ${headerActions ? "bg-teal-300 font-semibold text-slate-950 hover:bg-teal-200" : ""}`}>
+      className="btn-primary salvar-perfil">
       {saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
       <span>{saved ? "Salvo" : saving ? "Salvando…" : isEdit ? "Salvar" : coreCreated ? "Tentar novamente" : "Criar perfil"}</span>
     </button>
@@ -389,19 +389,11 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
       )}
 
       {createError && <p role="alert" className="text-sm text-red-400">{createError}</p>}
-      <nav aria-label="Seções do perfil" className="flex flex-wrap gap-1 rounded-xl border border-slate-700/70 bg-[#141c29] p-1.5">
-        {sections.filter(section => !essencial || section === "Perfil" || section === "Logins").map((section) => (
-          <button key={section} type="button" aria-pressed={activeSection === section}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 aria-pressed:bg-teal-950 aria-pressed:text-teal-200"
-            onClick={() => {
-              if (section !== "Logins") setAbrirLojaOnline(false);
-              setActiveSection(section);
-              if (section === "Logins" || section === "Usuário" || section === "Loja" || section === "Processos") void loadUserInfo();
-            }}>
-            {section}
-          </button>
-        ))}
-      </nav>
+      <SecoesDoPerfil atual={activeSection} essencial={essencial} selecionar={section => {
+        if (section !== "Logins") setAbrirLojaOnline(false);
+        setActiveSection(section);
+        if (section === "Logins" || section === "Usuário" || section === "Loja" || section === "Processos") void loadUserInfo();
+      }} />
 
       {avisoToken && <AvisoTokenLoja mensagem={avisoToken} perfil={profile?.id} logins={userInfo.logins}
         aoAtualizar={atualizarCredenciais}
@@ -545,7 +537,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
                 <button
                   type="button"
                   onClick={randomizeSeed}
-                  className="btn-secondary px-2.5"
+                  className="ui-icone"
                   title="Gerar outro valor"
                 >
                   <Dice5 size={18} />

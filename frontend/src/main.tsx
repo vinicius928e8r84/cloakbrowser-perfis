@@ -7,6 +7,10 @@ import "./styles/painel.css";
 import "./styles/paridade.css";
 import "./styles/quadros.css";
 import "./styles/alternadores.css";
+import "./styles/sistema.css";
+import "./styles/editor.css";
+import "./styles/equipe.css";
+import "./styles/operacoes.css";
 import { instalarListas } from "./lib/listasSuspensas";
 import { instalarFoco } from "./lib/focoDoDialogo";
 

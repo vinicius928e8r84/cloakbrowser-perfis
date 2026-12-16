@@ -69,14 +69,14 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
   }
   const acoes = (p: PessoaDoCrm) => <AcoesDoMembro pessoa={p} ator={ator} ocupado={excluindo} editar={editar} excluir={excluir} />;
   return (
-    <div className="pagina-painel">
+    <div className="pagina-painel pagina-equipe">
       {barra && createPortal(<SeletorDeGrupos apenasGrupos {...local} profiles={perfis} group={grupo} subdivision={null}
           onSelect={onGrupo ?? setGrupoLocal} />, barra)}
       <header className="titulo-painel">
         <h1>Membros <span className="contagem">{grupo ? emails.size : pessoas.length}</span></h1>
 
       </header>
-      <div className="acoes-painel mb-3">
+      <div className="barra-painel">
         <label className="busca-painel"><Search size={16} />
           <input type="search" aria-label="Pesquisar membros" placeholder="Buscar membros" value={busca} onChange={e => setBusca(e.target.value)} />
         </label>
@@ -85,7 +85,7 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
       {aviso && <p role="status">{aviso}</p>}
       {carregando && <p role="status">Carregando membros…</p>}
       <GruposDaPaginaDePessoas perfis={perfis} local={local} grupoSelecionado={grupo} subSelecionado={null} pessoas={pessoas} ator={ator} busca={termo} acoes={acoes} />
-      {!grupo && (!ator || ["admin","fundador"].includes(ator.papel)) && semGrupo.some(corresponde) && <section className="bloco-painel">
+      {!grupo && (!ator || ["admin","fundador"].includes(ator.papel)) && semGrupo.some(corresponde) && <section className="bloco-painel sem-grupo-equipe">
         <div className="barra-painel"><h2>Sem grupo</h2></div>
         {semGrupo.filter(corresponde).map(p => <div key={p.id} className="linha-painel">
           {acoes(p)}

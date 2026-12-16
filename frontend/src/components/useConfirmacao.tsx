@@ -24,7 +24,7 @@ export function useConfirmacao() {
     <p className="corpo-modal whitespace-pre-line leading-relaxed text-[#535c6a]">{pergunta.mensagem}</p>
     <footer className="rodape-modal">
       <button type="button" className={tema.botaoSecundario} onClick={() => concluir(false)}>Cancelar</button>
-      <button type="button" className="rounded-[10px] bg-[#cf3039] text-white hover:bg-[#ba2831]"
+      <button type="button" className={tema.botaoPerigo}
         onClick={() => concluir(true)}>{pergunta.acao}</button>
     </footer>
   </ModalDoPainel>;

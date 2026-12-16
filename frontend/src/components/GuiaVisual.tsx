@@ -9,12 +9,16 @@ import { ModalDoPainel } from "./ModalDoPainel";
 const fontes = [
   ["Perfis", "Título da página", 31, 600], ["Editar perfil", "Título do diálogo", 21, 600],
   ["Identificação", "Título da seção", 16, 600], ["Aurora Studio", "Destaque na lista", 14, 600],
-  ["Configurações", "Navegação", 14, 500], ["Novo perfil", "Botão e rótulo", 13, 500],
+  ["Configurações", "Navegação", 14, 500], ["Novo perfil", "Botão principal", 14, 600],
+  ["Cancelar", "Botão secundário", 14, 500], ["Nome", "Rótulo de campo", 13, 500],
   ["Último uso", "Texto auxiliar", 12, 400],
 ] as const;
 const cores = [
-  ["Texto", "#191D26"], ["Secundário", "#717885"], ["Ação", "#0672EA"], ["Seleção", "#EAF3FF"],
-  ["Fundo", "#F6F7FA"], ["Divisória", "#E4E7ED"], ["Sucesso", "#148654"], ["Alerta", "#AD5B04"],
+  ["Texto", "texto", "#191D26", "#F1F3F6"], ["Secundário", "auxiliar", "#687080", "#ADB6C4"],
+  ["Ação", "acao", "#0672EA", "#0672EA"], ["Seleção", "selecao", "#EAF3FF", "#1B3552"],
+  ["Fundo", "fundo", "#F6F7FA", "#101216"], ["Divisória", "borda", "#E4E7ED", "#353B46"],
+  ["Sucesso", "sucesso", "#08794C", "#74DCA9"], ["Alerta", "alerta", "#975510", "#FFC379"],
+  ["Exclusão", "perigo", "#CF3039", "#CF3039"],
 ] as const;
 const paginas: [string, SecaoDaHome][] = [
   ["Perfis", "Overview"], ["Tarefas", "Tarefas"], ["Metas", "Metas"], ["Membros", "Pessoas"],
@@ -31,7 +35,7 @@ export function GuiaVisual({ navegar, componentes }: {
   return <div className="pagina-painel guia-visual">
     <header className="titulo-painel">
       <div><h1>{componentes ? "Componentes" : "Guia visual"}</h1>
-        {!componentes && <p className="mt-2 text-[13px] text-[#717885]">Clocap Browser · Interface desktop</p>}
+        {!componentes && <p className="mt-2 text-[13px] text-[#687080]">Clocap Browser · Web e aplicativo</p>}
       </div>
       <div className="acoes-painel">
         {componentes ? <><button className={tema.botaoSecundario} onClick={() => navegar("Guia visual")}><Palette size={16} />Guia visual</button>{atalho}</> :
@@ -51,9 +55,11 @@ export function GuiaVisual({ navegar, componentes }: {
         </div>)}
       </section>
       <section className="bloco-painel"><h2 className="mb-4">Paleta</h2>
-        {cores.map(([nome, cor]) => <div key={cor} className="flex h-[58px] items-center gap-3">
-          <span className="size-10 rounded-[10px]" style={{ backgroundColor: cor }} />{nome}
-          <span className="ml-auto text-xs text-[#717885]">{cor}</span>
+        {cores.map(([nome, cor, clara, escura]) => <div key={cor} className="flex h-[58px] items-center gap-3">
+          <span className="size-10 rounded-[10px]" style={{ backgroundColor: `var(--ui-${cor})` }} />{nome}
+          <span className="ml-auto text-xs text-[#687080]">
+            <span className="amostra-clara">{clara}</span><span className="amostra-escura">{escura}</span>
+          </span>
         </div>)}
       </section>
     </div>}
@@ -77,10 +83,10 @@ function Amostras() {
         <div className="acoes-painel">
           <button className={tema.botaoPrimario} onClick={() => { alterar(""); informar("O campo de exemplo foi limpo."); }}><Plus size={16} />Novo perfil</button>
           <button className={tema.botaoSecundario} onClick={() => { alterar("Aurora Studio"); informar("Exemplo importado."); }}><Download size={16} />Importar</button>
-          <button className="rounded-[10px] bg-[#cf3039] px-4 py-2.5 text-white" onClick={() => mudar("Arquivado")}>Arquivar</button>
+          <button className={tema.botaoPerigo} onClick={() => mudar("Arquivado")}>Arquivar</button>
         </div>
         <div className="acoes-painel">
-          <button aria-label="Iniciar exemplo" onClick={() => mudar("Aberto")} className="grid size-9 place-items-center rounded-full bg-[#e2f6ec] text-[#148654]"><Play size={16} fill="currentColor" /></button>
+          <button aria-label="Iniciar exemplo" onClick={() => mudar("Aberto")} className="grid size-9 place-items-center rounded-full bg-[#e2f6ec] text-[#08794C]"><Play size={16} fill="currentColor" /></button>
           <button aria-label="Fechar exemplo" onClick={() => mudar("Fechado")} className="grid size-9 place-items-center rounded-full bg-red-50 text-red-600"><Power size={16} /></button>
           <MenuDeAcoes rotulo="Detalhes do exemplo" itens={[{ title: "Ver detalhes", icon: Info, action: () => informar("As ações deste guia afetam só os exemplos.") }]} />
           <button aria-label="Limpar aviso" onClick={() => informar("")} className="grid size-7 place-items-center rounded-full bg-[#eff1f5]"><X size={14} /></button>
@@ -111,11 +117,11 @@ function Amostras() {
           const rotulo = i ? titulo : nome;
           if ((filtro !== "Todos" && filtro !== situacao + "s") || !rotulo?.toLowerCase().includes(busca.toLowerCase())) return null;
           return <div className="linha-painel justify-between" key={titulo}><span>{rotulo}<small>{descricao}</small></span>
-            <span className={situacao === "Aberto" ? "text-xs text-[#148654]" : "text-xs text-[#717885]"}>● {situacao}</span></div>;
+            <span className={situacao === "Aberto" ? "text-xs text-[#08794C]" : "text-xs text-[#687080]"}>● {situacao}</span></div>;
         })}
       </section>
       <section className="bloco-painel space-y-4"><h2>Estados e tags</h2>
-        <div className="acoes-painel text-xs"><span className="text-[#148654]">● Aberto</span><span className="text-[#717885]">● Fechado</span><span className="text-[#ad5b04]">● Aquecendo</span></div>
+        <div className="acoes-painel text-xs"><span className="text-[#08794C]">● Aberto</span><span className="text-[#687080]">● Fechado</span><span className="text-[#ad5b04]">● Aquecendo</span></div>
         <div className="acoes-painel">{["Shopify","Meta","Google","TikTok","Stripe","Social","Loja","Teste"].map(tag => <Etiqueta key={tag} tag={tag} color={null} />)}</div>
       </section>
       <section className="bloco-painel space-y-4"><h2>Ícones e avatares</h2>

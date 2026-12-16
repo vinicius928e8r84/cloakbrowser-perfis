@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { ArrowRight, Package, Plus, Trash2 } from "lucide-react";
 import { tema } from "../../lib/temaClocap";
 import { ModalDoPainel } from "../ModalDoPainel";
-import { Abas, Bloco, Busca, Campo, Metricas, Selo } from "./ui";
+import { Abas, Bloco, Busca, Campo, Metricas, RodapeSync, Selo, TabelaOperacao } from "./ui";
 import { moeda, type Produto, type TelaProps } from "./modelo";
 
 function Editor({ p, fechar, gravar }: { p: Produto; fechar: () => void; gravar: (p: Produto) => void }) {
@@ -23,7 +23,7 @@ function Editor({ p, fechar, gravar }: { p: Produto; fechar: () => void; gravar:
   }
   return (
     <ModalDoPainel title={p.titulo} onClose={fechar} wide>
-      <div className="grid gap-5 p-5">
+      <div className="corpo-modal grid gap-5">
         <Abas itens={["Geral", "Variantes", "Imagens"]} valor={aba} alterar={tab} />
         {aba === "Geral" && (
           <>
@@ -84,19 +84,16 @@ function Editor({ p, fechar, gravar }: { p: Produto; fechar: () => void; gravar:
             </button>
           </>
         )}
-        <footer className="flex justify-end gap-2">
-          <button className={tema.botaoSecundario} onClick={fechar}>
-            Cancelar
-          </button>
-          <button
-            disabled={!draft.titulo.trim()}
-            className={tema.botaoPrimario}
-            onClick={() => gravar(draft)}
-          >
-            Salvar
-          </button>
-        </footer>
       </div>
+      <RodapeSync fechar={fechar}>
+        <button
+          disabled={!draft.titulo.trim()}
+          className={tema.botaoPrimario}
+          onClick={() => gravar(draft)}
+        >
+          Salvar
+        </button>
+      </RodapeSync>
     </ModalDoPainel>
   );
 }
@@ -235,7 +232,7 @@ export function Mapeamento({ dados, salvar }: TelaProps) {
       </div>
       {mensagem && <p role="status">{mensagem}</p>}
       <Bloco titulo={"Variantes mapeadas · " + lista.length}>
-        <div className="overflow-x-auto">
+        <TabelaOperacao nome="Mapeamentos de variantes">
           <table className="w-full text-left text-sm">
             <thead>
               <tr>
@@ -265,7 +262,7 @@ export function Mapeamento({ dados, salvar }: TelaProps) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaOperacao>
         {!filtrados.length && <p>Nenhum vínculo encontrado.</p>}
       </Bloco>
       {modal && (
@@ -273,9 +270,9 @@ export function Mapeamento({ dados, salvar }: TelaProps) {
           title={modal === "novo" ? "Novo mapeamento" : "Excluir mapeamento"}
           onClose={() => abrir("")}
         >
-          <div className="grid gap-4 p-5">
-            {modal === "novo" ? (
-              <>
+          {modal === "novo" ? (
+            <>
+              <div className="corpo-modal grid gap-4">
                 {[
                   ["ID da variante na vitrine", origem, v],
                   ["ID da variante no checkout", destino, c],
@@ -290,6 +287,8 @@ export function Mapeamento({ dados, salvar }: TelaProps) {
                   </Campo>
                 ))}
                 {lista.some((m) => m.origem === origem) && <p>Esta variante já tem um vínculo.</p>}
+              </div>
+              <RodapeSync fechar={() => abrir("")}>
                 <button
                   className={tema.botaoPrimario}
                   disabled={
@@ -299,19 +298,23 @@ export function Mapeamento({ dados, salvar }: TelaProps) {
                 >
                   Salvar mapeamento
                 </button>
-              </>
-            ) : (
-              <>
+              </RodapeSync>
+            </>
+          ) : (
+            <>
+              <div className="corpo-modal grid gap-4">
                 <p>Excluir o vínculo de {nome(modal)} nesta prévia?</p>
+              </div>
+              <RodapeSync fechar={() => abrir("")}>
                 <button
-                  className={tema.botaoSecundario}
+                  className={tema.botaoPerigo}
                   onClick={() => alterar(lista.filter((m) => m.origem !== modal))}
                 >
                   Confirmar exclusão
                 </button>
-              </>
-            )}
-          </div>
+              </RodapeSync>
+            </>
+          )}
         </ModalDoPainel>
       )}
     </>
@@ -349,7 +352,7 @@ export function Comparacao({ dados }: TelaProps) {
               {!c ? "Sem mapa" : c.preco !== p.preco ? "Preço diferente" : "Mapeado"}
             </Selo>
           </div>
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <div className="ui-comparacao grid items-center gap-3">
             {[p, c].map((prod, i) => (
               <div key={i} className="contents">
                 {i === 1 && <ArrowRight size={16} />}

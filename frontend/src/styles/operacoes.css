@@ -1,0 +1,222 @@
+.ui-financeiro,
+.ui-sync,
+.ui-documentos {
+  min-width: 0;
+  container: operacao / inline-size;
+  color: var(--ui-texto);
+}
+
+.ui-abas-operacao {
+  background: var(--ui-neutro);
+}
+
+.ui-abas-operacao button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+
+.ui-financeiro select.appearance-none {
+  padding-right: 36px;
+}
+
+.ui-financeiro :is(.ui-totais-financeiros, .ui-pendencias, .ui-vendas),
+.ui-sync .ui-checkouts,
+.ui-grade-desempenho {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ui-grade-desempenho {
+  display: grid;
+  align-items: start;
+  margin-top: 16px;
+  gap: 16px;
+}
+
+.ui-desempenho > summary {
+  font-size: 16px;
+  color: var(--ui-texto);
+}
+
+.ui-desempenho > summary::marker {
+  color: var(--ui-auxiliar);
+}
+
+.ui-desempenho > summary:hover {
+  color: var(--ui-link);
+}
+
+.ui-tabela-operacao {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid var(--ui-borda);
+  border-radius: var(--ui-raio);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-auxiliar) transparent;
+}
+
+.ui-tabela-operacao:focus-visible {
+  outline: 2px solid var(--ui-acao);
+  outline-offset: 2px;
+}
+
+.ui-tabela-operacao table {
+  width: 100%;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-rotulo);
+}
+
+.ui-tabela-operacao :is(th, td) {
+  padding: 10px 12px;
+}
+
+.ui-desempenho .ui-tabela-operacao :is(th, td) {
+  padding-inline: 8px;
+}
+
+.ui-tabela-operacao thead th {
+  background: var(--ui-neutro);
+  font-weight: 600;
+  color: var(--ui-rotulo);
+  font-size: 12px;
+}
+
+.ui-tabela-operacao tbody tr {
+  border: 0;
+  border-top: 1px solid var(--ui-borda);
+}
+
+.ui-tabela-operacao tbody tr:is(:hover, :focus-within) {
+  background: var(--ui-fundo);
+}
+
+.ui-tabela-operacao tbody :is(td, th):first-child {
+  max-width: 260px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  color: var(--ui-texto);
+}
+
+.ui-tabela-operacao .ui-custo-operacao {
+  width: 104px;
+  text-align: right;
+}
+
+.ui-calendario-caixa {
+  border-color: var(--ui-borda);
+  background: var(--ui-painel);
+  color: var(--ui-texto);
+}
+
+.ui-financeiro button.input.flex {
+  display: flex;
+  min-height: var(--ui-altura);
+}
+
+.ui-socios dd {
+  white-space: nowrap;
+}
+
+.ui-sync .ui-comparacao {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.ui-sync .ui-comparacao b {
+  white-space: nowrap;
+}
+
+.ui-sync .corpo-modal :is(label, select, input, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-documentos .pastas-documentos button[aria-pressed="true"] {
+  background: var(--ui-selecao);
+  border-color: var(--ui-acao);
+  color: var(--ui-link);
+}
+
+.ui-documentos .documentos .barra-painel h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-documentos .documentos .barra-painel .busca-painel {
+  flex: 1 1 216px;
+  max-width: 296px;
+}
+
+.ui-acoes-documento :is(button, a[download]) {
+  min-height: var(--ui-altura);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+@container operacao (max-width: 440px) {
+  .ui-financeiro > .ui-abas-operacao {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .ui-documentos .documentos .barra-painel .busca-painel,
+  .ui-sync .busca-painel {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .ui-sync .ui-comparacao {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-comparacao svg {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+
+  .ui-desempenho,
+  .ui-desempenho .bloco-painel,
+  .ui-desempenho section[aria-label] {
+    padding: 12px;
+  }
+}
+
+@container operacao (min-width: 620px) {
+  .ui-financeiro .ui-pendencias,
+  .ui-sync .ui-checkouts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container operacao (min-width: 700px) {
+  .ui-financeiro .ui-totais-financeiros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container operacao (min-width: 920px) {
+  .ui-financeiro .ui-vendas,
+  .ui-financeiro .ui-socios {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .ui-financeiro .ui-socios {
+    grid-template-rows: auto 1fr;
+  }
+
+  .ui-resumo-socios {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+
+@container operacao (min-width: 1100px) {
+  .ui-grade-desempenho {
+    grid-template-columns: minmax(300px, 1fr) minmax(0, 2.35fr);
+  }
+}

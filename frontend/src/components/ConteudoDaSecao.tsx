@@ -46,7 +46,7 @@ export function ConteudoDaSecao({ barraDePessoas, grupoMembros, onGrupoMembros, 
   if (sync) return <PaginaSync secao={sync.name} />;
   const opcao = [...itensMarketing, { name: "Pixel", Icon: Scan }]
     .find(({ name }) => name === section);
-  if (opcao) return <div className="p-8"><SecaoEmBreve titulo={section}
+  if (opcao) return <div className="pagina-painel"><SecaoEmBreve titulo={section}
     descricao="O conteúdo desta seção será definido em breve." icone={opcao.Icon} /></div>;
   return <PaginasDeLoja perfis={perfis} fabrica={section === "Store Factory"} editar={onEdit}
     novo={onNew} trocar={() => onNavigate(section === "Lojas" ? "Store Factory" : "Lojas")} />;

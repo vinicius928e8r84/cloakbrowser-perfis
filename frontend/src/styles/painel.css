@@ -17,7 +17,7 @@
 .bloco-painel h2,.bloco-painel h3 { font-size:16px; font-weight:600; letter-spacing:-.025em }
 .contagem { display:inline-flex; justify-content:center; align-items:center; padding:0 7px; font-size:12px; font-weight:500; letter-spacing:0; border-radius:7px; min-width:22px; height:22px; background:#e9ecf1; color:#657081 }
 h1 .contagem { min-width:28px; height:28px; font-size:14px; background:#f1f3f6 }
-.busca-painel { display:flex; align-items:center; gap:8px; height:38px; width:min(252px,100%); padding:0 12px; border:1px solid #dce1ea; border-radius:10px; color:#818895; background:white }
+.busca-painel { display:flex; align-items:center; gap:8px; height:var(--ui-altura); width:min(252px,100%); padding:0 12px; border:1px solid #dce1ea; border-radius:10px; color:#818895; background:white }
 .busca-painel:focus-within { border-color:#0672ea; box-shadow:0 0 0 3px #0672ea18 }
 .busca-painel input { min-width:0; flex:1; font-size:13px; color:#191d26; outline:none }
 .busca-painel input::placeholder { color:#818895 }
@@ -40,12 +40,11 @@ dialog.modal-painel[open] { border:0; font-size:14px; box-shadow:0 18px 65px #18
 dialog.modal-painel::backdrop { background:rgba(15,27,46,.24); backdrop-filter:none }
 dialog.modal-painel[open] > header { padding:21px 24px 0 }
 dialog.modal-painel > header h2 { line-height:31px; letter-spacing:-.035em }
-dialog.modal-painel[open] > header button[aria-label=Fechar] { width:30px; height:30px }
+dialog.modal-painel[open] > header button[aria-label=Fechar] { width:32px; height:32px }
 dialog.modal-grupos[open] { max-width:min(100% - 24px,480px) }
 dialog.modal-tarefa[open] { max-width:min(100% - 24px,650px) }
 .corpo-modal { padding:19px 24px 25px }
 .rodape-modal { justify-content:flex-end; border-top:1px solid #e4e7ed; padding:16px 24px; gap:10px }
-.rodape-modal button,.barra-painel button:not([aria-pressed]),.linha-painel button:not([aria-label]) { font-size:13px; font-weight:500; padding-inline:14px; height:38px; box-shadow:0 1px 3px #19233108 }
 .corpo-modal .input,.bloco-painel .input { height:40px; border-color:#dbe1ea; box-shadow:0 1px 3px #18233708 }
 .corpo-modal textarea.input,.bloco-painel textarea.input { height:auto }
 .corpo-modal .label,.bloco-painel .label { margin-bottom:6px; color:#414856; line-height:18px }
@@ -86,7 +85,7 @@ dialog.modal-tarefa[open] { max-width:min(100% - 24px,650px) }
 .grade-ajustes .bloco-painel :is(.text-gray-400,.text-gray-500,.text-slate-400) { color:#697180 }
 .grade-ajustes .bloco-painel :is(.text-gray-200,.text-slate-200,.text-gray-300) { color:#303643 }
 .grade-ajustes .bloco-painel .text-green-300 { color:#08794c }
-.segmentos { display:flex; padding:3px; gap:1px; background:#eff1f5; border-radius:10px }
+.segmentos { display:flex; padding:4px; gap:1px; background:#eff1f5; border-radius:10px }
 .segmentos button { font-size:13px; font-weight:500; color:#687080; height:32px; padding:0 13px; border-radius:8px }
 .segmentos button[aria-pressed=true] { color:#191d26; background:white; box-shadow:0 1px 3px #10182812 }
 .quadro-tarefas,.grade-metas { display:grid; gap:18px; grid-template-columns:repeat(3,minmax(0,1fr)) }
@@ -113,7 +112,6 @@ dialog.modal-tarefa[open] { max-width:min(100% - 24px,650px) }
   .pagina-painel { padding:18px 14px 28px }
   .titulo-painel { margin-bottom:18px }
   .titulo-painel h1 { font-size:24px; gap:6px }
-  .titulo-painel button { font-size:13px; padding-inline:10px }
   .bloco-painel { padding:16px }
   .bloco-painel .linha-painel { gap:9px; padding:12px 0; flex-wrap:wrap }
   .linhas-ajustes .linha-painel button { padding-inline:10px }
@@ -137,16 +135,12 @@ dialog.modal-tarefa[open] { max-width:min(100% - 24px,650px) }
   .barra-superior .status-painel { display:none }
 }
 @media(max-width:410px) {
-  .modal-grupos .rodape-modal button { font-size:12px; padding-inline:8px }
   .modal-grupos .rodape-modal button svg { display:none }
 }
 
-.rodape-modal button,.barra-painel button:not([aria-pressed]) { white-space:nowrap }
 .modal-grupos .rodape-modal { justify-content:space-between }
 .linha-licenca { margin-top:31px; min-height:44px }
 .linha-chave + .linha-chave { border-top:1px solid #ebedf1 }
-.grade-ajustes .linha-painel button,.ajustes-grupos .rodape-modal button { padding-inline:11px; height:32px; font-size:12px; border-radius:9px }
-.ajustes-grupos .rodape-modal button:last-child { color:#0672ea; background:#eaf3ff }
 .grade-ajustes .linha-painel > img { width:38px }
 .online-painel { display:inline-flex; align-items:center; gap:7px; font-size:12px; color:#08794c }
 .online-painel::before { content:""; width:7px; height:7px; background:#17b67c; border-radius:50% }

@@ -29,3 +29,13 @@ Preconditions: `doctor <run-id>` green after `subir`; data folder empty.
 - The test engine has no key on purpose, so `No key` and `No license key set` are what it must show; they are not a failure.
 - On Linux the helper reports the host as `macos` (the Manager has no native Linux mode, only Docker): the screen is the Mac one.
 - The first `GET /api/status` after start can take seconds while the Manager checks the engine; `subir` only says `pronto` after it answers.
+
+## Padrão visual do painel web
+
+Na instância isolada, entre com a conta Pro de teste do sistema e confira a patente após recarregar. Prepare perfis, um grupo, tarefas e uma operação de demonstração. Faça as verificações nos dois temas, em 1440, 768 e 390 px de largura.
+
+- Em Perfis, confira que a busca e os botões com texto medem 40 px de altura, com raio de 10 px. Ações por ícone medem 32 px com raio de 8 px. Confira o foco com Tab, troque entre lista e grade e abra o seletor de grupos.
+- Em Tarefas, abra um cartão e depois uma nova tarefa. Compare o rodapé com os de Metas e Documentos. Confira se as ações continuam acessíveis após rolar.
+- Abra um perfil e role Preferências. O cabeçalho deve ficar acima das abas. No celular, escolha Loja no seletor de seções, abra Produtos e edite o primeiro produto. Feche sem salvar.
+- No Financeiro de demonstração, confira os valores no resumo e abra Receitas e Despesas. A tabela pode rolar internamente. A página deve manter a largura da janela. Com o calendário aberto em Adicionar receita, um clique em Cancelar fecha o diálogo.
+- Confira o seletor de seções nas Configurações do celular. Em Minha conta, abra Índice de telas, troque o tema no Guia visual e compare os códigos da paleta com as amostras. Teste os botões de Componentes sem enviar dados.

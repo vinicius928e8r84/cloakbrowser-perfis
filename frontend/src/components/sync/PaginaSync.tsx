@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { tema } from "../../lib/temaClocap";
 import { Layers } from "lucide-react";
 import { useOperacoes, type Operacao } from "../SeletorDeOperacoes";
 import type { itensSync } from "../MenuDaHome";
@@ -47,7 +48,7 @@ function OperacaoSync({ secao, op }: { secao: Secao; op: Operacao }) {
 export function PaginaSync({ secao }: { secao: Secao }) {
   const { selecionada } = useOperacoes();
   return (
-    <section className="pagina-painel space-y-5 text-sm text-[#303643]">
+    <section className="pagina-painel ui-sync space-y-5">
       <header className="titulo-painel flex flex-wrap items-center justify-between gap-3">
         <h1>{secao}</h1>
         <Selo cor="cinza">Prévia local</Selo>
@@ -55,7 +56,7 @@ export function PaginaSync({ secao }: { secao: Secao }) {
       {selecionada ? (
         <OperacaoSync key={selecionada.id} op={selecionada} secao={secao} />
       ) : (
-        <div className="grid justify-items-center gap-3 rounded-[15px] border border-[#eaecf0] px-4 py-12 text-center">
+        <div className={tema.cartao + " grid justify-items-center gap-3 px-4 py-12 text-center"}>
           <span className="icone-tile">
             <Layers size={22} />
           </span>

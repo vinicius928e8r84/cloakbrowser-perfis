@@ -2,22 +2,19 @@ import type { ItemDoLote } from "./loteApi";
 
 export const tema = {
   texto: "text-[#191d26]",
-  secundario: "text-[#717885]",
+  secundario: "text-[#687080]",
   acao: "text-[#0672ea]",
   borda: "border-[#e4e7ed]",
   fundo: "bg-[#f6f7fa]",
-  cartao: "rounded-[15px] border border-[#eaecf0] bg-white",
-  botaoPrimario:
-    "flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-[#0672ea] px-4 text-sm font-semibold text-white hover:bg-[#0561c9] disabled:opacity-50",
-  botaoSecundario:
-    "flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[#e4e7ed] bg-white px-4 text-sm font-medium text-[#303643] hover:bg-[#f6f7fa] disabled:opacity-50",
-  botaoIcone:
-    "grid size-8 place-items-center rounded-[8px] text-[#414856] hover:bg-[#eff1f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0672ea]",
-  campo:
-    "h-10 w-full rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-sm text-[#191d26] outline-none placeholder:text-[#818895] focus:border-[#0672ea]",
+  cartao: "ui-cartao",
+  botaoPrimario: "btn-primary",
+  botaoSecundario: "btn-secondary",
+  botaoIcone: "ui-icone",
+  botaoPerigo: "btn-danger",
+  campo: "ui-campo",
   rotulo: "block text-[13px] font-medium text-[#303643]",
-  abaAtiva: "bg-white text-[#1b202a] shadow-[0_1px_2px_rgba(16,24,40,0.06)]",
-  abaInativa: "text-[#68707e] hover:text-[#1b202a]",
+  abaAtiva: "ui-aba-ativa",
+  abaInativa: "ui-aba-inativa",
 } as const;
 
 const paleta: { fundo: string; texto: string }[] = [

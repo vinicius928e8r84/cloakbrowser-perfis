@@ -80,25 +80,25 @@ function CartaoDaLinha({ tarefa, onAbrir, pessoas }: { tarefa: Tarefa; pessoas: 
       aria-label={`Abrir tarefa ${tarefa.titulo}`}
       onClick={() => onAbrir(tarefa.id)}
       onKeyDown={(evento) => { if (evento.key === "Enter") onAbrir(tarefa.id); }}
-      className={`cartao-tarefa relative ${tarefa.pode_editar ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"} rounded-[13px] border border-[#eaecf0] bg-white p-4 text-left shadow-[0_1px_2px_rgba(16,24,40,0.04)] ${isDragging ? "opacity-60 z-10" : ""}`}
+      className={`cartao-tarefa relative ${tarefa.pode_editar ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"} text-left ${isDragging ? "opacity-60 z-10" : ""}`}
       {...attributes}
       aria-disabled={undefined}
       {...listeners}
     >
-      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+      <div className="selos-tarefa">
         {perfil && (
-          <span className="inline-flex items-center rounded-[6px] px-2 py-0.5 text-[12px] font-medium" style={estiloDaEtiqueta(perfil.rotulo)}>
+          <span style={estiloDaEtiqueta(perfil.rotulo)}>
             {perfil.rotulo}
           </span>
         )}
         {tarefa.prioridade !== "baixa" && tarefa.prioridade !== "media" && (
-          <span className="inline-flex items-center rounded-[6px] px-2 py-0.5 text-[12px] font-medium" style={estiloDoSelo(prioridade.fundo, prioridade.texto)}>
+          <span className="prioridade-tarefa" style={estiloDoSelo(prioridade.fundo, prioridade.texto)}>
             {tarefa.prioridade}
           </span>
         )}
       </div>
-      <p className="text-sm font-semibold leading-snug text-[#191d26]">{tarefa.titulo}</p>
-      <div className="mt-3 flex items-center gap-2 text-[12px] text-[#717885]">
+      <p className="text-sm font-semibold leading-snug">{tarefa.titulo}</p>
+      <div className="resumo-tarefa">
         <CalendarDays size={13} aria-hidden="true" />
         <span className={atrasada ? "font-medium text-[#bf3854]" : undefined}>{rotuloPrazo(tarefa.prazo)}</span>
         {tarefa.comentarios > 0 && (
@@ -136,18 +136,18 @@ function ColunaDoQuadro({
     <section
       ref={setNodeRef}
       aria-label={`Coluna ${rotulo}`}
-      className={`coluna-tarefas flex min-h-[180px] flex-col gap-2.5 rounded-[16px] border p-3 transition-colors ${isOver ? "border-[#0672ea] bg-[#eaf3ff]" : "border-transparent bg-[#f6f7fa]"}`}
+      className="coluna-tarefas" data-recebe-tarefa={isOver || undefined}
     >
-      <header className="flex items-center gap-2 px-1 pb-1">
-        <span className="size-[7px] rounded-full" style={{ backgroundColor: corDoEstado[estado] }} aria-hidden="true" />
-        <h3 className="text-sm font-semibold text-[#191d26]">{rotulo}</h3>
-        <span className="rounded-[7px] bg-[#e9ebf0] px-1.5 py-0.5 text-[11px] font-medium text-[#687080]">{tarefas.length}</span>
-        {onCriar && <button type="button" className={`${tema.botaoIcone} ml-auto size-8`} aria-label={`Adicionar tarefa em ${rotulo}`} title="Adicionar tarefa" onClick={onCriar}>
+      <header className="flex items-center gap-2 px-1">
+        <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: corDoEstado[estado] }} aria-hidden="true" />
+        <h3 className="text-sm font-semibold">{rotulo}</h3>
+        <span className="total-tarefas">{tarefas.length}</span>
+        {onCriar && <button type="button" className={tema.botaoIcone} aria-label={`Adicionar tarefa em ${rotulo}`} title="Adicionar tarefa" onClick={onCriar}>
           <Plus size={16} aria-hidden="true" />
         </button>}
       </header>
       {tarefas.map((tarefa) => <CartaoDaLinha pessoas={pessoas} key={tarefa.id} tarefa={tarefa} onAbrir={onAbrir} />)}
-      {tarefas.length === 0 && <p className="px-1 text-[12px] text-[#818895]">Nada aqui.</p>}
+      {tarefas.length === 0 && <p className="auxiliar-equipe px-1 text-xs">Nada aqui.</p>}
     </section>
   );
 }
@@ -253,7 +253,7 @@ export function QuadroDeTarefas({ grupo, gruposDosPerfis, perfis, usuarioId, onM
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   return (
-    <div className="pagina-painel">
+    <div className="pagina-painel pagina-equipe">
       <header className="titulo-painel">
         <h1>Tarefas</h1>
         {podeCriar && <button type="button" className={tema.botaoPrimario} onClick={() => setCriando({ estado: "a_fazer" })}>
@@ -272,21 +272,20 @@ export function QuadroDeTarefas({ grupo, gruposDosPerfis, perfis, usuarioId, onM
           {onMetas && <button className={tema.botaoSecundario} onClick={onMetas}><Target size={16} />Ver metas</button>}
         </div>
       </div>
-      {filtros && <div className="acoes-painel mb-4">
-        <label className="flex h-[38px] w-[240px] items-center gap-2 rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-[#818895] focus-within:border-[#0672ea]">
+      {filtros && <div className="filtros-tarefas">
+        <label className="busca-painel">
           <Search size={16} aria-hidden="true" />
           <input
             type="search"
             aria-label="Pesquisar tarefas"
             placeholder="Buscar tarefas"
-            className="h-full w-full bg-transparent text-[13px] text-[#191d26] outline-none placeholder:text-[#818895]"
             value={filtro.busca}
             onChange={(evento) => setFiltro({ ...filtro, busca: evento.target.value })}
           />
         </label>
         {!minhas && <select
           aria-label="Filtrar por responsável"
-          className="h-[38px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-[13px] text-[#303643] outline-none"
+          className="input"
           value={filtro.responsavel}
           onChange={(evento) => setFiltro({ ...filtro, responsavel: evento.target.value })}
         >
@@ -295,36 +294,36 @@ export function QuadroDeTarefas({ grupo, gruposDosPerfis, perfis, usuarioId, onM
         </select>}
         <select
           aria-label="Filtrar por prioridade"
-          className="h-[38px] rounded-[10px] border border-[#e4e7ed] bg-white px-3 text-[13px] text-[#303643] outline-none"
+          className="input"
           value={filtro.prioridade}
           onChange={(evento) => setFiltro({ ...filtro, prioridade: evento.target.value as Prioridade | "" })}
         >
           <option value="">Qualquer prioridade</option>
           {prioridades.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
         </select>
-        <label className="flex items-center gap-2 text-[12px] text-[#414856]">
-          <input type="checkbox" checked={filtro.soAtrasadas} className="size-4 rounded-[4px] border-[#d3d8e0]"
+        <label>
+          <input type="checkbox" checked={filtro.soAtrasadas}
             onChange={(evento) => setFiltro({ ...filtro, soAtrasadas: evento.target.checked })} />
           Só atrasadas
         </label>
-        <label className="flex items-center gap-2 text-[12px] text-[#414856]">
-          <input type="checkbox" checked={mostrarCanceladas} className="size-4 rounded-[4px] border-[#d3d8e0]"
+        <label>
+          <input type="checkbox" checked={mostrarCanceladas}
             onChange={(evento) => setMostrarCanceladas(evento.target.checked)} />
           Mostrar canceladas
         </label>
-        <label className="flex items-center gap-2 text-xs">
+        <label>
           <input type="checkbox" checked={!!temRevisao || revisao} disabled={temRevisao} onChange={e => setRevisao(e.target.checked)} />
           Mostrar revisão
         </label>
       </div>}
 
       {erro && <p role="alert" className="text-[13px] text-[#ad5b04]">{erro}</p>}
-      {tarefas === null && <p className="text-[13px] text-[#717885]">Carregando tarefas…</p>}
+      {tarefas === null && <p className="auxiliar-equipe text-[13px]">Carregando tarefas…</p>}
       {tarefas !== null && semFiltro === 0 && (
-        <p className="text-[13px] text-[#717885]">Nenhuma tarefa ainda.{podeCriar && " Comece com “Nova tarefa”."}</p>
+        <p className="auxiliar-equipe text-[13px]">Nenhuma tarefa ainda.{podeCriar && " Comece com “Nova tarefa”."}</p>
       )}
       {tarefas !== null && semFiltro > 0 && filtradas === 0 && (!minhas || usuarioId) && (
-        <p className="text-[13px] text-[#717885]">Nenhuma tarefa corresponde aos filtros.</p>
+        <p className="auxiliar-equipe text-[13px]">Nenhuma tarefa corresponde aos filtros.</p>
       )}
 
       <DndContext sensors={sensors} onDragEnd={aoSoltar}>

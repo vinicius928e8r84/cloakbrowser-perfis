@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Store } from "lucide-react";
 import { useId, useState } from "react";
 import { camposGeraveisBranding, storeInfoFields, userInfoFields, type DadosUsuario, type GeracaoLoja, type ImagemBranding, type StoreGeneration } from "../lib/api";
 import { idiomasLoja, moedasLoja, opcoesFuso } from "../lib/catalogoLoja";
@@ -76,15 +76,16 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
 
   return (
     <fieldset disabled={disabled} className="editor-loja min-w-0">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2" role="group" aria-label="Ações da loja">
+      <div className="acoes-editor-loja" role="group" aria-label="Ações da loja">
       <div className="segmentos abas-loja" role="group" aria-label="Seções da loja">
         {abas.map(item => <button key={item} type="button" aria-pressed={aba === item}
           disabled={!fluxoAtual && item !== "Conta" && item !== "Resultado"}
           onClick={() => setAba(item)}>{item}</button>)}
       </div>
       <div className="flex justify-end">
-        <button type="button" className="btn-primary" disabled={!fluxoAtual || geracao?.etapa === "running"}
+        <button type="button" className="btn-secondary" disabled={!fluxoAtual || geracao?.etapa === "running"}
           onClick={() => onGerar({ ...config, enabled: true })}>
+          <Store size={16} aria-hidden="true" />
           {geracao?.etapa === "running" ? "Gerando loja…" : profileId ? "Gerar loja" : "Criar perfil e gerar loja"}
         </button>
       </div>

@@ -16,7 +16,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
   const situacao = encontrado ? "encontrado" : procurado ? "não encontrado" : "ainda não procurado";
   const Icone = encontrado ? Check : procurado ? CircleX : Clock3;
   return (
-    <section aria-label="Processos" className="grid gap-3 text-sm">
+    <section aria-label="Processos" className="processos-perfil grid gap-3 text-sm">
       {["Perfil", "Logins", "Usuário", "Loja"].map(nome => (
         <details key={nome} className="group rounded-[15px] border border-border">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[15px] px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
@@ -42,8 +42,8 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
           ) : <div className="min-h-16 border-t border-border" />}
         </details>
       ))}
-      {detalhe && <ModalDoPainel title={`Detalhes de ${detalhe}`} claro={false} onClose={() => setDetalhe(null)}>
-        <div className="grid min-h-24 gap-4 p-5">
+      {detalhe && <ModalDoPainel title={`Detalhes de ${detalhe}`} className="modal-processo" onClose={() => setDetalhe(null)}>
+        <div className="corpo-modal grid gap-4">
           <p role="status" className="flex items-center gap-3">
             <Icone size={18} aria-hidden="true" className={encontrado ? "text-emerald-500" : procurado ? "text-red-500" : "text-slate-400"} />
             <span>{detalhe} {situacao}</span>

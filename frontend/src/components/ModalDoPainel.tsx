@@ -39,7 +39,7 @@ export function ModalDoPainel({ title, children, onClose, wide = false, claro = 
         <h2 className={`text-[21px] ${claro ? "font-semibold text-[#191d26]" : "font-semibold"}`}>{title}</h2>
         <div className="ml-2 flex shrink-0 items-center gap-2">
           {actionRef && <div ref={actionRef} />}
-          <button type="button" className={claro ? "grid size-8 place-items-center rounded-[8px] text-[#414856] hover:bg-[#eff1f5]" : "btn-secondary"} aria-label="Fechar" onClick={onClose}><X size={16} /></button>
+          <button type="button" className="ui-icone" aria-label="Fechar" onClick={onClose}><X size={16} /></button>
         </div>
       </header>
       {children}

@@ -4,7 +4,7 @@ import { Caixa } from "./Caixa";
 import { ChevronDown, Store } from "lucide-react";
 import { useOperacoes, type Operacao } from "./SeletorDeOperacoes";
 import { tema } from "../lib/temaClocap";
-import { Abas, Bloco, Selo } from "./sync/ui";
+import { Abas, Bloco, Selo, TabelaOperacao } from "./sync/ui";
 import { inicial, type Dados } from "./sync/modelo";
 
 const etapas = ["Visitantes", "Adicionaram ao carrinho", "Iniciaram checkout", "Pagaram",
@@ -62,7 +62,7 @@ export function PaginaFinanceiro() {
   const [aba, selecionarAba] = useState("Visão geral");
   const [visita, novaVisita] = useState(0);
   const demo = selecionada && ["demo-local", "demo-reserva"].includes(selecionada.id);
-  return <section className="pagina-painel space-y-5 text-sm text-[#303643]">
+  return <section className="pagina-painel ui-financeiro space-y-5">
     <header className="titulo-painel flex flex-wrap items-center justify-between gap-3">
       <h1>Financeiro</h1>
       {selecionada && <Selo>{demo ? "Demonstração · dados de exemplo" : "Dados manuais"}</Selo>}
@@ -149,17 +149,17 @@ function ResumoOperacao({ op, codigo, periodo, aba, selecionar }: { op: Operacao
     definir(atualizado);
   }
   return <Caixa socioIds={base.socioIds ?? base.socios.map((_,i) => "socio-" + i)} socios={base.socios} percentuais={base.percentuais ?? (demo && base.socios.join("|") === "Marina|Rafael" ? [50, 50] : [])} salvarSocios={salvarSocios} moeda={moeda} simbolo={simbolo} lojas={catalogo.pool} operacao={op.id} demo={demo} periodo={periodo} aba={aba} selecionar={selecionar} checkout={<Bloco titulo="Vendas por checkout">
-          {catalogo.pool.length ? <table aria-label="Vendas por checkout" className="w-full text-right text-xs tabular-nums">
+          {catalogo.pool.length ? <TabelaOperacao nome="Vendas por loja"><table aria-label="Vendas por checkout" className="w-full text-right text-xs tabular-nums">
             <thead className="text-slate-600"><tr><th className="p-2 text-left">Loja checkout</th><th className="p-2">Faturamento</th><th className="p-2">Unidades vendidas</th></tr></thead>
             <tbody>{catalogo.pool.map(loja => { const venda = dados.checkouts?.[loja]; return <tr key={loja} className="border-t border-slate-100">
-              <th scope="row" className="break-all p-2 text-left font-medium">{loja} {catalogo.ativo === loja && <Selo cor="verde">Ativo</Selo>}</th>
+              <th scope="row" className="p-2 text-left font-medium">{loja} {catalogo.ativo === loja && <Selo cor="verde">Ativo</Selo>}</th>
               <td className="p-2">{venda?.faturamento != null ? moeda(venda.faturamento) : "—"}</td><td className="p-2">{quantidade(venda?.unidades)}</td>
-            </tr>; })}</tbody></table> : <p>Nenhum checkout cadastrado.</p>}
+            </tr>; })}</tbody></table></TabelaOperacao> : <p>Nenhum checkout cadastrado.</p>}
         </Bloco>}>
-    <details className={tema.cartao + " p-5"}><summary className="cursor-pointer font-semibold">Desempenho da operação</summary>
-    <div className="grid items-start gap-y-5 lg:grid-cols-2">
-      {!dias.length && <p role="status" className="mb-3 text-slate-600 lg:col-span-2">Nenhum dado com data registrada neste período.</p>}
-      <div className="min-w-0 space-y-4 lg:pr-5">
+    <details className="bloco-painel ui-desempenho"><summary className="cursor-pointer font-semibold">Desempenho da operação</summary>
+    <div className="ui-grade-desempenho">
+      {!dias.length && <p role="status" className="col-span-full text-slate-600">Nenhum dado com data registrada neste período.</p>}
+      <div className="min-w-0">
         <section aria-label="Funil da operação" className={tema.cartao + " p-5"}>
           {["Funil front-end", "Funil back-end"].map((titulo, grupo) => <div key={titulo} className="mx-auto max-w-md">
             <h2 className="py-3 text-center font-semibold">{titulo}</h2>
@@ -173,7 +173,7 @@ function ResumoOperacao({ op, codigo, periodo, aba, selecionar }: { op: Operacao
               return <div key={rotulo} className="relative mb-0.5 grid h-14 place-content-center text-center">
                 <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 100 64" preserveAspectRatio="none">
                   <polygon points={`${recuo + 0.5},1 ${99.5-recuo},1 ${99.5-base},63 ${base + 0.5},63`}
-                    fill={grupo ? "#e4efff" : "#f2f7ff"} stroke="#7ca3cc" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
+                    fill={grupo ? "var(--ui-selecao)" : "var(--ui-fundo)"} stroke="var(--ui-link)" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
                 </svg>
                 <span className="relative text-xs text-slate-600">{rotulo}</span>
                 <strong className="relative text-lg tabular-nums">{quantidade(total)}
@@ -184,8 +184,8 @@ function ResumoOperacao({ op, codigo, periodo, aba, selecionar }: { op: Operacao
           </div>)}
         </section>
       </div>
-      <div className="min-w-0 space-y-4 lg:border-l lg:border-slate-200 lg:pl-5">
-        <Bloco titulo="Produtos mais vendidos">{produtos.length ? <div className="overflow-x-auto"><table aria-label="Produtos mais vendidos" className="w-full text-right text-xs tabular-nums">
+      <div className="min-w-0 space-y-4">
+        <Bloco titulo="Produtos mais vendidos">{produtos.length ? <TabelaOperacao nome="Desempenho por produto"><table aria-label="Produtos mais vendidos" className="w-full text-right text-xs tabular-nums">
           <thead className="text-slate-600"><tr>{["Produto", "Unidades", "Preço", "Custo", "Lucro unitário", "Faturamento", "Lucro total"].map((t,i) => <th key={t} className={i ? "p-2" : "p-2 text-left"}>{t}</th>)}</tr></thead>
           <tbody>{produtos.map(p => { const item = dados.produtos[p.id];
             const lucro = item?.custo != null ? (Math.round(p.preco * 100) - Math.round(item.custo * 100)) / 100 : null;
@@ -195,12 +195,12 @@ function ResumoOperacao({ op, codigo, periodo, aba, selecionar }: { op: Operacao
             <td className="p-2">{moeda(p.preco)}</td>
             <td className="p-2"><input type="number" min="0" step="0.01" placeholder={simbolo + " —"}
               aria-label={"Custo unitário de " + p.titulo} defaultValue={item?.custo ?? ""}
-              className="w-20 rounded border border-slate-200 p-1 text-right"
+              className="input ui-custo-operacao text-right"
               onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
               onBlur={e => salvarCusto(p.id, e.currentTarget)}/></td>
             <td className="p-2">{lucro != null ? moeda(lucro) : "—"}</td>
             <td className="p-2">{item?.unidades != null ? moeda(item.unidades * p.preco) : "—"}</td>
-            <td className="p-2">{lucro != null && item?.unidades != null ? moeda(item.unidades * lucro) : "—"}</td></tr>; })}</tbody></table></div>
+            <td className="p-2">{lucro != null && item?.unidades != null ? moeda(item.unidades * lucro) : "—"}</td></tr>; })}</tbody></table></TabelaOperacao>
             : <p>O catálogo da vitrine está vazio.</p>}</Bloco>
         {erro && <p role="alert">{erro}</p>}
         <Bloco titulo="Vitrine e sócios">

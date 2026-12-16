@@ -13,7 +13,7 @@ export function ContaDaDespesa({ metodo, inicial = "" }: { metodo: string; inici
   const [adicionando, abrir] = useState(false);
   const [nome, escrever] = useState("");
   const [erro, avisar] = useState("");
-  return <div className="min-w-0 [&_button.input]:h-8! [&_button.input]:py-0!">
+  return <div className="min-w-0">
     <PainelSeletorLoja campo="Conta" resumo={conta || "Selecione a conta"} bloqueado={!metodo} pesquisavel={contas.length > 6}>
       {(coincide, _filtrando, fechar) => <>
         {contas.filter(n => coincide(n)).map(n => <button type="button" key={n} aria-pressed={conta === n}

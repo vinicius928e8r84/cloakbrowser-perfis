@@ -1,3 +1,4 @@
+import { ChevronDown, Save } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { groupsChanged, readGroups } from "../lib/localGroups";
 import { tema } from "../lib/temaClocap";
@@ -104,7 +105,7 @@ export function FormularioDeTarefa({
   }
 
   return (
-    <ModalDoPainel title={edicao ? "Editar tarefa" : perfil ? `Nova tarefa para ${perfil.nome}` : "Nova tarefa"} onClose={() => { if (!salvando) onFechar(); }} className="modal-painel modal-tarefa">
+    <ModalDoPainel title={edicao ? "Editar tarefa" : perfil ? `Nova tarefa para ${perfil.nome}` : "Nova tarefa"} onClose={() => { if (!salvando) onFechar(); }} className="modal-equipe modal-tarefa">
       <form onSubmit={enviar}>
         <div className="corpo-modal campos-modal">
           {perfil && !edicao && <p className="info-painel">Esta tarefa fica ligada ao perfil <strong>{perfil.nome}</strong>.</p>}
@@ -161,7 +162,7 @@ export function FormularioDeTarefa({
             </span>
           </button>
           <details>
-            <summary>Descrição e prioridade</summary>
+            <summary>Descrição e prioridade<ChevronDown size={16} aria-hidden="true" /></summary>
             <label><span className="label">Descrição</span>
               <textarea className="input min-h-20" value={descricao} maxLength={5000} onChange={e => setDescricao(e.target.value)} />
             </label>
@@ -175,7 +176,7 @@ export function FormularioDeTarefa({
         </div>
         <footer className="rodape-modal">
           <button type="button" className={tema.botaoSecundario} disabled={salvando} onClick={onFechar}>Cancelar</button>
-          <button type="submit" className={tema.botaoPrimario} disabled={salvando}>Salvar tarefa</button>
+          <button type="submit" className={tema.botaoPrimario} disabled={salvando}><Save size={16} aria-hidden="true" />Salvar tarefa</button>
         </footer>
       </form>
     </ModalDoPainel>

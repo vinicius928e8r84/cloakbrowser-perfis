@@ -58,7 +58,7 @@ export function PaginaDeMetas({ grupo, onTarefas }: { grupo?: string; onTarefas?
     .sort((a, b) => Date.parse(b.data) - Date.parse(a.data)).slice(0, 5);
 
   return (
-    <div className="pagina-painel">
+    <div className="pagina-painel pagina-equipe">
       <header className="titulo-painel">
         <h1>Metas</h1>
         <button type="button" className={tema.botaoPrimario} onClick={() => setFormulario({ meta: null })}>
@@ -73,12 +73,12 @@ export function PaginaDeMetas({ grupo, onTarefas }: { grupo?: string; onTarefas?
       {erro && <p role="alert" className="text-[13px] text-[#bf3854]">{erro}</p>}
 
       {carregando ? (
-        <p className="text-[13px] text-[#717885]">Carregando metas…</p>
+        <p className="text-[13px] auxiliar-equipe">Carregando metas…</p>
       ) : metas.length === 0 ? (
-        <section className={`${tema.cartao} max-w-xl p-8 text-center`}>
+        <section className={`${tema.cartao} meta-vazia text-center`}>
           <Target size={26} aria-hidden="true" className="mx-auto text-[#0672ea]" />
           <h2 className="mt-3 text-[16px] font-semibold text-[#191d26]">{grupo ? "Nenhuma meta neste grupo" : "Nenhuma meta cadastrada"}</h2>
-          <p className="mt-1 text-[13px] text-[#717885]">Crie a primeira meta para acompanhar o resultado do mês.</p>
+          <p className="mt-1 text-[13px] auxiliar-equipe">Crie a primeira meta para acompanhar o resultado do mês.</p>
           <button type="button" className={`${tema.botaoPrimario} mx-auto mt-4`} onClick={() => setFormulario({ meta: null })}>
             <Plus size={17} aria-hidden="true" /> Nova meta
           </button>
@@ -98,24 +98,24 @@ export function PaginaDeMetas({ grupo, onTarefas }: { grupo?: string; onTarefas?
               </div>
               <div>
                 <p className="font-semibold">{meta.titulo}</p>
-                <p className="mt-0.5 text-xs text-[#717885]">{ateData(meta.fim)}{meta.responsavel && " · " + meta.responsavel.nome}</p>
+                <p className="mt-0.5 text-xs auxiliar-equipe">{ateData(meta.fim)}{meta.responsavel && " · " + meta.responsavel.nome}</p>
               </div>
-              <div className="mt-auto flex items-center gap-2.5">
+              <div className="valores-meta">
                 <span className="text-[27px] font-semibold leading-8">{numero(meta.valor_atual)}</span>
-                <span className="text-xs text-[#717885]">de {numero(meta.alvo)}</span>
+                <span className="text-xs auxiliar-equipe">de {numero(meta.alvo)}</span>
                 <span className="etiqueta-painel ml-auto" data-cor={index % 5}>
                   {meta.percentual == null ? "—" : Math.round(meta.percentual) + "%"}
                 </span>
               </div>
-              <div className="h-[7px] overflow-hidden rounded-full bg-[#edeff4]" role="progressbar" aria-valuenow={Math.round(percentual)}
+              <div className="progresso-meta" role="progressbar" aria-valuenow={Math.round(percentual)}
                 aria-valuemin={0} aria-valuemax={100} aria-label={"Progresso de " + meta.titulo}>
-                <div className="h-full rounded-full bg-[#0672ea]" style={{ width: percentual + "%" }} />
+                <div style={{ width: percentual + "%" }} />
               </div>
             </section>;
           })}
         </div>
       )}
-      {!!recentes.length && <section className="bloco-painel mt-[18px] pb-2">
+      {!!recentes.length && <section className="bloco-painel atualizacoes-metas">
         <h2 className="mb-2">Atualizações recentes</h2>
         {recentes.map(({meta, data}, index) => <div key={meta.id} className="linha-painel">
           <span className="avatar-painel" title={meta.responsavel?.nome} data-cor={index % 5}>

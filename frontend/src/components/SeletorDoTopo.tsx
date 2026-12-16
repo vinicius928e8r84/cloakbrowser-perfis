@@ -29,10 +29,10 @@ export function SeletorDoTopo({ rotulo, ativo = true, onAbrir, children }: {
   const lista = open && <div id={id} className="fixed inset-x-2 top-[60px] z-50 max-h-[calc(100dvh-76px)] overflow-y-auto rounded-xl border border-[#e4e7ed] bg-white shadow-lg md:absolute md:inset-x-auto md:left-0 md:top-full md:mt-1 md:w-96 [&_.corpo-modal]:p-3 [&_.rodape-modal]:p-3 [&_.linha-painel]:min-h-12">
     {children(() => { setOpen(false); trigger.current?.focus(); })}
   </div>;
-  return <div ref={root} className="relative min-w-0" onBlur={event => {
+  return <div ref={root} className="seletor-do-topo relative min-w-0" onBlur={event => {
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }}>
-    <button ref={trigger} type="button" aria-current={ativo ? "location" : undefined} onClick={() => { if (!open) onAbrir?.(); setOpen(!open); }} aria-controls={open ? id : undefined} aria-expanded={open}
+    <button ref={trigger} title={rotulo} type="button" aria-current={ativo ? "location" : undefined} onClick={() => { if (!open) onAbrir?.(); setOpen(!open); }} aria-controls={open ? id : undefined} aria-expanded={open}
       className="opcao-topo flex min-w-0 max-w-[45vw] items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-[#303643] hover:bg-[#f6f7fa]">
       <Layers size={17} className="shrink-0 text-[#717885]" aria-hidden="true" />
       <span className="truncate">{rotulo}</span>

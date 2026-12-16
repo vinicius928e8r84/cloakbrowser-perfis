@@ -13,15 +13,15 @@ export function AcoesDoMembro({ pessoa, ator, ocupado, editar, excluir }: Props)
   const proprio = !!ator && pessoa.id === ator.id;
   const gerenciar = ator && ["admin", "fundador"].includes(ator.papel) && pessoa.papel !== "fundador" &&
     (pessoa.papel !== "admin" || (ator.papel === "fundador" && !ator.virtual));
-  return <details className="group rounded-lg border border-[#e4e7ed] bg-white text-sm">
-    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 font-medium">
-      {pessoa.nome}<ChevronDown size={14} aria-hidden="true" className="group-open:rotate-180"/>
+  return <details className="acoes-membro">
+    <summary>
+      {pessoa.nome}<ChevronDown size={16} aria-hidden="true" />
     </summary>
-    <div className="grid gap-1 border-t border-[#e4e7ed] p-1">
-      <button type="button" className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-gray-50 disabled:opacity-50"
-        disabled={ocupado || !(proprio || gerenciar)} onClick={() => editar(pessoa)}><Pencil size={14}/>Editar membro</button>
-      <button type="button" className="flex items-center gap-2 rounded px-2 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50"
-        disabled={ocupado || proprio || !gerenciar} onClick={() => excluir(pessoa)}><Trash2 size={14}/>Excluir membro</button>
+    <div className="grid gap-2 p-2">
+      <button type="button" className="btn-secondary"
+        disabled={ocupado || !(proprio || gerenciar)} onClick={() => editar(pessoa)}><Pencil size={16} aria-hidden="true" />Editar membro</button>
+      <button type="button" className="btn-danger"
+        disabled={ocupado || proprio || !gerenciar} onClick={() => excluir(pessoa)}><Trash2 size={16} aria-hidden="true" />Excluir membro</button>
     </div>
   </details>;
 }

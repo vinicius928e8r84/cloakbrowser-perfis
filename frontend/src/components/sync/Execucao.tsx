@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowRight, Copy, RefreshCw } from "lucide-react";
 import { tema } from "../../lib/temaClocap";
 import { ModalDoPainel } from "../ModalDoPainel";
-import { Abas, Bloco, Campo, Selo } from "./ui";
+import { Abas, Bloco, Campo, RodapeSync, Selo } from "./ui";
 import { hora, type TelaProps } from "./modelo";
 
 export function Sincronizacao({ op, dados, salvar }: TelaProps) {
@@ -86,7 +86,7 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
       </Bloco>
       {previa && (
         <ModalDoPainel title="Prévia da sincronização" onClose={() => mostrar(false)}>
-          <div className="grid gap-3 p-5">
+          <div className="corpo-modal grid gap-3">
             <p>Destino · {dados.ativo}</p>
             {dados.vitrine.map((p) => (
               <div className="flex justify-between" key={p.id}>
@@ -102,7 +102,7 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
       )}
       {aberto && (
         <ModalDoPainel title="Nova sincronização" onClose={() => abrir(false)}>
-          <div className="grid gap-4 p-5">
+          <div className="corpo-modal grid gap-4">
             <Campo label="Checkout de destino">
               <select className={tema.campo} value={destino} onChange={(e) => escolher(e.target.value)}>
                 {dados.pool.map((s) => (
@@ -147,10 +147,12 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
               <input type="checkbox" checked={teste} onChange={(e) => testar(e.target.checked)} /> Dry-run
               (somente pré-visualizar)
             </label>
+          </div>
+          <RodapeSync fechar={() => abrir(false)}>
             <button className={tema.botaoPrimario} onClick={executar}>
               {teste ? "Simular sincronização" : "Sincronizar na prévia"}
             </button>
-          </div>
+          </RodapeSync>
         </ModalDoPainel>
       )}
     </>
@@ -187,7 +189,7 @@ export function Script({ op, dados, salvar }: TelaProps) {
                 Verificar status
               </button>
               <button
-                className={tema.botaoPrimario}
+                className={dados.instalado ? tema.botaoPerigo : tema.botaoPrimario}
                 onClick={() => {
                   salvar({ ...dados, instalado: !dados.instalado });
                   ver(true);
@@ -221,7 +223,7 @@ export function Script({ op, dados, salvar }: TelaProps) {
             <button className={tema.botaoSecundario}>Salvar site</button>
           </form>
           <p>Exemplo para o &lt;head&gt; do site. O endereço do script é ilustrativo.</p>
-          <pre className="overflow-x-auto rounded-xl bg-[#f6f7fa] p-4 text-xs">{trecho}</pre>
+          <pre className="max-w-full overflow-x-auto rounded-xl bg-(--ui-neutro) p-4 text-xs" tabIndex={0}>{trecho}</pre>
           <button
             className={tema.botaoSecundario}
             onClick={async () => {

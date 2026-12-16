@@ -11,16 +11,9 @@ export function Abas({
   alterar: (v: string) => void;
 }) {
   return (
-    <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl bg-[#f1f3f6] p-1">
+    <div className="segmentos ui-abas-operacao w-fit max-w-full flex-wrap">
       {itens.map((i) => (
-        <button
-          key={i}
-          aria-pressed={valor === i}
-          className={
-            "rounded-lg px-3 py-2 text-sm font-medium " + (valor === i ? tema.abaAtiva : tema.abaInativa)
-          }
-          onClick={() => alterar(i)}
-        >
+        <button key={i} aria-pressed={valor === i} onClick={() => alterar(i)}>
           {i}
         </button>
       ))}
@@ -37,7 +30,7 @@ export function Busca({
   dica?: string;
 }) {
   return (
-    <label className="flex h-10 items-center gap-2 rounded-[10px] border border-[#e4e7ed] px-3 text-[#687080]">
+    <label className="busca-painel">
       <Search size={16} />
       <input
         type="search"
@@ -50,9 +43,28 @@ export function Busca({
     </label>
   );
 }
+export function TabelaOperacao({ nome, children }: { nome: string; children: ReactNode }) {
+  return (
+    <div className="ui-tabela-operacao" tabIndex={0} role="region" aria-label={nome}>
+      {children}
+    </div>
+  );
+}
+
+export function RodapeSync({ fechar, children }: { fechar: () => void; children: ReactNode }) {
+  return (
+    <footer className="rodape-modal">
+      <button type="button" className={tema.botaoSecundario} onClick={fechar}>
+        Cancelar
+      </button>
+      {children}
+    </footer>
+  );
+}
+
 export function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section className={tema.cartao + " space-y-4 p-5"}>
+    <section className="bloco-painel space-y-4">
       <h2 className="font-semibold">{titulo}</h2>
       {children}
     </section>
@@ -85,7 +97,7 @@ export function Metricas({ valores }: { valores: [string, string | number][] }) 
 }
 export function Campo({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className={tema.rotulo + " grid gap-1.5"}>
+    <label className={tema.rotulo + " min-w-0"}>
       {label}
       {children}
     </label>

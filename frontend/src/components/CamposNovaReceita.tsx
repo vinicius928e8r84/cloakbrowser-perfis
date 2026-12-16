@@ -6,7 +6,6 @@ import { dataLocal } from "./FiltroFinanceiro";
 import { PainelSeletorLoja } from "./SeletorLoja";
 import { tema } from "../lib/temaClocap";
 
-const campo = "input h-8! py-0!";
 const semanas = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const exibir = (iso: string) => iso.split("-").reverse().join("/");
 
@@ -21,19 +20,19 @@ export function CamposLancamento({ despesa = false, lojas, inicial, simbolo, ite
   const dias = new Date(ano, indice + 1, 0).getDate();
   function fechar() { abrir(false); botao.current?.focus(); }
   return <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 min-[480px]:grid-cols-[minmax(0,7fr)_minmax(0,6fr)]">
-    <label className="w-56 max-w-full"><span className="label">{despesa ? "Nome" : "Título"}</span>
-      <input required autoFocus name="titulo" defaultValue={item?.titulo} placeholder={despesa ? "Ex. Assinatura mensal" : "Ex. Repasse de vendas"} className={campo}/>
+    <label className="min-w-0"><span className="label">{despesa ? "Nome" : "Título"}</span>
+      <input required autoFocus name="titulo" defaultValue={item?.titulo} placeholder={despesa ? "Ex. Assinatura mensal" : "Ex. Repasse de vendas"} className="input"/>
     </label>
     {despesa ? <>
-      <label><span className="label">Categoria</span><select className={campo} name="categoria" defaultValue={item?.categoria}>{categorias.map(c => <option key={c}>{c}</option>)}</select></label>
+      <label><span className="label">Categoria</span><select className="input" name="categoria" defaultValue={item?.categoria}>{categorias.map(c => <option key={c}>{c}</option>)}</select></label>
       <label><span className="label">Método de pagamento</span>
-        <select name="metodoPagamento" className={campo} value={metodo} onChange={e => selecionarMetodo(e.target.value)} required={!item}>
+        <select name="metodoPagamento" className="input" value={metodo} onChange={e => selecionarMetodo(e.target.value)} required={!item}>
           <option value="">{item ? "Não informado" : "Selecione o método"}</option>
           {["Pix", "Cartão de crédito", "Cartão de débito", "Transferência bancária", "Boleto", "Dinheiro", "Outro"].map(m => <option key={m}>{m}</option>)}
         </select>
       </label>
       <ContaDaDespesa key={metodo} metodo={metodo} inicial={metodo === item?.metodoPagamento ? item.conta : undefined}/>
-    </> : <div className="w-48 max-w-full [&_button.input]:h-8! [&_button.input]:py-0!">
+    </> : <div className="min-w-0">
       <PainelSeletorLoja campo="Origem" resumo={origem || (lojas.length ? "Selecione o checkout" : "Sem checkouts")} bloqueado={!lojas.length} pesquisavel={lojas.length > 6}>
         {(coincide, filtrando, fecharLista) => <>
           {lojas.filter(loja => coincide(loja)).map(loja => <button key={loja} type="button" aria-pressed={origem === loja}
@@ -46,20 +45,24 @@ export function CamposLancamento({ despesa = false, lojas, inicial, simbolo, ite
       </PainelSeletorLoja>
       <input type="hidden" name="origem" value={origem}/>
     </div>}
-    <label className="w-28 max-w-full"><span className="label">{despesa ? "Valor" : "Valor previsto"}</span>
+    <label className="min-w-0"><span className="label">{despesa ? "Valor" : "Valor previsto"}</span>
       <span className="relative block">
         <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-medium text-[#687080]">{simbolo}</span>
-        <input required name="valor" defaultValue={item ? item.previsto / 100 : undefined} type="number" step="0.01" min="0.01" placeholder="0,00" className={campo + (simbolo.length > 2 ? " pl-11!" : " pl-9!")}/>
+        <input required name="valor" defaultValue={item ? item.previsto / 100 : undefined} type="number" step="0.01" min="0.01" placeholder="0,00" className={"input" + (simbolo.length > 2 ? " pl-11!" : " pl-9!")}/>
       </span>
     </label>
-    <div className="min-w-0" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) abrir(false); }}
+    <div className="contents" onBlur={e => {
+      if (!e.currentTarget.contains(e.relatedTarget) && !e.relatedTarget?.closest(".rodape-modal")) abrir(false);
+    }}
       onKeyDown={e => { if (aberto && e.key === "Escape") { e.preventDefault(); fechar(); } }}>
-      <span className="label">Vencimento</span>
-      <button type="button" ref={botao} aria-label={"Vencimento " + exibir(data)} aria-expanded={aberto}
-        className={campo + " flex items-center gap-2 text-left tabular-nums"} onClick={() => { mudarMes(new Date(data.slice(0,7) + "-01T12:00:00")); abrir(!aberto); }}>
-        <CalendarDays size={15} className="text-slate-500"/>{exibir(data)}<ChevronDown size={14} className="ml-auto text-[#687080]"/>
-      </button><input type="hidden" name="data" value={data}/>
-      {aberto && <div role="group" aria-label="Calendário de vencimento" className="mt-2 w-[252px] max-[479px]:max-w-full min-[480px]:float-right rounded-[13px] border border-[#e4e7ed] bg-white p-3 shadow-lg">
+      <div className="min-w-0">
+        <span className="label">Vencimento</span>
+        <button type="button" ref={botao} aria-label={"Vencimento " + exibir(data)} aria-expanded={aberto}
+          className="input flex items-center gap-2 text-left tabular-nums" onClick={() => { mudarMes(new Date(data.slice(0,7) + "-01T12:00:00")); abrir(!aberto); }}>
+          <CalendarDays size={15} className="text-slate-500"/>{exibir(data)}<ChevronDown size={14} className="ml-auto text-[#687080]"/>
+        </button><input type="hidden" name="data" value={data}/>
+      </div>
+      {aberto && <div role="group" aria-label="Calendário de vencimento" className="ui-calendario-caixa col-span-full w-full max-w-72 justify-self-center min-[480px]:justify-self-end rounded-xl border p-3 shadow-lg">
         <div className="flex items-center justify-between">
           <button type="button" aria-label="Mês anterior" className={tema.botaoIcone} onClick={() => mudarMes(new Date(ano, indice - 1, 1))}><ChevronLeft size={15}/></button>
           <strong className="text-[13px] capitalize" aria-live="polite">{mes.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</strong>
@@ -71,7 +74,7 @@ export function CamposLancamento({ despesa = false, lojas, inicial, simbolo, ite
             const iso = dataLocal(new Date(ano, indice, i + 1));
             return <button type="button" key={iso} aria-label={exibir(iso)} aria-pressed={data === iso}
               style={i === 0 ? {gridColumnStart: mes.getDay() + 1} : undefined}
-              className={"h-8 rounded-lg " + (data === iso ? "bg-[#0672ea] font-semibold text-white" : "hover:bg-[#e7f1ff]")}
+              className={"h-8 rounded-lg " + (data === iso ? "bg-(--ui-acao) font-semibold text-white" : "hover:bg-(--ui-selecao)")}
               onClick={() => { escolher(iso); fechar(); }}>{i+1}</button>;
           })}
         </div>

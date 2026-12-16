@@ -1,3 +1,4 @@
+import { ChevronDown, Save } from "lucide-react";
 import { rotuloDoPapel } from "../lib/papeisDaConta";
 import { useState } from "react";
 import { readGroups, emailKey, saveGroups } from "../lib/localGroups";
@@ -60,16 +61,16 @@ export function FormularioDePessoa({ ator, pessoa, onFechar, onSalvo }: Props) {
   }
 
   return (
-    <ModalDoPainel className="modal-painel" title={pessoa ? "Editar membro" : "Cadastrar membro"} onClose={onFechar}>
+    <ModalDoPainel className="modal-equipe" title={pessoa ? "Editar membro" : "Cadastrar membro"} onClose={onFechar}>
       <form onSubmit={(evento) => void submeter(evento)}>
         <div className="corpo-modal campos-modal">
           <label className={tema.rotulo}>
             Nome
-            <input className={`${tema.campo} mt-1`} value={nome} maxLength={80} required placeholder="Nome completo" onChange={(evento) => setNome(evento.target.value)} />
+            <input className="input mt-1" value={nome} maxLength={80} required placeholder="Nome completo" onChange={(evento) => setNome(evento.target.value)} />
           </label>
           <label className={tema.rotulo}>
             E-mail
-            <input type="email" readOnly={!!pessoa} className={`${tema.campo} mt-1`} value={email} required placeholder="E-mail de contato" onChange={(evento) => setEmail(evento.target.value)} />
+            <input type="email" readOnly={!!pessoa} className="input mt-1" value={email} required placeholder="E-mail de contato" onChange={(evento) => setEmail(evento.target.value)} />
           </label>
           {vinculados.length > 1 ? <p className="info-painel">Grupos do membro: {vinculados.join(", ")}.</p> : <label className={tema.rotulo}>
             Grupo
@@ -79,10 +80,10 @@ export function FormularioDePessoa({ ator, pessoa, onFechar, onSalvo }: Props) {
             </select>
           </label>}
           <details open={!!pessoa}>
-            <summary>{pessoa ? "Permissões" : "Papel e senha inicial"}</summary>
+            <summary>{pessoa ? "Permissões" : "Papel e senha inicial"}<ChevronDown size={16} aria-hidden="true" /></summary>
             <label className={tema.rotulo}>
               Papel
-              <select className={`${tema.campo} mt-1`} value={papel} disabled={!!pessoa && pessoa.id === ator?.id} onChange={(evento) => setPapel(evento.target.value)}>
+              <select className="input mt-1" value={papel} disabled={!!pessoa && pessoa.id === ator?.id} onChange={(evento) => setPapel(evento.target.value)}>
                 <option value="operador">{rotuloDoPapel("operador")}</option>
                 {["plus", "essencial"].map(tipo => <option key={tipo} value={tipo}>{rotuloDoPapel(tipo)}</option>)}
                 {(ator?.papel === "fundador" || pessoa?.papel === "fundador") && <option value="fundador">{rotuloDoPapel("fundador")}</option>}
@@ -96,14 +97,14 @@ export function FormularioDePessoa({ ator, pessoa, onFechar, onSalvo }: Props) {
             </label>}
             {(!pessoa || redefinir) && <label className={tema.rotulo}>
               {pessoa ? "Senha temporária" : "Senha inicial"}
-              <input type="password" autoComplete="new-password" className={`${tema.campo} mt-1`} value={senha} minLength={10} maxLength={200} required={redefinir} placeholder={pessoa ? "Pelo menos 10 caracteres" : "Opcional, mínimo de 10 caracteres"} onChange={(evento) => setSenha(evento.target.value)} />
+              <input type="password" autoComplete="new-password" className="input mt-1" value={senha} minLength={10} maxLength={200} required={redefinir} placeholder={pessoa ? "Pelo menos 10 caracteres" : "Opcional, mínimo de 10 caracteres"} onChange={(evento) => setSenha(evento.target.value)} />
             </label>}
           </details>
           {erro && <p role="alert" className="text-[13px] text-[#bf3854]">{erro}</p>}
         </div>
         <footer className="rodape-modal">
           <button type="button" className={tema.botaoSecundario} onClick={onFechar}>Cancelar</button>
-          <button type="submit" className={tema.botaoPrimario} disabled={salvando}>{salvando ? "Salvando" : "Salvar"}</button>
+          <button type="submit" className={tema.botaoPrimario} disabled={salvando}><Save size={16} aria-hidden="true" />{salvando ? "Salvando" : "Salvar"}</button>
         </footer>
       </form>
     </ModalDoPainel>

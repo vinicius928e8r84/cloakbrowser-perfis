@@ -15,7 +15,6 @@
 .cartao-loja .linha-painel {min-height:0; font-size:16px; font-weight:600; letter-spacing:-.02em}
 .cartao-loja small {letter-spacing:normal; font-size:13px; color:#717885}
 .cartao-loja .linha-painel + .linha-painel {margin-top:17px; padding-top:13px; flex-wrap:wrap; letter-spacing:normal}
-.cartao-loja .linha-painel button {height:32px; padding-inline:10px; font-size:13px; border-radius:9px}
 .estado-loja {display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:500; color:#687080}
 .estado-loja::before {content:""; width:7px; height:7px; border-radius:50%; background:#aeb6c2}
 .estado-loja[data-etapa=ready]::before {background:#13b578}
@@ -70,7 +69,6 @@ dialog.modal-painel[open] > header button[aria-label=Fechar] {background:#f2f4f7
 .lista-sessao {max-width:100%; height:min(65dvh,580px); margin:10px auto}
 .sessao-painel .linha-painel {min-height:58px}
 .sessao-painel .linha-painel.justify-between > span {font-size:13px; color:#697180}
-.sessao-painel .btn-danger {color:#cf3039; background:#ffefef; border:0; border-radius:10px; height:40px; padding-inline:14px}
 .opcoes-do-perfil .linha-painel {min-height:44px; padding:0 6px; font-weight:450}
 .opcoes-do-perfil .linha-painel:last-child {color:#ce303e}
 .opcoes-do-perfil .linha-painel:hover {background:#f6f8fa; border-radius:8px}

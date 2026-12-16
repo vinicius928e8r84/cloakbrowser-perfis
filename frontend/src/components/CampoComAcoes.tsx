@@ -8,7 +8,7 @@ interface CampoProps {
   children: (id: string, revelar: boolean) => ReactNode;
 }
 
-const botao = "btn-secondary flex h-9 w-9 shrink-0 items-center justify-center p-0 disabled:opacity-40";
+const botao = "ui-icone";
 
 export function CampoComAcoes({ rotulo, valor, protegido, children }: CampoProps) {
   const id = useId();

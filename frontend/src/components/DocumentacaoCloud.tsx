@@ -87,9 +87,9 @@ export const caminhoDocumentacao = "/documentacao/cloud-api";
 
 export function DocumentacaoCloud() {
   const base = window.location.origin + "/cloud-api/v1/perfis";
-  return <main className="min-h-dvh bg-surface-0 px-5 py-8 text-sm sm:px-10">
+  return <main className="documentacao-web min-h-dvh bg-surface-0 px-5 py-8 text-sm sm:px-10">
     <div className="mx-auto max-w-5xl">
-      <a href="/" className="inline-flex items-center gap-2 font-medium"><ArrowLeft size={16} />Home do Clocap</a>
+      <a href="/" className="btn-secondary"><ArrowLeft size={16} />Home do Clocap</a>
       <header className="mb-8 mt-6"><h1 className="text-3xl font-semibold tracking-tight">Documentação da Cloud API</h1></header>
       <div className="grid items-start gap-8 md:grid-cols-[180px_1fr]">
         <nav aria-label="Índice da documentação" className="flex flex-wrap gap-3 md:sticky md:top-6 md:flex-col">
