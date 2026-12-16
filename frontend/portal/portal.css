@@ -173,3 +173,22 @@ button.link{background:none;border:0;padding:0;margin-top:4px;font-size:12px;col
   .pessoa .corte{max-width:125px}
   .aviso{width:90vw}
 }
+
+.minha-conta{background:transparent;border:0;text-align:left;padding:4px;gap:9px}
+.minha-conta:hover{background:#202b3a}
+.minha-conexao .identidade .avatar{width:44px;height:44px;font-size:18px}
+.minha-conexao .divisao{margin-top:23px;padding-top:23px}
+.minha-conexao .vias{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.via{cursor:pointer;align-content:start;gap:12px;border:1px solid #3c4654;border-radius:12px;background:#161b23;padding:18px;color:var(--sub)}
+.via .linha{color:#dde5f3}
+.via strong{font-size:15px}
+.via:has(:checked){border-color:#439af6;background:#182b42}
+.via:has(:checked) svg{color:var(--azul)}
+.via:has(:disabled){opacity:.7;cursor:default}
+.via input{width:17px;height:17px;margin:0;accent-color:#2987ea}
+.rodape-via small{gap:7px;margin:0}
+.minha-conexao p[role]{margin-top:16px}
+@media(max-width:680px){
+  .minha-conexao .vias{grid-template-columns:1fr}
+  .rodape-via button{width:100%}
+}

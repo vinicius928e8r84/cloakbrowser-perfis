@@ -8,11 +8,14 @@ O pacote instala uma cópia independente para homologação. A aplicação local
 
 | Acesso | Endereço planejado | Destino |
 |---|---|---|
-| Clientes | `https://app.cloacapbrowser.online` | Caddy → serviço local na porta 19073 |
+| Todos, inclusive os dois sócios | `https://app.cloacapbrowser.online` | Caddy → serviço local na porta 19073 |
 | API do site | `https://app.cloacapbrowser.online/v1/` | Mesmo serviço, sessão e origem do site |
-| Aquiles e Vinicim | `https://NOME-DO-NO.REDE.ts.net:8443` | Tailscale Serve → serviço local na porta 19074, com login de fundador |
+| Tailscale opcional em Meu perfil | `https://NOME-DO-NO.REDE.ts.net:9443` | Mesma aplicação de cliente e mesma base, via serviço local na porta 19075 |
+| Manutenção da VPS | Rede privada do Tailscale | Terminal da VPS, restrito aos operadores autorizados |
 
-O navegador do cliente precisa apenas de uma conta Clocap. A API administra os perfis do portal, os acessos, as versões e os pacotes anexados. O painel privado permite consultar uso, backups e atividade, suspender clientes, mudar plano e vencimento. O plano Pro usa o código interno `admin`. Somente `fundador` entra no painel privado. Uma sessão criada em um serviço é recusada pelo outro.
+O acesso ao produto é o mesmo para todos. Cada pessoa entra com seu próprio e-mail e senha. O portal só oferece planos Essencial, Plus e Pro. Não há modo Admin, console de fundadores ou rota para trocar a assinatura de outra conta. A API confere a sessão e os direitos sobre cada perfil. Nem o Tailscale nem a identidade de fundador concedem acesso a dados de terceiros.
+
+Use duas contas Pro individuais para os sócios. O código interno legado `admin` corresponde ao plano Pro. Uma conta antiga marcada como `fundador` recebe somente o papel `pro` na sessão web. Isso preserva o identificador da conta e os perfis associados, sem editar dados do app original. Sessões do console privado antigo não são aceitas. Uma instalação nova não precisa criar fundadores.
 
 Esta etapa cobre a web. Não há leitura de pastas do computador, abertura do navegador nativo, extração de cookies, cobrança bancária ou migração automática dos dados locais. Um perfil web contém nome, etiquetas, notas, vínculo de grupo e um pacote opcional. As atualizações de cadastro são enviadas ao salvar. A lista se atualiza a cada 15 segundos na aba visível se a opção estiver ativa. As versões anteriores só podem ser consultadas pelo titular. A reserva de edição dura 150 segundos e a tela tenta renová-la a cada 45 segundos.
 
@@ -30,10 +33,9 @@ df -h /var/lib /opt
 free -h
 ss -ltn
 tailscale status
-tailscale serve status
 ```
 
-Se o nó atual é dedicado ao armazenamento ou usa um segundo processo do Tailscale, identifique o nó de administração e o socket correto. Não mude a política do nó que serve arquivos. Confirme que as portas locais 19073 e 19074 estão livres e que a porta 8443 do nó administrativo não serve outra aplicação.
+Se o nó atual é dedicado ao armazenamento ou usa um segundo processo do Tailscale, identifique a rede de manutenção correta. Preserve os serviços do aplicativo atual. Confira se a porta local 19073 está livre. Para oferecer a segunda conexão, verifique também a porta local 19075 e a porta 9443 no nó Tailscale. Este instalador é para uma VPS sem instalação prévia do portal de teste. Se já implantou a versão com console separado, consulte a seção 4 antes de qualquer mudança.
 
 O banco SQLite em modo WAL foi escolhido para uma única VPS de teste. Use disco local com criptografia em repouso. O piloto reserva um limite lógico de 2 GiB de versões e pacotes por titular e 32 MiB por envio. Planeje espaço para as cópias diárias e mais três vezes o tamanho da base durante a verificação. Monitore a ocupação. Os backups acumulam até a equipe definir retenção.
 
@@ -53,15 +55,27 @@ sha256sum -c clocap-portal.tar.gz.sha256
 tar -xzf clocap-portal.tar.gz
 cd clocap-portal
 sha256sum -c SHA256SUMS
-NO=$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')
-printf '%s\n' "$NO"
 ```
 
-Confirme que esse é o nome do nó administrativo cadastrado no Tailscale antes de prosseguir.
+Escolha um dos modos de instalação. Para oferecer as duas opções em **Meu perfil → Conexão**, identifique o nó da rede privada destinado ao portal. O nome deve ter o formato `nome-do-no.rede.ts.net`. Confira se a identidade é a esperada, sem copiar a saída para mensagens ou capturas públicas.
 
 ```bash
-bash instalar.sh "$NO"
-systemctl is-active clocap-portal@cliente clocap-portal@privado clocap-copia.timer
+NO=$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')
+echo "$NO"
+tailscale serve status
+```
+
+Com o nó e as portas confirmados, instale as duas entradas de cliente.
+
+```bash
+test -n "$NO" && bash instalar.sh "$NO"
+systemctl is-active clocap-portal@tailscale
+```
+
+Para instalar somente o site público, use `bash instalar.sh` sem argumento **em vez do bloco anterior**. A opção privada ficará indisponível. Nos dois casos, valide o serviço de cliente e o timer.
+
+```bash
+systemctl is-active clocap-portal@cliente clocap-copia.timer
 systemctl list-timers clocap-copia.timer
 ```
 
@@ -71,28 +85,39 @@ O instalador cria o usuário de serviço `clocapweb`, o código em `/opt/clocap-
 
 ## 3. Criar contas e validar a cópia
 
-Execute o primeiro comando duas vezes, uma para cada fundador. A entrada do e-mail e da senha é oculta. Para o piloto use uma conta Pro separada de teste, com dados privados. Os comandos pedem os dados no terminal. Escolha senhas exclusivas e fortes.
+Crie uma conta Pro para o teste. No uso real, execute o comando de criação uma vez para cada sócio com dados individuais. O e-mail e a senha são lidos com digitação oculta no terminal. Escolha senhas exclusivas e fortes. Não use a conta pessoal na homologação.
 
 ```bash
-/opt/clocap-portal/operar.sh criar fundador
 /opt/clocap-portal/operar.sh criar pro
 systemctl start clocap-copia.service
 systemctl status clocap-copia.service --no-pager
 ```
 
-Também há `criar plus` e `criar essencial`. Use o painel privado para definir a validade em UTC ou suspender um acesso. Salvar uma mudança de plano revoga as sessões do cliente. Planos do Clocap seguem os limites de cadastro de 25 perfis no Essencial e 100 no Plus. O Pro não tem limite de quantidade de perfis. Grupos são gerenciados a partir do Plus. Os limites de armazenamento deste piloto são separados desses planos.
+Também há `criar plus` e `criar essencial`. Caso seja necessário corrigir uma assinatura, o operador autorizado pode executar o comando de manutenção abaixo na VPS. Informe o e-mail no terminal e confira o plano antes de confirmar. A alteração encerra as sessões da conta e libera suas reservas.
 
-## 4. Restringir administração pelo Tailscale
+```bash
+/opt/clocap-portal/operar.sh assinatura pro ativa --sem-vencimento
+```
 
-No painel da rede privada, limite a porta TCP 8443 do nó de administração às identidades autorizadas de Aquiles e Vinicim. Revise outras regras permissivas que atinjam o mesmo nó. Preserve o acesso de emergência já existente. Habilite HTTPS e MagicDNS na rede, se necessário. Confira a configuração atual do Serve antes de ativar o encaminhamento. Use [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) com acesso interno à rede. Mantenha o Funnel desativado para esse serviço.
+São aceitos os planos `pro`, `plus` e `essencial`, os estados `ativa` e `suspensa` e uma das opções `--sem-vencimento` ou `--ate AAAA-MM-DD` com data em UTC. Esse comando não concede acesso administrativo.
+
+Planos do Clocap seguem os limites de cadastro de 25 perfis no Essencial e 100 no Plus. O Pro não tem limite de quantidade de perfis. Grupos são gerenciados a partir do Plus. Os limites de armazenamento deste piloto são separados desses planos.
+
+## 4. Separar a conexão opcional da manutenção da VPS
+
+1. Mantenha o acesso de manutenção existente via terminal privado. Confirme a identidade de cada operador e o acesso de recuperação antes de alterar regras de rede. Restrinja a permissão de manutenção a quem realmente opera a VPS. Para quem usa [Tailscale SSH](https://tailscale.com/docs/features/tailscale-ssh), confira a permissão de rede e as regras SSH.
+2. O site público dispensa Tailscale. Para o acesso opcional, autorize apenas os dispositivos desejados para o serviço HTTPS na porta 9443 do nó. Não inclua SSH nem outras portas nessa permissão. Revise acessos amplos na [política do Tailscale](https://tailscale.com/docs/features/access-control/grants). Habilite MagicDNS e HTTPS. Confira a porta antes de publicar com [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve). Não use Funnel. Para um nó dedicado, execute no host correspondente depois de validar que 9443 está livre.
 
 ```bash
 tailscale serve status
-tailscale serve --bg --https=8443 http://127.0.0.1:19074
+tailscale serve --bg --https=9443 http://127.0.0.1:19075
 tailscale serve status
 ```
 
-Confirme que o endereço exibido é exatamente o de `NUVEM_ORIGEM` em `/etc/clocap-portal/privado`. O serviço valida Host e Origin. Confira o login de fundador em um computador autorizado e a recusa de uma conta Pro. Teste também a recusa por um aparelho sem acesso. Não publique registro DNS público para a administração.
+   Verifique que a URL exibida é a mesma de `NUVEM_ORIGEM` em `/etc/clocap-portal/tailscale`. De outro dispositivo autorizado, valide `/v1/saude` nessa URL. As duas origens devem repassar o Host original com a porta correta. Os dois serviços usam o mesmo diretório, chave e banco, ambos em modo cliente. Não forneça um domínio privado para administração do Clocap.
+
+3. Se uma cópia antiga deste piloto já estiver instalada, faça uma cópia verificada antes da troca. Identifique o serviço privado antigo e o mapeamento no `tailscale serve status`. Só desative o encaminhamento antigo se for exclusivo desse piloto, após confirmar o acesso alternativo à VPS. Em uma implantação antiga padrão, o serviço é `clocap-portal@privado` e a porta do Serve é 8443. Preserve outros serviços. Este pacote recusa instalar por cima de caminhos existentes. Valide em uma instalação limpa e restaure a cópia em pasta separada antes de migrar.
+4. Teste a manutenção pelo terminal privado e o site em um navegador sem Tailscale. A tela web deve ser a mesma nos dois casos. O gerenciamento de contas de terceiros fica fora do navegador.
 
 ## 5. Publicar apenas o site de teste
 
@@ -104,7 +129,7 @@ A Cloudflare é opcional. No provedor que já responde pelo DNS de `cloacapbrows
 
 O endereço privado do Tailscale não serve para esse registro. Só adicione AAAA se houver IPv6 público testado. Preserve os demais registros, inclusive os de e-mail. Se o domínio já usa a Cloudflare, comece em [Somente DNS](https://developers.cloudflare.com/dns/proxy-status/). [Como cadastrar o subdomínio](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-subdomain/). Se a VPS não tiver endereço público acessível, reavalie com o responsável pela rede antes de publicar.
 
-Permita entrada pública apenas para o proxy web nas portas 80 e 443, preservando os acessos administrativos privados existentes. A API interna, a base e as portas 19073 e 19074 ficam fora do firewall público. Não encaminhe o Manager de desktop, SFTP ou painel administrativo. Se 80 e 443 já estiverem com outro proxy, use o proxy existente com o mesmo destino local, Host original e HTTPS, sem disputar essas portas.
+Permita entrada pública apenas para o proxy web nas portas 80 e 443, preservando os acessos administrativos privados existentes. O serviço web escuta apenas no endereço local da VPS, na porta 19073 e, opcionalmente, na porta 19075. Não abra essas portas ao público. Não encaminhe o Manager de desktop, SFTP ou painel administrativo. Se 80 e 443 já estiverem com outro proxy, use o proxy existente com o mesmo destino local, Host original e HTTPS, sem disputar essas portas.
 
 Para Caddy em Linux, siga a [instalação oficial](https://caddyserver.com/docs/install) se necessário. O arquivo `Caddyfile.clocap` contém um bloco novo para o site. Faça uma cópia da configuração atual, inclua o bloco apenas uma vez, valide e só então recarregue.
 
@@ -122,11 +147,13 @@ O [HTTPS automático do Caddy](https://caddyserver.com/docs/automatic-https) dep
 ## 6. Aceite antes de dados reais
 
 - [ ] Verificar o login no site sem Tailscale e manter conectado após recarregar. Usar a conta Pro de teste correspondente ao sistema e conferir o nome e a patente.
+- [ ] Em **Meu perfil → Conexão**, passar de Servidor para Tailscale, recarregar e voltar para Servidor. Testar com o aparelho conectado e depois sem a rede. Se o navegador pedir permissão para alcançar a rede local, ela é necessária para a verificação do destino privado. Quando a verificação falhar, a conexão ativa deve continuar.
+- [ ] Confirmar que a troca, feita por POST com autorização de uso único de 30 segundos, mantém a identidade, o plano e os mesmos dados. A sessão anterior deve deixar de funcionar. A preferência fica registrada na conta. Abrir um endereço diretamente usa a rede daquele endereço. Em caso de perda da rede privada, abra o endereço público e faça login.
 - [ ] Criar dois perfis fictícios. Compartilhar um em grupo, validar leitura e edição com outra conta de teste. O perfil pessoal precisa permanecer oculto.
 - [ ] Abrir o mesmo perfil em dois navegadores. A segunda edição deve aparecer bloqueada. Salvar na primeira janela, atualizar a segunda e conferir a nova versão.
 - [ ] Enviar e baixar um arquivo inofensivo de teste, comparar o SHA-256 e recuperar a versão anterior. O site guarda o arquivo sem executá-lo ou abrir uma sessão de navegador.
 - [ ] Revogar uma sessão. O próximo pedido daquela sessão deve pedir login. As sessões de outras contas devem continuar.
-- [ ] Testar plano vencido, bloqueio da área privada e rejeição de requisições com origem diferente.
+- [ ] Testar plano vencido e rejeição de requisições com origem diferente. Conferir que não existe área Admin, com ou sem Tailscale, inclusive após recarregar e em Dispositivos. O endereço /v1/administracao deve retornar 404.
 - [ ] Fazer um backup e validar a restauração abaixo em pasta separada. Confirmar também a segunda cópia fora do servidor.
 
 ## 7. Backup, restauração e retorno
@@ -141,12 +168,12 @@ COPIA=$(find "$BASE/copias" -name '*.clobak' -type f | sort | tail -1)
 test -n "$COPIA" && /opt/clocap-portal/operar.sh restaurar "$COPIA" "$BASE/prova-$(date +%s)"
 ```
 
-A restauração recusa um destino existente, verifica a chave e a base e encerra sessões e reservas na cópia. Para recuperar após perda da VPS, prepare um ambiente isolado com a chave original e um diretório de dados novo. Valide a cópia antes de trocar `NUVEM_DADOS` no arquivo `comum` e reiniciar as duas unidades. Preserve a base anterior.
+A restauração recusa um destino existente, verifica a chave e a base e encerra sessões e reservas na cópia. Para recuperar após perda da VPS, prepare um ambiente isolado com a chave original e um diretório de dados novo. Valide a cópia antes de trocar `NUVEM_DADOS` no arquivo `comum` e reiniciar cada serviço de cliente instalado. Preserve a base anterior.
 
-Se precisar interromper o piloto, desative apenas o encaminhamento novo do proxy, valide a configuração e recarregue. Se a porta privada 8443 foi criada exclusivamente para o portal, desligue apenas esse encaminhamento com `tailscale serve --https=8443 off`. Pare as unidades do piloto com `systemctl disable --now clocap-portal@cliente clocap-portal@privado clocap-copia.timer`. Mantenha dados, chave e backups para análise. O app instalado continua no fluxo anterior.
+Se precisar interromper o piloto, desative apenas o encaminhamento novo do proxy, valide a configuração e recarregue. Se o encaminhamento 9443 foi criado exclusivamente para este piloto, desligue-o com `tailscale serve --https=9443 off` e pare a instância opcional com `systemctl disable --now clocap-portal@tailscale`. Pare o serviço e o timer do piloto com `systemctl disable --now clocap-portal@cliente clocap-copia.timer`. Mantenha dados, chave e backups para análise. O app instalado continua no fluxo anterior.
 
 ## 8. Antes da integração com o aplicativo
 
 Inventarie perfis, titulares e grupos com o dono dos dados. Faça uma cópia verificada do serviço antigo. Em homologação, mapear cada titular, comparar versões e testar acesso, tamanho de pacotes e recuperação. Defina um único serviço responsável pelas reservas durante a troca. O site deste pacote não faz escrita no repositório antigo. Mantenha o aplicativo intocado até aprovação da fase nativa e de uma janela de migração.
 
-A interface privada faz controle de acesso por plano e data. Cobrança, pagamento, recuperação de senha por e-mail, política de retenção, auditoria externa e dimensionamento em carga real ficam para as decisões de produção.
+O portal valida plano e data a cada solicitação autenticada. Cobrança, pagamento, recuperação de senha por e-mail, política de retenção, auditoria externa e dimensionamento em carga real ficam para as decisões de produção.

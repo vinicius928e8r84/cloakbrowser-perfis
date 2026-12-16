@@ -1,15 +1,14 @@
 from dataclasses import dataclass
-from datetime import date
 import hashlib
 import sqlite3
 import time
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import pessoas, pessoas_senha, sessoes
-from .banco import Banco, agora, evento, limites
+from .banco import Banco, PAPEIS_WEB, agora, evento, limites
 
 
 class Entrada(BaseModel):
@@ -46,12 +45,27 @@ def vencimento(c, pid):
 
 def vigente(c, p):
     ate = vencimento(c, p["id"])
-    return p["ativo"] and not p["deve_trocar_senha"] and (not ate or ate >= agora()[:10])
+    return (p["papel"] in PAPEIS_WEB and p["ativo"] and not p["deve_trocar_senha"]
+            and (not ate or ate >= agora()[:10]))
 
 
-def resumo(c, p, privado):
-    return {"nome": p["nome"], "papel": p["papel"], "plano": limites(p),
-            "ate": vencimento(c, p["id"]), "privado": privado}
+def cliente(pessoa):
+    return {"id": pessoa["id"], "nome": pessoa["nome"], "papel": PAPEIS_WEB[pessoa["papel"]]}
+
+
+def resumo(c, p):
+    return {"nome": p["nome"], "papel": p["papel"], "plano": limites(p), "ate": vencimento(c, p["id"])}
+
+
+def sessao_web(c, sid, via=None):
+    registro = c.execute("""SELECT v.via FROM dispositivos d JOIN via_sessao v ON d.sessao=v.sessao
+        WHERE d.sessao=? AND d.privado=0""", (sid,)).fetchone()
+    return bool(registro and (via is None or via == registro[0]))
+
+
+def gravar_cookie(response, cfg, token, manter):
+    response.set_cookie(cfg.cookie, token, httponly=True, secure=cfg.https, samesite="strict",
+                        max_age=sessoes.DIAS_DE_VALIDADE * 86400 if manter else None)
 
 
 @dataclass
@@ -59,15 +73,11 @@ class Acesso:
     db: Banco
     c: sqlite3.Connection
     pessoa: dict
-    privado: bool
+    sessao: str
 
     @property
     def id(self):
         return self.pessoa["id"]
-
-    @property
-    def sessao(self):
-        return self.pessoa["sessao_id"]
 
 
 def autenticado(request: Request):
@@ -78,11 +88,9 @@ def autenticado(request: Request):
             raise HTTPException(401, "Entre novamente.")
         c.execute("BEGIN IMMEDIATE" if request.method != "GET" else "BEGIN")
         p = sessoes.procurar(c, token)
-        if not p or not vigente(c, p) or not c.execute(
-            "SELECT 1 FROM dispositivos WHERE sessao=? AND privado=?", (p["sessao_id"], cfg.privado)
-        ).fetchone() or (cfg.privado and p["papel"] != "fundador"):
+        if not p or not vigente(c, p) or not sessao_web(c, p["sessao_id"], cfg.via):
             raise HTTPException(401, "Sessão encerrada ou plano vencido.")
-        yield Acesso(cfg.db, c, p, cfg.privado)
+        yield Acesso(cfg.db, c, cliente(p), p["sessao_id"])
 
 
 Conta = Annotated[Acesso, Depends(autenticado, scope="function")]
@@ -101,23 +109,23 @@ def entrar(body: Login, request: Request, response: Response):
         cfg.limite.conferir(c, request.client.host if request.client else "", body.email)
         p = pessoas.por_email(c, body.email)
         valido = pessoas_senha.conferir(body.senha, p["senha_hash"] if p else cfg.limite.ficticio)
-        if not valido or not p or not vigente(c, p) or (cfg.privado and p["papel"] != "fundador"):
+        if not valido or not p or not vigente(c, p):
             raise HTTPException(401, "Confira seus dados e a validade do acesso.")
         anterior = sessoes.procurar(c, request.cookies.get(cfg.cookie))
-        if anterior:
+        if anterior and sessao_web(c, anterior["sessao_id"], cfg.via):
             encerrar(c, anterior["sessao_id"])
         token = sessoes.criar(c, p["id"], body.aparelho)
         sid = sessoes.procurar(c, token)["sessao_id"]
-        c.execute("INSERT INTO dispositivos VALUES (?,?)", (sid, cfg.privado))
-        evento(c, p["id"], "entrada privada" if cfg.privado else "entrada")
-        response.set_cookie(cfg.cookie, token, httponly=True, secure=cfg.https, samesite="strict",
-                            max_age=sessoes.DIAS_DE_VALIDADE * 86400 if body.manter else None)
-        return resumo(c, p, cfg.privado)
+        c.execute("INSERT INTO dispositivos VALUES (?,0)", (sid,))
+        c.execute("INSERT INTO via_sessao VALUES (?,?,?)", (sid, cfg.via, body.manter))
+        evento(c, p["id"], "entrada")
+        gravar_cookie(response, cfg, token, body.manter)
+        return resumo(c, cliente(p))
 
 
 @router.get("/sessao")
 def quem(a: Conta):
-    return resumo(a.c, a.pessoa, a.privado)
+    return resumo(a.c, a.pessoa)
 
 
 @router.delete("/sessao")
@@ -129,21 +137,16 @@ def sair(a: Conta, request: Request, response: Response):
 
 @router.get("/dispositivos")
 def dispositivos(a: Conta):
-    return [dict(s, atual=s["id"] == a.sessao) for s in sessoes.listar(a.c, a.id) if s["expira_em"] > agora()]
+    return [dict(s, atual=s["id"] == a.sessao) for s in sessoes.listar(a.c, a.id)
+            if s["expira_em"] > agora() and sessao_web(a.c, s["id"])]
 
 
 @router.delete("/dispositivos/{sid}")
 def desconectar(sid: str, a: Conta):
-    if sid == a.sessao or not a.c.execute(
+    if sid == a.sessao or not sessao_web(a.c, sid) or not a.c.execute(
         "SELECT 1 FROM sessions WHERE id=? AND pessoa_id=?", (sid, a.id)
     ).fetchone():
         raise HTTPException(404, "Dispositivo indisponível.")
     encerrar(a.c, sid)
     evento(a.c, a.id, "revogação")
     return {"ok": True}
-
-
-class Plano(Entrada):
-    plano: Literal["pro", "plus", "essencial"]
-    ate: date | None
-    ativo: bool

@@ -1,4 +1,5 @@
-export type Conta = { nome: string; papel: string; plano: { nome: string; perfis: number | null }; ate: string | null; privado: boolean };
+type Plano = "pro" | "plus" | "essencial";
+export type Conta = { nome: string; papel: Plano; plano: { nome: Plano; perfis: number | null }; ate: string | null };
 export type Perfil = { id: string; nome: string; notas: string; tags: string; grupo: string | null; equipe: string | null;
   atual: number; quando: string; meu: boolean; editar: boolean; ocupado: boolean; tamanho: number };
 export type Grupo = { id: string; nome: string; meu: boolean; nivel: string; membros: { id: string; nome: string; nivel: string }[] };

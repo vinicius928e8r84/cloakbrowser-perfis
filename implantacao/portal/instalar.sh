@@ -5,9 +5,9 @@ cd "$(dirname "$0")"
 app=/opt/clocap-portal
 etc=/etc/clocap-portal
 dados=/var/lib/clocap-portal
-privado="${1:-}"
-if [[ ! "$privado" =~ ^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net$ ]]; then
-    echo "Informe o nome DNS privado do nó, sem protocolo, porta ou ponto final." >&2
+no="${1:-}"
+if (( $# > 1 )) || [[ -n "$no" && ! "$no" =~ ^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net$ ]]; then
+    echo "Informe apenas o nome DNS do nó do Tailscale ou execute sem argumentos." >&2
     exit 2
 fi
 [[ "$(uname -s)" == Linux && "$EUID" == 0 ]] || { echo "Execute na VPS Linux como administrador." >&2; exit 1; }
@@ -23,8 +23,8 @@ if id clocapweb >/dev/null 2>&1 || getent group clocapweb >/dev/null; then
     echo "Identidade clocapweb já existe. Confira o host." >&2
     exit 1
 fi
-if [[ -n "$(ss -H -ltn 'sport = :19073 or sport = :19074')" ]]; then
-    echo "Porta 19073 ou 19074 em uso." >&2
+if [[ -n "$(ss -H -ltn 'sport = :19073')" || ( -n "$no" && -n "$(ss -H -ltn 'sport = :19075')" ) ]]; then
+    echo "Uma porta solicitada pelo portal está ocupada." >&2
     exit 1
 fi
 useradd --system --user-group --no-create-home --home-dir "$dados" --shell /usr/sbin/nologin clocapweb
@@ -50,16 +50,25 @@ CONF
 cat > "$etc/cliente" <<'CONF'
 NUVEM_ORIGEM=https://app.cloacapbrowser.online
 NUVEM_MODO=cliente
+NUVEM_VIA=servidor
 PORTA=19073
 CONF
-cat > "$etc/privado" <<CONF
-NUVEM_ORIGEM=https://$privado:8443
-NUVEM_MODO=privado
-PORTA=19074
+if [[ -n "$no" ]]; then
+    echo "NUVEM_OUTRA=https://$no:9443" >> "$etc/cliente"
+    cat > "$etc/tailscale" <<CONF
+NUVEM_MODO=cliente
+NUVEM_VIA=tailscale
+NUVEM_ORIGEM=https://$no:9443
+NUVEM_OUTRA=https://app.cloacapbrowser.online
+PORTA=19075
 CONF
+fi
 install -m 0644 clocap-portal@.service clocap-copia.service clocap-copia.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now clocap-portal@cliente clocap-portal@privado clocap-copia.timer
+systemctl enable --now clocap-portal@cliente clocap-copia.timer
 curl -fsS --retry 8 --retry-connrefused --retry-delay 1 -H 'Host: app.cloacapbrowser.online' http://127.0.0.1:19073/v1/saude
-curl -fsS --retry 8 --retry-connrefused --retry-delay 1 -H "Host: $privado:8443" http://127.0.0.1:19074/v1/saude
-echo "Serviços locais ativos. Siga o roteiro para cadastrar contas, validar backups e publicar."
+if [[ -n "$no" ]]; then
+    systemctl enable --now clocap-portal@tailscale
+    curl -fsS --retry 8 --retry-connrefused --retry-delay 1 -H "Host: $no:9443" http://127.0.0.1:19075/v1/saude
+fi
+echo "Portal local ativo. Siga o roteiro para cadastrar contas, validar backups e publicar."

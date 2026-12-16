@@ -1,5 +1,5 @@
 import argparse
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from getpass import getpass
 from pathlib import Path
 import os
@@ -8,6 +8,7 @@ import tempfile
 
 from .. import pessoas
 from .banco import configurado, evento
+from .privado import definir, Plano
 
 BLOCO = 1024 * 1024
 
@@ -96,7 +97,14 @@ def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(required=True, dest="acao")
     conta = sub.add_parser("criar")
-    conta.add_argument("plano", choices=["essencial", "plus", "pro", "fundador"])
+    planos = ["essencial", "plus", "pro"]
+    conta.add_argument("plano", choices=planos)
+    ajuste = sub.add_parser("assinatura")
+    ajuste.add_argument("plano", choices=planos)
+    ajuste.add_argument("estado", choices=["ativa", "suspensa"])
+    prazo = ajuste.add_mutually_exclusive_group(required=True)
+    prazo.add_argument("--ate", type=date.fromisoformat)
+    prazo.add_argument("--sem-vencimento", action="store_true")
     sub.add_parser("backup")
     restauracao = sub.add_parser("restaurar")
     restauracao.add_argument("copia", type=Path)
@@ -107,6 +115,14 @@ def main():
         copiar(db)
     elif args.acao == "restaurar":
         restaurar(db, args.copia, args.nova_pasta)
+    elif args.acao == "assinatura":
+        with db.abrir() as c:
+            p = pessoas.por_email(c, getpass("E-mail da conta: "))
+        if not p or p["papel"] not in ("admin", "plus", "essencial"):
+            parser.error("Conta de cliente indisponível.")
+        if input("Alterar o plano e encerrar as sessões? Digite CONFIRMAR: ") != "CONFIRMAR":
+            parser.error("Nenhuma mudança aplicada.")
+        definir(db, p["id"], Plano(plano=args.plano, ate=args.ate, ativo=args.estado == "ativa"))
     else:
         nome = input("Nome de exibição: ")
         email = getpass("E-mail: ")

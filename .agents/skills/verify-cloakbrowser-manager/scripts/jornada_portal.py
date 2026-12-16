@@ -23,8 +23,10 @@ def rodar():
         def botao(nome):
             return p.get_by_role("button", name=nome, exact=True)
         def verificar(pagina):
-            expect(pagina.get_by_text("Teste-MacBook", exact=True)).to_be_visible()
-            expect(pagina.get_by_text("Usuário Pro", exact=True)).to_be_visible()
+            expect(pagina.locator("aside").get_by_text("Teste-MacBook", exact=True)).to_be_visible()
+            expect(pagina.locator("aside").get_by_text("Usuário Pro", exact=True)).to_be_visible()
+            for proibido in ("Admin", "Infraestrutura", "Administração", "Contas e assinaturas"):
+                expect(pagina.get_by_text(proibido, exact=True)).to_have_count(0)
         def prova(nome):
             p.screenshot(path=str(provas/(nome+".png")),full_page=True)
             (provas/(nome+".aria.yml")).write_text(p.locator("body").aria_snapshot())
@@ -86,6 +88,40 @@ def rodar():
         verificar(p)
         expect(botao("Editar Estúdio Norte")).to_be_enabled()
         prova("portal")
+        botao("Meu perfil").click()
+        expect(p.get_by_text("Servidor em uso")).to_be_visible()
+        prova("conexao")
+        destino = os.environ.get("NUVEM_OUTRA")
+        if destino:
+            assert urlsplit(destino).hostname in {"localhost", "127.0.0.1"}
+            verificacao = destino+"/v1/conexao/verificar"
+            p.route(verificacao, lambda rota: rota.abort())
+            p.get_by_role("radio", name="Tailscale").check()
+            botao("Usar Tailscale").click()
+            expect(p.get_by_text("Você continua no servidor.", exact=False)).to_be_visible()
+            expect(p.get_by_text("Servidor em uso")).to_be_visible()
+            verificar(p)
+            prova("indisponivel")
+            p.unroute(verificacao)
+            for nome, host in [("Tailscale", destino), ("Servidor", url)]:
+                p.get_by_role("radio", name=nome).check()
+                botao("Usar "+nome).click()
+                p.wait_for_url(host+"/#meu-perfil")
+                verificar(p)
+                expect(p.get_by_text(nome+" em uso")).to_be_visible()
+                p.reload()
+                verificar(p)
+                expect(p.get_by_role("radio", name=nome)).to_be_checked()
+                expect(p.get_by_text("Preferência da conta · "+nome)).to_be_visible()
+                expect(botao("Meu perfil")).to_have_attribute("aria-current","page")
+                prova(nome.lower())
+                botao("Perfis").click()
+                expect(botao("Editar Estúdio Norte")).to_be_enabled()
+                botao("Meu perfil").click()
+        p.set_viewport_size({"width":390,"height":844})
+        prova("conexao-movel")
+        assert p.locator("body").evaluate("(el) => el.scrollWidth <= innerWidth")
+        botao("Sincronização").click()
         p.set_viewport_size({"width":390,"height":844})
         prova("movel")
         assert p.locator("body").evaluate("(el) => el.scrollWidth <= innerWidth")

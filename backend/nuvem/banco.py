@@ -15,6 +15,12 @@ CREATE TABLE IF NOT EXISTS assinaturas(
  pessoa TEXT PRIMARY KEY REFERENCES people, ate TEXT);
 CREATE TABLE IF NOT EXISTS dispositivos(
  sessao TEXT PRIMARY KEY REFERENCES sessions, privado INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS via_sessao(
+ sessao TEXT PRIMARY KEY REFERENCES sessions, via TEXT NOT NULL, manter INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS preferencia_conexao(
+ pessoa TEXT PRIMARY KEY REFERENCES people, via TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS troca_conexao(
+ sessao TEXT PRIMARY KEY REFERENCES sessions, resumo TEXT UNIQUE NOT NULL, destino TEXT NOT NULL, vence INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS grupos(
  id TEXT PRIMARY KEY, dono TEXT NOT NULL REFERENCES people, nome TEXT NOT NULL,
  UNIQUE(dono,nome));
@@ -51,8 +57,11 @@ def evento(conn, pessoa, acao, alvo=None):
     conn.execute("INSERT INTO eventos VALUES (?,?,?,?)", (agora(), pessoa, acao, alvo))
 
 
+PAPEIS_WEB = {"fundador": "pro", "admin": "pro", "plus": "plus", "essencial": "essencial"}
+
+
 def limites(pessoa):
-    nome = planos.da_conta(pessoa)
+    nome = pessoa["papel"]
     return {"nome": nome, **planos.LIMITES[nome]}
 
 

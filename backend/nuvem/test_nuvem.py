@@ -8,7 +8,7 @@ from cryptography.exceptions import InvalidTag
 import pytest
 
 from .. import pessoas, sessoes
-from . import operacao, perfis
+from . import operacao, perfis, privado, app
 from .app import criar
 from .banco import Banco
 
@@ -26,14 +26,14 @@ def base(tmp_path):
         cadastros = {n: pessoas.criar(c, n, n + "@" + "example.test", p, senha)
                      for n, p in [("a", "admin"), ("b", "admin"), ("c", "fundador"), ("d", "essencial")]}
     publico = criar(db, ORIGEM)
-    adm = criar(db, ORIGEM, True)
 
-    def cliente(nome=None, privado=False):
-        cli = TestClient(adm if privado else publico, base_url=ORIGEM, headers={"Origin": ORIGEM, "X-Clocap": "web"})
+    def cliente(nome=None):
+        cli = TestClient(publico, base_url=ORIGEM, headers={"Origin": ORIGEM, "X-Clocap": "web"})
         if nome:
             resposta = cli.post("/v1/sessao", json={"email": cadastros[nome]["email"],
                                 "senha": senha, "aparelho": "Teste", "manter": True})
             assert resposta.status_code == 200
+            cli.inicial = resposta.json()
         return cli
     cliente.senha = senha
     return db, cliente, cadastros
@@ -122,16 +122,19 @@ def test_arquivo_e_versoes(base):
 
 
 def test_plano_e_escopo(base,monkeypatch):
-    _,cli,ps = base
-    a, admin = cli("d"),cli("c",True)
-    assert admin.get("/v1/administracao").status_code == 200
-    assert admin.get("/v1/painel").status_code == 404
+    db,cli,ps = base
+    a = cli("d")
+    assert a.inicial["papel"] == "essencial"
+    assert a.get("/v1/administracao").status_code == 404
+    assert a.get("/v1/painel").status_code == 200
     assert a.post("/v1/grupos",json={"nome":"Usos"}).status_code == 403
     monkeypatch.setattr(perfis,"COTA",10)
     assert a.post("/v1/perfis",json={"nome":"Limite"}).status_code == 409
     assert not a.get("/v1/painel").json()["perfis"]
-    assert admin.put("/v1/administracao/contas/"+ps["d"]["id"],
-                     json={"ativo":True,"plano":"plus","ate":"2000-01-01"}).status_code == 200
+    ajuste = privado.Plano(ativo=True, plano="plus", ate="2000-01-01")
+    privado.definir(db, ps["d"]["id"], ajuste)
+    resposta = cli().post("/v1/sessao", json={"email": ps["d"]["email"], "senha": cli.senha, "aparelho": "Teste"})
+    assert resposta.status_code == 401
     assert a.get("/v1/painel").status_code == 401
 
 
@@ -152,15 +155,53 @@ def test_backup(base,tmp_path):
         operacao.restaurar(db,corrompido,tmp_path/"recusada")
 
 
-def test_fundador_isolado_do_pro(base):
-    _,cli,ps = base
-    privado = cli(privado=True)
-    r = privado.post("/v1/sessao",json={"email":ps["a"]["email"],"senha":cli.senha,"aparelho":"Teste"})
-    assert r.status_code == 401
-    publico = cli("c")
-    privado.cookies.set("__Host-clocap_fundador",publico.cookies.get("__Host-clocap_nuvem"))
-    assert privado.get("/v1/administracao").status_code == 401
-    assert cli("c",True).get("/v1/administracao").status_code == 200
+def test_fundador_com_mesmo_acesso_de_cliente(base):
+    db, cli, ps = base
+    dono, comum = cli("c"), cli("a")
+    for conta in (dono, comum):
+        assert conta.inicial == conta.get("/v1/sessao").json()
+        assert conta.inicial["papel"] == conta.inicial["plano"]["nome"] == "pro"
+        assert "privado" not in conta.inicial
+        assert conta.get("/v1/administracao").status_code == 404
+        assert conta.put("/v1/administracao/contas/" + ps["d"]["id"],
+                         json={"ativo":False,"plano":"plus","ate":None}).status_code == 404
+    assert comum.post("/v1/perfis", json={"nome":"Restrito"}).status_code == 201
+    assert dono.get("/v1/painel").json()["perfis"] == []
+    assert dono.post("/v1/perfis", json={"nome":"Meu perfil"}).status_code == 201
+    assert [p["nome"] for p in comum.get("/v1/painel").json()["perfis"]] == ["Restrito"]
+    with db.abrir() as c:
+        assert pessoas.obter(c, ps["c"]["id"])["papel"] == "fundador"
+        assert pessoas.obter(c, ps["d"]["id"])["ativo"]
+
+
+def test_sessoes_privadas_antigas_ficam_fora_do_site(base):
+    db, cli, ps = base
+    web = cli("c")
+    with db.abrir() as c:
+        token = sessoes.criar(c, ps["c"]["id"], "Sessão antiga")
+        sid = sessoes.procurar(c, token)["sessao_id"]
+        c.execute("INSERT INTO dispositivos VALUES (?,1)", (sid,))
+    assert [d["atual"] for d in web.get("/v1/dispositivos").json()] == [True]
+    assert web.delete("/v1/dispositivos/"+sid).status_code == 404
+    outro = cli()
+    for cookie in ("__Host-clocap_fundador", "__Host-clocap_nuvem"):
+        outro.cookies.set(cookie, token)
+        assert outro.get("/v1/sessao").status_code == 401
+        assert outro.get("/v1/painel").status_code == 401
+        assert outro.get("/v1/administracao").status_code == 404
+
+
+def test_modo_privado_e_papel_enviado_nao_funcionam(base, monkeypatch):
+    _, cli, ps = base
+    monkeypatch.setenv("NUVEM_MODO", "privado")
+    with pytest.raises(ValueError, match="cliente"):
+        app.servidor()
+    for extras in ({"papel":"fundador"}, {"privado":True}, {"admin":True}):
+        acesso = cli()
+        r = acesso.post("/v1/sessao", json={"email":ps["c"]["email"], "senha": cli.senha,
+                                             "aparelho":"Teste", **extras})
+        assert r.status_code == 422
+        assert acesso.get("/v1/sessao").status_code == 401
 
 
 def test_limite_de_login_e_origem(base):
@@ -188,3 +229,62 @@ def test_recusar_historico_pessoal_anterior_ao_grupo(base):
     assert b.get(url+"/pacote?n=2").status_code == 403
     assert [r["numero"] for r in b.get(url+"/versoes").json()] == [4]
     assert b.post(url+"/versoes/2/restaurar",json=reservar(b,url)).status_code == 403
+
+
+REDE = "https://portal.equipe.ts.net:9443"
+
+
+def par_de_conexoes(base):
+    db, cli, contas = base
+    publico = TestClient(criar(db, ORIGEM, outra=REDE), base_url=ORIGEM,
+                         headers={"Origin": ORIGEM, "X-Clocap":"web"})
+    rede = TestClient(criar(db, REDE, via="tailscale", outra=ORIGEM), base_url=REDE,
+                      headers={"Origin": REDE, "X-Clocap":"web"})
+    r = publico.post("/v1/sessao", json={"email":contas["c"]["email"],"senha":cli.senha,
+                                          "aparelho":"Teste","manter":True})
+    assert r.status_code == 200 and r.json()["papel"] == "pro"
+    return publico, rede
+
+
+def enviar(destino, origem, dados):
+    return destino.post("/v1/conexao/receber", data=dados, headers={"Origin":origem}, follow_redirects=False)
+
+
+def test_troca_mantem_dados_e_permissoes_sem_admin(base):
+    web, rede = par_de_conexoes(base)
+    assert web.post("/v1/perfis", json={"nome":"Projeto"}).status_code == 201
+    assert rede.get("/v1/conexao/verificar", headers={"Origin":ORIGEM}).json()["via"] == "tailscale"
+    assert web.get("/v1/conexao").json()["ativa"] == "servidor"
+    assert rede.get("/v1/conexao/verificar", headers={"Origin":"https://outro.test"}).status_code == 403
+    for de, para, origem, via in ((web, rede, ORIGEM, "tailscale"), (rede, web, REDE, "servidor")):
+        codigo = de.post("/v1/conexao/trocar", json={}).json()
+        assert enviar(para, "https://outro.test", codigo).status_code == 403
+        r = enviar(para, origem, codigo)
+        assert r.status_code == 303 and r.headers["location"] == "/#meu-perfil"
+        assert "Max-Age=" in r.headers["set-cookie"]
+        assert enviar(para, origem, codigo).status_code == 401
+        assert de.get("/v1/sessao").status_code == 401
+        assert para.get("/v1/sessao").json()["papel"] == "pro"
+        conexao = para.get("/v1/conexao").json()
+        assert conexao["ativa"] == conexao["preferida"] == via
+        assert para.get("/v1/administracao").status_code == 404
+        assert [p["nome"] for p in para.get("/v1/painel").json()["perfis"]] == ["Projeto"]
+        assert len(para.get("/v1/dispositivos").json()) == 1
+
+
+def test_recusa_envio_expirado_revogado_e_sem_destino(base):
+    db, cli, _ = base
+    assert cli("a").post("/v1/conexao/trocar", json={}).status_code == 409
+    web, rede = par_de_conexoes(base)
+    codigo = web.post("/v1/conexao/trocar", json={}).json()
+    with db.abrir() as c:
+        c.execute("UPDATE troca_conexao SET vence=0")
+    assert enviar(rede, ORIGEM, codigo).status_code == 401
+    assert web.get("/v1/sessao").status_code == 200
+    codigo = web.post("/v1/conexao/trocar", json={}).json()
+    assert web.delete("/v1/sessao").status_code == 200
+    assert enviar(rede, ORIGEM, codigo).status_code == 401
+    with pytest.raises(ValueError):
+        criar(db, ORIGEM, outra="https://outra.test")
+    with pytest.raises(ValueError):
+        criar(db, REDE, via="tailscale", outra="http://web.test")

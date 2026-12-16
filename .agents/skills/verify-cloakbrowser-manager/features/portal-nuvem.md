@@ -6,7 +6,8 @@ O site da nuvem mantém os perfis, grupos, versões, dispositivos e planos em um
 
 - Criar grupo, cadastrar perfis, editar, reservar e restaurar versões.
 - Acompanhar armazenamento, sessões, validade e sincronização.
-- Console de fundadores por Tailscale e migração de dados (no journey).
+- Login único de cliente e ausência de painel administrativo. A manutenção da VPS é externa ao portal.
+- Em Meu perfil, alternar entre Servidor e Tailscale usando a mesma conta, com a mesma base. No teste local, a segunda origem apenas simula a rede privada.
 
 ## How to get to it (user POV)
 
@@ -14,7 +15,7 @@ Abra a origem exclusiva do portal e entre na conta de teste do macOS. Confira o 
 
 ## Driving it with verificar.py and Playwright
 
-Rode `python .agents/skills/verify-cloakbrowser-manager/scripts/verificar.py portal-nuvem` com `NUVEM_ORIGEM` local e `NUVEM_PROVAS` apontando para uma nova pasta de evidências na worktree. A jornada executa o Chromium de teste e confere o nome e a patente antes de alterar os dados. Mantém capturas, árvores de acessibilidade e resultado. Testes de regras em `python -m pytest backend/nuvem/test_nuvem.py`.
+Rode `python .agents/skills/verify-cloakbrowser-manager/scripts/verificar.py portal-nuvem` com `NUVEM_ORIGEM` local e `NUVEM_PROVAS` apontando para uma nova pasta de evidências na worktree. Para testar a troca, defina também `NUVEM_OUTRA` com a segunda origem local ativa, na mesma base de teste e com `NUVEM_VIA=tailscale`. A jornada executa o Chromium de teste e confere o nome e a patente antes de alterar os dados e confirma que o painel não oferece controles administrativos. Mantém capturas, árvores de acessibilidade e resultado. Testes de regras em `python -m pytest backend/nuvem/test_nuvem.py`.
 
 ## Gotchas
 

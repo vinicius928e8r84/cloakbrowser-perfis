@@ -29,7 +29,7 @@ def montar(destino):
         modulo.mkdir(parents=True)
         for nome in ("__init__", "pessoas", "pessoas_senha", "crm_banco", "crm_erros", "planos", "sessoes"):
             shutil.copyfile(RAIZ / "backend" / (nome + ".py"), base / "backend" / (nome + ".py"))
-        for nome in ("__init__", "app", "banco", "contas", "grupos", "operacao", "perfis", "privado"):
+        for nome in ("__init__", "app", "banco", "conexao", "contas", "grupos", "operacao", "perfis", "privado"):
             shutil.copyfile(RAIZ / "backend/nuvem" / (nome + ".py"), modulo / (nome + ".py"))
         for nome in ("instalar.sh", "operar.sh", "clocap-copia.service", "clocap-copia.timer",
                      "clocap-portal@.service", "Caddyfile.clocap", "requirements.txt", "GUIA.md"):
