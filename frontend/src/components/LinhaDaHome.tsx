@@ -146,7 +146,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
               aria-label={exemplo ? exemplo + " · " + profile.name : `${automatico ? "Ver janela de" : running ? "Parar" : "Abrir"} ${profile.name}${automatico ? " (em automação)" : ""}`}
               title={exemplo ? exemplo + " (demonstração)" : automatico ? "Ver janela da automação" : running ? "Fechar perfil" : "Abrir perfil"}
               onClick={() => void toggleRun()}
-              className="acionar-perfil" data-ativo={running || automatico || undefined} data-exemplo={exemplo ? "" : undefined}
+              className="acionar-perfil" data-ativo={running || automatico || undefined} data-automacao={automatico || undefined} data-exemplo={exemplo ? "" : undefined}
             >
               {automatico ? <Bot size={19} aria-hidden="true" /> : running ? <Power size={17} aria-hidden="true" /> : <Play fill="currentColor" size={15} aria-hidden="true" />}
             </button>
