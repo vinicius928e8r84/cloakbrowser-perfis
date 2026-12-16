@@ -1,4 +1,4 @@
-import { ChevronDown, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { useState } from "react";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { crmApi, metricas, periodos, type MetaDoCrm } from "../lib/crmApi";
@@ -85,22 +85,20 @@ export function FormularioDeMeta({ meta, grupo, onFechar, onSalvo }: Props) {
             Prazo
             <input type="date" className="input mt-1" value={fim ?? ""} onChange={(evento) => setFim(evento.target.value)} />
           </label>
-          <details><summary>Métrica e período<ChevronDown size={16} aria-hidden="true" /></summary>
-            <div className="dupla-campos">
-              <label className={tema.rotulo}>
-                Métrica
-                <select className="input mt-1" value={metrica} onChange={(evento) => setMetrica(evento.target.value as MetaDoCrm["metrica"])}>
-                  {metricas.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
-                </select>
-              </label>
-              <label className={tema.rotulo}>
-                Período
-                <select className="input mt-1" value={periodo} onChange={(evento) => setPeriodo(evento.target.value as MetaDoCrm["periodo"])}>
-                  {periodos.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
-                </select>
-              </label>
-            </div>
-          </details>
+          <div className="dupla-campos">
+            <label className={tema.rotulo}>
+              Métrica
+              <select className="input mt-1" value={metrica} onChange={(evento) => setMetrica(evento.target.value as MetaDoCrm["metrica"])}>
+                {metricas.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
+              </select>
+            </label>
+            <label className={tema.rotulo}>
+              Período
+              <select className="input mt-1" value={periodo} onChange={(evento) => setPeriodo(evento.target.value as MetaDoCrm["periodo"])}>
+                {periodos.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
+              </select>
+            </label>
+          </div>
           {erro && <p role="alert" className="text-[13px] text-[#bf3854]">{erro}</p>}
         </div>
         <footer className="rodape-modal">

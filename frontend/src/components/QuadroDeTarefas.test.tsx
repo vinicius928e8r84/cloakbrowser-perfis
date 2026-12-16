@@ -105,8 +105,11 @@ describe("QuadroDeTarefas", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Nova tarefa/ }));
     const controle = screen.getByRole("switch", { name: "Mostrar para todos os membros" });
-    expect(controle).toHaveAttribute("aria-checked", "false");
+    expect(controle).not.toBeChecked();
+    expect(screen.getByLabelText("Prioridade")).toBeVisible();
+    expect(screen.getByLabelText("Descrição")).toBeVisible();
     fireEvent.click(controle);
+    expect(controle).toBeChecked();
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Conferir proxy" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar tarefa" }));
 

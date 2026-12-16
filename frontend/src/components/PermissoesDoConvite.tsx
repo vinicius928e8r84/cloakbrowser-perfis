@@ -1,5 +1,4 @@
 import { rotuloDoPapel } from "../lib/papeisDaConta";
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { tema } from "../lib/temaClocap";
@@ -93,59 +92,65 @@ export function PermissoesDoConvite({ email, atual, registrar, fechar, ator, edi
     setAcessos(atuais => [...atuais.filter(id => !ids.includes(id)), ...(marcado ? ids : [])]);
   }
   function opcao(item: typeof opcoes[number]) {
-    return <label key={item.id} className="flex cursor-pointer items-center gap-3 text-sm">
+    return <label key={item.id} className="ui-opcao-ajuste">
+      <span>{item.nome}</span>
       <input disabled={privilegiado} type="checkbox" checked={acessos.includes(item.id)} onChange={e => alternar([item.id], e.target.checked)} />
-      {item.nome}
     </label>;
   }
   function categoria({ nome, acoes }: Categoria) {
     const quantidade = acoes.filter(item => acessos.includes(item.id)).length;
-    return <div key={nome} role="group" aria-label={nome} className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <button type="button" aria-label={`${nome} ${quantidade} de ${acoes.length}`} aria-expanded={aberta === nome} aria-controls={`permissoes-${nome}`}
-          className="flex min-h-8 flex-1 items-center gap-2 text-left text-sm font-medium"
-          onClick={() => setAberta(aberta === nome ? null : nome)}>
-          <ChevronRight size={16} aria-hidden="true" className={aberta === nome ? "rotate-90" : ""} />
-          {nome}
-          <span className="text-xs font-normal text-gray-500">{quantidade} de {acoes.length}</span>
-        </button>
-        <input disabled={privilegiado} type="checkbox" aria-label={nome} checked={quantidade === acoes.length}
-          onChange={e => alternar(acoes.map(item => item.id), e.target.checked)} />
-      </div>
-      <div hidden={aberta !== nome} id={`permissoes-${nome}`} className="ml-2 space-y-3 border-l border-[#e4e7ed] pl-4">
-        {acoes.map(opcao)}
-      </div>
+    const abertaAgora = aberta === nome;
+    return <div key={nome} role="group" aria-label={nome} className="ui-categoria-permissao">
+      <details className="ui-expansivel" open={abertaAgora}>
+        <summary role="button" aria-label={`${nome} ${quantidade} de ${acoes.length}`} aria-expanded={abertaAgora}
+          aria-controls={`permissoes-${nome}`} onClick={event => {
+            event.preventDefault();
+            setAberta(abertaAgora ? null : nome);
+          }}>
+          <span>{nome}</span>
+          <span className="ui-resumo">{quantidade} de {acoes.length}</span>
+        </summary>
+        <div hidden={!abertaAgora} id={`permissoes-${nome}`}>
+          {acoes.map(opcao)}
+        </div>
+      </details>
+      <input disabled={privilegiado} type="checkbox" aria-label={nome} checked={quantidade === acoes.length}
+        onChange={e => alternar(acoes.map(item => item.id), e.target.checked)} />
     </div>;
   }
-  return <ModalDoPainel className="open:flex flex-col overflow-hidden" title="Permissões do convidado" onClose={fechar}>
+  return <ModalDoPainel className="ui-permissoes open:flex flex-col overflow-hidden" title="Permissões do convidado" onClose={fechar}>
     <form className="flex min-h-0 flex-col" onSubmit={e => {
       e.preventDefault();
       if (editando || acessos.length) registrar({ email, acessos, ...(escolherTipo && { papel: tipo }), registradoEm: new Date().toISOString() });
     }}>
       <div className="corpo-modal campos-modal min-h-0 overflow-y-auto">
-        <p className="break-all text-sm">Defina as permissões de <strong>{email}</strong>.</p>
-        {escolherTipo && <details className="rounded-xl border border-[#e4e7ed] px-4 py-3">
-          <summary className="cursor-pointer text-sm font-medium">Tipo de conta · {rotuloDoPapel(tipo)}</summary>
-          <fieldset className="mt-3 grid gap-2">
-            <legend className="sr-only">Tipo de conta</legend>
-            {(["operador", "essencial", "plus", "admin"] as const).map(papel => <label key={papel} className="flex items-center gap-2 text-sm">
-              <input type="radio" name="tipo-convite" checked={tipo === papel} onChange={() => setTipo(papel)} />{rotuloDoPapel(papel)}
-            </label>)}
-            {ator === "fundador" && <label className="flex items-center gap-2 text-sm"><input type="radio" name="tipo-convite" checked={tipo === "fundador"} onChange={() => setTipo("fundador")} />{rotuloDoPapel("fundador")}</label>}
-          </fieldset>
-        </details>}
-          <label className="flex cursor-pointer items-center gap-3 border-b border-[#e4e7ed] pb-3 text-sm font-medium">
+        <p className="ui-contexto-ajuste">{email}</p>
+        <div className="ui-lista">
+          {escolherTipo && <details className="ui-expansivel">
+            <summary><span>Tipo de conta</span><span className="ui-resumo">{rotuloDoPapel(tipo)}</span></summary>
+            <div><fieldset className="grid gap-2">
+              <legend className="sr-only">Tipo de conta</legend>
+              {(["operador", "essencial", "plus", "admin"] as const).map(papel => <label key={papel} className="flex items-center gap-2 text-sm">
+                <input type="radio" name="tipo-convite" checked={tipo === papel} onChange={() => setTipo(papel)} />{rotuloDoPapel(papel)}
+              </label>)}
+              {ator === "fundador" && <label className="flex items-center gap-2 text-sm"><input type="radio" name="tipo-convite" checked={tipo === "fundador"} onChange={() => setTipo("fundador")} />{rotuloDoPapel("fundador")}</label>}
+            </fieldset></div>
+          </details>}
+          <label className="ui-opcao-ajuste">
+            <span>Selecionar tudo</span>
             <input disabled={privilegiado} type="checkbox" checked={todos} onChange={e => setAcessos(e.target.checked ? opcoes.map(item => item.id) : [])} />
-            Selecionar tudo
           </label>
-        <fieldset className="space-y-3 rounded-xl border border-[#e4e7ed] p-4">
-          <legend className="px-1 font-medium">Geral</legend>
-          {categorias.map(categoria)}
+        </div>
+        <fieldset className="min-w-0">
+          <legend className="ui-subtitulo-ajuste mb-2">Geral</legend>
+          <div className="ui-lista">{categorias.map(categoria)}</div>
         </fieldset>
-        <fieldset className="space-y-3 rounded-xl border border-[#e4e7ed] p-4">
-          <legend className="px-1 font-medium">Equipes</legend>
-          {recursosDeEquipe.map(opcao)}
-          {categoria(pessoas)}
+        <fieldset className="min-w-0">
+          <legend className="ui-subtitulo-ajuste mb-2">Equipes</legend>
+          <div className="ui-lista">
+            {recursosDeEquipe.map(opcao)}
+            {categoria(pessoas)}
+          </div>
         </fieldset>
       </div>
       <footer className="rodape-modal shrink-0 bg-white">

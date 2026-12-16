@@ -67,14 +67,14 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
     } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui concluir a operação."); }
     finally { setExcluindo(false); }
   }
-  const acoes = (p: PessoaDoCrm) => <AcoesDoMembro pessoa={p} ator={ator} ocupado={excluindo} editar={editar} excluir={excluir} />;
+  const acoes = (p: PessoaDoCrm, retirar?: () => void) =>
+    <AcoesDoMembro pessoa={p} retirar={retirar} ator={ator} ocupado={excluindo} editar={editar} excluir={excluir} />;
   return (
     <div className="pagina-painel pagina-equipe">
       {barra && createPortal(<SeletorDeGrupos apenasGrupos {...local} profiles={perfis} group={grupo} subdivision={null}
           onSelect={onGrupo ?? setGrupoLocal} />, barra)}
       <header className="titulo-painel">
         <h1>Membros <span className="contagem">{grupo ? emails.size : pessoas.length}</span></h1>
-
       </header>
       <div className="barra-painel">
         <label className="busca-painel"><Search size={16} />
@@ -85,11 +85,11 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
       {aviso && <p role="status">{aviso}</p>}
       {carregando && <p role="status">Carregando membros…</p>}
       <GruposDaPaginaDePessoas perfis={perfis} local={local} grupoSelecionado={grupo} subSelecionado={null} pessoas={pessoas} ator={ator} busca={termo} acoes={acoes} />
-      {!grupo && (!ator || ["admin","fundador"].includes(ator.papel)) && semGrupo.some(corresponde) && <section className="bloco-painel sem-grupo-equipe">
-        <div className="barra-painel"><h2>Sem grupo</h2></div>
-        {semGrupo.filter(corresponde).map(p => <div key={p.id} className="linha-painel">
-          {acoes(p)}
-        </div>)}
+      {!grupo && (!ator || ["admin","fundador"].includes(ator.papel)) && semGrupo.some(corresponde) && <section>
+        <h2 className="titulo-organizacao">Sem grupo</h2>
+        <ul className="ui-lista">
+          {semGrupo.filter(corresponde).map(p => <li key={p.id} className="ui-linha">{acoes(p)}</li>)}
+        </ul>
       </section>}
       {termo && !pessoas.some(p => noFiltro(p.email) && corresponde(p)) && !local.users.some(u => noFiltro(u.email) && [u.name,u.email].some(v => v.toLowerCase().includes(termo))) && <p>Nenhum membro encontrado</p>}
       {dialogo}

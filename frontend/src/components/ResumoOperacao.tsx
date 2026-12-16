@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { FiltroFinanceiro, periodoPronto, type Periodo } from "./FiltroFinanceiro";
 import { Caixa } from "./Caixa";
-import { ChevronDown, Store } from "lucide-react";
+import { ChartNoAxesCombined, ChevronDown, Store } from "lucide-react";
 import { useOperacoes, type Operacao } from "./SeletorDeOperacoes";
 import { tema } from "../lib/temaClocap";
 import { Abas, Bloco, Selo, TabelaOperacao } from "./sync/ui";
@@ -156,58 +156,62 @@ function ResumoOperacao({ op, codigo, periodo, aba, selecionar }: { op: Operacao
               <td className="p-2">{venda?.faturamento != null ? moeda(venda.faturamento) : "—"}</td><td className="p-2">{quantidade(venda?.unidades)}</td>
             </tr>; })}</tbody></table></TabelaOperacao> : <p>Nenhum checkout cadastrado.</p>}
         </Bloco>}>
-    <details className="bloco-painel ui-desempenho"><summary className="cursor-pointer font-semibold">Desempenho da operação</summary>
-    <div className="ui-grade-desempenho">
-      {!dias.length && <p role="status" className="col-span-full text-slate-600">Nenhum dado com data registrada neste período.</p>}
-      <div className="min-w-0">
-        <section aria-label="Funil da operação" className={tema.cartao + " p-5"}>
-          {["Funil front-end", "Funil back-end"].map((titulo, grupo) => <div key={titulo} className="mx-auto max-w-md">
-            <h2 className="py-3 text-center font-semibold">{titulo}</h2>
-            {etapas.slice(grupo * 4, grupo * 4 + 4).map((rotulo, ordem) => {
-              const i = grupo * 4 + ordem;
-              const recuo = i * 3.7, base = recuo + 3.7;
-              const total = dados.totais[i];
-              const referencia = dados.totais[i === 3 ? 0 : i - 1];
-              const conversao = [3,5,7].includes(i) && referencia && total != null
-                ? percentual(total, referencia) : "";
-              return <div key={rotulo} className="relative mb-0.5 grid h-14 place-content-center text-center">
-                <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 100 64" preserveAspectRatio="none">
-                  <polygon points={`${recuo + 0.5},1 ${99.5-recuo},1 ${99.5-base},63 ${base + 0.5},63`}
-                    fill={grupo ? "var(--ui-selecao)" : "var(--ui-fundo)"} stroke="var(--ui-link)" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
-                </svg>
-                <span className="relative text-xs text-slate-600">{rotulo}</span>
-                <strong className="relative text-lg tabular-nums">{quantidade(total)}
-                  {conversao && <small className="ml-1 text-xs font-normal" title={i === 3 ? "Dos visitantes" : "De quem recebeu a oferta"}>({conversao})</small>}
-                </strong>
-              </div>;
-            })}
-          </div>)}
-        </section>
-      </div>
-      <div className="min-w-0 space-y-4">
-        <Bloco titulo="Produtos mais vendidos">{produtos.length ? <TabelaOperacao nome="Desempenho por produto"><table aria-label="Produtos mais vendidos" className="w-full text-right text-xs tabular-nums">
-          <thead className="text-slate-600"><tr>{["Produto", "Unidades", "Preço", "Custo", "Lucro unitário", "Faturamento", "Lucro total"].map((t,i) => <th key={t} className={i ? "p-2" : "p-2 text-left"}>{t}</th>)}</tr></thead>
-          <tbody>{produtos.map(p => { const item = dados.produtos[p.id];
-            const lucro = item?.custo != null ? (Math.round(p.preco * 100) - Math.round(item.custo * 100)) / 100 : null;
-            return <tr className="border-t border-slate-100" key={p.id}>
-            <th scope="row" className="p-2 text-left font-medium">{p.titulo}<small className="block text-slate-500">{p.sku}</small></th>
-            <td className="p-2">{quantidade(item?.unidades)}</td>
-            <td className="p-2">{moeda(p.preco)}</td>
-            <td className="p-2"><input type="number" min="0" step="0.01" placeholder={simbolo + " —"}
-              aria-label={"Custo unitário de " + p.titulo} defaultValue={item?.custo ?? ""}
-              className="input ui-custo-operacao text-right"
-              onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
-              onBlur={e => salvarCusto(p.id, e.currentTarget)}/></td>
-            <td className="p-2">{lucro != null ? moeda(lucro) : "—"}</td>
-            <td className="p-2">{item?.unidades != null ? moeda(item.unidades * p.preco) : "—"}</td>
-            <td className="p-2">{lucro != null && item?.unidades != null ? moeda(item.unidades * lucro) : "—"}</td></tr>; })}</tbody></table></TabelaOperacao>
-            : <p>O catálogo da vitrine está vazio.</p>}</Bloco>
-        {erro && <p role="alert">{erro}</p>}
-        <Bloco titulo="Vitrine e sócios">
-          <p className="flex items-center gap-2"><Store size={16}/>Vitrine · {op.vitrine?.nome ?? "Site externo"}</p>
-          <p>Sócios · {dados.socios.join(", ") || "Nenhum informado"}</p>
-        </Bloco>
-      </div>
-    </div></details>
+    <div className="ui-lista">
+      <details className="ui-expansivel">
+        <summary><ChartNoAxesCombined size={17} aria-hidden="true" /><span>Desempenho da operação</span></summary>
+        <div className="ui-grade-desempenho ui-desempenho">
+          {!dias.length && <p role="status" className="col-span-full text-slate-600">Nenhum dado com data registrada neste período.</p>}
+          <div className="min-w-0">
+            <section aria-label="Funil da operação" className={tema.cartao + " p-5"}>
+              {["Funil front-end", "Funil back-end"].map((titulo, grupo) => <div key={titulo} className="mx-auto max-w-md">
+                <h2 className="py-3 text-center font-semibold">{titulo}</h2>
+                {etapas.slice(grupo * 4, grupo * 4 + 4).map((rotulo, ordem) => {
+                  const i = grupo * 4 + ordem;
+                  const recuo = i * 3.7, base = recuo + 3.7;
+                  const total = dados.totais[i];
+                  const referencia = dados.totais[i === 3 ? 0 : i - 1];
+                  const conversao = [3,5,7].includes(i) && referencia && total != null
+                    ? percentual(total, referencia) : "";
+                  return <div key={rotulo} className="relative mb-0.5 grid h-14 place-content-center text-center">
+                    <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 100 64" preserveAspectRatio="none">
+                      <polygon points={`${recuo + 0.5},1 ${99.5-recuo},1 ${99.5-base},63 ${base + 0.5},63`}
+                        fill={grupo ? "var(--ui-selecao)" : "var(--ui-fundo)"} stroke="var(--ui-link)" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
+                    </svg>
+                    <span className="relative text-xs text-slate-600">{rotulo}</span>
+                    <strong className="relative text-lg tabular-nums">{quantidade(total)}
+                      {conversao && <small className="ml-1 text-xs font-normal" title={i === 3 ? "Dos visitantes" : "De quem recebeu a oferta"}>({conversao})</small>}
+                    </strong>
+                  </div>;
+                })}
+              </div>)}
+            </section>
+          </div>
+          <div className="min-w-0 space-y-4">
+            <Bloco titulo="Produtos mais vendidos">{produtos.length ? <TabelaOperacao nome="Desempenho por produto"><table aria-label="Produtos mais vendidos" className="w-full text-right text-xs tabular-nums">
+              <thead className="text-slate-600"><tr>{["Produto", "Unidades", "Preço", "Custo", "Lucro unitário", "Faturamento", "Lucro total"].map((t,i) => <th key={t} className={i ? "p-2" : "p-2 text-left"}>{t}</th>)}</tr></thead>
+              <tbody>{produtos.map(p => { const item = dados.produtos[p.id];
+                const lucro = item?.custo != null ? (Math.round(p.preco * 100) - Math.round(item.custo * 100)) / 100 : null;
+                return <tr className="border-t border-slate-100" key={p.id}>
+                <th scope="row" className="p-2 text-left font-medium">{p.titulo}<small className="block text-slate-500">{p.sku}</small></th>
+                <td className="p-2">{quantidade(item?.unidades)}</td>
+                <td className="p-2">{moeda(p.preco)}</td>
+                <td className="p-2"><input type="number" min="0" step="0.01" placeholder={simbolo + " —"}
+                  aria-label={"Custo unitário de " + p.titulo} defaultValue={item?.custo ?? ""}
+                  className="input ui-custo-operacao text-right"
+                  onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                  onBlur={e => salvarCusto(p.id, e.currentTarget)}/></td>
+                <td className="p-2">{lucro != null ? moeda(lucro) : "—"}</td>
+                <td className="p-2">{item?.unidades != null ? moeda(item.unidades * p.preco) : "—"}</td>
+                <td className="p-2">{lucro != null && item?.unidades != null ? moeda(item.unidades * lucro) : "—"}</td></tr>; })}</tbody></table></TabelaOperacao>
+                : <p>O catálogo da vitrine está vazio.</p>}</Bloco>
+            {erro && <p role="alert">{erro}</p>}
+            <Bloco titulo="Vitrine e sócios">
+              <p className="flex items-center gap-2"><Store size={16}/>Vitrine · {op.vitrine?.nome ?? "Site externo"}</p>
+              <p>Sócios · {dados.socios.join(", ") || "Nenhum informado"}</p>
+            </Bloco>
+          </div>
+        </div>
+      </details>
+    </div>
   </Caixa>;
 }

@@ -28,7 +28,7 @@ it("cria e recupera uma operação Shopify", async () => {
   expect(criada).toHaveTextContent("Loja B");
   expect(screen.getByRole("listitem", { name: "Demonstração local" })).toHaveTextContent("Vitrine Demo");
   fireEvent.click(within(criada).getByLabelText("Opções de Operação de teste"));
-  fireEvent.click(within(criada).getByRole("button", { name: "Editar" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "Opções de Operação de teste" })).getByRole("button", { name: "Editar" }));
   expect(screen.queryByLabelText("Moeda da operação")).toBeNull();
   lista.unmount();
   vi.restoreAllMocks();

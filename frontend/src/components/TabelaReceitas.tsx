@@ -63,6 +63,7 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
           <td className="w-10 p-1"><MenuDeAcoes rotulo={"Opções de " + i.titulo} itens={
             (["Ver transação","Editar","Excluir"] as const).map(acao => ({
               title: acao, icon: acao === "Editar" ? Pencil : acao === "Excluir" ? Trash2 : Eye,
+              perigo: acao === "Excluir", separador: acao === "Excluir",
               action: () => { avisar(""); abrir({acao, item:i}); }
             }))}/></td>
         </tr>;
@@ -81,12 +82,12 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
         <p className="corpo-modal">Excluir a {entidade} “{item.titulo}” de {dinheiro(item.previsto)}?</p>{mensagem}
         <footer className="rodape-modal"><button className={tema.botaoSecundario} onClick={() => abrir(null)}>Cancelar</button>
           <button className={tema.botaoPerigo} onClick={() => gravar(item.id, () => null)}>Excluir {entidade}</button></footer>
-      </> : <dl className="corpo-modal space-y-2">
+      </> : <div className="corpo-modal"><dl className="ui-lista dados-transacao">
         {Object.entries({[nome]:item.titulo, Descrição:item.descricao || "—", [origem]:despesa ? item.metodoPagamento || "Não informado" : item.origem, ...(despesa && item.origem ? {Fornecedor:item.origem} : {}), ...(despesa ? {Categoria:item.categoria, Conta:item.conta || "Não informada"} : {}), Previsto:dinheiro(item.previsto), Vencimento:dia(item.vencimento),
           Situação:item.data ? concluida : !despesa && item.vencimento < hoje ? "Em atraso" : "Pendente",
           [despesa ? "Pago" : "Recebido"]:item.data ? dinheiro(item.realizado ?? item.previsto) : "—", "Data efetiva":dia(item.data)
-        }).map(([k,v]) => <div className="flex justify-between gap-4 border-b border-slate-100 py-2" key={k}><dt className="text-slate-500">{k}</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-right">{v}</dd></div>)}
-      </dl>}
+        }).map(([k,v]) => <div className="ui-linha" key={k}><dt className="auxiliar-equipe">{k}</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-right">{v}</dd></div>)}
+      </dl></div>}
     </ModalDoPainel>}
   </>;
 }

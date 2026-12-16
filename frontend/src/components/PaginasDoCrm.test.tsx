@@ -1,4 +1,4 @@
-import { readGroups } from "../lib/localGroups";
+import * as grupos from "../lib/localGroups";
 import { simularGrupos } from "../lib/gruposDeTeste";
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -79,7 +79,7 @@ describe("página de metas", () => {
     const criar = vi.spyOn(crmApi, "criarMeta").mockResolvedValue({ ...meta, id: "m2", titulo: "Produtos cadastrados" });
     render(<PaginaDeMetas />);
     expect(await screen.findByText("Nenhuma meta cadastrada")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: /Nova meta/ })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Nova meta" }));
     const form = within(screen.getByRole("dialog", { name: "Nova meta" }));
     fireEvent.change(form.getByLabelText("Objetivo"), { target: { value: "Produtos cadastrados" } });
     fireEvent.change(form.getByLabelText("Meta"), { target: { value: "40" } });
@@ -110,17 +110,17 @@ describe("página de pessoas", () => {
     expect(screen.queryByText("Marina Alves")).toBeNull();
   });
 
-  it("abre as ações pelo nome e edita um membro sem grupo", async () => {
+  it("abre e fecha o menu e edita um membro sem grupo", async () => {
     vi.spyOn(crmApi, "sessao").mockResolvedValue({modo: "sessao", pessoa: {id: "dono", papel: "fundador", nome: "Dono"}});
     vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({itens: [pessoa]});
     render(<PaginaDePessoas />);
-    const nome = await screen.findByText(pessoa.nome);
+    const nome = await screen.findByRole("button", {name: "Opções de " + pessoa.nome});
     expect(screen.queryByRole("button", {name: "Cadastrar membro"})).toBeNull();
     expect(screen.queryByRole("button", {name: /Membros por grupo/})).toBeNull();
     fireEvent.click(nome);
-    expect(nome.closest("details")).toHaveAttribute("open");
+    expect(nome).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(nome);
-    expect(nome.closest("details")).not.toHaveAttribute("open");
+    expect(nome).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(nome);
     fireEvent.click(screen.getByRole("button", {name: "Editar membro"}));
     expect(screen.getByRole("dialog")).toHaveTextContent("Editar membro");
@@ -132,7 +132,7 @@ describe("página do perfil", () => {
     const destino = vi.fn();
     const criar = vi.fn().mockResolvedValue(true);
     render(<PaginaDoPerfil profile={null} aba="Perfil" systemStatus={null}
-      local={{ ...readGroups(), groups: ["Geral"] }} destino={{ grupo: "Geral", subdivisao: null }} erro={null} salvando={false}
+      local={{ ...grupos.readGroups(), groups: ["Geral"] }} destino={{ grupo: "Geral", subdivisao: null }} erro={null} salvando={false}
       onCriar={criar} onSalvar={vi.fn()} onFechar={vi.fn()} onDestino={destino} />);
     fireEvent.click(screen.getByRole("button", { name: /Criar perfil/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Dê um nome ao perfil.");
@@ -143,7 +143,7 @@ describe("página do perfil", () => {
     const destino = vi.fn();
     const criar = vi.fn().mockResolvedValue(true);
     render(<PaginaDoPerfil profile={null} aba="Perfil" systemStatus={null}
-      local={{ ...readGroups(), groups: ["Geral", "Operações"], subdivisions: {"Operações": ["Sul"]} }} destino={{ grupo, subdivisao }} erro={null} salvando={false}
+      local={{ ...grupos.readGroups(), groups: ["Geral", "Operações"], subdivisions: {"Operações": ["Sul"]} }} destino={{ grupo, subdivisao }} erro={null} salvando={false}
       onCriar={criar} onSalvar={vi.fn()} onFechar={vi.fn()} onDestino={destino} />);
     fireEvent.change(screen.getByLabelText("Nome do perfil"), { target: { value: "Aurora Studio" } });
     expect(screen.queryByLabelText("Grupo")).toBeNull();
@@ -167,15 +167,36 @@ it("confirma a exclusão de um membro em um subgrupo", async () => {
     Geral: [{email: pessoa.email, role: "Membro", addedAt: "", raiz: false, subgrupos: ["Sul"]}],
   }});
   render(<PaginaDePessoas />);
-  const nome = await screen.findByText(pessoa.nome, {selector: "summary"});
-  fireEvent.click(nome);
-  const abrir = () => fireEvent.click(screen.getByRole("button", {name: "Excluir membro"}));
+  const opcoes = await screen.findByRole("button", {name: "Opções de " + pessoa.nome});
+  const abrir = () => {
+    fireEvent.click(opcoes);
+    fireEvent.click(screen.getByRole("button", {name: "Excluir membro"}));
+  };
   abrir();
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", {name: "Cancelar"}));
   expect(excluir).not.toHaveBeenCalled();
   abrir();
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", {name: "Excluir membro"}));
   await waitFor(() => expect(excluir).toHaveBeenCalledExactlyOnceWith(pessoa.email));
+});
+
+it("permite ao gestor Plus remover apenas o vínculo com seu grupo", async () => {
+  vi.spyOn(crmApi, "sessao").mockResolvedValue({modo: "sessao", pessoa: {id: "gestor", papel: "plus", nome: "Gestor"}});
+  vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({itens: [{...pessoa, papel: "essencial"}]});
+  const retirar = vi.spyOn(grupos, "retirarPessoaDoGrupo").mockResolvedValue();
+  await simularGrupos({groups: ["Geral"], gruposGerenciados: ["Geral"], members: {
+    Geral: [{email: pessoa.email, role: "Membro", addedAt: ""}],
+  }});
+  render(<PaginaDePessoas />);
+  const opcoes = await screen.findByRole("button", {name: "Opções de " + pessoa.nome});
+  fireEvent.click(opcoes);
+  expect(screen.getByRole("button", {name: "Editar membro"})).toBeDisabled();
+  expect(screen.getByRole("button", {name: "Excluir membro"})).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", {name: "Remover do grupo"}));
+  expect(retirar).not.toHaveBeenCalled();
+  const modal = within(screen.getByRole("dialog", {name: "Remover do grupo?"}));
+  fireEvent.click(modal.getByRole("button", {name: "Remover"}));
+  await waitFor(() => expect(retirar).toHaveBeenCalledExactlyOnceWith(pessoa.id, "Geral"));
 });
 
 it("seleciona diretamente um grupo de membros e permite voltar a todos", async () => {
@@ -201,7 +222,10 @@ it("seleciona diretamente um grupo de membros e permite voltar a todos", async (
   expect(screen.queryByRole("heading", {name: "Sul"})).toBeNull();
   abrir("Geral");
   escolher("Todos os grupos");
-  expect(screen.getByRole("heading", {name: "Geral"})).toBeVisible();
+  const grupoVazio = screen.getByRole("heading", {name: "Geral"});
+  expect(grupoVazio).toBeVisible();
+  expect(grupoVazio.closest("details")).toBeNull();
+  expect(screen.getByRole("heading", {name: "Operações"}).closest("details")).toHaveAttribute("open");
   expect(screen.getByText(pessoa.nome)).toBeVisible();
   pagina.unmount();
   barra.remove();

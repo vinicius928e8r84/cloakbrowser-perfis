@@ -59,7 +59,7 @@ export function ListaDaHome({
           <span className="contagem">{porAba.length}</span>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {!trash && !local.groups.length && onCriarGrupo && <button type="button" className={tema.botaoSecundario} onClick={onCriarGrupo}>Novo grupo</button>}
+          {!trash && !local.groups.length && onCriarGrupo && <button type="button" className={podeCriarPerfil ? tema.botaoSecundario : tema.botaoPrimario} onClick={onCriarGrupo}><Plus size={17} aria-hidden="true" />Novo grupo</button>}
           {trash ? (
             <button className={tema.botaoSecundario} onClick={onVoltar}>Ver perfis</button>
           ) : podeCriarPerfil && (

@@ -1,0 +1,286 @@
+.ui-ajustes {
+  container: ajustes / inline-size;
+  min-width: 0;
+  color: var(--ui-texto);
+}
+
+.ui-ajustes .dupla-campos > *,
+.ui-usuarios .dupla-campos > *,
+.ui-permissoes fieldset {
+  min-width: 0;
+}
+
+.ui-ajustes > .bloco-painel > h2,
+.ui-titulo-ajuste {
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 24px;
+  letter-spacing: -.025em;
+  color: var(--ui-texto);
+}
+
+.ui-subtitulo-ajuste {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-rotulo);
+}
+
+.ui-contexto-ajuste, .ui-ajustes .ui-linha small,
+.ui-pastas .ui-linha small, .ui-convidados .ui-linha p {
+  display: block;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--ui-auxiliar);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.ui-acoes-ajuste {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ui-bloco-ajuste, .ui-conteudo-ajuste {
+  padding: 16px;
+  min-width: 0;
+}
+
+.ui-bloco-ajuste {
+  border: 1px solid var(--ui-borda);
+  border-radius: var(--ui-raio-cartao);
+  background: var(--ui-painel);
+}
+
+.ui-ajustes .ui-linha > :is(div, span, label) {
+  min-width: 0;
+}
+
+.ui-ajustes .ui-linha > button, .ui-ajustes .ui-linha > .etiqueta-painel {
+  flex-shrink: 0;
+}
+
+.ui-ajustes .ui-linha > img {
+  width: 32px;
+  height: 32px;
+}
+
+.ui-ajustes .ui-linha > svg, .ui-pastas svg {
+  color: var(--ui-auxiliar);
+}
+
+.ui-ajustes .ui-linha .select-all {
+  margin-top: 3px;
+}
+
+.ui-ajustes .ui-modelo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(185px, 43%);
+  gap: 12px;
+}
+
+.ui-usuarios summary[aria-disabled=true] {
+  cursor: default;
+  color: var(--ui-auxiliar);
+}
+
+.ui-grupos .lista-grupos {
+  padding-bottom: 14px;
+}
+
+.ui-grupos .ui-pastas {
+  position: relative;
+}
+
+.ui-pastas article > details.ui-expansivel,
+.ui-categoria-permissao > details.ui-expansivel {
+  background: transparent;
+  border: none;
+}
+
+.ui-pastas button.ui-linha {
+  width: 100%;
+  text-align: left;
+  border-radius: var(--ui-raio);
+}
+
+.ui-pastas button.ui-linha:hover {
+  background: var(--ui-fundo);
+}
+
+.ui-pastas button.ui-linha[aria-current=true] {
+  color: var(--ui-link);
+  background: var(--ui-selecao);
+}
+
+.ui-pastas button.ui-linha[aria-current=true] svg {
+  color: currentColor;
+}
+
+.ui-pastas .lucide-folder {
+  color: var(--ui-link);
+}
+
+.ui-pastas .ui-expansivel > .ui-subpastas {
+  padding: 0 10px 8px 32px;
+}
+
+.ui-subpastas button.ui-linha {
+  flex: 1;
+  min-height: var(--ui-altura);
+  font-size: 13px;
+  font-weight: 400;
+  padding: 7px 10px;
+}
+
+.ui-subpasta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ui-pasta-gerenciavel, .ui-categoria-permissao {
+  position: relative;
+}
+
+.ui-pasta-gerenciavel > button.ui-mais {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+}
+
+.ui-pasta-gerenciavel > .ui-linha,
+.ui-pasta-gerenciavel > details.ui-expansivel > summary {
+  padding-right: 52px;
+}
+
+.ui-grupos > .rodape-modal {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ui-convidados > li + li, .ui-opcao-ajuste + .ui-opcao-ajuste {
+  border-top: 1px solid var(--ui-borda);
+}
+
+.ui-convidados .ui-linha {
+  padding-inline: 0;
+}
+
+.ui-opcao-ajuste {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 10px 16px;
+  min-width: 0;
+  min-height: 46px;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  color: var(--ui-rotulo);
+  cursor: pointer;
+}
+
+.ui-opcao-ajuste:has(input:disabled) {
+  cursor: default;
+}
+
+.ui-opcao-ajuste input {
+  flex: none;
+  order: 1;
+}
+
+.ui-permissoes .ui-categoria-permissao .ui-expansivel > summary {
+  padding-right: 70px;
+}
+
+.ui-categoria-permissao > input[type=checkbox] {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+}
+
+.ui-categoria-permissao .ui-opcao-ajuste {
+  padding: 8px 0 8px 14px;
+  font-size: 13px;
+}
+
+.ui-direitos-membro {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  color: var(--ui-rotulo);
+}
+
+.ui-direitos-membro th {
+  font-size: 13px;
+  padding-block: 8px;
+  white-space: nowrap;
+}
+
+.ui-direitos-membro thead {
+  color: var(--ui-auxiliar);
+}
+
+.ui-direitos-membro tbody tr {
+  border-top: 1px solid var(--ui-borda);
+}
+
+@container ajustes (max-width: 540px) {
+  .ui-ajustes .dupla-campos, .ui-ajustes .ui-modelo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .ui-ajustes .ui-linha:has(.select-all) {
+    flex-wrap: wrap;
+  }
+
+  .ui-ajustes .ui-linha:has(.select-all) > span {
+    flex-basis: 80%;
+  }
+
+  .ui-convidados .ui-linha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .ui-convidados .etiqueta-painel {
+    justify-self: start;
+  }
+
+  .ui-convidados .ui-mais {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (max-width: 479px) {
+  .ui-grupos > .rodape-modal, .ui-grupos .acoes-painel {
+    gap: 6px;
+  }
+
+  .ui-grupos :is(.rodape-modal, .acoes-painel) button {
+    padding-inline: 10px;
+  }
+
+  .ui-bloco-ajuste, .ui-conteudo-ajuste {
+    padding: 14px;
+  }
+
+  .ui-permissoes .ui-categoria-permissao .ui-expansivel > summary {
+    padding-right: 60px;
+  }
+
+  .ui-categoria-permissao > input[type=checkbox] {
+    right: 12px;
+  }
+
+  .ui-opcao-ajuste {
+    padding-inline: 12px;
+  }
+}

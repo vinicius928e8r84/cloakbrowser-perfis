@@ -34,11 +34,11 @@ export function ProfileFormExtras({ form, set, profile, setForm, secao }: {
     />
 
     </div>
-    <details hidden={secao !== "Preferências"} className="rounded-md border border-border bg-surface-1 p-3">
-      <summary className="cursor-pointer text-xs font-semibold text-gray-400 uppercase tracking-wider">
+    <details hidden={secao !== "Preferências"} className="ui-expansivel">
+      <summary>
         Argumentos avançados de inicialização
       </summary>
-      <p className="text-xs text-gray-500 my-3">
+      <p className="text-xs text-gray-500">
         Os argumentos avançados do Chromium podem substituir as configurações do gerenciador.
       </p>
       {(form.launch_args ?? []).length > 0 && (

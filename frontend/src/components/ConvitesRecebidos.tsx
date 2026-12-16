@@ -33,13 +33,15 @@ export function ConvitesRecebidos() {
   }
 
   if (!convites.length && !mensagem && !erro) return null;
-  return <section className="space-y-3 rounded-xl border border-[#e4e7ed] p-4">
-    <h3 className="font-semibold">Convites de grupo recebidos</h3>
-    {convites.map(convite => <div key={convite.codigo} className="flex flex-wrap items-center justify-between gap-3">
-      <div><p className="font-medium">{convite.grupo}</p><p className="text-sm text-[#697180]">Convite de {convite.convidado_por}</p></div>
-      <button type="button" className={tema.botaoSecundario} disabled={!!ocupado}
-        onClick={() => void aceitar(convite)}>Aceitar convite <span className="sr-only">para {convite.grupo}</span></button>
-    </div>)}
+  return <section className="space-y-3">
+    <h3 className="ui-titulo-ajuste">Convites de grupo recebidos</h3>
+    <div className="ui-lista empty:hidden">
+      {convites.map(convite => <div key={convite.codigo} className="ui-linha flex-wrap justify-between">
+        <div><p className="font-medium">{convite.grupo}</p><p className="text-sm text-[#697180]">Convite de {convite.convidado_por}</p></div>
+        <button type="button" className={tema.botaoPrimario} disabled={!!ocupado}
+          onClick={() => void aceitar(convite)}>Aceitar convite <span className="sr-only">para {convite.grupo}</span></button>
+      </div>)}
+    </div>
     {mensagem && <p role="status" className="text-[#08794c]">{mensagem}</p>}
     {erro && <p role="alert" className="text-red-400">{erro}</p>}
   </section>;

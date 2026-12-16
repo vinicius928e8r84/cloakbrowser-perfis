@@ -26,7 +26,7 @@ export function SeletorDoTopo({ rotulo, ativo = true, onAbrir, children }: {
     };
   }, [open]);
   const id = useId();
-  const lista = open && <div id={id} className="fixed inset-x-2 top-[60px] z-50 max-h-[calc(100dvh-76px)] overflow-y-auto rounded-xl border border-[#e4e7ed] bg-white shadow-lg md:absolute md:inset-x-auto md:left-0 md:top-full md:mt-1 md:w-96 [&_.corpo-modal]:p-3 [&_.rodape-modal]:p-3 [&_.linha-painel]:min-h-12">
+  const lista = open && <div id={id} className="ui-popover fixed inset-x-2 top-[60px] z-50 max-h-[calc(100dvh-76px)] overflow-y-auto md:absolute md:inset-x-auto md:left-0 md:top-full md:mt-1 md:w-96 [&_.corpo-modal]:p-3 [&_.rodape-modal]:p-3 [&_.linha-painel]:min-h-12">
     {children(() => { setOpen(false); trigger.current?.focus(); })}
   </div>;
   return <div ref={root} className="seletor-do-topo relative min-w-0" onBlur={event => {

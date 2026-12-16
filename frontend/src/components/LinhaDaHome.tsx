@@ -7,7 +7,7 @@ import { alertaDeRede, amostraAtual, type TestePontual } from "../lib/saudeConex
 import { ConexaoNaLista } from "./ConexaoNaLista";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import { Trash2, Share2, Pin, PinOff, Archive, ArchiveRestore, AlignLeft, ArrowLeftRight, ClipboardPlus, Copy, Flame, FolderInput, Pencil, Bot, Play, Power, RotateCcw, Tag } from "lucide-react";
+import { Trash2, Share2, Pin, PinOff, ArchiveRestore, AlignLeft, ArrowLeftRight, ClipboardPlus, Copy, Flame, FolderInput, Pencil, Bot, Play, Power, RotateCcw, Tag } from "lucide-react";
 import { EstadoNaLista } from "./EstadoNaLista";
 import type { ItemDoLote } from "../lib/loteApi";
 import { api, type Profile, type ProxyTestResult } from "../lib/api";
@@ -144,8 +144,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
               aria-label={`${automatico ? "Ver janela de" : running ? "Parar" : "Abrir"} ${profile.name}${automatico ? " (em automação)" : ""}`}
               title={automatico ? "Ver janela da automação" : running ? "Fechar perfil" : "Abrir perfil"}
               onClick={() => void toggleRun()}
-              className="acionar-perfil grid size-9 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-50"
-              style={automatico ? estiloDoSelo("#e3efff", "#185fb9") : running ? estiloDoSelo("#ffebeb", "#df3542") : estiloDoSelo("#e1f6ec", "#058551")}
+              className="acionar-perfil" data-ativo={running || undefined}
             >
               {automatico ? <Bot size={19} aria-hidden="true" /> : running ? <Power size={17} aria-hidden="true" /> : <Play fill="currentColor" size={15} aria-hidden="true" />}
             </button>
@@ -187,7 +186,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
         {profile.archived_at ? <time dateTime={profile.archived_at}>
           {new Date(profile.archived_at).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
         </time> : <button type="button" disabled={!podeEditar} aria-label={`Abrir descrição de ${profile.name}`} onClick={onDescription}
-          className="descricao-na-lista w-full text-left text-[13px]" title={profile.notes || undefined}>
+          data-vazia={!profile.notes?.trim() || undefined} className="descricao-na-lista w-full text-left text-[13px]" title={profile.notes || undefined}>
           <span className="line-clamp-2">{profile.notes?.trim() || "Adicionar descrição"}</span>
         </button>}
       </td>
@@ -202,18 +201,18 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
               {fixado ? <PinOff size={16} /> : <Pin size={16} />}
             </button>
             <MenuDeAcoes rotulo={`Opções de ${profile.name}`} itens={[
-                  { title: "Editar perfil", icon: Pencil, action: onEdit, disabled: !podeEditar },
-                  { title: "Descrição", icon: AlignLeft, action: onDescription, disabled: !podeEditar },
-                  { title: "Testar conexão", icon: ArrowLeftRight, action: () => testProxy(), disabled: testing },
-                  { title: "Editar tags", icon: Tag, action: onTags, disabled: locked || !podeEditar },
-                  { title: "Aquecimento", icon: Flame, action: onWarmup, disabled: locked || running || !podeEditar },
-                  { title: "Nova tarefa", icon: ClipboardPlus, action: onNewTask, disabled: locked || !podeCriarTarefa },
-                  ...(pessoal && podeEditar ? [{ title: "Compartilhar perfil", icon: Share2, action: () => compartilhar(true), disabled: false }] : []),
-                  { title: "Duplicar", icon: Copy, action: onDuplicate, disabled: locked || !podeEditar || essencial },
-                  { title: "Redefinir sessão", icon: RotateCcw, action: onReset, disabled: locked || running || !podeEditar },
-                  { title: "Mover para grupo", icon: FolderInput, action: onMove, disabled: !podeMover },
-                  { title: "Mover para a lixeira", icon: Archive, action: onArchive, disabled: locked || !podeEditar },
-                ]} />
+              { title: "Editar perfil", icon: Pencil, action: onEdit, disabled: !podeEditar },
+              { title: "Descrição", icon: AlignLeft, action: onDescription, disabled: !podeEditar },
+              { title: "Editar tags", icon: Tag, action: onTags, disabled: locked || !podeEditar },
+              { title: "Testar conexão", separador: true, icon: ArrowLeftRight, action: () => testProxy(), disabled: testing },
+              { title: "Aquecimento", icon: Flame, action: onWarmup, disabled: locked || running || !podeEditar },
+              { title: "Nova tarefa", separador: true, icon: ClipboardPlus, action: onNewTask, disabled: locked || !podeCriarTarefa },
+              ...(pessoal && podeEditar ? [{ title: "Compartilhar perfil", icon: Share2, action: () => compartilhar(true), disabled: false }] : []),
+              { title: "Duplicar", icon: Copy, action: onDuplicate, disabled: locked || !podeEditar || essencial },
+              { title: "Mover para grupo", icon: FolderInput, action: onMove, disabled: !podeMover },
+              { title: "Redefinir sessão", separador: true, icon: RotateCcw, action: onReset, disabled: locked || running || !podeEditar },
+              { title: "Mover para a lixeira", perigo: true, icon: Trash2, action: onArchive, disabled: locked || !podeEditar },
+            ]} />
             {compartilhando && createPortal(<CompartilharPerfil id={profile.id} nome={profile.name} fechar={() => compartilhar(false)} />, document.body)}
             {nameDraft !== null && createPortal(<ModalDoPainel title="Renomear perfil" onClose={() => { if (!renaming) setNameDraft(null); }}>
               <form onSubmit={event => { event.preventDefault(); void commitName(); }}>

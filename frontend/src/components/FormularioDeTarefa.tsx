@@ -1,4 +1,4 @@
-import { ChevronDown, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { groupsChanged, readGroups } from "../lib/localGroups";
 import { tema } from "../lib/temaClocap";
@@ -146,32 +146,25 @@ export function FormularioDeTarefa({
                 </option>)}
               </select>
             </label>
-          </div>
-          <label><span className="label">Responsável</span>
-            <select className="input" value={responsavel} onChange={e => setResponsavel(e.target.value)}>
-              <option value="">Sem responsável</option>
-              {lista.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
-            </select>
-          </label>
-          <button type="button" role="switch" aria-checked={mostrarEquipe}
-            className="flex w-full items-center justify-between gap-3 rounded-[8px] py-1 text-left text-sm text-[#303643]"
-            onClick={() => setMostrarEquipe(!mostrarEquipe)}>
-            Mostrar para todos os membros
-            <span aria-hidden="true" className={`flex h-6 w-11 items-center rounded-full px-0.5 transition-colors ${mostrarEquipe ? "bg-[#0672ea]" : "bg-[#bbc1ca]"}`}>
-              <span className={`size-5 rounded-full bg-white shadow-sm transition-transform ${mostrarEquipe ? "translate-x-5" : ""}`} />
-            </span>
-          </button>
-          <details>
-            <summary>Descrição e prioridade<ChevronDown size={16} aria-hidden="true" /></summary>
-            <label><span className="label">Descrição</span>
-              <textarea className="input min-h-20" value={descricao} maxLength={5000} onChange={e => setDescricao(e.target.value)} />
+            <label><span className="label">Responsável</span>
+              <select className="input" value={responsavel} onChange={e => setResponsavel(e.target.value)}>
+                <option value="">Sem responsável</option>
+                {lista.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
+              </select>
             </label>
-            <label><span className="label mt-3">Prioridade</span>
+            <label><span className="label">Prioridade</span>
               <select className="input" value={prioridade} onChange={e => setPrioridade(e.target.value as Prioridade)}>
                 {prioridades.map(item => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
               </select>
             </label>
-          </details>
+          </div>
+          <label><span className="label">Descrição</span>
+            <textarea className="input min-h-20" value={descricao} maxLength={5000} onChange={e => setDescricao(e.target.value)} />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-3 py-1 text-sm">
+            Mostrar para todos os membros
+            <input type="checkbox" role="switch" checked={mostrarEquipe} onChange={e => setMostrarEquipe(e.target.checked)} />
+          </label>
           {erro && <p role="alert" className="text-[13px] text-[#bf3854]">{erro}</p>}
         </div>
         <footer className="rodape-modal">

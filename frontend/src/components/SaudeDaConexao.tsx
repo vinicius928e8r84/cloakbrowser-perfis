@@ -34,8 +34,8 @@ function ResultadoAba({ aba }: { aba: Leitura }) {
       <Dado titulo="Servidores DNS" valor={aba.dns ?? "Sem leitura"} />
       <Dado titulo="IPv6" valor={{ indisponivel: "Inacessível", presente: "Presente", pendente: "Sem leitura" }[aba.ipv6]} />
     </dl>
-    {aba.resolvedores.length > 0 && <details className="mt-2 text-xs">
-      <summary className="cursor-pointer">Endereços DNS observados (até 30)</summary>
+    {aba.resolvedores.length > 0 && <details className="ui-expansivel ui-discreta mt-2 text-xs">
+      <summary>Endereços DNS observados (até 30)</summary>
       <p className="mt-1 break-words">{aba.resolvedores.join(", ")}</p>
     </details>}
     <p className="mt-2 text-xs text-[#717885]">Leitura de {hora(aba.quando)}. {diferente

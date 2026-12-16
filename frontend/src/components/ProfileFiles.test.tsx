@@ -182,7 +182,7 @@ it("anexa dois arquivos e duas pastas numa única soltura em Arquivos", async ()
   }
 });
 
-it("mantém o download direto e oferece a prévia como primeira ação dos arquivos editáveis", async () => {
+it("mantém o download direto e abre a prévia quando o Mac não pode abrir o arquivo", async () => {
   const listar = vi.spyOn(api, "listProfileFiles").mockResolvedValue([
     file({ name: "exemplo.txt" }),
     file({ id: "padrao", name: "Contestação", kind: "folder", default_folder: true }),
@@ -199,10 +199,72 @@ it("mantém o download direto e oferece a prévia como primeira ação dos arqui
     fireEvent.click(screen.getByRole("button", { name: "Ações de exemplo.txt" }));
     const menu = screen.getByRole("group", { name: "Ações de exemplo.txt" });
     const opcoes = within(menu).getAllByRole("button");
-    expect(opcoes.map((opcao) => opcao.textContent)).toEqual(["Abrir arquivo", "Editar nome", "Baixar", "Excluir"]);
+    expect(opcoes.map((opcao) => opcao.textContent)).toEqual(["Abrir no Mac", "Editar nome", "Baixar", "Excluir"]);
     fireEvent.click(opcoes[0]);
     expect(await screen.findByText("Conteúdo do anexo")).toBeTruthy();
     expect(abrir).toHaveBeenCalledWith("p1", "a1", undefined);
+  } finally {
+    listar.mockRestore();
+    pasta.mockRestore();
+    abrir.mockRestore();
+    visualizar.mockRestore();
+  }
+});
+
+it("abre subpastas sob demanda e preserva relatórios e a prévia na pasta certa", async () => {
+  const listar = vi.spyOn(api, "listProfileFiles").mockResolvedValue([
+    file({ kind: "folder", name: "Materiais.zip", content_type: "application/zip" }),
+  ]);
+  const pasta = vi.spyOn(api, "getProfileFileFolder").mockResolvedValue({ name: "Perfil" });
+  const entradas = vi.spyOn(api, "listAttachmentFolder").mockResolvedValueOnce([
+    { path: "Resumo", name: "Resumo", directory: true },
+    { path: "relatorio", name: "Notas", directory: false, report: true },
+  ]).mockResolvedValueOnce([
+    { path: "Resumo/texto.txt", name: "texto.txt", directory: false },
+  ]);
+  const previa = vi.spyOn(api, "previewProfileFile").mockResolvedValue(
+    new Response("Em revisão", { headers: { "Content-Type": "text/plain" } }),
+  );
+  try {
+    render(<ProfileFilesSection profileId="p1" profileName="Perfil" nativePicker={false} />);
+    const principal = await screen.findByText("Materiais");
+    expect(entradas).not.toHaveBeenCalled();
+    expect(screen.getByText("1 pasta")).toBeTruthy();
+    fireEvent.click(principal);
+    const resumo = await screen.findByText("Resumo");
+    expect(entradas).toHaveBeenCalledWith("p1", "a1", "");
+    const relatorio = screen.getByRole("link", { name: "Baixar relatório Notas" });
+    expect(relatorio.getAttribute("href")).toBe(api.profileReportUrl("p1", "a1"));
+    fireEvent.click(resumo);
+    fireEvent.click(await screen.findByRole("button", { name: "Ações de texto.txt" }));
+    expect(entradas).toHaveBeenCalledWith("p1", "a1", "Resumo");
+    fireEvent.click(screen.getByRole("button", { name: "Abrir arquivo" }));
+    expect(await screen.findByText("Em revisão")).toBeTruthy();
+    expect(previa).toHaveBeenCalledWith("p1", "a1", "Resumo/texto.txt", expect.any(AbortSignal));
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    fireEvent.click(principal);
+    await waitFor(() => expect(screen.queryByText("texto.txt")).toBeNull());
+  } finally {
+    listar.mockRestore();
+    pasta.mockRestore();
+    entradas.mockRestore();
+    previa.mockRestore();
+  }
+});
+
+it("mostra a prévia na própria página ao clicar no nome, mesmo no Mac", async () => {
+  const listar = vi.spyOn(api, "listProfileFiles").mockResolvedValue([file({ name: "Notas.txt" })]);
+  const pasta = vi.spyOn(api, "getProfileFileFolder").mockResolvedValue({ name: "Perfil" });
+  const abrir = vi.spyOn(api, "openProfileFile").mockResolvedValue({ opened: true });
+  const visualizar = vi.spyOn(api, "previewProfileFile").mockResolvedValue(
+    new Response("Texto de teste", { headers: { "Content-Type": "text/plain" } }),
+  );
+  try {
+    render(<ProfileFilesSection profileId="p1" profileName="Perfil" nativePicker />);
+    fireEvent.click(await screen.findByRole("button", { name: "Pré-visualizar Notas.txt" }));
+    expect(await screen.findByText("Texto de teste")).toBeTruthy();
+    expect(abrir).not.toHaveBeenCalled();
+    expect(visualizar).toHaveBeenCalledWith("p1", "a1", undefined, expect.any(AbortSignal));
   } finally {
     listar.mockRestore();
     pasta.mockRestore();

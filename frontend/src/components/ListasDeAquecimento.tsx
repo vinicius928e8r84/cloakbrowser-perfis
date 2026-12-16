@@ -1,6 +1,7 @@
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { tema } from "../lib/temaClocap";
 import { ApiError } from "../lib/api";
 import {
   listasApi,
@@ -163,7 +164,7 @@ export function ListasDeAquecimento() {
         <div className="flex items-center justify-between gap-2">
           <Titulo />
           {resposta.estado === "ok" && (
-            <button className="btn-secondary" onClick={() => setPainelAberto(true)}>
+            <button className={tema.botaoSecundario} onClick={() => setPainelAberto(true)}>
               Versões anteriores
             </button>
           )}
@@ -219,7 +220,7 @@ export function ListasDeAquecimento() {
               <p className="px-2 text-[11px] text-gray-600">sites · buscas</p>
               {!somenteLeitura && !escolhendoPais && (
                 <button
-                  className="btn-secondary w-full"
+                  className={tema.botaoSecundario + " w-full"}
                   onClick={() => {
                     definirEnderecos("");
                     setEscolhendoPais(true);
@@ -252,10 +253,10 @@ export function ListasDeAquecimento() {
                   </label>
                 </div>
                   <footer className="rodape-modal">
-                    <button className="btn-secondary" onClick={() => setEscolhendoPais(false)}>
+                    <button className={tema.botaoSecundario} onClick={() => setEscolhendoPais(false)}>
                       Cancelar
                     </button>
-                    <button className="btn-primary" onClick={criarPais}>
+                    <button className={tema.botaoPrimario} onClick={criarPais}>
                       Criar a lista
                     </button>
                   </footer>
@@ -282,10 +283,10 @@ export function ListasDeAquecimento() {
                     geral. A lista continua guardada nas versões anteriores.
                   </p>
                   <div className="mt-2 flex gap-2">
-                    <button className="btn-secondary" onClick={() => setTirando(false)}>
+                    <button className={tema.botaoSecundario} onClick={() => setTirando(false)}>
                       Cancelar
                     </button>
-                    <button className="btn-danger" onClick={tirarPais}>
+                    <button className={tema.botaoPerigo} onClick={tirarPais}>
                       Tirar a lista
                     </button>
                   </div>
@@ -299,7 +300,7 @@ export function ListasDeAquecimento() {
                   </p>
                   {!somenteLeitura && (
                     <button
-                      className="btn-secondary mt-2"
+                      className={tema.botaoSecundario + " mt-2"}
                       onClick={() => tela.geral && mudarLista(copiarLista(tela.geral))}
                     >
                       Copiar da lista geral
@@ -319,7 +320,7 @@ export function ListasDeAquecimento() {
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <span className="text-xs text-gray-400">
             {somenteLeitura
               ? "Só para ler"
@@ -329,7 +330,7 @@ export function ListasDeAquecimento() {
           </span>
           <div className="flex gap-2">
             <button
-              className="btn-secondary"
+              className={tema.botaoSecundario}
               disabled={somenteLeitura || mudancas === 0 || salvando}
               onClick={() => {
                 receber(resposta);
@@ -339,7 +340,7 @@ export function ListasDeAquecimento() {
               Descartar
             </button>
             <button
-              className="btn-primary flex items-center gap-1.5"
+              className={tema.botaoPrimario}
               disabled={somenteLeitura || mudancas === 0 || salvando}
               onClick={salvar}
             >
@@ -365,7 +366,7 @@ export function ListasDeAquecimento() {
 function Titulo() {
   return (
     <div className="flex items-center gap-2">
-      <h3 className="text-sm font-semibold">Aquecimento</h3>
+      <h3 className="ui-titulo-ajuste">Aquecimento</h3>
       <span className="rounded bg-surface-2 px-2 py-0.5 text-xs text-gray-400">
         igual nos dois Macs
       </span>

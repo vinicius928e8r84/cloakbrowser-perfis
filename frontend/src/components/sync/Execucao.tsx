@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Copy, RefreshCw } from "lucide-react";
+import { ArrowRight, Clock3, Copy, RefreshCw } from "lucide-react";
 import { tema } from "../../lib/temaClocap";
 import { ModalDoPainel } from "../ModalDoPainel";
 import { Abas, Bloco, Campo, RodapeSync, Selo } from "./ui";
@@ -66,36 +66,42 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
           </button>
         </div>
       </Bloco>
-      <Bloco titulo="Histórico de sincronizações">
-        {dados.execucoes.length ? (
-          dados.execucoes.map((r, i) => (
-            <details className="rounded-lg border border-[#e4e7ed] p-3" key={i}>
-              <summary className="cursor-pointer">
-                {r.hora} · {r.destino} · {r.teste ? "Dry-run" : "Sincronização local"}
-              </summary>
-              <ul className="mt-3 space-y-1">
-                {r.logs.map((l, j) => (
-                  <li key={j}>{l}</li>
-                ))}
-              </ul>
-            </details>
-          ))
-        ) : (
-          <p>As execuções e seus logs aparecerão aqui.</p>
-        )}
-      </Bloco>
+      <section>
+        <h2 className="titulo-organizacao">Histórico de sincronizações</h2>
+        <div className="ui-lista">
+          {dados.execucoes.length ? dados.execucoes.map((r, i) => {
+            const titulo = <>
+              <Clock3 size={17} aria-hidden="true" />
+              <span>{r.destino} · {r.teste ? "Dry-run" : "Sincronização local"}</span>
+              <span className="ui-resumo">{r.hora}</span>
+            </>;
+            return r.logs.length ? (
+              <details className="ui-expansivel" key={i}>
+                <summary>{titulo}</summary>
+                <div>
+                  <ul className="space-y-1 text-[13px] auxiliar-equipe">
+                    {r.logs.map((l, j) => <li key={j}>{l}</li>)}
+                  </ul>
+                </div>
+              </details>
+            ) : <div key={i} className="ui-linha">{titulo}</div>;
+          }) : <p className="ui-linha auxiliar-equipe">As execuções e seus logs aparecerão aqui.</p>}
+        </div>
+      </section>
       {previa && (
         <ModalDoPainel title="Prévia da sincronização" onClose={() => mostrar(false)}>
           <div className="corpo-modal grid gap-3">
             <p>Destino · {dados.ativo}</p>
-            {dados.vitrine.map((p) => (
-              <div className="flex justify-between" key={p.id}>
-                {p.titulo}
-                <Selo>
-                  {dados.mapas[dados.ativo]?.some((m) => m.origem === p.id) ? "Atualizar" : "Incluir"}
-                </Selo>
-              </div>
-            ))}
+            {!!dados.vitrine.length && <ul className="ui-lista">
+              {dados.vitrine.map((p) => (
+                <li className="ui-linha justify-between" key={p.id}>
+                  {p.titulo}
+                  <Selo>
+                    {dados.mapas[dados.ativo]?.some((m) => m.origem === p.id) ? "Atualizar" : "Incluir"}
+                  </Selo>
+                </li>
+              ))}
+            </ul>}
             {!dados.vitrine.length && <p>Catálogo vazio.</p>}
           </div>
         </ModalDoPainel>
@@ -110,23 +116,25 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
                 ))}
               </select>
             </Campo>
-            {[
-              "Nomes com IA",
-              "Descrição com IA",
-              "Imagens com IA",
-              "White-label títulos",
-              "Copiar imagens",
-              "Copiar tags",
-            ].map((o) => (
-              <label className="flex items-center gap-2" key={o}>
-                <input
-                  type="checkbox"
-                  checked={opcoes.includes(o)}
-                  onChange={(e) => config(e.target.checked ? [...opcoes, o] : opcoes.filter((s) => s !== o))}
-                />
-                {o}
-              </label>
-            ))}
+            <div className="ui-lista" role="group" aria-label="Opções de sincronização">
+              {[
+                "Nomes com IA",
+                "Descrição com IA",
+                "Imagens com IA",
+                "White-label títulos",
+                "Copiar imagens",
+                "Copiar tags",
+              ].map((o) => (
+                <label className="ui-linha cursor-pointer justify-between" key={o}>
+                  {o}
+                  <input
+                    type="checkbox"
+                    checked={opcoes.includes(o)}
+                    onChange={(e) => config(e.target.checked ? [...opcoes, o] : opcoes.filter((s) => s !== o))}
+                  />
+                </label>
+              ))}
+            </div>
             {opcoes.some((o) => o.includes("IA")) && (
               <Campo label="Contexto para IA">
                 <input className={tema.campo} value={contexto} onChange={(e) => context(e.target.value)} />
@@ -143,9 +151,9 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
                 <option>Sem descrição</option>
               </select>
             </Campo>
-            <label>
-              <input type="checkbox" checked={teste} onChange={(e) => testar(e.target.checked)} /> Dry-run
-              (somente pré-visualizar)
+            <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+              Dry-run (somente pré-visualizar)
+              <input type="checkbox" checked={teste} onChange={(e) => testar(e.target.checked)} />
             </label>
           </div>
           <RodapeSync fechar={() => abrir(false)}>

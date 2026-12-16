@@ -41,8 +41,8 @@ function PreviaDoAnexo({ profileId, fileId, path, name, onClose }: Anexo & { onC
   }, [profileId, fileId, path]);
 
   return (
-    <ModalDoPainel title={name} onClose={onClose} wide>
-      <div className="p-4">
+    <ModalDoPainel title={name} className="previa-anexo" onClose={onClose} wide>
+      <div className="corpo-modal">
         {!previa && <p role="status">Abrindo arquivo…</p>}
         {previa?.tipo === "erro" && <p role="alert">{previa.valor}</p>}
         {previa?.tipo === "texto" && <pre className="max-h-[65dvh] overflow-auto whitespace-pre-wrap break-words">{previa.valor}</pre>}
@@ -52,6 +52,15 @@ function PreviaDoAnexo({ profileId, fileId, path, name, onClose }: Anexo & { onC
       </div>
     </ModalDoPainel>
   );
+}
+
+export function NomeDoAnexo(props: Anexo) {
+  const [aberto, mostrar] = useState(false);
+  return <>
+    <button className="nome-anexo" type="button" aria-label={`Pré-visualizar ${props.name}`} aria-haspopup="dialog"
+      title={props.name} onClick={() => mostrar(true)}>{props.name}</button>
+    {aberto && <PreviaDoAnexo {...props} onClose={() => mostrar(false)} />}
+  </>;
 }
 
 export function AcoesDoAnexo({ profileId, fileId, path, name, pasta, nativePicker, disabled, onEdit, onTrash }: Anexo & {
@@ -76,10 +85,10 @@ export function AcoesDoAnexo({ profileId, fileId, path, name, pasta, nativePicke
   return (
     <>
       <MenuDeAcoes rotulo={`Ações de ${name}`} desativado={abrindo} itens={[
-        ...(!pasta ? [{ title: "Abrir arquivo", icon: Eye, action: abrir }] : []),
+        ...(!pasta ? [{ title: nativePicker ? "Abrir no Mac" : "Abrir arquivo", icon: Eye, action: abrir }] : []),
         { title: "Editar nome", icon: Pencil, action: onEdit, disabled },
         { title: pasta ? "Baixar ZIP" : "Baixar", icon: Download, action: () => window.location.assign(download) },
-        { title: "Excluir", icon: Trash2, action: onTrash, disabled },
+        { title: "Excluir", icon: Trash2, action: onTrash, disabled, perigo: true, separador: true },
       ]} />
       {previa && <PreviaDoAnexo profileId={profileId} fileId={fileId} path={path} name={name} onClose={() => setPrevia(false)} />}
     </>

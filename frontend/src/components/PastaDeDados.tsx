@@ -1,5 +1,6 @@
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useState } from "react";
+import { tema } from "../lib/temaClocap";
 import { Loader2 } from "lucide-react";
 import { useMoverPasta } from "./useMoverPasta";
 
@@ -44,7 +45,7 @@ export function PastaDeDados({ fechar }: { fechar?: () => void }) {
             <button
               onClick={() => move(other.trim() || undefined)}
               disabled={busy || folder.pinned_by_env}
-              className="btn-primary ml-auto flex shrink-0 items-center gap-1.5 disabled:opacity-50"
+              className={tema.botaoPrimario + " ml-auto"}
             >
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>{other.trim() ? "Mover para esta pasta" : "Mover a pasta de dados"}</span>

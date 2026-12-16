@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { tema } from "../lib/temaClocap";
 import { emailKey, readGroups, saveGroups } from "../lib/localGroups";
 
 import type { PessoaDoCrm } from "../lib/crmApi";
@@ -67,11 +68,11 @@ export function GestaoDeGrupos({ pessoas }: { pessoas: PessoaDoCrm[] }) {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Grupos</h3>
-        <button type="button" className="btn-secondary" onClick={() => edit("")}>Novo grupo</button>
+        <button type="button" className={tema.botaoPrimario} onClick={() => edit("")}>Novo grupo</button>
       </div>
-      {status && <p role="status" className="text-sm text-gray-400">{status}</p>}
+      {status && <p role="status" className="ui-contexto-ajuste">{status}</p>}
       {group !== null && (
-        <form className="space-y-3 rounded border border-border p-3" onSubmit={submit}>
+        <form className="ui-bloco-ajuste space-y-4" onSubmit={submit}>
           {group ? <h4 className="text-sm font-medium">Membros de {group}</h4> : (
             <><label className="label">Nome do grupo
               <input className="input mt-1" value={name} required maxLength={60} onChange={(event) => setName(event.target.value)} />
@@ -81,11 +82,11 @@ export function GestaoDeGrupos({ pessoas }: { pessoas: PessoaDoCrm[] }) {
           )}
           <fieldset className="space-y-2">
             <legend className="label">Usuários do grupo</legend>
-            {usuarios(data.users).length === 0 && <p className="text-sm text-gray-400">Cadastre um usuário abaixo ou uma pessoa com e-mail.</p>}
+            {usuarios(data.users).length === 0 && <p className="ui-contexto-ajuste">Cadastre um usuário abaixo ou uma pessoa com e-mail.</p>}
             {usuarios(data.users).map((user) => {
               const key = emailKey(user.email);
               return (
-                <label key={user.id} className="flex items-center gap-2 break-all text-sm">
+                <label key={user.id} className="ui-opcao-ajuste">
                   <input type="checkbox" checked={selected.includes(key)} onChange={(event) => {
                     const checked = event.target.checked;
                     setSelected((previous) => checked ? [...previous, key] : previous.filter((item) => item !== key));
@@ -96,17 +97,17 @@ export function GestaoDeGrupos({ pessoas }: { pessoas: PessoaDoCrm[] }) {
             })}
           </fieldset>
           {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-          <div className="flex gap-2">
-            <button type="submit" className="btn-primary">{group ? "Salvar membros" : "Criar grupo"}</button>
-            <button type="button" className="btn-secondary" onClick={() => setGroup(null)}>Cancelar</button>
+          <div className="ui-acoes-ajuste">
+            <button type="button" className={tema.botaoSecundario} onClick={() => setGroup(null)}>Cancelar</button>
+            <button type="submit" className={tema.botaoPrimario}>{group ? "Salvar membros" : "Criar grupo"}</button>
           </div>
         </form>
       )}
-      <ul className="divide-y divide-border text-sm">
+      <ul className="ui-lista empty:hidden">
         {data.groups.map((item) => (
-          <li key={item} className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <li key={item} className="ui-linha flex-wrap justify-between">
             <span>{item}</span>
-            <button type="button" className="btn-secondary" aria-label={`Editar membros de ${item}`}
+            <button type="button" className={tema.botaoSecundario} aria-label={`Editar membros de ${item}`}
               onClick={() => edit(item)}>Editar membros</button>
           </li>
         ))}

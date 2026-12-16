@@ -7,7 +7,7 @@ import {
   Settings2,
   SquareCheckBig,
   Store,
-  Radar, Scan, Target,
+  Scan, Target,
   Users,
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -110,7 +110,7 @@ export function MenuDaHome({ section, onSelect, onSettings, aberta, setAberta, r
         type="button"
         aria-label={rotulo}
         aria-current={ativo ? "page" : undefined}
-        title={bloqueado ? "Disponível a partir do plano Plus" : rotulo}
+        title={bloqueado ? "Disponível a partir do plano Plus" : nome === "Pixel" ? "Tracking · Pixel" : rotulo}
         disabled={bloqueado}
         onClick={() => onSelect(nome)}
         className={`flex h-[41px] w-full items-center gap-3 rounded-[10px] px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0672ea] ${
@@ -137,7 +137,7 @@ export function MenuDaHome({ section, onSelect, onSettings, aberta, setAberta, r
           {!recolhida && <span className="text-[17px] font-semibold tracking-tight text-[#191d26]">Clocap Browser</span>}
         </div>
 
-        <nav aria-label="Seções do painel" className="[&>*]:shrink-0 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-[14px] pb-2">
+        <nav aria-label="Seções do painel" className="ui-navegacao [&>*]:shrink-0 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-[14px] pb-2">
           {item("Overview", "Perfis", PanelsTopLeft)}
           {grupos.map(({ nome, itens }) => {
             if (nome === "Lojas" && essencial) return <button key={nome} type="button" disabled aria-label="Lojas"
@@ -147,50 +147,25 @@ export function MenuDaHome({ section, onSelect, onSettings, aberta, setAberta, r
             const conteudo = <>
               {itens.map(({ name, rotulo, Icon }) => item(name, rotulo, Icon, name === "Tarefas" ? tarefasEmAberto : undefined))}
               {nome === "Lojas" && <>
-                <details className="group/sync">
-                  <summary className="flex h-[41px] cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-[#414856] hover:bg-[#eff1f5] [&::-webkit-details-marker]:hidden">
-                    <RefreshCw size={18} aria-hidden="true" /><span>Sync</span>
-                    <ChevronRight size={15} aria-hidden="true" className="ml-auto transition-transform group-open/sync:rotate-90" />
-                  </summary>
-                  <div className="ml-5 space-y-1 border-l border-[#e4e7ed] pl-2">
-                    {itensSync.map(({ name, Icon }) => item(name, name, Icon))}
-                  </div>
-                </details>
-                <details className="group/marketing">
-                  <summary className="flex h-[41px] cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-[#414856] hover:bg-[#eff1f5] [&::-webkit-details-marker]:hidden">
-                    <Megaphone size={18} aria-hidden="true" /><span>Marketing</span>
-                    <ChevronRight size={15} aria-hidden="true" className="ml-auto transition-transform group-open/marketing:rotate-90" />
-                  </summary>
-                  <div className="ml-5 space-y-1 border-l border-[#e4e7ed] pl-2">
-                    {itensMarketing.map(({ name, Icon }) => item(name, name, Icon))}
-                  </div>
-                </details>
-                <details className="group/tracking">
-                  <summary className="flex h-[41px] cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-[#414856] hover:bg-[#eff1f5] [&::-webkit-details-marker]:hidden">
-                    <Radar size={18} aria-hidden="true" /><span>Tracking</span>
-                    <ChevronRight size={15} aria-hidden="true" className="ml-auto transition-transform group-open/tracking:rotate-90" />
-                  </summary>
-                  <div className="ml-5 space-y-1 border-l border-[#e4e7ed] pl-2">{item("Pixel", "Pixel", Scan)}</div>
-                </details>
+                {([
+                  ["Sync", RefreshCw, itensSync],
+                  ["Marketing", Megaphone, itensMarketing],
+                ] as const).map(([titulo, Icone, opcoes]) =>
+                  <details key={titulo}>
+                    <summary className="flex items-center gap-3 px-3 text-sm font-medium">
+                      <Icone size={18} aria-hidden="true" />{titulo}
+                    </summary>
+                    <div className="subsecoes">
+                      {opcoes.map(({ name, Icon }) => item(name, name, Icon))}
+                    </div>
+                  </details>)}
+                {item("Pixel", "Pixel", Scan)}
               </>}
             </>;
-            return nome === "Lojas" ? (
-              <details key={nome} open className="group/lojas pt-4">
-                <summary className="flex h-[41px] cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-sm font-semibold text-[#414856] hover:bg-[#eff1f5] [&::-webkit-details-marker]:hidden">
-                  <Store size={18} aria-hidden="true" /><span>Lojas</span>
-                  <ChevronRight size={15} aria-hidden="true" className="ml-auto transition-transform group-open/lojas:rotate-90" />
-                </summary>
-                <div className="ml-2 space-y-1 border-l border-[#e4e7ed] pl-2">{conteudo}</div>
-              </details>
-            ) : (
-              <details key={nome} open className="group/equipe pt-4">
-                <summary className="flex h-[41px] cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-sm font-semibold text-[#414856] hover:bg-[#eff1f5] [&::-webkit-details-marker]:hidden">
-                  <Users size={18} aria-hidden="true" /><span>Equipe</span>
-                  <ChevronRight size={15} aria-hidden="true" className="ml-auto transition-transform group-open/equipe:rotate-90" />
-                </summary>
-                <div className="ml-2 space-y-1 border-l border-[#e4e7ed] pl-2">{conteudo}</div>
-              </details>
-            );
+            return <details key={nome} open>
+              <summary>{nome}</summary>
+              <div>{conteudo}</div>
+            </details>;
           })}
         </nav>
 

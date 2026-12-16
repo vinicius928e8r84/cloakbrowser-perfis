@@ -1,0 +1,266 @@
+.arquivos-perfil,
+.processos-perfil,
+.arquivos-rascunho {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  color: var(--ui-texto);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.editor-perfil .profile-edit-sections > section.arquivos-perfil {
+  border: 0;
+  padding: 0;
+}
+
+.cabecalho-processos,
+.cabecalho-arquivos,
+.acoes-arquivos,
+.acoes-pasta,
+.cabecalho-processos > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cabecalho-processos,
+.cabecalho-arquivos {
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.cabecalho-processos h3,
+.arquivos-perfil .pasta-principal h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: -.025em;
+  color: var(--ui-texto);
+}
+
+.cabecalho-processos > div,
+.nome-documento > span + span,
+.pasta-principal > span,
+.instrucao-anexos,
+.aviso-anexo {
+  color: var(--ui-auxiliar);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.cabecalho-processos progress {
+  appearance: none;
+  width: 84px;
+  height: 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ui-neutro);
+  accent-color: var(--ui-acao);
+}
+
+.cabecalho-processos progress::-webkit-progress-bar { background: var(--ui-neutro); }
+.cabecalho-processos progress::-webkit-progress-value { background: var(--ui-acao); }
+.cabecalho-processos progress::-moz-progress-bar { background: var(--ui-acao); }
+
+.documento-usuario.ui-linha {
+  width: 100%;
+  text-align: left;
+  padding-block: 14px;
+}
+
+.processos-perfil .ui-lista > li:first-child button { border-radius: var(--ui-raio-cartao) var(--ui-raio-cartao) 0 0; }
+.processos-perfil .ui-lista > li:last-child button { border-radius: 0 0 var(--ui-raio-cartao) var(--ui-raio-cartao); }
+
+.documento-usuario:hover,
+.documento-usuario:focus-visible,
+.arvore-anexos .linha-anexo:hover,
+.arvore-anexos .linha-pasta > details > summary:hover,
+.linha-arquivo-sessao:hover {
+  background: var(--ui-fundo);
+}
+
+.nome-documento {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+  color: var(--ui-texto);
+  font-weight: 500;
+}
+
+.estado-documento {
+  margin-left: auto;
+  color: var(--ui-auxiliar);
+  font-weight: 400;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.estado-documento[data-informado=true] { color: var(--ui-sucesso); }
+.documento-usuario > svg { color: var(--ui-auxiliar); flex: none; }
+.modal-processo [role=status] { font-size: 16px; font-weight: 500; }
+.modal-processo [role=status] + p { margin-top: 6px; color: var(--ui-auxiliar); }
+
+.pasta-principal {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: center;
+  column-gap: 4px;
+}
+
+.pasta-principal > span { grid-column: 1 / -1; }
+.pasta-principal h3 { overflow-wrap: anywhere; }
+.arquivos-perfil .ui-icone,
+.arquivos-rascunho .ui-icone { color: var(--ui-auxiliar); }
+.arquivos-perfil .ui-icone:hover,
+.arquivos-rascunho .ui-icone:hover { color: var(--ui-link); }
+
+.arvore-anexos {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+
+.arvore-anexos .linha-pasta {
+  position: relative;
+  padding: 0;
+}
+
+.arvore-anexos .linha-pasta > details {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.arvore-anexos .linha-pasta > details > summary,
+.arvore-anexos .linha-anexo {
+  min-height: 54px;
+  gap: 10px;
+  padding: 10px 14px 10px 18px;
+}
+
+.arvore-anexos .linha-pasta > details > summary { padding-right: 62px; }
+.arvore-anexos .acao-pasta {
+  position: absolute;
+  right: 14px;
+  top: 11px;
+}
+
+.arvore-anexos .nome-anexo {
+  min-width: 0;
+  flex: 1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ui-texto);
+}
+
+.arvore-anexos .ui-resumo {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--ui-auxiliar);
+  max-width: 44%;
+  text-align: right;
+}
+
+.arvore-anexos .linha-anexo > svg,
+.arquivos-rascunho h3 > svg {
+  flex: none;
+  color: var(--ui-auxiliar);
+}
+
+.arvore-anexos .linha-pasta > details > summary > svg,
+.arquivos-rascunho .lucide-folder {
+  color: var(--ui-link);
+  fill: var(--ui-selecao);
+  stroke-width: 1.6;
+  flex: none;
+}
+
+.arvore-anexos .ui-expansivel > .conteudo-pasta {
+  padding: 0;
+  margin-left: 26px;
+  border-left: 1px solid var(--ui-borda);
+}
+
+.conteudo-pasta > .arvore-anexos > li,
+.conteudo-pasta > .acoes-pasta,
+.conteudo-pasta > .aviso-anexo {
+  border-top: 1px solid var(--ui-borda);
+}
+
+.conteudo-pasta > .acoes-pasta,
+.conteudo-pasta > .aviso-anexo { padding: 10px 16px; }
+.conteudo-pasta > .acoes-pasta .btn-secondary { font-size: 13px; }
+.conteudo-pasta .conteudo-pasta .conteudo-pasta { margin-left: 10px; }
+.arvore-anexos .conteudo-pasta .conteudo-pasta .conteudo-pasta .conteudo-pasta { margin-left: 0; border-left: none; }
+
+.aviso-anexo[role=alert], .arquivos-sessao .acao-excluir:hover { color: var(--ui-destrutivo); }
+.arquivos-sessao {
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+}
+
+.arquivos-rascunho,
+.soltar-anexo {
+  padding: 18px;
+  border: 1px dashed var(--ui-borda);
+  border-radius: var(--ui-raio-cartao);
+}
+.soltar-anexo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 228px;
+  gap: 16px;
+  background: var(--ui-fundo);
+}
+.soltar-anexo > svg { color: var(--ui-auxiliar); }
+.soltar-anexo .acoes-pasta { justify-content: center; }
+.previa-anexo h2 { overflow-wrap: anywhere; }
+.previa-anexo .corpo-modal :is(pre,img,iframe) { border-radius: var(--ui-raio); }
+.previa-anexo .corpo-modal pre { font-size: 13px; line-height: 1.6; background: var(--ui-fundo); padding: 16px; }
+
+@media (min-width: 641px) {
+  .arquivos-perfil > .arvore-anexos:has(> .linha-pasta) > .linha-anexo .ui-resumo:has(+ button) {
+    margin-right: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .cabecalho-processos > div { flex-direction: column; align-items: flex-end; gap: 4px; }
+  .cabecalho-processos progress { width: 100%; }
+  .documento-usuario.ui-linha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+  }
+  .estado-documento { margin: 0; text-align: left; }
+  .documento-usuario > svg { grid-column: 2; grid-row: 1 / 3; }
+  .acoes-arquivos { width: 100%; }
+  .acoes-arquivos > :is(a,button) { flex: 1 0 auto; padding-inline: 10px; }
+  .arvore-anexos .linha-pasta > details > summary,
+  .arvore-anexos .linha-anexo { padding-inline: 12px 8px; gap: 7px; }
+  .arvore-anexos .linha-pasta > details > summary { padding-right: 48px; }
+  .arvore-anexos .acao-pasta { right: 8px; }
+  .arvore-anexos .ui-expansivel > .conteudo-pasta { margin-left: 12px; }
+  .conteudo-pasta > .acoes-pasta { padding: 8px; }
+  .conteudo-pasta > .acoes-pasta .btn-secondary { flex: auto; padding-inline: 8px; }
+}
+
+.arvore-anexos button.nome-anexo {
+  text-align: left;
+  min-height: 32px;
+  border-radius: 4px;
+}
+
+.arvore-anexos button.nome-anexo:is(:hover, :focus-visible) { color: var(--ui-link); }

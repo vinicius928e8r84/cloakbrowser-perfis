@@ -62,7 +62,7 @@ export function DadosDaConta() {
     } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui salvar a senha."); }
     finally { setOcupado(false); }
   }
-  const camposSenha = <div className="grid gap-3">
+  const camposSenha = <div className="dupla-campos">
     <label className={tema.rotulo}>Nova senha
       <input className={tema.campo} type="password" autoComplete="new-password" required minLength={primeira ? 10 : undefined} maxLength={200} value={senha} onChange={e => setSenha(e.target.value)} />
     </label>
@@ -71,31 +71,41 @@ export function DadosDaConta() {
     </label>
   </div>;
   const editavel = primeira || (!!conta && !conta.virtual);
-  return <section className="space-y-4 rounded-xl border border-[#eaecf0] p-4">
-    <h3 className="font-semibold">Dados da conta</h3>
+  return <section className="space-y-3">
+    <h2 className="ui-titulo-ajuste">Usuário</h2>
     {carregando ? <p role="status">Carregando conta…</p> : <>
-      {unificarLocal && <p className="text-sm text-[#717885]">Seus perfis e arquivos ficarão vinculados à conta Admin. Depois do cadastro, entre com seu e-mail e senha.</p>}
-      {conta?.virtual && !unificarLocal && <p className="text-sm text-[#717885]">{primeira ? "Cadastre seu nome, e-mail e senha para criar sua conta Admin." : "Entre com sua conta no menu de acesso para visualizar seus dados e redefinir a senha."}</p>}
-      <form onSubmit={salvar} className="space-y-3">
-      <div className="dupla-campos">
-        <label className={tema.rotulo}>Nome do usuário
-          <input className={tema.campo} autoComplete="name" value={nome} onChange={e => setNome(e.target.value)} required maxLength={120} disabled={!editavel || ocupado} />
-        </label>
-        <label className={tema.rotulo}>E-mail do usuário
-          <input className={tema.campo} type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} readOnly={!primeira} disabled={!editavel || ocupado} />
-        </label>
+      {unificarLocal && <p className="ui-contexto-ajuste">Seus perfis e arquivos ficarão vinculados à conta Admin. Depois do cadastro, entre com seu e-mail e senha.</p>}
+      {conta?.virtual && !unificarLocal && <p className="ui-contexto-ajuste">{primeira ? "Cadastre seu nome, e-mail e senha para criar sua conta Admin." : "Entre com sua conta no menu de acesso para visualizar seus dados e redefinir a senha."}</p>}
+      <div className="ui-lista">
+        <form onSubmit={salvar} className="ui-conteudo-ajuste space-y-4">
+          <div className="dupla-campos">
+            <label className={tema.rotulo}>Nome do usuário
+              <input className={tema.campo} autoComplete="name" value={nome} onChange={e => setNome(e.target.value)} required maxLength={120} disabled={!editavel || ocupado} />
+            </label>
+            <label className={tema.rotulo}>E-mail do usuário
+              <input className={tema.campo} type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} readOnly={!primeira} disabled={!editavel || ocupado} />
+            </label>
+          </div>
+          {primeira && camposSenha}
+          <div className="ui-acoes-ajuste">
+            <button className={tema.botaoPrimario} disabled={!editavel || ocupado}>{ocupado ? "Salvando…" : primeira ? "Criar minha conta" : "Salvar dados da conta"}</button>
+          </div>
+        </form>
+        {!primeira && <details className="ui-expansivel" open={aberto}>
+          <summary role="button" aria-disabled={!editavel || ocupado} aria-expanded={aberto}
+            onClick={event => {
+              event.preventDefault();
+              if (!editavel || ocupado) return;
+              setAberto(!aberto); setSenha(""); setConfirmacao(""); setErro(""); setAviso("");
+            }}><span>Redefinir senha</span></summary>
+          {aberto && <div><form onSubmit={salvarSenha} className="space-y-4">
+            {camposSenha}
+            <div className="ui-acoes-ajuste">
+              <button className={tema.botaoPrimario} disabled={ocupado}>{ocupado ? "Salvando…" : "Salvar senha"}</button>
+            </div>
+          </form></div>}
+        </details>}
       </div>
-      {primeira && camposSenha}
-      <button className={tema.botaoPrimario} disabled={!editavel || ocupado}>{ocupado ? "Salvando…" : primeira ? "Criar minha conta" : "Salvar dados da conta"}</button>
-      </form>
-      {!primeira && <>
-        <button type="button" className={tema.botaoSecundario} disabled={!editavel || ocupado} aria-expanded={aberto}
-          onClick={() => { setAberto(!aberto); setSenha(""); setConfirmacao(""); setErro(""); setAviso(""); }}>Redefinir senha</button>
-        {aberto && <form onSubmit={salvarSenha} className="space-y-3">
-          {camposSenha}
-          <button className={tema.botaoPrimario} disabled={ocupado}>{ocupado ? "Salvando…" : "Salvar senha"}</button>
-        </form>}
-      </>}
     </>}
     {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
     {aviso && <p role="status" className="text-sm text-green-700">{aviso}</p>}

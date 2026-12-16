@@ -1,6 +1,5 @@
-import { MenuDeAcoes } from "./MenuDeAcoes";
 import { useState } from "react";
-import { ChevronRight, Download, Info, Files, FileText, Folder, Image, Search, Upload } from "lucide-react";
+import { ChevronRight, Download, Files, FileText, Folder, Image, Search, Upload } from "lucide-react";
 import { api, type Profile, type ProfileFile } from "../lib/api";
 import type { DraftAttachment } from "../lib/anexosDoPerfil";
 import { formatSize } from "../lib/profileFileSize";
@@ -138,9 +137,8 @@ export function PaginaDeDocumentos({ perfis, nativo, onEdit, onNew }: {
           <IconeArquivo item={doc.arquivo} />
           <span className="flex-1">{titulo(doc.arquivo)}<small>{doc.perfil.name} · {data(doc.arquivo)}</small></span>
           <span className="etiqueta-painel" data-cor="5">{tamanho(doc.arquivo)}</span>
-        </button><MenuDeAcoes rotulo={"Opções de " + titulo(doc.arquivo)} itens={[
-          { title: "Ver detalhes", icon: Info, action: () => setDetalhes(doc) },
-        ]} /></div>)}
+          <ChevronRight size={16} aria-hidden="true" />
+        </button></div>)}
         {documentos.length > limite && <button className={tema.botaoSecundario + " mx-auto my-3"} onClick={() => setLimite(limite + 30)}>Mostrar mais</button>}
       </section>
     </>}

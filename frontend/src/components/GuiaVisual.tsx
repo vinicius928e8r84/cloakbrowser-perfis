@@ -86,9 +86,13 @@ function Amostras() {
           <button className={tema.botaoPerigo} onClick={() => mudar("Arquivado")}>Arquivar</button>
         </div>
         <div className="acoes-painel">
-          <button aria-label="Iniciar exemplo" onClick={() => mudar("Aberto")} className="grid size-9 place-items-center rounded-full bg-[#e2f6ec] text-[#08794C]"><Play size={16} fill="currentColor" /></button>
-          <button aria-label="Fechar exemplo" onClick={() => mudar("Fechado")} className="grid size-9 place-items-center rounded-full bg-red-50 text-red-600"><Power size={16} /></button>
-          <MenuDeAcoes rotulo="Detalhes do exemplo" itens={[{ title: "Ver detalhes", icon: Info, action: () => informar("As ações deste guia afetam só os exemplos.") }]} />
+          <button aria-label="Iniciar exemplo" onClick={() => mudar("Aberto")} className="acionar-perfil"><Play size={16} fill="currentColor" /></button>
+          <button aria-label="Fechar exemplo" onClick={() => mudar("Fechado")} className="acionar-perfil" data-ativo><Power size={16} /></button>
+          <MenuDeAcoes rotulo="Detalhes do exemplo" itens={[
+            { title: "Ver detalhes", icon: Info, action: () => informar("As ações deste guia afetam só os exemplos.") },
+            { title: "Restaurar", icon: Play, action: () => mudar("Aberto") },
+            { title: "Arquivar", icon: Folder, perigo: true, separador: true, action: () => mudar("Arquivado") },
+          ]} />
           <button aria-label="Limpar aviso" onClick={() => informar("")} className="grid size-7 place-items-center rounded-full bg-[#eff1f5]"><X size={14} /></button>
           <span role="status" className="text-xs">{aviso}</span>
         </div>
@@ -101,6 +105,16 @@ function Amostras() {
         <label className="relative block max-w-[250px]"><Search size={16} className="absolute left-3 top-3" />
           <input type="search" aria-label="Buscar perfis de exemplo" className="input" style={{ paddingLeft: 36 }} value={busca} placeholder="Buscar perfis" onChange={e => buscar(e.target.value)} />
         </label>
+      </section>
+      <section className="bloco-painel">
+        <h2 className="mb-4">Listas e detalhes</h2>
+        <div className="ui-lista">
+          <div className="ui-linha"><Check size={17} />Cadastro<span className="ui-resumo">Concluído</span></div>
+          <details className="ui-expansivel">
+            <summary><Folder size={17} />Arquivos<span className="ui-resumo">1 item</span></summary>
+            <div className="ui-linha"><FileText size={17} />Catálogo.pdf</div>
+          </details>
+        </div>
       </section>
       <section className="bloco-painel corpo-perfil"><h2 className="mb-4">Campos</h2>
         <div className="dupla-campos mb-5">

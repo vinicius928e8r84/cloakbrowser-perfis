@@ -136,13 +136,12 @@ export function ProfileWarmupDialog({ batch, setBatch, hidden, selectedProfiles,
               <input type="checkbox" checked={defaultUrls} onChange={(event) => setDefaultUrls(event.target.checked)} />
               URLs padrão
             </label>
-            <details className="group rounded-xl border border-[#e4e7ed] bg-white text-sm">
-              <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 font-semibold text-[#414856] hover:bg-[#eff1f5] [&::-webkit-details-marker]:hidden">
+            <details className="ui-expansivel">
+              <summary>
                 Intensidade do aquecimento
-                <span className="ml-auto text-xs font-medium capitalize text-[#687080]">{nivel?.nome ?? "Manual"}</span>
-                <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180" />
+                <span className="ui-resumo capitalize">{nivel?.nome ?? "Manual"}</span>
               </summary>
-              <div className="px-4 pb-4">
+              <div>
                 <div className="segmentos flex-wrap" role="group" aria-label="Intensidade do aquecimento">
                   {[...niveis, null].map(opcao => (
                     <button key={opcao?.nome ?? "manual"} type="button" aria-pressed={nivel === opcao}

@@ -1,0 +1,86 @@
+.titulo-organizacao {
+  margin: 0 0 10px;
+  color: var(--ui-texto);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -.022em;
+}
+
+.avatar-equipe, .selos-tarefa .selo-perfil {
+  color: var(--ui-rotulo);
+  background: var(--ui-neutro);
+}
+
+.avatar-equipe {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.membros-do-grupo { margin-top: 8px; }
+.membros-do-grupo > .ui-linha { padding-inline: 0; }
+.membros-do-grupo > li + li { border-top: 1px solid var(--ui-borda); }
+.membros-do-grupo > li:last-child { padding-bottom: 0; }
+.pagina-equipe .ui-resumo > span { vertical-align: middle; }
+
+.cartao-operacao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+  color: var(--ui-texto);
+  overflow-wrap: anywhere;
+}
+
+.cartao-operacao .ui-linha, .dados-transacao .ui-linha {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.cartao-operacao .ui-linha { padding-inline: 0; min-height: 40px; }
+.cartao-operacao .ui-linha + .ui-linha { border-top: 1px solid var(--ui-borda); }
+.cartao-operacao dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-auxiliar);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.cartao-operacao dd, .dados-transacao dd {
+  flex: 1 1 100px;
+  min-width: 0;
+  text-align: right;
+}
+
+.cartao-operacao footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-borda);
+}
+
+.cartao-operacao footer button[aria-pressed=true] {
+  background: var(--ui-selecao);
+  border-color: transparent;
+  color: var(--ui-link);
+}
+
+.ui-expansivel > .ui-grade-desempenho { margin-top: 0; }
+
+@media (max-width: 540px) {
+  .dados-transacao .ui-linha { align-items: flex-start; }
+  .dados-transacao dt { flex: 0 0 37%; }
+  .ui-sync .ui-resumo { max-width: 38%; text-align: right; }
+}

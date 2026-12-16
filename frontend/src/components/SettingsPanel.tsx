@@ -2,7 +2,7 @@ import { Amigos } from "./Amigos";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useConfirmacao } from "./useConfirmacao";
 import { useEffect, useState, type ReactNode } from "react";
-import { BrainCircuit, Check, CreditCard, Flame, Folder, FolderInput, Folders, HardDrive, KeyRound, Laptop, Loader2, LogOut, Power, Share2, ShieldCheck, ShieldAlert, UsersRound, UserRound, X } from "lucide-react";
+import { BrainCircuit, CreditCard, Flame, Folders, KeyRound, Laptop, Loader2, LogOut, Share2, UsersRound, UserRound, X } from "lucide-react";
 import { api, type ManagerSettings, type SystemStatus } from "../lib/api";
 import { VERSAO_DO_MANAGER } from "../lib/versao";
 import { PastaDeDados } from "./PastaDeDados";
@@ -138,9 +138,9 @@ export function SettingsPanel({ onClose, onSaved, onMinhaConta, inline, grupos, 
     <header className="titulo-painel">
       <h1>Configurações</h1>
       <div className="acoes-painel">
-        {section === "usuario" && onMinhaConta && <button className={tema.botaoSecundario} onClick={onMinhaConta}><UserRound size={16} />Minha conta</button>}
+        {section === "usuario" && onMinhaConta && <button className={tema.botaoSecundario} onClick={onMinhaConta}>Minha conta</button>}
         {section === "este-mac" && <button onClick={handleSave} disabled={saving || !current} className={tema.botaoPrimario}>
-          {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={17} />}
+          {saving && <Loader2 size={16} className="animate-spin" />}
           {saving ? "Aplicando…" : "Salvar"}
         </button>}
         {!inline && <button className={tema.botaoIcone} title="Fechar" onClick={onClose}><X size={18} /></button>}
@@ -154,60 +154,55 @@ export function SettingsPanel({ onClose, onSaved, onMinhaConta, inline, grupos, 
         </select>
         {secoes.map(({ id, label, Icon }) => (
           <button key={id} onClick={event => { abrirSecao(id); event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }} aria-current={section === id ? "page" : undefined}>
-            <Icon size={17} />{label}
+            <Icon size={17} aria-hidden="true" />{label}
           </button>
         ))}
         {onLogout && <button type="button" aria-haspopup="dialog" onClick={sair} disabled={saindo}>
           <LogOut size={17} />{saindo ? "Saindo…" : "Sair"}
         </button>}
       </nav>
-      <div className="min-w-0 space-y-[18px]">
+      <div className="ui-ajustes space-y-5">
         {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-        {section === "usuario" && <div className="bloco-painel"><GestaoDeUsuarios /></div>}
+        {section === "usuario" && <GestaoDeUsuarios />}
         {section === "faturamento" && <Faturamento comparar={compararPlanos} abrir={() => setCompararPlanos(true)} voltar={() => setCompararPlanos(false)} />}
-        {section === "grupos" && <section className="bloco-painel ajustes-grupos">{grupos}</section>}
+        {section === "grupos" && <section className="ajustes-grupos">{grupos}</section>}
         {section === "amigos" && <Amigos />}
         {section === "apis" && <CredenciaisDasApis />}
-        {section === "modelos" && <div className="bloco-painel"><ModelosDaIa /></div>}
-        {section === "compartilhamento" && <div className="bloco-painel"><Compartilhamento /></div>}
+        {section === "modelos" && <ModelosDaIa />}
+        {section === "compartilhamento" && <Compartilhamento />}
         {section === "aquecimento" && <div className="bloco-painel"><ListasDeAquecimento /></div>}
         {section === "este-mac" && <>
-          <section className="bloco-painel">
-            <h2>Este Mac</h2>
-            <div className="dupla-campos mt-5">
-              <label><span className="label">Nome do computador</span>
-                <input className="input" maxLength={MAC_NAME_MAX} autoComplete="off" disabled={!current || saving}
-                  value={macName} onChange={e => setMacName(e.target.value)} placeholder={current?.mac_name_default ?? ""} />
-              </label>
-              <label><span className="label">Licença do CloakBrowser</span>
-                <input id="license-key" className="input" type="password" autoComplete="off" spellCheck={false} disabled={!current || saving}
-                  value={licenseKey} onChange={e => setLicenseKey(e.target.value)}
-                  placeholder={current?.license_key_set ? current.license_key_masked ?? "Chave configurada" : "Informe a chave de licença"} />
-              </label>
-            </div>
-            <div className="linha-painel linha-licenca">
-              <span className="icone-tile" data-cor={ativa ? 2 : 3}>
-                {ativa ? <ShieldCheck size={19} /> : <ShieldAlert size={19} />}
-              </span>
-              <span className="flex-1">
-                {ativa ? "Licença ativa" : !current ? "Verificando licença…" : current.license_key_set ? "Chave configurada" : "Sem chave configurada"}
-                {status && <small>{status.running_count === 1 ? "1 sessão em uso" : status.running_count + " sessões em uso"}</small>}
-              </span>
-              <button className={tema.botaoSecundario} aria-expanded={licenca} onClick={() => { setNovaChave(""); setLicenca(true); }}>Gerenciar</button>
+          <section className="space-y-3">
+            <h2 className="ui-titulo-ajuste">Este Mac</h2>
+            <div className="ui-lista">
+              <div className="dupla-campos ui-conteudo-ajuste">
+                <label><span className="label">Nome do computador</span>
+                  <input className="input" maxLength={MAC_NAME_MAX} autoComplete="off" disabled={!current || saving}
+                    value={macName} onChange={e => setMacName(e.target.value)} placeholder={current?.mac_name_default ?? ""} />
+                </label>
+                <label><span className="label">Licença do CloakBrowser</span>
+                  <input id="license-key" className="input" type="password" autoComplete="off" spellCheck={false} disabled={!current || saving}
+                    value={licenseKey} onChange={e => setLicenseKey(e.target.value)}
+                    placeholder={current?.license_key_set ? current.license_key_masked ?? "Chave configurada" : "Informe a chave de licença"} />
+                </label>
+              </div>
+              <div className="ui-linha">
+                <span className="flex-1">
+                  {ativa ? "Licença ativa" : !current ? "Verificando licença…" : current.license_key_set ? "Chave configurada" : "Sem chave configurada"}
+                  {status && <small>{status.running_count === 1 ? "1 sessão em uso" : status.running_count + " sessões em uso"}</small>}
+                </span>
+                <button className={tema.botaoSecundario} aria-haspopup="dialog" onClick={() => { setNovaChave(""); setLicenca(true); }}>Gerenciar</button>
+              </div>
             </div>
             {licenca && <ModalDoPainel title="Licença do navegador" onClose={() => { if (!saving) setLicenca(false); }}>
               <div className="corpo-modal campos-modal">
-                <div className="linha-painel">
-                  <KeyRound size={18} />
-                  <span>{ativa ? "Licença ativa" : "Licença do navegador"}<small>{status?.running_count ?? 0} sessões em uso</small></span>
-                </div>
                 <label><span className="label">Substituir licença</span>
                   <input type="password" autoComplete="off" spellCheck={false} className="input" value={novaChave}
                     disabled={saving} onChange={e => setNovaChave(e.target.value)} placeholder="Informe a chave de licença" />
                 </label>
-                <div className="flex justify-between">
-                  <a href="https://cloakbrowser.dev/free" target="_blank" rel="noreferrer" className="text-[#0672ea]">Pegar uma chave grátis</a>
-                  {current?.license_key_set && <button type="button" className="text-red-700" onClick={handleClearKey} disabled={saving}>Remover chave</button>}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <a href="https://cloakbrowser.dev/free" target="_blank" rel="noreferrer" className="text-(--ui-link)">Pegar uma chave grátis</a>
+                  {current?.license_key_set && <button type="button" className="text-(--ui-destrutivo)" onClick={handleClearKey} disabled={saving}>Remover chave</button>}
                 </div>
                 {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
               </div>
@@ -217,31 +212,33 @@ export function SettingsPanel({ onClose, onSaved, onMinhaConta, inline, grupos, 
               </footer>
             </ModalDoPainel>}
           </section>
-          <section className="bloco-painel linhas-ajustes">
-            <h2>Armazenamento</h2>
-            <div className="linha-painel">
-              <span className="icone-tile"><Folder size={20} /></span>
-              <span className="flex-1">Pasta de dados<small className="select-all">{current?.data_dir ?? "…"}</small></span>
-              <button className={tema.botaoSecundario} aria-expanded={pasta} onClick={() => setPasta(!pasta)}><FolderInput size={16} />Mover pasta</button>
+          <section className="space-y-3">
+            <h2 className="ui-titulo-ajuste">Armazenamento</h2>
+            <div className="ui-lista">
+              <div className="ui-linha">
+                <span className="flex-1">Pasta de dados<small className="select-all">{current?.data_dir ?? "…"}</small></span>
+                <button className={tema.botaoSecundario} aria-haspopup="dialog" onClick={() => setPasta(true)}>Mover pasta</button>
+              </div>
+              <div className="ui-linha">
+                <span>Dados locais<small>Perfis e anexos</small></span>
+                {totalPerfis !== undefined && <span className="ml-auto">{totalPerfis === 1 ? "1 perfil" : totalPerfis + " perfis"}</span>}
+              </div>
             </div>
             {pasta && <PastaDeDados fechar={() => setPasta(false)} />}
-            <div className="linha-painel border-t border-[#ebedf1]">
-              <span className="icone-tile" data-cor="1"><HardDrive size={20} /></span>
-              <span>Dados locais<small>Perfis e anexos</small></span>
-              {totalPerfis !== undefined && <span className="ml-auto">{totalPerfis === 1 ? "1 perfil" : totalPerfis + " perfis"}</span>}
-            </div>
           </section>
-          <section className="bloco-painel linhas-ajustes">
-            <h2>Sistema</h2>
-            <div className="linha-painel">
-              <img src="/clocap.svg" width="39" height="39" alt="" />
-              <span>Clocap Browser<small>Versão <span>{VERSAO_DO_MANAGER}</span></small></span>
-              {status && <span className="online-painel ml-auto">Online</span>}
+          <section className="space-y-3">
+            <h2 className="ui-titulo-ajuste">Sistema</h2>
+            <div className="ui-lista">
+              <div className="ui-linha">
+                <img src="/clocap.svg" width="39" height="39" alt="" />
+                <span>Clocap Browser<small>Versão <span>{VERSAO_DO_MANAGER}</span></small></span>
+                {status && <span className="online-painel ml-auto">Online</span>}
+              </div>
+              {onQuit && <div className="ui-linha">
+                <span className="flex-1">Parar o servidor neste Mac</span>
+                <button onClick={onQuit} className={tema.botaoSecundario}>Encerrar</button>
+              </div>}
             </div>
-            {onQuit && <div className="linha-painel">
-              <span className="flex-1">Encerrar o aplicativo<small>Parar o servidor neste Mac.</small></span>
-              <button onClick={onQuit} className={tema.botaoSecundario}><Power size={16} />Encerrar</button>
-            </div>}
           </section>
         </>}
       </div>

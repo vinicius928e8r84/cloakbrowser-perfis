@@ -65,7 +65,7 @@ export function BarraDaLista({
           botao.current?.focus();
         }
       }}>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="filtros-perfis flex flex-wrap items-center gap-3">
             {!trash && <div role="tablist" aria-label="Situação dos perfis" className="flex items-center gap-1 rounded-[10px] bg-[#eff1f5] p-1">
               {([["todos", "Todos"], ["abertos", "Abertos"], ["fechados", "Fechados"]] as const).map(([valor, rotulo]) => (
                 <button
@@ -97,7 +97,7 @@ export function BarraDaLista({
             <BotaoTags id={id} ref={botao} aberto={aberto} alternar={() => abrir(!aberto)}
               filtrando={filtrosDeTag.length > 0} />
 
-            {!emGrupo && !trash && <div className="flex items-center gap-1 rounded-[10px] bg-[#eff1f5] p-1">
+            {!emGrupo && !trash && <div role="group" aria-label="Visualização de perfis" className="modo-perfis flex items-center gap-1 rounded-[10px] bg-[#eff1f5] p-1">
               <button type="button" className={`grid size-8 place-items-center rounded-[8px] ${!grade ? tema.abaAtiva : tema.abaInativa}`} aria-label="Visualização em lista" aria-pressed={!grade} onClick={() => setGrade(false)}>
                 <ListIcon size={16} aria-hidden="true" />
               </button>

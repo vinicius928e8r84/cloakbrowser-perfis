@@ -11,6 +11,10 @@ import "./styles/sistema.css";
 import "./styles/editor.css";
 import "./styles/equipe.css";
 import "./styles/operacoes.css";
+import "./styles/hierarquia.css";
+import "./styles/arquivos.css";
+import "./styles/ajustes.css";
+import "./styles/organizacao.css";
 import { instalarListas } from "./lib/listasSuspensas";
 import { instalarFoco } from "./lib/focoDoDialogo";
 

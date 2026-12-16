@@ -1,59 +1,73 @@
-import { Check, ChevronDown, CircleX, Clock3 } from "lucide-react";
-import { useState } from "react";
-import { ModalDoPainel } from "./ModalDoPainel";
+import { ChevronRight } from "lucide-react";
+import { useId, useState } from "react";
 import type { UserInfo } from "../lib/api";
+import { tema } from "../lib/temaClocap";
+import { ModalDoPainel } from "./ModalDoPainel";
+
+const documentos = [
+  { campo: "ssn", nome: "SSN", descricao: "Número de Seguro Social" },
+  { campo: "ein", nome: "EIN", descricao: "Número de identificação do empregador" },
+] as const;
+
+type Documento = typeof documentos[number];
+
+function situacao(dados: UserInfo, campo: Documento["campo"]) {
+  if (dados[campo]?.trim()) return "encontrado";
+  return dados.documentos_procurados?.[campo] ? "não encontrado" : "ainda não procurado";
+}
 
 export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
   userInfo: UserInfo;
   onChange: (dados: UserInfo) => void;
   disabled?: boolean;
 }) {
-  const [detalhe, setDetalhe] = useState<"SSN" | "EIN" | null>(null);
-  const concluidos = [userInfo.ssn, userInfo.ein].filter(valor => valor?.trim()).length;
-  const campo = detalhe === "SSN" ? "ssn" : "ein";
-  const encontrado = Boolean(userInfo[campo]?.trim());
-  const procurado = Boolean(userInfo.documentos_procurados?.[campo]);
-  const situacao = encontrado ? "encontrado" : procurado ? "não encontrado" : "ainda não procurado";
-  const Icone = encontrado ? Check : procurado ? CircleX : Clock3;
+  const id = useId();
+  const [detalhe, setDetalhe] = useState<Documento | null>(null);
+  const concluidos = documentos.filter(({ campo }) => situacao(userInfo, campo) === "encontrado").length;
+  const total = documentos.length;
+
   return (
-    <section aria-label="Processos" className="processos-perfil grid gap-3 text-sm">
-      {["Perfil", "Logins", "Usuário", "Loja"].map(nome => (
-        <details key={nome} className="group rounded-[15px] border border-border">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[15px] px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-2"><span>{nome}</span>
-              {nome === "Usuário" && <>
-                <span className="text-xs text-slate-400" aria-label={`Processos de Usuário: ${concluidos} de 2 concluídos`}>{concluidos}/2</span>
-                {concluidos === 2 && <Check role="img" aria-label="Processos de Usuário concluídos" size={16} className="text-emerald-500" />}
-              </>}
-            </span><ChevronDown aria-hidden="true" size={16} className="transition-transform group-open:rotate-180" />
-          </summary>
-          {nome === "Usuário" ? (
-            <div className="grid gap-3 border-t border-border p-5">
-              {(["SSN", "EIN"] as const).map(documento => (
-                <div key={documento} className="flex items-center gap-4">
-                  <span role="img" aria-label={`${documento} ${userInfo[documento === "SSN" ? "ssn" : "ein"]?.trim() ? "informado" : "não informado"}`}
-                    className={`size-2.5 shrink-0 rounded-full ${userInfo[documento === "SSN" ? "ssn" : "ein"]?.trim() ? "bg-emerald-500" : "bg-red-500"}`} />
-                  <span className="w-10 font-medium">{documento}</span>
-                  <button type="button" className="btn-secondary" aria-label={`Detalhes de ${documento}`}
-                    onClick={() => setDetalhe(documento)}>Detalhes</button>
-                </div>
-              ))}
-            </div>
-          ) : <div className="min-h-16 border-t border-border" />}
-        </details>
-      ))}
-      {detalhe && <ModalDoPainel title={`Detalhes de ${detalhe}`} className="modal-processo" onClose={() => setDetalhe(null)}>
-        <div className="corpo-modal grid gap-4">
-          <p role="status" className="flex items-center gap-3">
-            <Icone size={18} aria-hidden="true" className={encontrado ? "text-emerald-500" : procurado ? "text-red-500" : "text-slate-400"} />
-            <span>{detalhe} {situacao}</span>
-          </p>
-          <p className="text-xs text-slate-400">Procura nos dados deste perfil.</p>
-          <button type="button" className="btn-secondary justify-self-start" disabled={disabled}
-            onClick={() => onChange({ documentos_procurados: { ...userInfo.documentos_procurados, [campo]: true } })}>
-            Procurar {detalhe}
-          </button>
+    <section aria-label="Processos" className="processos-perfil">
+      <div className="cabecalho-processos">
+        <h3>Usuário</h3>
+        <div>
+          <span>{concluidos} de {total} documentos</span>
+          <progress value={concluidos} max={total} aria-label="Documentos informados"
+            aria-valuetext={`${concluidos} de ${total} concluídos`} />
         </div>
+      </div>
+      <ul className="ui-lista" aria-label="Documentos do usuário">
+        {documentos.map(documento => {
+          const estado = situacao(userInfo, documento.campo);
+          return (
+            <li key={documento.campo}>
+              <button type="button" className="ui-linha documento-usuario" aria-haspopup="dialog" aria-describedby={id + documento.campo}
+                aria-label={`Detalhes de ${documento.nome}`} onClick={() => setDetalhe(documento)}>
+                <span className="nome-documento">
+                  <span>{documento.nome}</span>
+                  <span>{documento.descricao}</span>
+                </span>
+                <span id={id + documento.campo} className="estado-documento" data-informado={estado === "encontrado"}>
+                  {estado === "encontrado" ? "Informado" : estado === "não encontrado" ? "Não encontrado" : "Pendente"}
+                </span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {detalhe && <ModalDoPainel title={`Detalhes de ${detalhe.nome}`} className="modal-processo" onClose={() => setDetalhe(null)}>
+        <div className="corpo-modal">
+          <p role="status">{detalhe.nome} {situacao(userInfo, detalhe.campo)}</p>
+          <p>A busca consulta apenas os dados da seção Usuário deste perfil.</p>
+        </div>
+        <footer className="rodape-modal">
+          <button type="button" className={tema.botaoSecundario} onClick={() => setDetalhe(null)}>Voltar</button>
+          <button type="button" className={tema.botaoPrimario} disabled={disabled}
+            onClick={() => onChange({ documentos_procurados: { ...userInfo.documentos_procurados, [detalhe.campo]: true } })}>
+            Procurar {detalhe.nome}
+          </button>
+        </footer>
       </ModalDoPainel>}
     </section>
   );

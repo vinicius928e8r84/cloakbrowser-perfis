@@ -39,3 +39,11 @@ Na instância isolada, entre com a conta Pro de teste do sistema e confira a pat
 - Abra um perfil e role Preferências. O cabeçalho deve ficar acima das abas. No celular, escolha Loja no seletor de seções, abra Produtos e edite o primeiro produto. Feche sem salvar.
 - No Financeiro de demonstração, confira os valores no resumo e abra Receitas e Despesas. A tabela pode rolar internamente. A página deve manter a largura da janela. Com o calendário aberto em Adicionar receita, um clique em Cancelar fecha o diálogo.
 - Confira o seletor de seções nas Configurações do celular. Em Minha conta, abra Índice de telas, troque o tema no Guia visual e compare os códigos da paleta com as amostras. Teste os botões de Componentes sem enviar dados.
+
+## Hierarquia e menus do painel
+
+- Em Perfis, abra os três pontos da primeira e da última linha. Verifique a posição, os separadores, o foco com as setas e a volta com Escape. Teste também o clique fora. A ação de mover para a lixeira fica em vermelho. Não a execute.
+- Confira Equipe e Lojas na barra lateral. Sync e Marketing podem ser recolhidos. Pixel abre diretamente. Em Documentos, a linha abre os detalhes.
+- Em Arquivos do perfil de teste, expanda e recolha as pastas. Confira tamanho, download e a prévia de um anexo de demonstração. Em Processos, verifique as duas linhas e o progresso sem expansão prévia.
+- Nas Configurações, confira Grupos e suas subdivisões, o menu de cada pasta e o formulário de criação. Compare o azul dos botões ativos Novo perfil, Novo grupo e Criar grupo. Cancele sem salvar.
+- Em Operações e em Membros, abra e feche os menus sem alterar dados. Confira os campos dos formulários de tarefa, meta e membro antes de qualquer interação.

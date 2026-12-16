@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { UserPlus } from "lucide-react";
 import { request } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 
@@ -34,29 +33,29 @@ export function Amigos() {
     e.preventDefault();
     if (!ocupado) void alterar("/api/amigos", "POST", { apelido: apelido.trim(), email: email.trim() }, "Solicitação enviada.");
   }
-  return <section className="bloco-painel space-y-4">
+  return <section className="space-y-3">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <h2>Amigos</h2>
-      <button type="button" className={tema.botaoSecundario} aria-expanded={aberto}
-        disabled={ocupado} onClick={() => setAberto(!aberto)}><UserPlus size={17} />Adicionar amigo</button>
+      <h2 className="ui-titulo-ajuste">Amigos</h2>
+      <button type="button" className={aberto ? tema.botaoSecundario : tema.botaoPrimario} aria-expanded={aberto}
+        disabled={ocupado} onClick={() => setAberto(!aberto)}>{aberto ? "Cancelar" : "Adicionar amigo"}</button>
     </header>
-    {aberto && <form className="space-y-3" onSubmit={enviar}>
+    {aberto && <form className="ui-bloco-ajuste space-y-4" onSubmit={enviar}>
       <div className="dupla-campos">
         <label className={tema.rotulo}>Apelido do amigo<input className={tema.campo} required maxLength={120}
           value={apelido} onChange={e => setApelido(e.target.value)} /></label>
         <label className={tema.rotulo}>E-mail cadastrado<input className={tema.campo} type="email" required maxLength={254}
           value={email} onChange={e => setEmail(e.target.value)} /></label>
       </div>
-      <button className={tema.botaoPrimario} disabled={!lista?.autenticado || ocupado || !apelido.trim() || !email.trim()}>Enviar solicitação de amizade</button>
+      <div className="ui-acoes-ajuste"><button className={tema.botaoPrimario} disabled={!lista?.autenticado || ocupado || !apelido.trim() || !email.trim()}>Enviar solicitação de amizade</button></div>
     </form>}
     {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
     {aviso && <p role="status" className="text-sm text-green-700">{aviso}</p>}
     {!lista && !erro && <p role="status">Carregando amigos…</p>}
     {lista && (lista.autenticado ? <>
-      {!lista.amigos.length && <p className="texto-vazio">Você ainda não tem amigos.</p>}
+      {!aberto && !lista.amigos.length && <p className="texto-vazio">Você ainda não tem amigos.</p>}
       {(["amigos", "recebidas", "enviadas"] as const).map(grupo => lista[grupo].length > 0 && <section key={grupo}>
         {grupo !== "amigos" && <h3 className="font-semibold">{grupo === "recebidas" ? "Solicitações recebidas" : "Solicitações enviadas"}</h3>}
-        <ul>{lista[grupo].map(c => <li key={c.id} className="linha-painel flex-wrap">
+        <ul className="ui-lista">{lista[grupo].map(c => <li key={c.id} className="ui-linha flex-wrap">
           <span className="min-w-0 flex-1 break-words">{c.nome}<small className="break-all">{c.email}</small></span>
           {grupo === "enviadas" && <span className="etiqueta-painel">Pendente</span>}
           {grupo === "recebidas" && [true, false].map(aceitar => <button key={String(aceitar)} type="button"

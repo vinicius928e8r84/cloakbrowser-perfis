@@ -1,8 +1,8 @@
 import { SeletorDoTopo } from "./SeletorDoTopo";
 import { AcoesDaPasta } from "./AcoesDaPasta";
 import { ContagemDePerfis, contarPerfis } from "./ContagemDePerfis";
-import { Folder, FolderOpen, FolderPlus, Layers, Plus, Search } from "lucide-react";
-import { useState } from "react";
+import { Folder, Layers, Search } from "lucide-react";
+import { useId, useState } from "react";
 import type { Profile } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 
@@ -34,58 +34,75 @@ export function SeletorDeGrupos({ ativo = true, onAbrir, ...props }: Props & { a
   </SeletorDoTopo>;
 }
 
-export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, administrar, somenteSubgrupos, lixeira = false, groups, subdivisions, membership, subdivisionMembership, profiles = [], members, group, subdivision, onSelect, onCreate }: Props & { ajustes?: boolean; administrar?: boolean }) {
+export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, administrar, somenteSubgrupos, lixeira = false, groups, subdivisions, membership, subdivisionMembership, profiles = [], group, subdivision, onSelect, onCreate }: Props & { ajustes?: boolean; administrar?: boolean }) {
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string[]>(subdivision ? [group] : []);
   const contagem = contarPerfis(profiles, {membership, subdivisionMembership}, lixeira);
-  const alternar = (nome: string) => setExpanded(atuais => atuais.includes(nome) ? atuais.filter(g => g !== nome) : [...atuais, nome]);
+  const [recolhidos, recolher] = useState<string[]>([]);
+  const id = useId();
   const query = search.trim().toLocaleLowerCase("pt-BR");
   const permiteBusca = groups.length > 6 || !apenasGrupos && groups.some(name => (subdivisions[name]?.length ?? 0) > 6);
   const buscaRotulo = apenasGrupos ? "Pesquisar grupos" : "Pesquisar grupos e subdivisões";
-  const acoes = onCreate && <footer className="rodape-modal">
-      {groups.length > 0 && <button type="button" className={tema.botaoSecundario} onClick={() => onCreate("subdivision")}><FolderPlus size={16} /> Nova subdivisão</button>}
-      <button type="button" className={tema.botaoPrimario} onClick={() => onCreate("group")}><Plus size={16} /> Novo grupo</button>
-    </footer>;
-  return <section aria-label={apenasGrupos ? "Grupos" : "Grupos e subdivisões"}>
-    {ajustes && <div className="barra-painel"><h2>Grupos</h2>{acoes}</div>}
+  const acoes = onCreate && <>
+    {groups.length > 0 && <button type="button" className={tema.botaoSecundario} onClick={() => onCreate("subdivision")}>Nova subdivisão</button>}
+    <button type="button" className={tema.botaoPrimario} onClick={() => onCreate("group")}>Novo grupo</button>
+  </>;
+  const coincide = (nome: string) => nome.toLocaleLowerCase("pt-BR").includes(query);
+  const pastas = groups.flatMap(name => {
+    const matches = coincide(name);
+    const children = apenasGrupos ? [] : (subdivisions[name] ?? []).filter(child => matches || coincide(child));
+    return matches || children.length ? [{ name, children }] : [];
+  });
+  const mostrarTodos = !ajustes && !query;
+  const gerenciar = ajustes && administrar;
+  return <section aria-label={apenasGrupos ? "Grupos" : "Grupos e subdivisões"} className="ui-grupos">
+    {ajustes && <div className="barra-painel"><h2 className="ui-titulo-ajuste">Grupos</h2><div className="acoes-painel">{acoes}</div></div>}
     <div className="corpo-modal lista-grupos">
       {permiteBusca && <label className="busca-painel">
         <Search size={16} />
-        <input aria-label={buscaRotulo} type="search" placeholder={buscaRotulo} value={search} onChange={event => setSearch(event.target.value)} />
+        <input aria-label={buscaRotulo} type="search" placeholder={buscaRotulo} value={search}
+          onChange={event => { setSearch(event.target.value); recolher([]); }} />
       </label>}
-      {!ajustes && !query && <button type="button" className="linha-painel todos-grupos" aria-label="Todos os grupos" aria-current={!group || undefined} onClick={() => onSelect("", null)}>
-        <span className="icone-tile"><Layers size={20} /></span>
-        <span>Todos os grupos<small>{descricaoTodos ?? (members ? "Ver todos os membros" : lixeira ? "Ver todos os perfis na lixeira" : "Ver todos os perfis")}</small></span>
-      </button>}
-      {groups.map((name, index) => {
-        const matches = name.toLocaleLowerCase("pt-BR").includes(query);
-        const children = apenasGrupos ? [] : (subdivisions[name] ?? []).filter(child => matches || child.toLocaleLowerCase("pt-BR").includes(query));
-        if (!matches && !children.length) return null;
-        const podeAbrirRaiz = !ajustes && !apenasGrupos && !somenteSubgrupos?.includes(name);
-        const open = (children.length > 0 || podeAbrirRaiz) && (!!query || expanded.includes(name));
-        const Icon = open ? FolderOpen : Folder;
-        return <article key={name} className="mb-2 rounded-xl border border-[#e4e7ed] px-3">
-          <div className="flex items-center gap-2">
-            <button type="button" className="linha-painel min-w-0 flex-1" aria-label={name} onClick={() => apenasGrupos ? onSelect(name, null) : alternar(name)}
-              aria-current={apenasGrupos && group === name || undefined} aria-expanded={apenasGrupos ? undefined : open}>
-              <span className="icone-tile" data-cor={[0,1,3,2,4][index % 5]}><Icon size={19} /></span>
-              <span className="truncate">{name}</span>
-            </button>
-            {ajustes && administrar && <AcoesDaPasta grupo={name} sub={null} />}
-          </div>
-          {open && <div className="subdivisoes border-t border-[#e4e7ed] pt-2">
-            {podeAbrirRaiz && <button type="button" aria-label={"Abrir grupo " + name} onClick={() => onSelect(name, null)}
-              aria-current={group === name && !subdivision || undefined}><FolderOpen size={15} /> Abrir grupo</button>}
-            {children.map(child => <div key={child} className="flex items-center gap-2"><button className="min-w-0 flex-1" type="button" aria-label={name + " / " + child}
-              onClick={() => onSelect(name, child)} aria-current={group === name && subdivision === child || undefined}>
-              <Folder size={15} className="shrink-0" />{child}
-              <ContagemDePerfis valor={contagem.pasta(name, child)} />
-            </button>{ajustes && administrar && <AcoesDaPasta grupo={name} sub={child} />}</div>)}
-          </div>}
-        </article>;
-      })}
-      {query && !groups.some(g => [g, ...(apenasGrupos ? [] : subdivisions[g] ?? [])].some(n => n.toLocaleLowerCase("pt-BR").includes(query))) && <p className="sem-grupos">{apenasGrupos ? "Nenhum grupo encontrado." : "Nenhum grupo ou subdivisão encontrado."}</p>}
+      {(mostrarTodos || pastas.length > 0) && <div className="ui-lista ui-pastas">
+        {mostrarTodos && <button type="button" className="ui-linha" aria-label="Todos os grupos" aria-current={!group || undefined} onClick={() => onSelect("", null)}>
+          <Layers size={17} aria-hidden="true" />
+          <span>Todos os grupos{descricaoTodos && <small>{descricaoTodos}</small>}</span>
+        </button>}
+        {pastas.map(({ name, children }, index) => {
+          const podeAbrirRaiz = !ajustes && !apenasGrupos && !somenteSubgrupos?.includes(name);
+          const open = query ? !recolhidos.includes(name) : expanded.includes(name);
+          const titulo = <><Folder size={17} aria-hidden="true" /><span>{name}</span></>;
+          const listaId = id + "-" + index;
+          return <article key={name} className={gerenciar ? "ui-pasta-gerenciavel" : undefined}>
+            {apenasGrupos ? <button type="button" className="ui-linha" aria-current={group === name || undefined}
+              onClick={() => onSelect(name, null)}>{titulo}</button>
+            : !podeAbrirRaiz && !children.length ? <div className="ui-linha">{titulo}</div>
+            : <details className="ui-expansivel" open={open}>
+              <summary role="button" aria-label={name} aria-expanded={open} aria-controls={open ? listaId : undefined}
+                onClick={event => {
+                  event.preventDefault();
+                  const definir = query ? recolher : setExpanded;
+                  definir(lista => lista.includes(name) ? lista.filter(g => g !== name) : [...lista, name]);
+                }}>{titulo}</summary>
+              {open && <div id={listaId} className="ui-subpastas">
+                {podeAbrirRaiz && <button type="button" className="ui-linha" aria-label={"Abrir grupo " + name}
+                  onClick={() => onSelect(name, null)} aria-current={group === name && !subdivision || undefined}>Abrir grupo</button>}
+                {children.map(child => <div key={child} className="ui-subpasta">
+                  <button className="ui-linha" type="button" aria-label={name + " / " + child}
+                    onClick={() => onSelect(name, child)} aria-current={group === name && subdivision === child || undefined}>
+                    <span>{child}</span>
+                    <ContagemDePerfis valor={contagem.pasta(name, child)} />
+                  </button>
+                  {gerenciar && <AcoesDaPasta grupo={name} sub={child} />}
+                </div>)}
+              </div>}
+            </details>}
+            {gerenciar && <AcoesDaPasta grupo={name} sub={null} />}
+          </article>;
+        })}
+      </div>}
+      {!mostrarTodos && !pastas.length && <p className="texto-vazio">{!query ? "Nenhum grupo criado." : apenasGrupos ? "Nenhum grupo encontrado." : "Nenhum grupo ou subdivisão encontrado."}</p>}
     </div>
-    {!ajustes && !lixeira && acoes}
+    {!ajustes && !lixeira && acoes && <footer className="rodape-modal">{acoes}</footer>}
   </section>;
 }

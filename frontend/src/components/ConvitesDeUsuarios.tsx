@@ -3,7 +3,7 @@ import { MenuDeAcoes } from "./MenuDeAcoes";
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { PerfilDoConvidado, type IdentificacaoConvite } from "./PerfilDoConvidado";
-import { UserRound, Trash2, ShieldCheck, UserPlus } from "lucide-react";
+import { UserRound, Trash2, ShieldCheck } from "lucide-react";
 import { crmApi, type PessoaDoCrm } from "../lib/crmApi";
 import { request } from "../lib/api";
 import { useConfirmacao } from "./useConfirmacao";
@@ -125,48 +125,59 @@ export function ConvitesDeUsuarios() {
   if (plano === "essencial" || (ator !== "fundador" && !conviteDeGrupo)) return null;
   const locais = conviteDeGrupo ? [] : convites.filter(c => !privilegiados.some(p => emailKey(p.email) === emailKey(c.email)));
   const convidados = [...locais, ...privilegiados];
-  return <section className="space-y-4 rounded-xl border border-[#eaecf0] p-4">
-    <h3 className="font-semibold">{conviteDeGrupo ? "Convidar membro para um grupo" : "Convidar usuário"}</h3>
-    <form onSubmit={convidar} className="flex flex-wrap items-end gap-3">
-      {!conviteDeGrupo && <label className={tema.rotulo}>Nome do convidado
-        <input className={tema.campo} required maxLength={120} pattern=".*\S.*" value={nome} onChange={e => setNome(e.target.value)} />
-      </label>}
-      <label className={`${tema.rotulo} min-w-60 flex-1`}>E-mail do convidado
-        <input className={tema.campo} type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => { setEmail(e.target.value); if (emailKey(e.target.value) !== destinoAtual) setPermissoes(null); setErro(""); setAviso(""); }} placeholder="nome@exemplo.com" />
-      </label>
-      {conviteDeGrupo ? <label className={tema.rotulo}>Grupo
-        <select className={tema.campo} value={grupo} required onChange={e => setGrupo(e.target.value)}>
-          <option value="">Selecione um grupo</option>
-          {grupos.map(nome => <option key={nome}>{nome}</option>)}
-        </select>
-      </label> : <button type="button" className={tema.botaoSecundario} disabled={!emailValido} aria-haspopup="dialog" onClick={() => setEditarPermissoes(true)}><ShieldCheck size={17} />Permissões</button>}
-      <button className={tema.botaoPrimario} disabled={criando || !emailValido || (conviteDeGrupo ? !grupo : !registradas)}><UserPlus size={17} />Convidar</button>
-    </form>
-    <p className="text-sm text-[#717885]">{conviteDeGrupo ? "A pessoa precisa ter uma conta no Clocap para aceitar o convite." : registradas ? `Permissões registradas: ${resumoDasPermissoes(permissoes)}.` : "Informe o e-mail e registre as permissões para habilitar o convite."}</p>
-    {editarPermissoes && <PermissoesDoConvite ator={ator} email={destinoAtual} atual={permissoes} fechar={() => setEditarPermissoes(false)} registrar={dados => { setPermissoes(dados); setEditarPermissoes(false); setErro(""); }} />}
-    {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
-    {aviso && <p role="status" className="text-sm text-green-700">{aviso}</p>}
-    <details open className="border-t border-[#eaecf0] pt-4">
-      <summary className="cursor-pointer font-semibold">Convidados</summary>
-      {!convidados.length && <p className="mt-3 text-sm text-[#717885]">Nenhum convidado.</p>}
-      <ul className="divide-y divide-[#eaecf0]">{convidados.map(c => {
-        const conta = locais.includes(c) ? contas.find(p => emailKey(p.email) === emailKey(c.email)) : undefined;
-        const cargo = conta?.papel ?? (c.estado === "cadastrado" ? c.papel : undefined);
-        const protegido = cargo === "fundador" || (cargo === "admin" && ator !== "fundador");
-        const gerenciavel = !protegido && (!c.papel || c.gerenciavel);
-        const nomeExibido = conta?.nome || c.nome || readGroups().users.find(u => emailKey(u.email) === c.email)?.name || "Nome não informado";
-        return <li key={c.email} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-        <div className="min-w-0"><strong>{nomeExibido}</strong><p className="break-all">{c.email}</p></div>
-        <span className="rounded-full bg-[#f1f3f6] px-2.5 py-1 text-xs font-medium text-[#414856]">{cargo ? rotuloDoPapel(cargo) : "Pendente"}</span>
-        <MenuDeAcoes classe="ml-auto" rotulo={"Opções de " + c.email} desativado={excluindo} itens={[
-          { title: "Ver perfil", icon: UserRound, action: () => setPerfil({ ...c, nome: nomeExibido, papel: cargo ?? c.papel ?? c.permissoes?.papel ?? "operador" }) },
-          ...(gerenciavel && (!(cargo ?? c.papel) || (cargo ?? c.papel) === "operador") ? [{ title: "Editar permissões", icon: ShieldCheck, action: () => setEditando(c) }] : []),
-          ...(gerenciavel ? [{ title: "Excluir usuário", icon: Trash2, action: () => excluir(c) }] : []),
-          ...(c.podeCancelar ? [{ title: "Cancelar convite", icon: Trash2, action: () => cancelar(c) }] : []),
-        ]} />
-      </li>;
-      })}</ul>
-    </details>
+  return <section className="space-y-3">
+    <h3 className="ui-titulo-ajuste">{conviteDeGrupo ? "Convidar membro para um grupo" : "Convidar usuário"}</h3>
+    <div className="ui-lista">
+      <div className="ui-conteudo-ajuste space-y-3">
+        <form onSubmit={convidar} className="space-y-4">
+          <div className="dupla-campos">
+            {!conviteDeGrupo && <label className={tema.rotulo}>Nome do convidado
+              <input className={tema.campo} required maxLength={120} pattern=".*\S.*" value={nome} onChange={e => setNome(e.target.value)} />
+            </label>}
+            <label className={tema.rotulo}>E-mail do convidado
+              <input className={tema.campo} type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => { setEmail(e.target.value); if (emailKey(e.target.value) !== destinoAtual) setPermissoes(null); setErro(""); setAviso(""); }} placeholder="nome@exemplo.com" />
+            </label>
+            {conviteDeGrupo && <label className={tema.rotulo}>Grupo
+              <select className={tema.campo} value={grupo} required onChange={e => setGrupo(e.target.value)}>
+                <option value="">Selecione um grupo</option>
+                {grupos.map(nome => <option key={nome}>{nome}</option>)}
+              </select>
+            </label>}
+          </div>
+          <div className="ui-acoes-ajuste">
+            {!conviteDeGrupo && <button type="button" className={tema.botaoSecundario} disabled={!emailValido} aria-haspopup="dialog" onClick={() => setEditarPermissoes(true)}>Permissões</button>}
+            <button className={tema.botaoPrimario} disabled={criando || !emailValido || (conviteDeGrupo ? !grupo : !registradas)}>Convidar</button>
+          </div>
+        </form>
+        <p className="ui-contexto-ajuste">{conviteDeGrupo ? "A pessoa precisa ter uma conta no Clocap para aceitar o convite." : registradas ? `Permissões registradas: ${resumoDasPermissoes(permissoes)}.` : "Informe o e-mail e registre as permissões para habilitar o convite."}</p>
+        {editarPermissoes && <PermissoesDoConvite ator={ator} email={destinoAtual} atual={permissoes} fechar={() => setEditarPermissoes(false)} registrar={dados => { setPermissoes(dados); setEditarPermissoes(false); setErro(""); }} />}
+        {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
+        {aviso && <p role="status" className="text-sm text-green-700">{aviso}</p>}
+      </div>
+      <details open={!!convidados.length} className="ui-expansivel">
+        <summary><span>Convidados</span><span className="ui-resumo">{convidados.length}</span></summary>
+        <div>
+          {!convidados.length && <p className="ui-contexto-ajuste">Nenhum convidado.</p>}
+          <ul className="ui-convidados">{convidados.map(c => {
+            const conta = locais.includes(c) ? contas.find(p => emailKey(p.email) === emailKey(c.email)) : undefined;
+            const cargo = conta?.papel ?? (c.estado === "cadastrado" ? c.papel : undefined);
+            const protegido = cargo === "fundador" || (cargo === "admin" && ator !== "fundador");
+            const gerenciavel = !protegido && (!c.papel || c.gerenciavel);
+            const nomeExibido = conta?.nome || c.nome || readGroups().users.find(u => emailKey(u.email) === c.email)?.name || "Nome não informado";
+            return <li key={c.email} className="ui-linha">
+              <div className="min-w-0"><strong>{nomeExibido}</strong><p className="break-all">{c.email}</p></div>
+              <span className="etiqueta-painel" data-cor="5">{cargo ? rotuloDoPapel(cargo) : "Pendente"}</span>
+              <MenuDeAcoes classe="ml-auto" rotulo={"Opções de " + c.email} desativado={excluindo} itens={[
+                { title: "Ver perfil", icon: UserRound, action: () => setPerfil({ ...c, nome: nomeExibido, papel: cargo ?? c.papel ?? c.permissoes?.papel ?? "operador" }) },
+                ...(gerenciavel && (!(cargo ?? c.papel) || (cargo ?? c.papel) === "operador") ? [{ title: "Editar permissões", icon: ShieldCheck, action: () => setEditando(c) }] : []),
+                ...(gerenciavel ? [{ title: "Excluir usuário", icon: Trash2, perigo: true, separador: true, action: () => excluir(c) }] : []),
+                ...(c.podeCancelar ? [{ title: "Cancelar convite", icon: Trash2, perigo: true, separador: !gerenciavel, action: () => cancelar(c) }] : []),
+              ]} />
+            </li>;
+          })}</ul>
+        </div>
+      </details>
+    </div>
     {perfil && createPortal(<PerfilDoConvidado convite={perfil} fechar={() => setPerfil(null)} />, document.body)}
     {editando && <PermissoesDoConvite editando email={editando.email} atual={editando.permissoes ?? { email: editando.email, acessos: [], registradoEm: editando.criadoEm }} registrar={salvarEdicao} fechar={() => setEditando(null)} />}
     {dialogo}

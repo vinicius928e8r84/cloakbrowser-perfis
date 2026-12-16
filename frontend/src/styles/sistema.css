@@ -64,6 +64,12 @@ body {
   cursor: default;
   opacity: .5;
 }
+.btn-primary:disabled {
+  opacity: 1;
+  background: var(--ui-neutro);
+  color: var(--ui-auxiliar);
+  cursor: not-allowed;
+}
 .ui-icone {
   display: grid;
   place-items: center;

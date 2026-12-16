@@ -30,7 +30,6 @@ import {
   prazoCurto,
   type FiltroDaTela,
 } from "../lib/apoioDasTarefas";
-import { estiloDaEtiqueta } from "./LinhaDaHome";
 import { iniciais, tema } from "../lib/temaClocap";
 import { FormularioDeTarefa } from "./FormularioDeTarefa";
 import { PainelDaTarefa } from "./PainelDaTarefa";
@@ -65,7 +64,7 @@ function rotuloPrazo(valor: string | null) {
   return new Date(valor.slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(" de ", " ");
 }
 
-function CartaoDaLinha({ tarefa, onAbrir, pessoas }: { tarefa: Tarefa; pessoas: PessoaDoCrm[]; onAbrir: (id: string) => void }) {
+function CartaoDaLinha({ tarefa, onAbrir }: { tarefa: Tarefa; onAbrir: (id: string) => void }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `tarefa:${tarefa.id}`,
     disabled: !tarefa.pode_editar,
@@ -87,7 +86,7 @@ function CartaoDaLinha({ tarefa, onAbrir, pessoas }: { tarefa: Tarefa; pessoas: 
     >
       <div className="selos-tarefa">
         {perfil && (
-          <span style={estiloDaEtiqueta(perfil.rotulo)}>
+          <span className="selo-perfil">
             {perfil.rotulo}
           </span>
         )}
@@ -107,7 +106,7 @@ function CartaoDaLinha({ tarefa, onAbrir, pessoas }: { tarefa: Tarefa; pessoas: 
           </span>
         )}
         {tarefa.responsavel && (
-          <span className="avatar-painel ml-auto" data-cor={pessoas.findIndex(p => p.id === tarefa.responsavel?.id) % 5} title={tarefa.responsavel.nome}>
+          <span className="avatar-equipe ml-auto" title={tarefa.responsavel.nome}>
             {iniciais(tarefa.responsavel.nome)}
           </span>
         )}
@@ -120,14 +119,12 @@ function ColunaDoQuadro({
   estado,
   rotulo,
   tarefas,
-  pessoas,
   onAbrir,
   onCriar,
 }: {
   estado: EstadoDaTarefa;
   rotulo: string;
   tarefas: Tarefa[];
-  pessoas: PessoaDoCrm[];
   onAbrir: (id: string) => void;
   onCriar?: () => void;
 }) {
@@ -146,7 +143,7 @@ function ColunaDoQuadro({
           <Plus size={16} aria-hidden="true" />
         </button>}
       </header>
-      {tarefas.map((tarefa) => <CartaoDaLinha pessoas={pessoas} key={tarefa.id} tarefa={tarefa} onAbrir={onAbrir} />)}
+      {tarefas.map((tarefa) => <CartaoDaLinha key={tarefa.id} tarefa={tarefa} onAbrir={onAbrir} />)}
       {tarefas.length === 0 && <p className="auxiliar-equipe px-1 text-xs">Nada aqui.</p>}
     </section>
   );
@@ -267,7 +264,7 @@ export function QuadroDeTarefas({ grupo, gruposDosPerfis, perfis, usuarioId, onM
         </div>
         <div className="acoes-painel">
           <button className={tema.botaoIcone} aria-label="Filtrar tarefas" title="Filtrar tarefas" aria-expanded={filtros} onClick={() => setFiltros(!filtros)}>
-            <SlidersHorizontal size={16} className={filtros || Object.values(filtro).some(Boolean) ? "text-[#0672ea]" : ""} />
+            <SlidersHorizontal size={16} className={filtros || Object.values(filtro).some(Boolean) ? "text-(--ui-link)" : ""} />
           </button>
           {onMetas && <button className={tema.botaoSecundario} onClick={onMetas}><Target size={16} />Ver metas</button>}
         </div>
@@ -333,7 +330,6 @@ export function QuadroDeTarefas({ grupo, gruposDosPerfis, perfis, usuarioId, onM
               key={item.valor}
               estado={item.valor}
               rotulo={item.rotulo}
-              pessoas={pessoas}
               tarefas={porEstado[item.valor] ?? []}
               onAbrir={setAberta}
               onCriar={podeCriar ? () => setCriando({ estado: item.valor }) : undefined}

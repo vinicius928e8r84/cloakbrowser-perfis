@@ -57,11 +57,11 @@ export function MercadoLoja({ valor, bloqueado, onChange }: Props) {
               const parcial = !todos && grupo.some((codigo) => selecionados.has(codigo));
               return (
                 <div key={nome} className="grid grid-cols-[auto_1fr] items-start gap-2 rounded-md px-2 py-1.5 hover:bg-slate-800">
-                  <input aria-label={nome} type="checkbox" className="mt-1" checked={todos}
+                  <input aria-label={nome} type="checkbox" className="mt-2" checked={todos}
                     ref={(input) => { if (input) input.indeterminate = parcial; }}
                     onChange={(evento) => alterar(grupo, evento.target.checked)} />
-                  <details open={filtrando || undefined}>
-                    <summary className="cursor-pointer">{nome}</summary>
+                  <details className="ui-expansivel ui-discreta" open={filtrando || undefined}>
+                    <summary>{nome}</summary>
                     <div className="mt-1 space-y-1 pl-3">
                       {encontrados.map(({ codigo, nome: pais }) => (
                         <label key={codigo} className="flex items-center gap-2">

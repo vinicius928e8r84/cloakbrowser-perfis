@@ -1,6 +1,7 @@
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useEffect, useState } from "react";
-import { Cloud, GitBranch, Loader2, Plus } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { tema } from "../lib/temaClocap";
 import { servidorApi, type ResultadoDoTeste } from "../lib/servidorApi";
 import { ABRIR_ENTRADA, EVENTO_DA_ENTRADA, entradaApi } from "../lib/entradaApi";
 import { versaoCombinadaApi } from "../lib/versaoCombinadaApi";
@@ -94,16 +95,15 @@ export function Compartilhamento() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-semibold">Compartilhamento</h3>
-        {ligado && podeEntrar && <button className="btn-secondary flex items-center gap-2"
-          onClick={() => window.dispatchEvent(new Event(ABRIR_ENTRADA))}><Plus size={15} />Adicionar Mac</button>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="ui-titulo-ajuste">Compartilhamento</h2>
+        {ligado && podeEntrar && <button className={tema.botaoPrimario}
+          onClick={() => window.dispatchEvent(new Event(ABRIR_ENTRADA))}>Adicionar Mac</button>}
       </div>
 
-      <div className="linha-painel">
-        <span className="icone-tile"><Cloud size={19} /></span>
-        <label className="flex flex-1 items-center gap-3" htmlFor="compartilhamento-ligado">
-          <span className="flex-1">Usar o compartilhamento neste Mac<small>{ligado ? "Ativado" : "Desativado"}</small></span>
+      <div className="ui-lista">
+        <label className="ui-opcao-ajuste" htmlFor="compartilhamento-ligado">
+          <span className="flex-1">Usar o compartilhamento neste Mac</span>
           <input
             id="compartilhamento-ligado"
             aria-label="Usar o compartilhamento neste Mac" className="chave-membro"
@@ -112,74 +112,73 @@ export function Compartilhamento() {
             onChange={(e) => mudarOpcao(e.target.checked)}
           />
         </label>
-      </div>
-      <div className="linha-painel">
-        <span className="icone-tile"><Cloud size={19} /></span>
-        <span className="flex-1">Servidor privado<small>{endereco || "Configurar conexão"}</small></span>
-        <button className="btn-secondary" aria-expanded={servidor} onClick={() => verServidor(!servidor)}>
-          {servidor ? "Recolher" : "Configurar"}
-        </button>
-      </div>
-      <div hidden={!servidor} className="space-y-3">
-      <div className="dupla-campos">
+        <details className="ui-expansivel" open={servidor}>
+          <summary role="button" aria-label={servidor ? "Recolher" : "Configurar"} aria-expanded={servidor}
+            onClick={event => { event.preventDefault(); verServidor(!servidor); }}>
+            <span>Servidor privado{endereco && !servidor && <small className="ui-contexto-ajuste">{endereco}</small>}</span><span className="ui-resumo">{servidor ? "Recolher" : "Configurar"}</span>
+          </summary>
+          <div className="space-y-3">
+            <div className="dupla-campos">
 
-      <div>
-        <label className="label" htmlFor="servidor-endereco">
-          Endereço do servidor
-        </label>
-        <input
-          id="servidor-endereco"
-          className="input font-mono"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={!carregou}
-          value={endereco}
-          onChange={(e) => setEndereco(e.target.value)}
-        />
-        <p className="mt-1 text-xs text-gray-500">
-          O nome do servidor na rede privada. Fica só neste Mac.
-        </p>
-      </div>
+              <div>
+                <label className="label" htmlFor="servidor-endereco">
+                  Endereço do servidor
+                </label>
+                <input
+                  id="servidor-endereco"
+                  className="input font-mono"
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={!carregou}
+                  value={endereco}
+                  onChange={(e) => setEndereco(e.target.value)}
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  O nome do servidor na rede privada. Fica só neste Mac.
+                </p>
+              </div>
 
-      <div>
-        <label className="label" htmlFor="servidor-conta">
-          Conta de arquivos
-        </label>
-        <input
-          id="servidor-conta"
-          className="input font-mono"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={!carregou}
-          value={conta}
-          onChange={(e) => setConta(e.target.value)}
-        />
-        <p className="mt-1 text-xs text-gray-500">
-          A conta do servidor que guarda os perfis. Não tem senha: a entrada vem da rede privada.
-        </p>
-      </div>
+              <div>
+                <label className="label" htmlFor="servidor-conta">
+                  Conta de arquivos
+                </label>
+                <input
+                  id="servidor-conta"
+                  className="input font-mono"
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={!carregou}
+                  value={conta}
+                  onChange={(e) => setConta(e.target.value)}
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  A conta do servidor que guarda os perfis. Não tem senha: a entrada vem da rede privada.
+                </p>
+              </div>
 
-      </div>
-      <div className="flex items-center gap-3">
-        <button
-          onClick={testar}
-          disabled={!carregou || testando || faltaPreencher}
-          className="btn-secondary flex items-center gap-1.5"
-        >
-          {testando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          <span>Testar conexão</span>
-        </button>
-      </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={testar}
+                disabled={!carregou || testando || faltaPreencher}
+                className={tema.botaoSecundario}
+              >
+                {testando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>Testar conexão</span>
+              </button>
+            </div>
 
-      {resultado && (
-        <p
-          role="status"
-          data-estado={resultado.estado}
-          className={`text-xs ${COR_DO_ESTADO[resultado.estado]}`}
-        >
-          {resultado.mensagem}
-        </p>
-      )}
+            {resultado && (
+              <p
+                role="status"
+                data-estado={resultado.estado}
+                className={`text-xs ${COR_DO_ESTADO[resultado.estado]}`}
+              >
+                {resultado.mensagem}
+              </p>
+            )}
+          </div>
+        </details>
       </div>
       {erro && (
         <p role="alert" className="text-xs text-red-400">
@@ -188,10 +187,11 @@ export function Compartilhamento() {
       )}
 
       {ligado && <>
-        <div className="linha-painel">
-          <span className="icone-tile" data-cor="1"><GitBranch size={19} /></span>
-          <span className="flex-1">Versão combinada<small>{mensagemVersao || "Conferir a versão dos dispositivos"}</small></span>
-          <button className="btn-secondary" aria-label="Conferir versão combinada" onClick={() => verVersao(true)}>Conferir</button>
+        <div className="ui-lista">
+          <div className="ui-linha">
+            <span className="flex-1">Versão combinada<small>{mensagemVersao || "Conferir a versão dos dispositivos"}</small></span>
+            <button className={tema.botaoSecundario} aria-label="Conferir versão combinada" onClick={() => verVersao(true)}>Conferir</button>
+          </div>
         </div>
         {versao && <ModalDoPainel title="Versão combinada" onClose={() => verVersao(false)}>
           <div className="corpo-modal"><VersaoCombinada /></div>

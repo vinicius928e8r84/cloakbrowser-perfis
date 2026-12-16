@@ -76,34 +76,33 @@ export function PaginaDeMetas({ grupo, onTarefas }: { grupo?: string; onTarefas?
         <p className="text-[13px] auxiliar-equipe">Carregando metas…</p>
       ) : metas.length === 0 ? (
         <section className={`${tema.cartao} meta-vazia text-center`}>
-          <Target size={26} aria-hidden="true" className="mx-auto text-[#0672ea]" />
-          <h2 className="mt-3 text-[16px] font-semibold text-[#191d26]">{grupo ? "Nenhuma meta neste grupo" : "Nenhuma meta cadastrada"}</h2>
+          <Target size={26} aria-hidden="true" className="mx-auto auxiliar-equipe" />
+          <h2 className="mt-3 text-base font-semibold">{grupo ? "Nenhuma meta neste grupo" : "Nenhuma meta cadastrada"}</h2>
           <p className="mt-1 text-[13px] auxiliar-equipe">Crie a primeira meta para acompanhar o resultado do mês.</p>
-          <button type="button" className={`${tema.botaoPrimario} mx-auto mt-4`} onClick={() => setFormulario({ meta: null })}>
-            <Plus size={17} aria-hidden="true" /> Nova meta
-          </button>
         </section>
       ) : (
         <div className="grade-metas">
-          {metas.map((meta, index) => {
+          {metas.map(meta => {
             const Icon = icones[meta.metrica] ?? Target;
             const percentual = Math.max(0, Math.min(100, meta.percentual ?? 0));
             const tipo = metricas.find(item => item.valor === meta.metrica)?.rotulo;
             return <section key={meta.id} className="bloco-painel cartao-meta" aria-label={meta.titulo}>
-              <div className="flex items-center justify-between">
-                <span className="icone-tile" title={tipo} data-cor={index % 5}><Icon size={19} /></span>
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-[13px] auxiliar-equipe">
+                    <Icon size={16} aria-hidden="true" />{tipo}
+                  </p>
+                  <h3 className="mt-2 text-base font-semibold">{meta.titulo}</h3>
+                  <p className="mt-0.5 text-[13px] auxiliar-equipe">{ateData(meta.fim)}{meta.responsavel && " · " + meta.responsavel.nome}</p>
+                </div>
                 <MenuDeAcoes rotulo={"Opções de " + meta.titulo} itens={[
                   { title: "Editar meta", icon: Pencil, action: () => setFormulario({ meta }) },
                 ]} />
               </div>
-              <div>
-                <p className="font-semibold">{meta.titulo}</p>
-                <p className="mt-0.5 text-xs auxiliar-equipe">{ateData(meta.fim)}{meta.responsavel && " · " + meta.responsavel.nome}</p>
-              </div>
               <div className="valores-meta">
                 <span className="text-[27px] font-semibold leading-8">{numero(meta.valor_atual)}</span>
                 <span className="text-xs auxiliar-equipe">de {numero(meta.alvo)}</span>
-                <span className="etiqueta-painel ml-auto" data-cor={index % 5}>
+                <span className="ml-auto text-sm font-medium auxiliar-equipe">
                   {meta.percentual == null ? "—" : Math.round(meta.percentual) + "%"}
                 </span>
               </div>
@@ -115,15 +114,22 @@ export function PaginaDeMetas({ grupo, onTarefas }: { grupo?: string; onTarefas?
           })}
         </div>
       )}
-      {!!recentes.length && <section className="bloco-painel atualizacoes-metas">
-        <h2 className="mb-2">Atualizações recentes</h2>
-        {recentes.map(({meta, data}, index) => <div key={meta.id} className="linha-painel">
-          <span className="avatar-painel" title={meta.responsavel?.nome} data-cor={index % 5}>
-            {meta.responsavel ? iniciais(meta.responsavel.nome) : <Target size={16} />}
-          </span>
-          <span>{meta.titulo}<small>{numero(meta.valor_atual)} de {numero(meta.alvo)} · {meta.metrica === "manual" ? "Progresso manual" : metricas.find(m => m.valor === meta.metrica)?.rotulo}</small></span>
-          <time className="ml-auto text-right font-normal" dateTime={data}>{dataRecente(data)}</time>
-        </div>)}
+      {!!recentes.length && <section className="atualizacoes-metas">
+        <h2 className="titulo-organizacao">Atualizações recentes</h2>
+        <ul className="ui-lista">
+          {recentes.map(({meta, data}) => <li key={meta.id} className="ui-linha">
+            <span className="avatar-equipe" title={meta.responsavel?.nome}>
+              {meta.responsavel ? iniciais(meta.responsavel.nome) : <Target size={16} aria-hidden="true" />}
+            </span>
+            <div className="min-w-0 text-sm font-medium">
+              {meta.titulo}
+              <div className="text-xs font-normal auxiliar-equipe">
+                {numero(meta.valor_atual)} de {numero(meta.alvo)} · {meta.metrica === "manual" ? "Progresso manual" : metricas.find(m => m.valor === meta.metrica)?.rotulo}
+              </div>
+            </div>
+            <time className="ml-auto shrink-0 text-right font-normal" dateTime={data}>{dataRecente(data)}</time>
+          </li>)}
+        </ul>
       </section>}
 
       {formulario && (

@@ -1,13 +1,14 @@
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useConfirmacao } from "./useConfirmacao";
-import { Download, FileUp, Folder, Pencil } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Download, FileText, FileUp, Folder, FolderOpen, Pencil } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useProfileFiles } from "../hooks/useProfileFiles";
 import { api, type ProfileFile, type ProfileFolderEntry } from "../lib/api";
 import { capturarAnexos, processarAnexos, type SelecaoAnexo } from "../lib/anexosDoPerfil";
+import { tema } from "../lib/temaClocap";
 import { formatSize } from "../lib/profileFileSize";
 import { SeletorDeAnexos } from "./SeletorDeAnexos";
-import { AcoesDoAnexo } from "./AcoesDoAnexo";
+import { AcoesDoAnexo, NomeDoAnexo } from "./AcoesDoAnexo";
 
 function FolderContents({ profileId, fileId, path = "", nativePicker }: {
   profileId: string; fileId: string; path?: string; nativePicker: boolean;
@@ -85,10 +86,10 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
     }
   };
 
-  if (error) return <p role="alert" className="ml-4 text-sm text-red-400">Não foi possível abrir a pasta.</p>;
-  if (!entries) return <p role="status" className="ml-4 text-sm text-gray-400">Carregando…</p>;
+  if (error) return <p role="alert" className="aviso-anexo">Não foi possível abrir a pasta.</p>;
+  if (!entries) return <p role="status" className="aviso-anexo">Carregando…</p>;
   return (
-    <div className="ml-3 border-l border-border pl-3" onDragOver={(event) => {
+    <div className="conteudo-pasta" onDragOver={(event) => {
       if (event.dataTransfer.types.includes("Files")) event.preventDefault();
     }} onDrop={(event) => {
       event.preventDefault();
@@ -96,62 +97,75 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
       void attachHere(capturarAnexos(event.dataTransfer));
     }}>
       {dialogo}
-      <div className="my-1 flex flex-wrap gap-2">
+      {actionError && <p role="alert" className="aviso-anexo">{actionError}</p>}
+      {entries.length === 0 ? <p className="aviso-anexo">Pasta vazia.</p> : (
+        <ul className="arvore-anexos">
+          {entries.map(entry => (
+            <LinhaDeAnexo key={entry.report ? `report:${entry.path}` : `attachment:${entry.path}`}
+              nome={entry.name} resumo={entry.report ? "Relatório" : undefined}
+              previa={!entry.directory && !entry.report && <NomeDoAnexo profileId={profileId} fileId={fileId} path={entry.path} name={entry.name} />}
+              acoes={entry.report ? (
+                <a className={tema.botaoIcone} href={api.profileReportUrl(profileId, fileId)}
+                  title="Baixar relatório" aria-label={`Baixar relatório ${entry.name}`}>
+                  <Download size={16} aria-hidden="true" />
+                </a>
+              ) : (
+                <AcoesDoAnexo profileId={profileId} fileId={fileId} path={entry.path} name={entry.name}
+                  pasta={entry.directory} nativePicker={nativePicker} disabled={busy}
+                  onEdit={() => editEntry(entry)} onTrash={() => trashEntry(entry)} />
+              )}>
+              {entry.directory && !entry.report && (
+                <FolderContents profileId={profileId} fileId={fileId} path={entry.path} nativePicker={nativePicker} />
+              )}
+            </LinhaDeAnexo>
+          ))}
+        </ul>
+      )}
+      <div className="acoes-pasta">
         {nativePicker ? (
-          <button type="button" className="btn-secondary inline-flex items-center gap-2"
-            disabled={busy} onClick={() => void attachHere()}>
-            <FileUp className="size-4" /> Anexar aqui
+          <button type="button" className={tema.botaoSecundario} disabled={busy} onClick={() => void attachHere()}>
+            <FileUp size={16} aria-hidden="true" /> Anexar aqui
           </button>
         ) : <SeletorDeAnexos disabled={busy} onSelect={(itens) => void attachHere(itens)} />}
       </div>
-      {entries.length === 0 && <p className="text-sm text-gray-400">Pasta vazia.</p>}
-      <ul className="space-y-1 text-sm">
-      {actionError && <li role="alert" className="text-red-400">{actionError}</li>}
-      {entries.map((entry) => entry.report ? (
-        <li key={`report:${entry.path}`} className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1 break-words">{entry.name}</span>
-          <a className="btn-secondary p-2" href={api.profileReportUrl(profileId, fileId)}
-            title="Baixar relatório" aria-label={`Baixar relatório ${entry.name}`}>
-            <Download className="size-4" />
-          </a>
-        </li>
-      ) : (
-        <li key={`attachment:${entry.path}`} className="flex min-w-0 flex-wrap items-start gap-2">
-          <div className="min-w-0 flex-1">
-            {entry.directory ? (
-              <AttachmentFolder profileId={profileId} fileId={fileId} path={entry.path} label={entry.name}
-                nativePicker={nativePicker} />
-            ) : (
-              <span className="block break-all py-1">{entry.name}</span>
-            )}
-          </div>
-          <div className="flex shrink-0 gap-1">
-            <AcoesDoAnexo profileId={profileId} fileId={fileId} path={entry.path} name={entry.name}
-              pasta={entry.directory} nativePicker={nativePicker} disabled={busy}
-              onEdit={() => editEntry(entry)} onTrash={() => trashEntry(entry)} />
-          </div>
-        </li>
-      ))}
-      </ul>
     </div>
   );
 }
 
-function AttachmentFolder({ profileId, fileId, path, label, nativePicker }: {
-  profileId: string; fileId: string; path?: string; label: string; nativePicker: boolean;
+function LinhaDeAnexo({ nome, resumo, acoes, children, previa }: {
+  nome: string; resumo?: string; acoes: ReactNode; children?: ReactNode; previa?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [aberta, abrir] = useState(false);
+  const Icone = aberta ? FolderOpen : Folder;
+  const dados = <>
+    {previa || <span className="nome-anexo" title={nome}>{nome}</span>}
+    {resumo && <span className="ui-resumo">{resumo}</span>}
+  </>;
+
+  if (!children) return (
+    <li className="ui-linha linha-anexo">
+      <FileText size={17} aria-hidden="true" />
+      {dados}
+      {acoes}
+    </li>
+  );
+
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer break-all py-1 text-sm">
-        <Folder className="mx-1 inline size-4 align-text-bottom" /> {label}
-      </summary>
-      {open && <FolderContents profileId={profileId} fileId={fileId} path={path} nativePicker={nativePicker} />}
-    </details>
+    <li className="linha-pasta">
+      <details className="ui-expansivel" onToggle={event => abrir(event.currentTarget.open)}>
+        <summary>
+          <Icone size={17} aria-hidden="true" />
+          {dados}
+        </summary>
+        {aberta && children}
+      </details>
+      <div className="acao-pasta">{acoes}</div>
+    </li>
   );
 }
 
 function attachmentName(file: ProfileFile) {
+  if (file.default_folder && file.name === "User") return "Usuário";
   return file.kind === "folder" && file.content_type === "application/zip"
     ? file.name.replace(/\.zip$/i, "") || file.name
     : file.name;
@@ -238,93 +252,93 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
     }
   };
 
+  const pastas = files.filter(file => file.kind === "folder").length;
+  const documentos = files.length - pastas;
+  const contagem = [
+    pastas && `${pastas} ${pastas === 1 ? "pasta" : "pastas"}`,
+    documentos && `${documentos} ${documentos === 1 ? "arquivo" : "arquivos"}`,
+  ].filter(Boolean).join(" · ");
+
   return (
-    <section aria-label="Arquivos" className="space-y-3" onDrop={(event) => { event.preventDefault(); void anexarLote(capturarAnexos(event.dataTransfer)); }}
+    <section aria-label="Arquivos" className="arquivos-perfil" onDrop={(event) => { event.preventDefault(); void anexarLote(capturarAnexos(event.dataTransfer)); }}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("Files")) event.preventDefault();
       }}>
       {dialogo}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-        <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          <Folder className="size-4 shrink-0" />
-          <span className="break-words">{folderName ?? profileName}</span>
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-secondary inline-flex items-center gap-2"
+      <div className="cabecalho-arquivos">
+        <div className="pasta-principal">
+          <h3>{folderName && folderName !== profileName ? folderName : "Pasta principal"}</h3>
+          <button type="button" className={tema.botaoIcone} title="Renomear pasta" aria-label="Renomear pasta"
             disabled={busy || uploading || folderName === undefined} onClick={() => void renameFolder()}>
-            <Pencil className="size-4" /> Renomear pasta
+            <Pencil size={15} aria-hidden="true" />
           </button>
-          <a className="btn-secondary inline-flex items-center gap-2" href={api.profileFileFolderUrl(profileId)}>
-            <Download className="size-4" /> Baixar ZIP
+          {contagem && <span>{contagem}</span>}
+        </div>
+        <div className="acoes-arquivos">
+          <a className={tema.botaoSecundario} href={api.profileFileFolderUrl(profileId)}>
+            <Download size={16} aria-hidden="true" /> Baixar ZIP
           </a>
+          <button type="button" className={tema.botaoPrimario} disabled={busy || uploading}
+            onClick={() => abrirAnexo(true)}><FileUp size={16} aria-hidden="true" /> Adicionar arquivo</button>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-slate-600 p-3">
-        <button type="button" className="btn-secondary inline-flex items-center gap-2" disabled={busy || uploading}
-          onClick={() => abrirAnexo(true)}><FileUp size={16} /> Adicionar arquivo</button>
-        {anexando && <ModalDoPainel title="Adicionar arquivo" onClose={() => abrirAnexo(false)}>
-          <div className="corpo-modal" onDrop={e => {
-            e.preventDefault();
-            e.stopPropagation();
-            const itens = capturarAnexos(e.dataTransfer);
-            if (itens.length) { abrirAnexo(false); void anexarLote(itens); }
-          }}>
-            <div className="flex min-h-52 flex-col items-center justify-center gap-4 rounded-[14px] border border-dashed border-border">
-              <FileUp size={26} aria-hidden="true" />
-              <p>Arraste um arquivo aqui</p>
-              {nativePicker ? <button type="button" className="btn-secondary"
-                onClick={() => { abrirAnexo(false); void attach(); }}>Escolher arquivos ou pastas</button> :
-                <SeletorDeAnexos disabled={busy || uploading} onSelect={itens => { abrirAnexo(false); void anexarLote(itens); }} />}
-            </div>
+      {anexando && <ModalDoPainel className="adicionar-anexo" title="Adicionar arquivo" onClose={() => abrirAnexo(false)}>
+        <div className="corpo-modal" onDrop={e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const itens = capturarAnexos(e.dataTransfer);
+          if (itens.length) { abrirAnexo(false); void anexarLote(itens); }
+        }}>
+          <div className="soltar-anexo">
+            <FileUp size={22} aria-hidden="true" />
+            <p>Arraste um arquivo aqui</p>
+            {nativePicker ? <button type="button" className={tema.botaoPrimario}
+              onClick={() => { abrirAnexo(false); void attach(); }}>Escolher arquivos ou pastas</button> :
+              <div className="acoes-pasta"><SeletorDeAnexos disabled={busy || uploading}
+                onSelect={itens => { abrirAnexo(false); void anexarLote(itens); }} /></div>}
           </div>
-          <footer className="rodape-modal"><button type="button" className="btn-secondary" onClick={() => abrirAnexo(false)}>Cancelar</button></footer>
-        </ModalDoPainel>}
-        <span className="text-xs text-gray-400">Arraste vários arquivos e pastas juntos para cá.</span>
-      </div>
-
-      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-      {folderError && <p role="alert" className="text-sm text-red-400">{folderError}</p>}
+        </div>
+        <footer className="rodape-modal"><button type="button" className={tema.botaoSecundario} onClick={() => abrirAnexo(false)}>Cancelar</button></footer>
+      </ModalDoPainel>}
+      {error && <p role="alert" className="aviso-anexo">{error}</p>}
+      {folderError && <p role="alert" className="aviso-anexo">{folderError}</p>}
       {transfers.filter((transfer) => transfer.state === "failed").map((transfer) => (
-        <p key={transfer.id} role="alert" className="break-words text-sm text-red-400">
+        <p key={transfer.id} role="alert" className="aviso-anexo">
           {transfer.name} — {transfer.error}
         </p>
       ))}
-      {!loaded && <p role="status" className="text-sm text-gray-400">Carregando arquivos…</p>}
+      {!loaded && <p role="status" className="aviso-anexo">Carregando arquivos…</p>}
       {loaded && !error && files.length === 0 && (
-        <p className="text-sm text-gray-400">Nenhum arquivo salvo neste perfil.</p>
+        <p className="aviso-anexo">Nenhum arquivo salvo neste perfil.</p>
       )}
       {files.length > 0 && (
-        <ul className="divide-y divide-border">
-          {files.map((file) => (
-            <li key={file.id} className="flex items-start gap-3 py-2">
-              <div className="min-w-0 flex-1">
-                {file.kind === "folder" && file.state === "ready" ? (
-                  <AttachmentFolder profileId={profileId} fileId={file.id} label={attachmentName(file)}
-                    nativePicker={nativePicker} />
-                ) : <p className="break-words text-sm">{file.name}</p>}
-                <p className="text-xs text-gray-400">
-                  {file.state === "ready" ? `${file.kind === "folder" ? "Pasta · " : ""}${formatSize(file.size)}`
-                    : file.state === "pending" ? "Download em andamento" : "Download indisponível"}
-                </p>
-              </div>
-              {file.state === "ready" && (
-                <div className="flex shrink-0 gap-1">
-                  {file.default_folder ? (
-                    <a className="btn-secondary p-2" href={api.profileFileUrl(profileId, file.id)}
-                      title="Baixar" aria-label={`Baixar ${file.name}`}>
-                      <Download className="size-4" />
-                    </a>
-                  ) : (
-                    <AcoesDoAnexo profileId={profileId} fileId={file.id} name={attachmentName(file)}
-                      pasta={file.kind === "folder"} nativePicker={nativePicker} disabled={busy || uploading}
-                      onEdit={() => editFile(file)} onTrash={() => trashFile(file)} />
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
+        <ul className="ui-lista arvore-anexos">
+          {files.map(file => {
+            const pronta = file.state === "ready";
+            const pasta = file.kind === "folder";
+            const nome = pronta ? attachmentName(file) : file.name;
+            const resumo = pronta ? formatSize(file.size)
+              : file.state === "pending" ? "Download em andamento" : "Download indisponível";
+            return (
+              <LinhaDeAnexo key={file.id} nome={nome} resumo={resumo}
+                previa={pronta && !pasta && <NomeDoAnexo profileId={profileId} fileId={file.id} name={nome} />}
+                acoes={pronta && (file.default_folder ? (
+                  <a className={tema.botaoIcone} href={api.profileFileUrl(profileId, file.id)}
+                    title="Baixar ZIP" aria-label={`Baixar ${nome}`}>
+                    <Download size={16} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <AcoesDoAnexo profileId={profileId} fileId={file.id} name={nome}
+                    pasta={pasta} nativePicker={nativePicker} disabled={busy || uploading}
+                    onEdit={() => editFile(file)} onTrash={() => trashFile(file)} />
+                ))}>
+                {pronta && pasta && <FolderContents profileId={profileId} fileId={file.id} nativePicker={nativePicker} />}
+              </LinhaDeAnexo>
+            );
+          })}
         </ul>
       )}
+      <p className="instrucao-anexos">Arraste arquivos ou pastas para cá para adicioná-los ao perfil.</p>
     </section>
   );
 }

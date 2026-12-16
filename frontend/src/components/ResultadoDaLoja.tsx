@@ -21,8 +21,8 @@ export function ResultadoDaLoja({ profileId, result }: { profileId: string; resu
               target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" /> Prévia na Shopify</a>}
           </div>
           {result.produtos && result.produtos.length > 0 && (
-            <details>
-              <summary className="cursor-pointer">PDFs dos produtos ({result.produtos.length})</summary>
+            <details className="ui-expansivel">
+              <summary>PDFs dos produtos ({result.produtos.length})</summary>
               <ul className="mt-2 space-y-1">
                 {result.produtos.map(({ handle, titulo }) => (
                   <li key={handle}>

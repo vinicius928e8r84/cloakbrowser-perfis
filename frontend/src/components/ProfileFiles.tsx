@@ -1,9 +1,10 @@
 import { formatSize } from "../lib/profileFileSize";
 export { formatSize } from "../lib/profileFileSize";
 export { ProfileFilesSection } from "./ProfileFilesSection";
-import { Download, FileDown, FileUp, Folder, Loader2, Trash2, X } from "lucide-react";
+import { Download, FileDown, FileText, FileUp, Folder, Loader2, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { api } from "../lib/api";
+import { tema } from "../lib/temaClocap";
 import { capturarAnexos, processarAnexos, type DraftAttachment, type SelecaoAnexo } from "../lib/anexosDoPerfil";
 import { SeletorDeAnexos } from "./SeletorDeAnexos";
 
@@ -51,36 +52,37 @@ export function ProfileFilesDraft({
   };
 
   return (
-    <section aria-label="Arquivos" className="space-y-3 rounded-lg border border-dashed border-slate-600 p-3"
+    <section aria-label="Arquivos" className="arquivos-rascunho"
       onDrop={(event) => { event.preventDefault(); void adicionar(capturarAnexos(event.dataTransfer)); }}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("Files")) event.preventDefault();
       }}>
-      <h3 className="flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold">
-        <Folder className="size-4 shrink-0" /> {profileName.trim() || "Novo perfil"}
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <Folder size={17} aria-hidden="true" /> {profileName.trim() || "Novo perfil"}
       </h3>
       <div className="flex flex-wrap items-center gap-3">
         {nativePicker ? (
-          <button type="button" className="btn-secondary inline-flex items-center gap-2"
+          <button type="button" className={tema.botaoSecundario}
             disabled={busy} onClick={() => void anexar()}>
             {preparing ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}
             {preparing ? "Anexando…" : "Anexar"}
           </button>
         ) : <SeletorDeAnexos disabled={busy} singleButton={nativePicker === false}
           onSelect={(itens) => void adicionar(itens)} />}
-        <span className="text-xs text-gray-400">Arraste vários arquivos e pastas juntos para cá.</span>
+        <span className="instrucao-anexos">Arraste arquivos e pastas para cá.</span>
       </div>
       {preparing && !nativePicker && <p role="status" className="text-sm text-gray-400">Preparando pastas…</p>}
       {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       {attachments.length > 0 ? (
-        <ul className="divide-y divide-border">
+        <ul className="ui-lista arvore-anexos">
           {attachments.map((attachment, index) => (
-            <li key={index} className="flex items-center justify-between gap-2 py-2 text-sm">
-              <span className="flex items-center gap-2 break-all">
-                {attachment.kind === "folder" && <Folder size={16} aria-hidden="true" />}
+            <li key={index} className="ui-linha linha-anexo">
+              {attachment.kind === "folder" ? <Folder size={17} aria-hidden="true" /> : <FileText size={17} aria-hidden="true" />}
+              <span className="nome-anexo" title={attachment.file.name}>
                 {attachment.kind === "folder" ? attachment.file.name.replace(/\.zip$/i, "") : attachment.file.name}
               </span>
-              <button type="button" className="btn-secondary" disabled={busy}
+              <span className="ui-resumo">{formatSize(attachment.file.size)}</span>
+              <button type="button" className={tema.botaoIcone} disabled={busy}
                 aria-label={`Remover da seleção: ${attachment.file.name}`}
                 onClick={() => onChange((previous) => previous.filter((item) => item !== attachment))}>
                 <X className="size-4" />
@@ -88,7 +90,7 @@ export function ProfileFilesDraft({
             </li>
           ))}
         </ul>
-      ) : !preparing && <p className="text-sm text-gray-400">Nenhum arquivo selecionado.</p>}
+      ) : !preparing && <p className="aviso-anexo">Nenhum arquivo selecionado.</p>}
     </section>
   );
 }
@@ -171,9 +173,7 @@ export function ProfileFilesButton({
         aria-expanded={open}
         aria-label={`Profile files, ${files.length} ${files.length === 1 ? "file" : "files"}`}
         title="Files available to this profile"
-        className={`relative rounded p-1 focus:outline-none focus:ring-2 focus:ring-accent/50 ${
-          open || files.length ? "text-accent" : "text-gray-500 hover:text-gray-300"
-        }`}
+        className={`${tema.botaoIcone} relative`}
       >
         {uploading ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -194,17 +194,17 @@ export function ProfileFilesButton({
         <div
           role="dialog"
           aria-label="Profile files"
-          className="absolute right-0 top-full z-20 mt-1 w-80 rounded-md border border-border bg-surface-2 shadow-lg"
+          className="ui-popover arquivos-sessao absolute right-0 top-full z-20 mt-1 w-80"
         >
           <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <span className="text-xs font-medium text-gray-200">Files for this profile</span>
+            <span className="text-sm font-medium">Files for this profile</span>
             <button
               type="button"
               onClick={() => {
                 setOpen(false);
                 triggerRef.current?.focus();
               }}
-              className="rounded p-1 text-gray-500 hover:text-gray-300 focus:outline-none focus:ring-2 focus:ring-accent/50"
+              className={tema.botaoIcone + " p-1"}
               aria-label="Close"
             >
               <X className="h-3.5 w-3.5" />
@@ -217,7 +217,7 @@ export function ProfileFilesButton({
               <button
                 type="button"
                 onClick={onClearError}
-                className="rounded p-1 text-red-400 focus:outline-none focus:ring-2 focus:ring-accent/50"
+                className={tema.botaoIcone + " p-1"}
                 aria-label="Dismiss error"
               >
                 <X className="h-3.5 w-3.5" />
@@ -232,17 +232,17 @@ export function ProfileFilesButton({
               </p>
             ) : (
               files.map((file) => (
-                <div key={file.id} className="flex items-center gap-2 px-3 py-2 hover:bg-surface-3">
+                <div key={file.id} className="linha-arquivo-sessao flex items-center gap-2 px-3 py-2">
                   {file.kind === "download" ? (
                     <FileDown className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-label="Downloaded by the browser" />
                   ) : (
                     <FileUp className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-label="Uploaded" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs text-gray-200" title={file.name}>
+                    <div className="truncate text-sm" title={file.name}>
                       {file.name}
                     </div>
-                    <div className="text-[11px] text-gray-500">
+                    <div className="text-xs text-gray-500">
                       {file.state === "pending" ? (
                         <span className="text-accent">Downloading...</span>
                       ) : file.state === "failed" ? (
@@ -255,7 +255,7 @@ export function ProfileFilesButton({
                   {file.state === "ready" && (
                     <a
                       href={api.profileFileUrl(profileId, file.id)}
-                      className="rounded p-1 text-gray-500 hover:text-gray-300 focus:outline-none focus:ring-2 focus:ring-accent/50"
+                      className={tema.botaoIcone + " p-1"}
                       title="Download to this computer"
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -264,7 +264,7 @@ export function ProfileFilesButton({
                   <button
                     type="button"
                     onClick={() => onRemove(file.id)}
-                    className="rounded p-1 text-gray-500 hover:text-red-400 focus:outline-none focus:ring-2 focus:ring-accent/50"
+                    className={tema.botaoIcone + " p-1 acao-excluir"}
                     title="Remove from the profile"
                     aria-label={`Remove ${file.name}`}
                   >
@@ -280,7 +280,7 @@ export function ProfileFilesButton({
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={uploading}
-              className="btn-secondary flex w-full items-center justify-center gap-1.5"
+              className={tema.botaoPrimario + " w-full"}
             >
               <FileUp className="h-3.5 w-3.5" />
               <span>{uploading ? "Uploading..." : "Upload a file"}</span>
