@@ -85,3 +85,13 @@ As skills ficam em `.agents/skills/` (para o Claude Code, uma vez por clone: `mk
 Toda mudança entra por PR para a `main`; ninguém mescla a própria PR. O corpo segue `.github/PULL_REQUEST_TEMPLATE.md`: `Atenção:` BAIXA, MÉDIA ou ALTA, `Categoria:` (lista em `scripts/freios/categorias.json`) e uma linha `Closes <URL>`, `Parte de <URL>` ou `Sem issue`. O check "Registro da PR" exige, no head exato, uma revisão independente CLEAN (revisor diferente do autor e de quem abriu a PR) e o CI verde. ALTA exige também a seção "Prova real" com a frase PROVADO 100% REAL e o head.
 
 Contam como ALTA, qualquer que seja o corpo: `.github/`, `.githooks/`, `scripts/freios/`, `AGENTS.md`, `CLAUDE.md` e, no backend, `backend/database.py` (banco e migrações), `backend/models.py` (perfis), `backend/browser_manager.py` (lançador do navegador e trava de perfil), `backend/artifacts.py` (sincronização de arquivos do perfil), `backend/runtime.py` (pastas de dados), `backend/main.py` (rotas de perfil) e `backend/requirements.txt` (versão do navegador). Não troque a versão do navegador nem atualize dependências sem pedido do dono: o Dependabot só atualiza GitHub Actions, e a autoria do `dependabot[bot]` só passa em ramo `dependabot/github_actions/` aberto por ele.
+
+## Entrega de prévias web já autenticadas
+
+Antes de enviar qualquer link de prévia web ao usuário, todo agente deve deixar a prévia já autenticada com a conta de teste Pro correspondente ao sistema operacional em que está operando: macOS → Teste-MacBook; Linux → Teste-Linux; Windows → Teste-Windowns.
+
+O login deve estar ativo no navegador e na sessão em que o usuário abrirá o link (incluindo o navegador integrado do Codex, quando usado). Login apenas em Playwright, navegador headless, contexto temporário ou cliente de API não atende à regra. Use uma sessão própria de teste, separada da conta pessoal do Admin, e a opção de manter conectado quando disponível.
+
+Antes de entregar o link, abra ou recarregue a URL exata nesse navegador e confira o nome da conta de teste e a patente Usuário Pro, sem tela de login. Preserve essa sessão para o usuário. Se não for possível autenticar no navegador de entrega ou a conta estiver indisponível, informe o impedimento; não apresente a prévia como pronta nem peça ao usuário que faça login como etapa rotineira.
+
+Leia as credenciais somente do arquivo local privado do sistema (neste Mac, `~/.config/clocap/testes/contas.json`). Nunca inclua e-mail, senha ou token no chat, no link, no repositório ou no vault. Esta regra não autoriza remover a autenticação do produto nem alterar a conta pessoal do Admin.
