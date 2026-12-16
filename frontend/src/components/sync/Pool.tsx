@@ -1,8 +1,9 @@
+import { Segmentado } from "../Segmentado";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { tema } from "../../lib/temaClocap";
 import { ModalDoPainel } from "../ModalDoPainel";
-import { Abas, Bloco, Campo, Metricas, RodapeSync, Selo } from "./ui";
+import { Bloco, Campo, Metricas, RodapeSync, Selo } from "./ui";
 import { hora, type TelaProps } from "./modelo";
 
 export function Pool({ dados, salvar }: TelaProps) {
@@ -20,7 +21,7 @@ export function Pool({ dados, salvar }: TelaProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Abas itens={["Checkouts", "Plano de rotação", "Desempenho do pool"]} valor={aba} alterar={tab} />
+        <Segmentado rotulo="Seções do pool" className="ui-abas-operacao" itens={["Checkouts", "Plano de rotação", "Desempenho do pool"]} valor={aba} alterar={tab} />
         {aba === "Checkouts" && (
           <button
             className={tema.botaoPrimario}

@@ -1,3 +1,4 @@
+import { Segmentado } from "./Segmentado";
 import { Camera, CreditCard, Globe, Inbox, KeyRound, Mail, Music2, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { loginFields, loginServices, shopifyApps, shopifyAppFields, type UserInfo } from "../lib/api";
@@ -47,10 +48,8 @@ export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange,
     <div className="area-logins">
       <div className="cartao-form">
         <h3>{nome}</h3>
-        {loja && <div role="group" aria-label="Dados da Shopify" className="alternar-login">
-          <button type="button" aria-pressed={!apps} onClick={() => mostrarApps(false)}>Acesso</button>
-          <button type="button" aria-pressed={apps} onClick={() => mostrarApps(true)}>Aplicativos</button>
-        </div>}
+        {loja && <Segmentado rotulo="Dados da Shopify" className="alternar-login"
+          itens={[false, true]} valor={apps} alterar={mostrarApps} texto={exibir => exibir ? "Aplicativos" : "Acesso"} />}
         {loja && apps ? (
           <div className="grade-login">
             <label className="label">Aplicativo

@@ -1,3 +1,4 @@
+import { Segmentado } from "./Segmentado";
 import { ChevronRight, Store } from "lucide-react";
 import { useId, useState } from "react";
 import { camposGeraveisBranding, storeInfoFields, userInfoFields, type DadosUsuario, type GeracaoLoja, type ImagemBranding, type StoreGeneration } from "../lib/api";
@@ -77,11 +78,8 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
   return (
     <fieldset disabled={disabled} className="editor-loja min-w-0">
       <div className="acoes-editor-loja" role="group" aria-label="Ações da loja">
-      <div className="segmentos abas-loja" role="group" aria-label="Seções da loja">
-        {abas.map(item => <button key={item} type="button" aria-pressed={aba === item}
-          disabled={!fluxoAtual && item !== "Conta" && item !== "Resultado"}
-          onClick={() => setAba(item)}>{item}</button>)}
-      </div>
+      <Segmentado rotulo="Seções da loja" className="abas-loja" itens={abas} valor={aba} alterar={setAba}
+        desativado={item => !fluxoAtual && item !== "Conta" && item !== "Resultado"} />
       <div className="flex justify-end">
         <button type="button" className="btn-secondary" disabled={!fluxoAtual || geracao?.etapa === "running"}
           onClick={() => onGerar({ ...config, enabled: true })}>
@@ -112,7 +110,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
           <fieldset className="bloco-painel space-y-3">
             <legend className="px-1 text-sm font-semibold text-slate-200">Informações de conta</legend>
             <label className="flex items-center gap-2 text-sm text-slate-200">
-              <input type="checkbox" className="h-4 w-4 accent-teal-300" checked={usarPerfil}
+              <input type="checkbox" role="switch" checked={usarPerfil}
                 onChange={(event) => onChange({
                   ...config,
                   use_profile_info: event.target.checked,
@@ -142,7 +140,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
           <fieldset className="bloco-painel space-y-3">
             <legend className="px-1 text-sm font-semibold text-slate-200">Informações da loja</legend>
             <label className="mb-3 flex items-center gap-2 text-sm text-slate-200">
-              <input type="checkbox" className="h-4 w-4 accent-teal-300" checked={usarPadrao}
+              <input type="checkbox" role="switch" checked={usarPadrao}
                 onChange={(event) => onChange({
                   ...config,
                   store_info: { ...config.store_info, use_defaults: event.target.checked },

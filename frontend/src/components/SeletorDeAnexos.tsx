@@ -1,5 +1,6 @@
+import { abrirAbaixo } from "../lib/abrirAbaixo";
 import { FileUp, FolderPlus } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { selecionarArquivos, selecionarPastas, type SelecaoAnexo } from "../lib/anexosDoPerfil";
 
 export function SeletorDeAnexos({ disabled, onSelect, singleButton = false }: {
@@ -10,13 +11,32 @@ export function SeletorDeAnexos({ disabled, onSelect, singleButton = false }: {
   const arquivos = useRef<HTMLInputElement>(null);
   const pastas = useRef<HTMLInputElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const gatilho = useRef<HTMLButtonElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useLayoutEffect(() => {
+    if (disabled) setExpanded(false);
+    if (!expanded || !gatilho.current || !lista.current) return;
+    const soltar = abrirAbaixo(gatilho.current, lista.current, { fechar: () => setExpanded(false) });
+    const fora = (e: Event) => {
+      if (e.target instanceof Node && !gatilho.current?.parentElement?.contains(e.target)) setExpanded(false);
+    };
+    document.addEventListener("pointerdown", fora, true);
+    document.addEventListener("focusin", fora);
+    return () => {
+      document.removeEventListener("pointerdown", fora, true);
+      document.removeEventListener("focusin", fora);
+      soltar();
+    };
+  }, [expanded, disabled]);
+  const classe = singleButton ? "" : "btn-secondary inline-flex items-center gap-2";
   const choices = (
     <>
-      <button type="button" className="btn-secondary inline-flex items-center gap-2" disabled={disabled}
+      <button type="button" className={classe} disabled={disabled}
         onClick={() => { setExpanded(false); arquivos.current?.click(); }}>
         <FileUp size={16} aria-hidden="true" /> {singleButton ? "Arquivos" : "Anexar arquivos"}
       </button>
-      <button type="button" className="btn-secondary inline-flex items-center gap-2" disabled={disabled}
+      <button type="button" className={classe} disabled={disabled}
         onClick={() => { setExpanded(false); pastas.current?.click(); }}>
         <FolderPlus size={16} aria-hidden="true" /> {singleButton ? "Pastas" : "Anexar pastas"}
       </button>
@@ -37,13 +57,20 @@ export function SeletorDeAnexos({ disabled, onSelect, singleButton = false }: {
           if (itens.length) onSelect(itens);
         }} />
       {singleButton ? (
-        <div className="relative" onKeyDown={(event) => { if (event.key === "Escape") setExpanded(false); }}>
+        <div className="relative" onKeyDown={(event) => {
+          if (expanded && event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            setExpanded(false);
+            gatilho.current?.focus({ preventScroll: true });
+          }
+        }}>
           <button type="button" className="btn-secondary inline-flex items-center gap-2" disabled={disabled}
-            aria-expanded={expanded} onClick={() => setExpanded((open) => !open)}>
+            ref={gatilho} aria-controls={expanded ? id : undefined} aria-expanded={expanded} onClick={() => setExpanded((open) => !open)}>
             <FileUp className="size-4" aria-hidden="true" /> Anexar
           </button>
           {expanded && !disabled && (
-            <div className="absolute left-0 top-full z-10 mt-1 grid gap-1 rounded-lg border border-border bg-surface-2 p-1">
+            <div role="group" aria-label="Anexar" ref={lista} id={id} className="ui-menu ui-anexar">
               {choices}
             </div>
           )}

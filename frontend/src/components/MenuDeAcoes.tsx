@@ -1,3 +1,4 @@
+import { abrirAbaixo, revelarNoPainel } from "../lib/abrirAbaixo";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal, type LucideIcon } from "lucide-react";
@@ -11,26 +12,6 @@ type Item = {
   perigo?: boolean;
   separador?: boolean;
 };
-
-function posicionar(botao: HTMLElement, painel: HTMLElement) {
-  const r = botao.getBoundingClientRect();
-  const abaixo = window.innerHeight - r.bottom - 14;
-  const acima = r.top - 14;
-  const altura = painel.scrollHeight + 2;
-  const margem = window.innerWidth - painel.offsetWidth - 8;
-  const esquerda = r.left - painel.offsetWidth - 6;
-  if (altura > Math.max(abaixo, acima) && (esquerda >= 8 || r.right + 6 <= margem)) {
-    painel.style.maxHeight = Math.max(40, window.innerHeight - 16) + "px";
-    painel.style.left = (esquerda >= 8 ? esquerda : r.right + 6) + "px";
-    const centro = r.top + (r.height - painel.offsetHeight) / 2;
-    painel.style.top = Math.max(8, Math.min(centro, window.innerHeight - painel.offsetHeight - 8)) + "px";
-    return;
-  }
-  const subir = abaixo < altura && acima > abaixo;
-  painel.style.maxHeight = Math.max(40, subir ? acima : abaixo) + "px";
-  painel.style.left = Math.max(8, Math.min(r.right - painel.offsetWidth, margem)) + "px";
-  painel.style.top = Math.max(8, subir ? r.top - painel.offsetHeight - 6 : r.bottom + 6) + "px";
-}
 
 function opcoes(painel: HTMLElement) {
   return Array.from(painel.querySelectorAll<HTMLButtonElement>("button:enabled"));
@@ -51,25 +32,16 @@ export function MenuDeAcoes({ rotulo, itens, classe = "", desativado }: {
     function fora(e: Event) {
       if (e.target instanceof Node && !painel?.contains(e.target) && !botao?.contains(e.target)) abrir(false);
     }
-    const atualizar = (evento: Event) => {
-      if (evento.target === painel) return;
-      const r = botao.getBoundingClientRect();
-      if (r.bottom <= 0 || r.top >= window.innerHeight) abrir(false);
-      else posicionar(botao, painel);
-    };
-    posicionar(botao, painel);
+    const soltar = abrirAbaixo(botao, painel, { fim: true, fechar: () => abrir(false) });
     const alvo = opcoes(painel).at(ultima.current ? -1 : 0);
     (alvo ?? painel).focus({ preventScroll: true });
     if (ultima.current) painel.scrollTop = painel.scrollHeight;
     document.addEventListener("pointerdown", fora, true);
     document.addEventListener("focusin", fora);
-    window.addEventListener("resize", atualizar);
-    document.addEventListener("scroll", atualizar, true);
     return () => {
       document.removeEventListener("pointerdown", fora, true);
       document.removeEventListener("focusin", fora);
-      window.removeEventListener("resize", atualizar);
-      document.removeEventListener("scroll", atualizar, true);
+      soltar();
     };
   }, [aberto]);
   function fechar() {
@@ -99,7 +71,9 @@ export function MenuDeAcoes({ rotulo, itens, classe = "", desativado }: {
           const atual = botoes.indexOf(document.activeElement as HTMLButtonElement);
           const proximo = atual + (e.key === "ArrowDown" ? 1 : -1);
           const indice = e.key === "Home" ? 0 : e.key === "End" ? -1 : proximo % botoes.length;
-          botoes.at(indice)?.focus();
+          const alvo = botoes.at(indice);
+          alvo?.focus({ preventScroll: true });
+          if (alvo) revelarNoPainel(e.currentTarget, alvo);
         }
       }}>
       {itens.map(({ title, icon: Icon, action, disabled, perigo, separador }) => <button key={title} type="button"

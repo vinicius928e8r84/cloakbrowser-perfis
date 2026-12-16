@@ -63,7 +63,7 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
         <div className="cabecalho-catalogo">
           <h2>Produtos</h2>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" aria-label="Padrão de produtos" className="h-4 w-4 accent-teal-300" checked={padrao}
+            <input type="checkbox" role="switch" aria-label="Padrão de produtos" checked={padrao}
               onChange={(event) => {
                 setAdicionar(null);
                 onChange({
@@ -151,7 +151,7 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
               Adicionar
             </button>
             {adicionar === "menu" && (
-              <div className="flex flex-wrap gap-2">
+              <div data-expansao="" className="flex flex-wrap gap-2">
                 <button type="button" className="btn-secondary" onClick={() => {
                   onChange({ product_catalog: [...itens, { id: crypto.randomUUID(), name: "", kind: "guide", price: "", quantity: 1 }] });
                   setAdicionar(null);
@@ -162,7 +162,7 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
               </div>
             )}
             {adicionar === "tipo" && (
-              <div className="flex flex-wrap items-end gap-2">
+              <div data-expansao="" className="flex flex-wrap items-end gap-2">
                 <label className="min-w-36 flex-1">
                   <span className="label">Nome do tipo</span>
                   <input autoFocus className="input" value={nomeTipo} onChange={(evento) => setNomeTipo(evento.target.value)}
@@ -183,7 +183,7 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
         )}
       </section>
       <label className="mt-3 flex items-center gap-2 text-sm text-slate-200">
-        <input type="checkbox" className="h-4 w-4 accent-teal-300" checked={sync}
+        <input type="checkbox" role="switch" checked={sync}
           onChange={(evento) => setSync(evento.target.checked)} />
         Sync
       </label>

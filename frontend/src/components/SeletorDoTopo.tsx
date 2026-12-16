@@ -1,5 +1,6 @@
+import { abrirAbaixo } from "../lib/abrirAbaixo";
 import { ChevronDown, Layers } from "lucide-react";
-import { useEffect, useRef, useId, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useId, useState, type ReactNode } from "react";
 
 export function SeletorDoTopo({ rotulo, ativo = true, onAbrir, children }: {
   rotulo: string; ativo?: boolean; onAbrir?: () => void; children: (fechar: () => void) => ReactNode;
@@ -7,8 +8,10 @@ export function SeletorDoTopo({ rotulo, ativo = true, onAbrir, children }: {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
+  const painel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open || !trigger.current || !painel.current) return;
+    const soltar = abrirAbaixo(trigger.current, painel.current, { fechar: () => setOpen(false) });
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -21,12 +24,13 @@ export function SeletorDoTopo({ rotulo, ativo = true, onAbrir, children }: {
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
     return () => {
+      soltar();
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
   const id = useId();
-  const lista = open && <div id={id} className="ui-popover fixed inset-x-2 top-[60px] z-50 max-h-[calc(100dvh-76px)] overflow-y-auto md:absolute md:inset-x-auto md:left-0 md:top-full md:mt-1 md:w-96 [&_.corpo-modal]:p-3 [&_.rodape-modal]:p-3 [&_.linha-painel]:min-h-12">
+  const lista = open && <div ref={painel} id={id} className="ui-popover fixed z-50 [&_.corpo-modal]:p-3 [&_.rodape-modal]:p-3 [&_.linha-painel]:min-h-12">
     {children(() => { setOpen(false); trigger.current?.focus(); })}
   </div>;
   return <div ref={root} className="seletor-do-topo relative min-w-0" onBlur={event => {

@@ -1,6 +1,6 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ancorarLista } from "../lib/listasSuspensas";
+import { abrirAbaixo, revelarNoPainel } from "../lib/abrirAbaixo";
 import { CampoBusca } from "./CampoBusca";
 
 function normalizarBuscaLoja(texto: string) {
@@ -55,11 +55,10 @@ export function PainelSeletorLoja({ expandido, campo, resumo, bloqueado, dica, p
     const botao = gatilho.current;
     const painel = lista.current;
     if (!visivel || !botao || !painel) return;
-    if (typeof painel.showPopover === "function") {
-      painel.popover = "manual";
-      painel.showPopover();
-    }
-    const soltar = ancorarLista(botao, painel, pesquisavel ? 244 : 160);
+    const soltar = abrirAbaixo(botao, painel, {
+      larguraMinima: pesquisavel ? 244 : 160, alturaMaxima: 340,
+      fechar: () => { setAberto(false); setBusca(""); },
+    });
     pesquisa.current?.focus({ preventScroll: true });
     const fora = (e: Event) => {
       if (e.target instanceof Node && !botao.parentElement?.contains(e.target)) {
@@ -100,12 +99,7 @@ export function PainelSeletorLoja({ expandido, campo, resumo, bloqueado, dica, p
       : e.key === "ArrowDown" ? (atual + 1) % opcoes.length : atual <= 0 ? opcoes.length - 1 : atual - 1;
     const alvo = opcoes[indice]!;
     alvo.focus({ preventScroll: true });
-    const painel = lista.current!;
-    const topo = painel.querySelector(".cabecalho-seletor")?.getBoundingClientRect().bottom ?? painel.getBoundingClientRect().top;
-    const base = painel.getBoundingClientRect().bottom;
-    const rect = alvo.getBoundingClientRect();
-    if (rect.top < topo) painel.scrollTop -= topo - rect.top;
-    else if (rect.bottom > base) painel.scrollTop += rect.bottom - base;
+    revelarNoPainel(lista.current!, alvo);
   }
 
   if (expandido) return <section className="bloco-painel">
@@ -126,7 +120,7 @@ export function PainelSeletorLoja({ expandido, campo, resumo, bloqueado, dica, p
       {visivel && (
         <div id={painelId} ref={lista} role="group" aria-label={`Opções de ${campo}`}
           className="ui-popover ui-opcoes">
-          {pesquisavel && <div className="cabecalho-seletor">
+          {pesquisavel && <div className="cabecalho-seletor" data-cabecalho>
             <CampoBusca ref={pesquisa} rotulo={`Pesquisar ${campo.toLocaleLowerCase("pt-BR")}`}
               dica={dica ?? "Pesquisar por nome ou código"} valor={busca} alterar={setBusca} className="busca-ampla"
               onKeyDown={evento => { if (evento.key === "Enter") evento.preventDefault(); }} />

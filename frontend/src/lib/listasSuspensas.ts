@@ -1,41 +1,6 @@
-const seletor = "select:not([multiple]):enabled";
+import { abrirAbaixo } from "./abrirAbaixo";
 
-export function ancorarLista(campo: HTMLElement, lista: HTMLElement, minimo = 160) {
-  const altura = campo.getAttribute("name") === "tag" ? 318 : 340;
-  const viewport = window.visualViewport;
-  function posicionar() {
-    const rect = campo.getBoundingClientRect();
-    const esquerda = (viewport?.offsetLeft ?? 0) + 8;
-    const topo = (viewport?.offsetTop ?? 0) + 8;
-    const direita = esquerda + (viewport?.width ?? window.innerWidth) - 16;
-    const base = topo + (viewport?.height ?? window.innerHeight) - 16;
-    const largura = Math.min(direita - esquerda, Math.max(minimo, rect.width));
-    lista.style.width = largura + "px";
-    const abaixo = Math.max(topo, rect.bottom + 6);
-    const acima = Math.min(base, rect.top - 6);
-    const conteudo = lista.scrollHeight ? lista.scrollHeight + 2 : 12 + lista.childElementCount * 34;
-    const subir = base - abaixo < Math.min(altura, conteudo) && acima - topo > base - abaixo;
-    const espaco = subir ? acima - topo : base - abaixo;
-    const reserva = Math.min(132, conteudo);
-    const maximo = Math.min(altura, base - topo, Math.max(reserva, espaco));
-    Object.assign(lista.style, {
-      left: Math.max(esquerda, Math.min(rect.left, direita - largura)) + "px",
-      top: subir ? "auto" : Math.min(abaixo, base - maximo) + "px",
-      bottom: subir ? window.innerHeight - Math.max(acima, topo + maximo) + "px" : "auto",
-      maxHeight: maximo + "px",
-    });
-  }
-  posicionar();
-  const mudancas = new AbortController();
-  const opcoes = { signal: mudancas.signal };
-  window.addEventListener("resize", posicionar, opcoes);
-  viewport?.addEventListener("resize", posicionar, opcoes);
-  viewport?.addEventListener("scroll", posicionar, opcoes);
-  window.addEventListener("scroll", e => {
-    if (!(e.target instanceof Node) || !lista.contains(e.target)) posicionar();
-  }, { ...opcoes, capture: true });
-  return () => mudancas.abort();
-}
+const seletor = "select:not([multiple]):enabled";
 
 function bloqueada(opcao: HTMLOptionElement) {
   return opcao.disabled || !!opcao.closest("optgroup[disabled]");
@@ -107,11 +72,9 @@ function abrirLista(campo: HTMLSelectElement, fechar: () => void) {
   lista.onmousedown = (event) => event.preventDefault();
   const modal = campo.closest("dialog, [role=dialog], [popover]");
   (modal ?? document.body).append(lista);
-  if (typeof lista.showPopover === "function") {
-    lista.popover = "manual";
-    lista.showPopover();
-  }
-  const soltar = ancorarLista(campo, lista);
+  const soltar = abrirAbaixo(campo, lista, {
+    larguraMinima: 160, alturaMaxima: campo.name === "tag" ? 318 : 340, fechar,
+  });
   destacar(atual, true);
   const observar = new MutationObserver(mudancas => {
     if (!campo.isConnected || !campo.matches(seletor) || campo.size > 1 || !lista.isConnected) return fechar();

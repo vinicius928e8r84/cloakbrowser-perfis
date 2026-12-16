@@ -1,9 +1,10 @@
+import { Segmentado } from "../Segmentado";
 import { useState } from "react";
 import { ArrowRight, Clock3, RefreshCw } from "lucide-react";
 import { BotaoDeCopia } from "../AcoesDoCampo";
 import { tema } from "../../lib/temaClocap";
 import { ModalDoPainel } from "../ModalDoPainel";
-import { Abas, Bloco, Campo, RodapeSync, Selo } from "./ui";
+import { Bloco, Campo, RodapeSync, Selo } from "./ui";
 import { hora, type TelaProps } from "./modelo";
 
 export function Sincronizacao({ op, dados, salvar }: TelaProps) {
@@ -154,7 +155,7 @@ export function Sincronizacao({ op, dados, salvar }: TelaProps) {
             </Campo>
             <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
               Dry-run (somente pré-visualizar)
-              <input type="checkbox" checked={teste} onChange={(e) => testar(e.target.checked)} />
+              <input type="checkbox" role="switch" checked={teste} onChange={(e) => testar(e.target.checked)} />
             </label>
           </div>
           <RodapeSync fechar={() => abrir(false)}>
@@ -179,7 +180,7 @@ export function Script({ op, dados, salvar }: TelaProps) {
     '" async></script>';
   return (
     <>
-      <Abas itens={["Vitrine", "Site externo"]} valor={aba} alterar={tab} />
+      <Segmentado rotulo="Origem do script" className="ui-abas-operacao" itens={["Vitrine", "Site externo"]} valor={aba} alterar={tab} />
       {aba === "Vitrine" ? (
         <>
           <Bloco titulo="Checkout de destino">

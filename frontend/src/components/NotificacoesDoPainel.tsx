@@ -1,6 +1,7 @@
-import { Bell, CheckCheck, ChevronRight, Clock, MessageSquare } from "lucide-react";
+import { abrirAbaixo } from "../lib/abrirAbaixo";
+import { Bell, CheckCheck, ChevronRight, Clock, MessageSquare, X } from "lucide-react";
 import { tema } from "../lib/temaClocap";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { crmApi, type PessoaDoCrm } from "../lib/crmApi";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { PainelDaTarefa } from "./PainelDaTarefa";
@@ -9,7 +10,42 @@ const tipos: Record<string, string> = {
   atribuida: "Tarefa atribuída", mencao: "Menção", comentario: "Comentário", prazo: "Prazo vencido",
 };
 
-export function NotificacoesDoPainel({ aviso, onFechar, podeMarcar, onTotal }: { onTotal?: (valor: number) => void; podeMarcar?: boolean; aviso: string | null; onFechar: () => void }) {
+function PainelDeAvisos({ sino, fechar, children }: { sino?: HTMLButtonElement; fechar: () => void; children: ReactNode }) {
+  const painel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const lista = painel.current;
+    if (!lista || !sino) return;
+    const soltar = abrirAbaixo(sino, lista, { fim: true, fechar });
+    lista.querySelector("button")?.focus({ preventScroll: true });
+    const fora = (e: Event) => {
+      if (e.target instanceof Node && !lista.contains(e.target) && !sino.contains(e.target)) fechar();
+    };
+    document.addEventListener("pointerdown", fora, true);
+    document.addEventListener("focusin", fora);
+    return () => {
+      soltar();
+      document.removeEventListener("pointerdown", fora, true);
+      document.removeEventListener("focusin", fora);
+    };
+  }, [sino, fechar]);
+  function voltar() {
+    sino?.focus({ preventScroll: true });
+    fechar();
+  }
+  if (!sino) return <ModalDoPainel title="Notificações" onClose={fechar}>{children}</ModalDoPainel>;
+  return <div ref={painel} role="dialog" aria-modal="false" aria-label="Notificações" className="ui-popover ui-avisos"
+    onKeyDown={e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); voltar(); }
+    }}>
+    <header data-cabecalho className="flex items-center justify-between gap-2 border-b border-(--ui-borda) px-4 py-3">
+      <h2 className="text-base font-semibold">Notificações</h2>
+      <button type="button" className={tema.botaoIcone} aria-label="Fechar" onClick={voltar}><X size={16} /></button>
+    </header>
+    {children}
+  </div>;
+}
+
+export function NotificacoesDoPainel({ sino, aviso, onFechar, podeMarcar, onTotal }: { sino?: HTMLButtonElement; onTotal?: (valor: number) => void; podeMarcar?: boolean; aviso: string | null; onFechar: () => void }) {
   const [dados, setDados] = useState<Awaited<ReturnType<typeof crmApi.notificacoes>>>();
   const [marcando, setMarcando] = useState(false);
   const [erro, setErro] = useState("");
@@ -52,7 +88,7 @@ export function NotificacoesDoPainel({ aviso, onFechar, podeMarcar, onTotal }: {
     } finally { setMarcando(false); }
   }
 
-  return <ModalDoPainel title="Notificações" onClose={onFechar}>
+  return <PainelDeAvisos sino={sino} fechar={onFechar}>
     <div className="corpo-modal">
       {aviso && <p className="info-painel">{aviso}</p>}
       {erro && <p role="alert" className="text-red-700">{erro}</p>}
@@ -75,5 +111,5 @@ export function NotificacoesDoPainel({ aviso, onFechar, podeMarcar, onTotal }: {
       <footer className="rodape-modal"><button className={tema.botaoSecundario} disabled={marcando} onClick={marcar}>
         <CheckCheck size={16} />Marcar como lidas
       </button></footer>}
-  </ModalDoPainel>;
+  </PainelDeAvisos>;
 }

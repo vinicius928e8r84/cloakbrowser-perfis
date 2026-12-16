@@ -56,7 +56,7 @@ export function AtualizacaoAutomatica() {
       <label className="flex items-center gap-2 text-sm" htmlFor="atualizacao-automatica">
         <input
           id="atualizacao-automatica"
-          type="checkbox"
+          type="checkbox" role="switch"
           checked={estado.automatica}
           onChange={(e) => agir(() => atualizacaoApi.gravar(e.target.checked))}
         />

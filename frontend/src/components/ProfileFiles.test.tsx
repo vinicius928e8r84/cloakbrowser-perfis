@@ -272,3 +272,52 @@ it("mostra a prévia na própria página ao clicar no nome, mesmo no Mac", async
     visualizar.mockRestore();
   }
 });
+
+it("usa o mesmo formulário de nome na pasta principal, no anexo e nos itens internos", async () => {
+  vi.spyOn(api, "listProfileFiles").mockResolvedValue([
+    file({ name: "Tabela.csv" }), file({ id: "lista", kind: "folder", name: "Materiais" }),
+  ]);
+  vi.spyOn(api, "getProfileFileFolder").mockResolvedValue({ name: "Perfil" });
+  vi.spyOn(api, "listAttachmentFolder").mockResolvedValue([{ name: "Foto", directory: true, path: "Foto" }]);
+  const pasta = vi.spyOn(api, "renameProfileFileFolder").mockResolvedValue({ name: "Acervo" });
+  const arquivo = vi.spyOn(api, "renameProfileFile").mockRejectedValueOnce(new Error("Nome já utilizado"))
+    .mockResolvedValue(file({ name: "Tabela nova.csv" }));
+  const item = vi.spyOn(api, "renameAttachmentEntry").mockResolvedValue({ name: "Imagens", directory: true, path: "Imagens" });
+  const botao = (name: string) => screen.getByRole("button", { name });
+  const digitar = (value: string) => fireEvent.change(screen.getByLabelText("Nome"), { target: { value } });
+  try {
+    const enviar = vi.fn();
+    render(<form onSubmit={enviar}><ProfileFilesSection profileId="p1" profileName="Perfil" nativePicker={false} /></form>);
+    const materiais = await screen.findByText("Materiais");
+    fireEvent.click(botao("Renomear pasta"));
+    expect(screen.getByDisplayValue("Perfil")).toBeTruthy();
+    fireEvent.click(botao("Cancelar"));
+    expect(pasta).not.toHaveBeenCalled();
+    fireEvent.click(botao("Renomear pasta"));
+    digitar(" Acervo ");
+    fireEvent.click(botao("Salvar"));
+    await screen.findByText("Acervo");
+    expect(pasta).toHaveBeenCalledWith("p1", "Acervo");
+    fireEvent.click(botao("Ações de Tabela.csv"));
+    fireEvent.click(botao("Editar nome"));
+    digitar("  ");
+    expect(botao("Salvar").hasAttribute("disabled")).toBe(true);
+    digitar("Tabela nova.csv");
+    fireEvent.click(botao("Salvar"));
+    await screen.findByText("Nome já utilizado");
+    expect(screen.getByDisplayValue("Tabela nova.csv")).toBeTruthy();
+    fireEvent.click(botao("Salvar"));
+    await screen.findByText("Tabela nova.csv");
+    expect(arquivo).toHaveBeenLastCalledWith("p1", "a1", "Tabela nova.csv");
+    fireEvent.click(materiais);
+    fireEvent.click(await screen.findByRole("button", { name: "Ações de Foto" }));
+    fireEvent.click(botao("Editar nome"));
+    digitar("Imagens");
+    fireEvent.click(botao("Salvar"));
+    await screen.findByText("Imagens");
+    expect(item).toHaveBeenCalledWith("p1", "lista", "Foto", "Imagens");
+    expect(enviar).not.toHaveBeenCalled();
+  } finally {
+    vi.restoreAllMocks();
+  }
+});

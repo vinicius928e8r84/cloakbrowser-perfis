@@ -1,3 +1,4 @@
+import { Segmentado } from "./Segmentado";
 import { ChevronDown, Flame, Minus, Play, Plus, Timer } from "lucide-react";
 import { loteApi } from "../lib/loteApi";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -45,7 +46,7 @@ function NomesDosPerfis({ perfis }: { perfis: Profile[] }) {
   }, [perfis, expandido]);
 
   return <div className="grid grid-cols-[minmax(0,1fr)_24px] items-start gap-2">
-    <div className={expandido ? "" : "max-h-6 overflow-hidden"}>
+    <div data-expansao={expandido ? "" : undefined} className={expandido ? "" : "max-h-6 overflow-hidden"}>
       <div ref={lista} id={id} className="flex flex-wrap items-start gap-2" aria-label="Perfis selecionados">
         {perfis.map(perfil => <span key={perfil.id} className="etiqueta-painel">
           <span className={expandido ? "break-all" : "truncate"}>{perfil.name}</span>
@@ -142,37 +143,31 @@ export function ProfileWarmupDialog({ batch, setBatch, hidden, selectedProfiles,
                 <span className="ui-resumo capitalize">{nivel?.nome ?? "Manual"}</span>
               </summary>
               <div>
-                <div className="segmentos flex-wrap" role="group" aria-label="Intensidade do aquecimento">
-                  {[...niveis, null].map(opcao => (
-                    <button key={opcao?.nome ?? "manual"} type="button" aria-pressed={nivel === opcao}
-                      className="flex-1 capitalize" onClick={() => setNivel(opcao)}>
-                      {opcao?.nome ?? "Manual"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {!nivel && (
-                <div className="controles-aquecimento flex flex-wrap items-end gap-4 px-3 pb-3">
-                  {([
-                    ["Total de URLs", shownUrlTotal, setUrlTotal, maxUrls],
-                    ["Profundidade", depth, setDepth, 3],
-                    ["Tempo por URL (s)", secondsPerUrl, setSecondsPerUrl, 999],
-                  ] as const).map(([label, value, setValue, max]) => (
-                    <div key={label} className="grid gap-1 text-sm font-medium text-slate-200">
-                      <span>{label}</span>
-                      <div className="flex h-9 items-stretch overflow-hidden rounded-lg border border-slate-700 bg-slate-950/50">
-                        <button type="button" aria-label={`Diminuir ${label}`} disabled={value <= 1}
-                          onClick={() => setValue(value - 1)} className="grid w-8 place-items-center hover:bg-slate-800 disabled:opacity-35"><Minus size={15} /></button>
-                        <input type="number" aria-label={label} min={max ? 1 : 0} max={max} step={1} value={value} disabled={!max}
-                          className="w-12 appearance-none border-x border-slate-700 bg-transparent text-center tabular-nums focus-visible:outline focus-visible:outline-teal-300 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                          onChange={(event) => setValue(Math.min(max, Math.max(1, Math.trunc(event.target.valueAsNumber || 1))))} />
-                        <button type="button" aria-label={`Aumentar ${label}`} disabled={value >= max}
-                          onClick={() => setValue(value + 1)} className="grid w-8 place-items-center hover:bg-slate-800 disabled:opacity-35"><Plus size={15} /></button>
+                <Segmentado rotulo="Intensidade do aquecimento" className="segmentos-niveis"
+                  itens={[...niveis, null]} valor={nivel} alterar={setNivel} texto={opcao => opcao?.nome ?? "Manual"} />
+                {!nivel && (
+                  <div className="controles-aquecimento flex flex-wrap items-end gap-4 px-3 pb-3">
+                    {([
+                      ["Total de URLs", shownUrlTotal, setUrlTotal, maxUrls],
+                      ["Profundidade", depth, setDepth, 3],
+                      ["Tempo por URL (s)", secondsPerUrl, setSecondsPerUrl, 999],
+                    ] as const).map(([label, value, setValue, max]) => (
+                      <div key={label} className="grid gap-1 text-sm font-medium text-slate-200">
+                        <span>{label}</span>
+                        <div className="flex h-9 items-stretch overflow-hidden rounded-lg border border-slate-700 bg-slate-950/50">
+                          <button type="button" aria-label={`Diminuir ${label}`} disabled={value <= 1}
+                            onClick={() => setValue(value - 1)} className="grid w-8 place-items-center hover:bg-slate-800 disabled:opacity-35"><Minus size={15} /></button>
+                          <input type="number" aria-label={label} min={max ? 1 : 0} max={max} step={1} value={value} disabled={!max}
+                            className="w-12 appearance-none border-x border-slate-700 bg-transparent text-center tabular-nums focus-visible:outline focus-visible:outline-teal-300 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            onChange={(event) => setValue(Math.min(max, Math.max(1, Math.trunc(event.target.valueAsNumber || 1))))} />
+                          <button type="button" aria-label={`Aumentar ${label}`} disabled={value >= max}
+                            onClick={() => setValue(value + 1)} className="grid w-8 place-items-center hover:bg-slate-800 disabled:opacity-35"><Plus size={15} /></button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    ))}
+                  </div>
+                )}
+              </div>
             </details>
               <output aria-label="Tempo estimado" aria-live="polite" className="flex w-fit items-center gap-2 text-sm font-medium tabular-nums text-[#687080]">
                 <Timer size={16} aria-hidden="true" /> Tempo estimado · {formatDuration(estimatedSeconds)}
@@ -180,7 +175,7 @@ export function ProfileWarmupDialog({ batch, setBatch, hidden, selectedProfiles,
             {defaultUrls && <UrlsDoAquecimento resumido total={shownUrlTotal} onAvailable={setAvailableUrls} />}
             <p className="text-xs text-slate-400">{defaultUrls ? "Usa os endereços da lista exibida." : "Usa até o total indicado, conforme a lista do país ou a lista geral."} Tempo estimado por perfil, sem contar o carregamento. Não envia e-mails.</p>
             {batchError && <p role="alert" className="text-sm text-red-300">{batchError}</p>}
-            <div className="flex justify-end gap-2 border-t border-slate-700 pt-4">
+            <div data-rodape-expansao="" className="flex justify-end gap-2 border-t border-slate-700 pt-4">
               <button type="button" className="btn-secondary" disabled={startingBatch} onClick={() => setBatch(false)}>Cancelar</button>
               <button type="button" className="btn-primary flex items-center gap-2" disabled={consultando || startingBatch || !shownUrlTotal || (defaultUrls && availableUrls === null)} onClick={() => void startBatch()}>
                 <Play size={15} /> {startingBatch ? "Iniciando…" : "Começar"}

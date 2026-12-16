@@ -54,9 +54,9 @@
   line-height: 18px;
   font-weight: 400;
 }
-.calendario > header { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
-.calendario > header button { width: 28px; height: 32px; flex: none; }
-.calendario > header select, .calendario > header input {
+.calendario header { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
+.calendario header button { width: 28px; height: 32px; flex: none; }
+.calendario header select, .calendario header input {
   height: 32px;
   border: 1px solid var(--ui-borda);
   border-radius: var(--ui-raio-icone);
@@ -65,8 +65,8 @@
   font-size: 13px;
   font-weight: 500;
 }
-.calendario > header select { flex: 1; min-width: 0; padding-left: 8px; }
-.calendario > header input { width: 64px; padding: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+.calendario header select { flex: 1; min-width: 0; padding-left: 8px; }
+.calendario header input { width: 64px; padding: 4px; text-align: center; font-variant-numeric: tabular-nums; }
 .calendario :is(button, input, select):focus-visible { outline: 2px solid var(--ui-acao); outline-offset: 1px; }
 .dias-calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; }
 .dias-calendario > span { color: var(--ui-auxiliar); font-size: 11px; font-weight: 500; padding-bottom: 7px; }
@@ -95,7 +95,7 @@
 }
 @media (max-height: 855px) {
   .calendario { padding-block: 8px; }
-  .calendario > header { margin-bottom: 6px; }
+  .calendario header { margin-bottom: 6px; }
   .dias-calendario { row-gap: 2px; }
   .dias-calendario > span { padding-bottom: 3px; }
   .calendario > footer { margin-top: 6px; padding-top: 5px; }

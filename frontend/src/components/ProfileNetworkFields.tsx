@@ -96,7 +96,7 @@ export function ProfileNetworkFields({ form, set, formId, setForm, pushingProxy,
         <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
           <span>Localização automática<small className="block text-xs text-[#717885]">Usar a localização da conexão</small></span>
           <input aria-label="Usar o fuso horário e o idioma da conexão automaticamente"
-            type="checkbox"
+            type="checkbox" role="switch"
             checked={form.geoip ?? false}
             disabled={testingProxy}
             onChange={(e) => {

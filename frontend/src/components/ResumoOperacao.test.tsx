@@ -200,7 +200,7 @@ it("cria despesa mensal, alterna o pagamento sem duplicar parcelas e abre os det
   clicar("Salvar");
   clicar("Opções de Hospedagem"); clicar("Editar");
   expect(screen.getByLabelText("Método de pagamento")).toHaveValue("Pix");
-  fireEvent.click(screen.getByRole("checkbox",{name:/Repetir mensalmente/}));
+  fireEvent.click(screen.getByRole("switch",{name:/Repetir mensalmente/}));
   clicar("Salvar");
   expect(screen.queryByText("Servidor da equipe")).toBeNull();
   const linha = () => within(screen.getByRole("row",{name:/Hospedagem/}));

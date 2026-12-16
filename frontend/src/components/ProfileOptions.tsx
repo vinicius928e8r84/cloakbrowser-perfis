@@ -110,7 +110,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
       <div className="space-y-3">
         <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
           <input
-            type="checkbox"
+            type="checkbox" role="switch"
             checked={form.humanize ?? false}
             onChange={(e) => set("humanize", e.target.checked)}
             className="rounded border-border bg-surface-2"
@@ -133,7 +133,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
         {viewerMode === "vnc" && (
           <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
             <input
-              type="checkbox"
+              type="checkbox" role="switch"
               checked={form.clipboard_sync ?? true}
               onChange={(e) => set("clipboard_sync", e.target.checked)}
               className="rounded border-border bg-surface-2"
@@ -143,7 +143,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
         )}
         <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
           <input
-            type="checkbox"
+            type="checkbox" role="switch"
             checked={form.auto_launch ?? false}
             onChange={(e) => set("auto_launch", e.target.checked)}
             className="rounded border-border bg-surface-2"
@@ -152,7 +152,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
         </label>
         <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer">
           <input
-            type="checkbox"
+            type="checkbox" role="switch"
             checked={form.capture_preview ?? true}
             onChange={(e) => set("capture_preview", e.target.checked)}
             className="rounded border-border bg-surface-2 mt-0.5"
@@ -166,7 +166,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
         </label>
         <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer">
           <input
-            type="checkbox"
+            type="checkbox" role="switch"
             checked={form.restore_session ?? true}
             onChange={(e) => set("restore_session", e.target.checked)}
             className="rounded border-border bg-surface-2 mt-0.5"
@@ -185,7 +185,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
       <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Compatibilidade</h3>
       <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
         <input
-          type="checkbox"
+          type="checkbox" role="switch"
           checked={form.allow_3p_cookies ?? false}
           onChange={(e) => set("allow_3p_cookies", e.target.checked)}
           className="rounded border-border bg-surface-2"
@@ -194,7 +194,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
       </label>
       <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer mt-3">
         <input
-          type="checkbox"
+          type="checkbox" role="switch"
           checked={form.transparent_proxy ?? false}
           onChange={(e) => set("transparent_proxy", e.target.checked)}
           className="rounded border-border bg-surface-2 mt-0.5"
@@ -208,7 +208,7 @@ export function ProfileOptions({ form, set, hostOs, viewerMode, identificador }:
       </label>
       <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer mt-3">
         <input
-          type="checkbox"
+          type="checkbox" role="switch"
           checked={form.portable_cookies ?? false}
           onChange={(e) => set("portable_cookies", e.target.checked)}
           className="rounded border-border bg-surface-2 mt-0.5"

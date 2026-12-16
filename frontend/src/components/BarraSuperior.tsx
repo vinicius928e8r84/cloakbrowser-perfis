@@ -10,7 +10,7 @@ interface Props {
   perfisAtivos: boolean;
   onPerfis: () => void;
   onRecolher: () => void;
-  onNotificacoes: () => void;
+  onNotificacoes: (botao: HTMLButtonElement) => void;
   notificacoesAbertas: boolean;
   naoLidas?: number;
   lixeira?: { quantidade: number; aberta: boolean; onOpen: () => void };
@@ -65,7 +65,7 @@ export function BarraSuperior({ chaveTema, mostrarPerfis, grupo, direita, perfis
           aria-label="Notificações" aria-description={naoLidas ? "Há avisos pendentes" : undefined}
           aria-expanded={notificacoesAbertas}
           title="Notificações"
-          onClick={onNotificacoes}
+          aria-haspopup="dialog" onClick={e => onNotificacoes(e.currentTarget)}
         >
           <Bell size={18} aria-hidden="true" />
           {naoLidas > 0 && (

@@ -123,8 +123,6 @@ export function useProfileFiles(profileId: string, includeDefaultFolders = false
     try {
       const updated = await api.renameProfileFile(profileId, fileId, name);
       setFiles((prev) => prev.map((file) => file.id === fileId ? updated : file));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível renomear o item.");
     } finally {
       mutations.current += 1;
     }

@@ -18,12 +18,18 @@ import "./styles/organizacao.css";
 import "./styles/buscas.css";
 import "./styles/seletores.css";
 import "./styles/calendario.css";
+import "./styles/segmentados.css";
+import "./styles/escolhas.css";
+import "./styles/abaixo.css";
+import "./styles/expansoes.css";
+import { instalarExpansoes } from "./lib/expansoes";
 import { instalarListas } from "./lib/listasSuspensas";
 import { instalarFoco } from "./lib/focoDoDialogo";
 
 const desinstalar = instalarListas();
 const removerFoco = instalarFoco();
-if (import.meta.hot) import.meta.hot.dispose(() => { desinstalar(); removerFoco(); });
+const removerExpansoes = instalarExpansoes();
+if (import.meta.hot) import.meta.hot.dispose(() => { desinstalar(); removerFoco(); removerExpansoes(); });
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

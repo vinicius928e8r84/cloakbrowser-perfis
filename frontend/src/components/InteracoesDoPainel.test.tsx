@@ -156,7 +156,13 @@ it("editar as tags de uma linha ignora os demais perfis selecionados", async () 
 
 it("restringe o lote à página visível e desmarca ao mudar a página ou a aba", () => {
   painel(Array.from({ length: 8 }, (_, i) => perfil(String(i), "Loja " + i, "pt-BR", "Loja")));
-  fireEvent.click(screen.getByLabelText("Selecionar todos os perfis visíveis"));
+  const todos = screen.getByRole("checkbox", { name: "Selecionar todos os perfis visíveis" });
+  expect(todos).not.toBePartiallyChecked();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Loja 0" }));
+  expect(todos).toBePartiallyChecked();
+  fireEvent.click(todos);
+  expect(todos).toBeChecked();
+  expect(todos).not.toBePartiallyChecked();
   expect(screen.getByText("7 selecionados")).toBeVisible();
   clicar("Próxima página");
   expect(screen.queryByText("Limpar seleção")).toBeNull();
@@ -369,4 +375,20 @@ it("lembra a subdivisão ao navegar e ao alternar com os perfis pessoais", async
   expect(botao("Equipe / Norte")).toBeVisible();
   expect(botao("Gama")).toBeVisible();
   expect(screen.queryByText("Beta")).toBeNull();
+});
+
+it("abre avisos abaixo do sino e devolve o foco com Escape", async () => {
+  vi.spyOn(crmApi, "notificacoes").mockResolvedValue({ proximo: null, itens: [] });
+  painel(perfis);
+  const sino = botao("Notificações");
+  vi.spyOn(sino, "getBoundingClientRect").mockReturnValue(new DOMRect(560, 12, 32, 32));
+  fireEvent.click(sino);
+  const caixa = screen.getByRole("dialog", { name: "Notificações" });
+  await within(caixa).findByText("Nenhuma notificação disponível.");
+  expect(caixa).toHaveStyle({ top: "50px", maxHeight: innerHeight - 58 + "px" });
+  const fechar = within(caixa).getByRole("button", { name: "Fechar" });
+  fireEvent.keyDown(fechar, { key: "Escape" });
+  expect(caixa).not.toBeInTheDocument();
+  expect(sino).toHaveFocus();
+  expect(sino).toHaveAttribute("aria-expanded", "false");
 });

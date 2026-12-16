@@ -26,7 +26,7 @@ export function MarketingDaLoja({ dados, numeroPerfil = "", onChange }: Props) {
     <fieldset className="mt-4 rounded-lg border border-slate-700/70 p-3">
       <legend className="px-1 text-sm font-semibold text-slate-200">Marketing</legend>
       <label className="mb-3 flex items-center gap-2 text-sm text-slate-200">
-        <input type="checkbox" className="h-4 w-4 accent-teal-300" checked={usarDadosDaLoja}
+        <input type="checkbox" role="switch" checked={usarDadosDaLoja}
           onChange={(evento) => onChange({ use_store_marketing: evento.target.checked })} />
         Dados da loja
       </label>

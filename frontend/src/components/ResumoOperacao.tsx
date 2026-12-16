@@ -1,10 +1,11 @@
+import { Segmentado } from "./Segmentado";
 import { useState, useSyncExternalStore } from "react";
 import { FiltroFinanceiro, periodoPronto, type Periodo } from "./FiltroFinanceiro";
 import { Caixa } from "./Caixa";
 import { ChartNoAxesCombined, Store } from "lucide-react";
 import { useOperacoes, type Operacao } from "./SeletorDeOperacoes";
 import { tema } from "../lib/temaClocap";
-import { Abas, Bloco, Selo, TabelaOperacao } from "./sync/ui";
+import { Bloco, Selo, TabelaOperacao } from "./sync/ui";
 import { inicial, type Dados } from "./sync/modelo";
 
 const etapas = ["Visitantes", "Adicionaram ao carrinho", "Iniciaram checkout", "Pagaram",
@@ -66,7 +67,7 @@ export function PaginaFinanceiro() {
       <h1>Financeiro</h1>
       {selecionada && <Selo>{demo ? "Demonstração · dados de exemplo" : "Dados manuais"}</Selo>}
     </header>
-    <Abas itens={["Visão geral", "Receitas", "Despesas", "Pagamentos"]} valor={aba} alterar={nome => { selecionarAba(nome); novaVisita(v => v + 1); }} />
+    <Segmentado rotulo="Seções do Financeiro" className="ui-abas-operacao" itens={["Visão geral", "Receitas", "Despesas", "Pagamentos"]} valor={aba} alterar={nome => { selecionarAba(nome); novaVisita(v => v + 1); }} />
     <FiltroFinanceiro periodo={periodo} aplicar={aplicar} moeda={seletorMoeda} />
     {!selecionada ? <p className={tema.cartao + " p-5"}>Selecione uma operação no topo para ver os dados financeiros.</p>
       : <ResumoOperacao key={selecionada.id + visita} op={selecionada} codigo={codigo} periodo={periodo} aba={aba} selecionar={selecionarAba} />}

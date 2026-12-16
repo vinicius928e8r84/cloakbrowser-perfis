@@ -1,3 +1,4 @@
+import { Segmentado } from "./Segmentado";
 import { CampoBusca } from "./CampoBusca";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useState } from "react";
@@ -72,45 +73,13 @@ export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: 
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-1" role="tablist">
-        {(["sites", "buscas"] as const).map((id) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={aba === id}
-            onClick={() => trocarAba(id)}
-            className={`rounded border px-3 py-1 text-xs ${
-              aba === id
-                ? "border-border bg-surface-3 text-gray-100"
-                : "border-transparent text-gray-500 hover:text-gray-300"
-            }`}
-          >
-            {id === "sites" ? "Sites" : "Buscas"} ({lista[id].length})
-          </button>
-        ))}
-      </div>
+      <Segmentado abas rotulo="Listas de aquecimento" itens={["sites", "buscas"] as const} valor={aba} alterar={trocarAba}
+        texto={id => (id === "sites" ? "Sites" : "Buscas") + " (" + lista[id].length + ")"} />
 
       <CampoBusca rotulo="Procurar na lista" className="busca-ampla" valor={procura} alterar={setProcura} />
 
-      <div className="flex flex-wrap gap-1" aria-label="Filtro por tipo">
-        <button
-          onClick={() => setTipo("")}
-          aria-pressed={tipo === ""}
-          className={`rounded-full px-2 py-0.5 text-xs ${tipo === "" ? "bg-surface-3 text-gray-100" : "text-gray-500"}`}
-        >
-          todos
-        </button>
-        {TIPOS.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTipo(t)}
-            aria-pressed={tipo === t}
-            className={`rounded-full px-2 py-0.5 text-xs ${tipo === t ? "bg-surface-3 text-gray-100" : "text-gray-500"}`}
-          >
-            {t} {itens.filter((item) => item.tipo === t).length}
-          </button>
-        ))}
-      </div>
+      <Segmentado rotulo="Filtro por tipo" className="segmentos-tipos" itens={["", ...TIPOS]} valor={tipo} alterar={setTipo}
+        texto={t => t ? t + " " + itens.filter(item => item.tipo === t).length : "todos"} />
 
       {!somenteLeitura && (
         <div className="flex flex-wrap items-center gap-2">
@@ -135,7 +104,7 @@ export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: 
           {aba === "buscas" && (
             <label className="flex items-center gap-1 text-xs text-gray-400">
               <input
-                type="checkbox"
+                type="checkbox" role="switch"
                 checked={novaCidade}
                 onChange={(e) => setNovaCidade(e.target.checked)}
               />
@@ -204,7 +173,7 @@ export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: 
                 <td className="py-1 pr-2">
                   <label className="flex items-center gap-1 whitespace-nowrap text-xs text-gray-400">
                     <input
-                      type="checkbox"
+                      type="checkbox" role="switch"
                       aria-label={`Com cidade: ${item.texto}`}
                       checked={item.com_cidade === true}
                       disabled={somenteLeitura}

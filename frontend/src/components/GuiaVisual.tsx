@@ -1,3 +1,4 @@
+import { Segmentado } from "./Segmentado";
 import { CampoBusca } from "./CampoBusca";
 import { CampoData } from "./CampoData";
 import { MenuDeAcoes } from "./MenuDeAcoes";
@@ -72,6 +73,41 @@ const exemplos = [
   ["Aurora Studio", "Loja principal", "Aberto"], ["Nord Store", "Operação internacional", "Fechado"],
   ["Casa Flora", "Catálogo e vendas", "Fechado"],
 ];
+function EscolhasDeExemplo() {
+  const [selecionadas, marcar] = useState(["Perfis"]);
+  const secoes = ["Perfis", "Tarefas"];
+  const todas = selecionadas.length === secoes.length;
+  return <div className="exemplos-escolhas">
+    <fieldset>
+      <legend>Interruptores</legend>
+      <label>Notificações<input type="checkbox" role="switch" defaultChecked /></label>
+      <label>Lembretes<input type="checkbox" role="switch" /></label>
+      <label>Sincronização indisponível<input type="checkbox" role="switch" disabled /></label>
+    </fieldset>
+    <fieldset>
+      <legend>Seleção múltipla</legend>
+      <label>
+        <input type="checkbox" checked={todas}
+          ref={campo => { if (campo) campo.indeterminate = !todas && selecionadas.length > 0; }}
+          onChange={e => marcar(e.target.checked ? secoes : [])} />
+        Selecionar tudo
+      </label>
+      {secoes.map(secao => <label key={secao}>
+        <input type="checkbox" checked={selecionadas.includes(secao)}
+          onChange={e => marcar(e.target.checked ? [...selecionadas, secao] : selecionadas.filter(item => item !== secao))} />
+        {secao}
+      </label>)}
+    </fieldset>
+    <fieldset>
+      <legend>Escolha única</legend>
+      {["PDF", "CSV"].map(formato => <label key={formato}>
+        <input type="radio" name="formato-exemplo" value={formato} defaultChecked={formato === "PDF"} />
+        {formato}
+      </label>)}
+    </fieldset>
+  </div>;
+}
+
 function Amostras() {
   const [filtro, selecionar] = useState("Todos");
   const [aba, abrir] = useState("Perfil");
@@ -101,10 +137,10 @@ function Amostras() {
         </div>
       </section>
       <section className="bloco-painel"><h2 className="mb-4">Navegação</h2>
-        <div className="segmentos w-fit">{["Todos","Abertos","Fechados"].map(f =>
-          <button key={f} aria-pressed={filtro === f} onClick={() => selecionar(f)}>{f}</button>)}</div>
-        <div className="mb-5 flex gap-5 border-b border-border">{["Perfil","Logins","Usuário","Loja"].map(a =>
-          <button key={a} className="h-12 border-b-2 border-transparent aria-pressed:border-[#0672ea] aria-pressed:text-[#0672ea]" aria-pressed={a===aba} onClick={() => abrir(a)}>{a}</button>)}</div>
+        <div className="mb-5 space-y-3">
+          <Segmentado rotulo="Situação dos perfis de exemplo" itens={["Todos", "Abertos", "Fechados"]} valor={filtro} alterar={selecionar} />
+          <Segmentado abas rotulo="Seções de exemplo" itens={["Perfil", "Logins", "Usuário", "Loja"]} valor={aba} alterar={abrir} />
+        </div>
         <CampoBusca rotulo="Buscar perfis de exemplo" dica="Buscar perfis" valor={busca} alterar={buscar} className="busca-ampla" />
       </section>
       <section className="bloco-painel">
@@ -123,7 +159,7 @@ function Amostras() {
           <label><span className="label">Grupo</span><select className="input"><option>Operações</option><option>Marketing</option><option>Parceiros</option></select></label>
         </div>
         <CampoData rotulo="Prazo" valor={data} onChange={escolherData} />
-        {[true,false].map(ativo => <label key={String(ativo)} className="linha-painel justify-between">{ativo ? "Ativado" : "Desativado"}<input type="checkbox" defaultChecked={ativo} /></label>)}
+        <EscolhasDeExemplo />
       </section>
     </div>
     <div className="grid gap-[18px]">

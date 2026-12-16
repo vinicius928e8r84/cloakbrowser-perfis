@@ -104,6 +104,7 @@ export function ListaDaHome({
             <tr>
               <th className="w-12 pl-5 pr-2">
                 <input type="checkbox" aria-label="Selecionar todos os perfis visíveis" checked={allChecked} disabled={!porAba.length}
+                  ref={campo => { if (campo) campo.indeterminate = !allChecked && selectedProfiles.length > 0; }}
                   className="size-4 rounded-[5px] border-[#d3d8e0]"
                   onChange={() => setChecked(allChecked ? [] : visibleIds)} />
               </th>

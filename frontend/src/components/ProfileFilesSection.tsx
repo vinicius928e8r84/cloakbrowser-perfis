@@ -1,3 +1,4 @@
+import { RenomearAnexo } from "./RenomearAnexo";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useConfirmacao } from "./useConfirmacao";
 import { Download, FileText, FileUp, Folder, FolderOpen, Pencil } from "lucide-react";
@@ -13,6 +14,7 @@ import { AcoesDoAnexo, NomeDoAnexo } from "./AcoesDoAnexo";
 function FolderContents({ profileId, fileId, path = "", nativePicker }: {
   profileId: string; fileId: string; path?: string; nativePicker: boolean;
 }) {
+  const [edicao, editar] = useState<ProfileFolderEntry>();
   const [entries, setEntries] = useState<ProfileFolderEntry[]>();
   const [error, setError] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -28,20 +30,11 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
     return () => { current = false; };
   }, [profileId, fileId, path]);
 
-  const editEntry = async (entry: ProfileFolderEntry) => {
-    const name = window.prompt("Digite o novo nome do item", entry.name)?.trim();
-    if (!name || name === entry.name) return;
-    setBusy(true);
+  const editEntry = async (entry: ProfileFolderEntry, name: string) => {
     setActionError("");
-    try {
-      const updated = await api.renameAttachmentEntry(profileId, fileId, entry.path, name);
-      setEntries((previous) => previous?.map((item) => !item.report && item.path === entry.path ? updated : item)
-        .sort((a, b) => Number(b.directory) - Number(a.directory) || a.name.localeCompare(b.name)));
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Não foi possível renomear o item.");
-    } finally {
-      setBusy(false);
-    }
+    const updated = await api.renameAttachmentEntry(profileId, fileId, entry.path, name);
+    setEntries(previous => previous?.map(item => !item.report && item.path === entry.path ? updated : item)
+      .sort((a, b) => Number(b.directory) - Number(a.directory) || a.name.localeCompare(b.name)));
   };
 
   const trashEntry = async (entry: ProfileFolderEntry) => {
@@ -97,6 +90,8 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
       void attachHere(capturarAnexos(event.dataTransfer));
     }}>
       {dialogo}
+      {edicao && <RenomearAnexo inicial={edicao.name} pasta={edicao.directory}
+        salvar={nome => editEntry(edicao, nome)} fechar={() => editar(undefined)} />}
       {actionError && <p role="alert" className="aviso-anexo">{actionError}</p>}
       {entries.length === 0 ? <p className="aviso-anexo">Pasta vazia.</p> : (
         <ul className="arvore-anexos">
@@ -112,7 +107,7 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
               ) : (
                 <AcoesDoAnexo profileId={profileId} fileId={fileId} path={entry.path} name={entry.name}
                   pasta={entry.directory} nativePicker={nativePicker} disabled={busy}
-                  onEdit={() => editEntry(entry)} onTrash={() => trashEntry(entry)} />
+                  onEdit={() => editar(entry)} onTrash={() => trashEntry(entry)} />
               )}>
               {entry.directory && !entry.report && (
                 <FolderContents profileId={profileId} fileId={fileId} path={entry.path} nativePicker={nativePicker} />
@@ -203,20 +198,12 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
     return () => { current = false; };
   }, [profileId]);
 
-  const renameFolder = async () => {
-    const currentName = folderName ?? profileName;
-    const name = window.prompt("Digite o novo nome da pasta", currentName)?.trim();
-    if (!name || name === currentName) return;
-    setBusy(true);
+  const [edicao, editar] = useState<ProfileFile | "principal">();
+  async function renomear(novo: string) {
     setFolderError("");
-    try {
-      setFolderName((await api.renameProfileFileFolder(profileId, name)).name);
-    } catch (err) {
-      setFolderError(err instanceof Error ? err.message : "Não foi possível renomear a pasta.");
-    } finally {
-      setBusy(false);
-    }
-  };
+    if (edicao === "principal") setFolderName((await api.renameProfileFileFolder(profileId, novo)).name);
+    else if (edicao) await rename(edicao.id, novo);
+  }
 
   const anexarLote = async (itens: SelecaoAnexo[]) => {
     if (busy || uploading || !itens.length) return;
@@ -225,18 +212,6 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
     try {
       const erros = await processarAnexos(itens, ({ file, kind }) => uploadFiles([file], kind));
       setFolderError(erros.join(" "));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const editFile = async (file: ProfileFile) => {
-    const previous = attachmentName(file);
-    const name = window.prompt("Digite o novo nome do item", previous)?.trim();
-    if (!name || name === previous) return;
-    setBusy(true);
-    try {
-      await rename(file.id, name);
     } finally {
       setBusy(false);
     }
@@ -265,11 +240,13 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
         if (event.dataTransfer.types.includes("Files")) event.preventDefault();
       }}>
       {dialogo}
+      {edicao && <RenomearAnexo inicial={edicao === "principal" ? folderName ?? profileName : attachmentName(edicao)}
+        pasta={edicao === "principal" || edicao.kind === "folder"} salvar={renomear} fechar={() => editar(undefined)} />}
       <div className="cabecalho-arquivos">
         <div className="pasta-principal">
           <h3>{folderName && folderName !== profileName ? folderName : "Pasta principal"}</h3>
           <button type="button" className={tema.botaoIcone} title="Renomear pasta" aria-label="Renomear pasta"
-            disabled={busy || uploading || folderName === undefined} onClick={() => void renameFolder()}>
+            disabled={busy || uploading || folderName === undefined} aria-haspopup="dialog" onClick={() => editar("principal")}>
             <Pencil size={15} aria-hidden="true" />
           </button>
           {contagem && <span>{contagem}</span>}
@@ -330,7 +307,7 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
                 ) : (
                   <AcoesDoAnexo profileId={profileId} fileId={file.id} name={nome}
                     pasta={pasta} nativePicker={nativePicker} disabled={busy || uploading}
-                    onEdit={() => editFile(file)} onTrash={() => trashFile(file)} />
+                    onEdit={() => editar(file)} onTrash={() => trashFile(file)} />
                 ))}>
                 {pronta && pasta && <FolderContents profileId={profileId} fileId={file.id} nativePicker={nativePicker} />}
               </LinhaDeAnexo>

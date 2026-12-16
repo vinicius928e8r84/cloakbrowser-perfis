@@ -1,5 +1,6 @@
+import { abrirAbaixo, revelarNoPainel } from "../lib/abrirAbaixo";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent as TeclaDoDia } from "react";
 import { dataCivil, dataLocal, digitarData, exibirData, lerData } from "../lib/datasDoPainel";
 
 const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
@@ -54,60 +55,38 @@ export function CampoData({ id, rotulo, acessivel, valor, disabled, required, mi
     const painel = calendario.current;
     const referencia = campo.current;
     if (!aberto || !painel || !referencia) return;
-    if (typeof painel.showPopover === "function") {
-      painel.popover = "manual";
-      painel.showPopover();
-    }
-    const fora = (e: Event) => { if (!raiz.current?.contains(e.target as Node)) abrir(false); };
-    const viewport = window.visualViewport;
-    const ajustar = () => {
-      const r = referencia.getBoundingClientRect();
-      const topoVisivel = (viewport?.offsetTop ?? 0) + 8;
-      const inicioVisivel = (viewport?.offsetLeft ?? 0) + 8;
-      const alturaVisivel = (viewport?.height ?? window.innerHeight) - 16;
-      const larguraVisivel = (viewport?.width ?? window.innerWidth) - 16;
-      painel.style.maxHeight = alturaVisivel + "px";
-      painel.style.maxWidth = larguraVisivel + "px";
-      const altura = painel.offsetHeight;
-      const largura = painel.offsetWidth;
-      const limiteY = topoVisivel + alturaVisivel - altura;
-      const limiteX = inicioVisivel + larguraVisivel - largura;
-      const abaixo = r.bottom + 6;
-      const rotulo = referencia.labels?.[0]?.getBoundingClientRect();
-      const acima = (rotulo && rotulo.top - altura - 6 >= topoVisivel ? rotulo.top : r.top) - altura - 6;
-      const dialogo = referencia.closest("dialog");
-      const rodape = dialogo?.querySelector(".rodape-modal")?.getBoundingClientRect();
-      const cobreAcoes = rodape && abaixo < rodape.bottom && abaixo + altura > rodape.top;
-      let topo = abaixo;
-      let esquerda = Math.max(r.left, r.right - largura);
-      if (abaixo > limiteY || cobreAcoes) {
-        if (acima >= topoVisivel) topo = acima;
-        else if (r.right + 8 <= limiteX || r.left >= inicioVisivel + largura + 8) {
-          esquerda = r.right + 8 <= limiteX ? r.right + 8 : r.left - largura - 8;
-          topo = (r.top + r.bottom - altura) / 2;
-        } else if (abaixo > limiteY) topo = acima;
-      }
-      painel.style.left = Math.max(inicioVisivel, Math.min(esquerda, limiteX)) + "px";
-      painel.style.top = Math.max(topoVisivel, Math.min(topo, limiteY)) + "px";
+    const dialogo = referencia.closest("dialog");
+    const grupo = referencia.closest<HTMLElement>(".data-rotulada");
+    const reservar = dialogo && grupo && dialogo.querySelector(".rodape-modal");
+    const quadro = reservar ? referencia.closest<HTMLElement>(".corpo-modal") : null;
+    const alturaMaxima = reservar ? Math.min(painel.scrollHeight + 2,
+      Math.max(218, Math.floor(window.innerHeight * .9) - dialogo.offsetHeight - 12)) : undefined;
+    if (grupo && alturaMaxima) grupo.style.setProperty("--reserva-data", alturaMaxima + 6 + "px");
+    if (reservar) painel.classList.add("calendario-interno");
+    const soltar = abrirAbaixo(referencia, painel, { quadro, alturaMaxima, fechar: () => abrir(false) });
+    const fora = (e: Event) => {
+      if (e.target instanceof Node && !raiz.current?.contains(e.target)) abrir(false);
     };
-    ajustar();
-    document.addEventListener("pointerdown", fora, true);
-    document.addEventListener("focusin", fora);
-    window.addEventListener("resize", ajustar);
-    viewport?.addEventListener("resize", ajustar);
-    viewport?.addEventListener("scroll", ajustar);
-    document.addEventListener("scroll", ajustar, true);
+    const teclado = (e: KeyboardEvent) => {
+      if (e.key === "Tab") document.addEventListener("focusin", fora, { once: true, signal: eventos.signal });
+    };
+    const eventos = new AbortController();
+    document.addEventListener("keydown", teclado, { signal: eventos.signal });
+    document.addEventListener("click", fora, { capture: true, signal: eventos.signal });
     return () => {
-      document.removeEventListener("pointerdown", fora, true);
-      document.removeEventListener("focusin", fora);
-      window.removeEventListener("resize", ajustar);
-      viewport?.removeEventListener("resize", ajustar);
-      viewport?.removeEventListener("scroll", ajustar);
-      document.removeEventListener("scroll", ajustar, true);
+      eventos.abort();
+      soltar();
+      if (alturaMaxima) grupo?.style.removeProperty("--reserva-data");
     };
   }, [aberto]);
   useLayoutEffect(() => {
-    if (aberto) calendario.current?.querySelector<HTMLButtonElement>(`[data-dia="${foco}"]`)?.focus({ preventScroll: true });
+    const painel = calendario.current;
+    if (!aberto || !painel) return;
+    const alvo = painel.querySelector<HTMLButtonElement>(`[data-dia="${foco}"]`);
+    if (alvo) {
+      alvo.focus({ preventScroll: true });
+      revelarNoPainel(painel, alvo);
+    }
   }, [aberto, foco]);
 
   function fechar() {
@@ -128,7 +107,7 @@ export function CampoData({ id, rotulo, acessivel, valor, disabled, required, mi
     focar(dia);
     abrir(true);
   }
-  function navegar(e: KeyboardEvent<HTMLButtonElement>, data: Date) {
+  function navegar(e: TeclaDoDia<HTMLButtonElement>, data: Date) {
     const saltos: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -data.getDay(), End: 6 - data.getDay() };
     if (e.key in saltos) data.setDate(data.getDate() + saltos[e.key]!);
     else if (e.key === "PageUp" || e.key === "PageDown") data = dataCivil(data.getFullYear(), data.getMonth() + (e.key === "PageUp" ? -1 : 1), 1);
@@ -184,6 +163,7 @@ export function CampoData({ id, rotulo, acessivel, valor, disabled, required, mi
         className="calendario" onKeyDown={e => {
           if (e.key === "Enter" && e.target instanceof HTMLInputElement) { e.preventDefault(); e.currentTarget.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus(); }
         }}>
+        <div data-cabecalho>
         <header>
           <button type="button" aria-label="Mês anterior" disabled={primeiro <= minimo}
             onClick={() => irPara(ano, indice - 1)}><ChevronLeft size={17} /></button>
@@ -202,8 +182,11 @@ export function CampoData({ id, rotulo, acessivel, valor, disabled, required, mi
           <button type="button" aria-label="Próximo mês" disabled={ultimo >= maximo}
             onClick={() => irPara(ano, indice + 1)}><ChevronRight size={17} /></button>
         </header>
-        <div className="dias-calendario">
+        <div className="dias-calendario dias-semana">
           {semana.map(dia => <span key={dia} title={dia}>{dia[0]}</span>)}
+        </div>
+        </div>
+        <div className="dias-calendario">
           {Array.from({ length: 42 }, (_, i) => {
             const data = dataCivil(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i);
             const dia = dataLocal(data);

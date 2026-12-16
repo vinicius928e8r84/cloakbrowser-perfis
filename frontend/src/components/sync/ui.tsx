@@ -1,24 +1,5 @@
 import type { ReactNode } from "react";
 import { tema } from "../../lib/temaClocap";
-export function Abas({
-  itens,
-  valor,
-  alterar,
-}: {
-  itens: string[];
-  valor: string;
-  alterar: (v: string) => void;
-}) {
-  return (
-    <div className="segmentos ui-abas-operacao w-fit max-w-full flex-wrap">
-      {itens.map((i) => (
-        <button key={i} aria-pressed={valor === i} onClick={() => alterar(i)}>
-          {i}
-        </button>
-      ))}
-    </div>
-  );
-}
 export function TabelaOperacao({ nome, children }: { nome: string; children: ReactNode }) {
   return (
     <div className="ui-tabela-operacao" tabIndex={0} role="region" aria-label={nome}>

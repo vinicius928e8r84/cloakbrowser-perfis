@@ -1,3 +1,4 @@
+import { Segmentado } from "./Segmentado";
 import { CampoBusca } from "./CampoBusca";
 import { useId, useRef, useState } from "react";
 import { AcoesDaSelecao, type AcoesDePerfis } from "./AcoesDaSelecao";
@@ -6,7 +7,6 @@ import { TagsEmLote } from "./TagsEmLote";
 import { LayoutGrid, List as ListIcon, X } from "lucide-react";
 import { ProfileWarmupDialog } from "./ProfileWarmupDialog";
 import type { Profile } from "../lib/api";
-import { tema } from "../lib/temaClocap";
 
 
 interface Props extends Filtros {
@@ -55,20 +55,8 @@ export function BarraDaLista({
         }
       }}>
           <div className="filtros-perfis flex flex-wrap items-center gap-3">
-            {!trash && <div role="tablist" aria-label="Situação dos perfis" className="flex items-center gap-1 rounded-[10px] bg-[#eff1f5] p-1">
-              {([["todos", "Todos"], ["abertos", "Abertos"], ["fechados", "Fechados"]] as const).map(([valor, rotulo]) => (
-                <button
-                  key={valor}
-                  type="button"
-                  role="tab"
-                  aria-selected={aba === valor}
-                  className={`h-8 rounded-[8px] px-4 text-[13px] font-medium transition-colors ${aba === valor ? tema.abaAtiva : tema.abaInativa}`}
-                  onClick={() => { trocarAba(valor); }}
-                >
-                  {rotulo}
-                </button>
-              ))}
-            </div>}
+            {!trash && <Segmentado abas rotulo="Situação dos perfis" itens={["todos", "abertos", "fechados"] as const}
+              valor={aba} alterar={trocarAba} texto={valor => ({ todos: "Todos", abertos: "Abertos", fechados: "Fechados" })[valor]} />}
 
             <CampoBusca rotulo="Pesquisar perfis" dica="Buscar perfis" className="busca-perfis ml-auto" atalho
               valor={query} alterar={texto => { onQuery(texto); onPagina(1); }} />
@@ -76,14 +64,9 @@ export function BarraDaLista({
             <BotaoTags id={id} ref={botao} aberto={aberto} alternar={() => abrir(!aberto)}
               filtrando={filtrosDeTag.length > 0} />
 
-            {!emGrupo && !trash && <div role="group" aria-label="Visualização de perfis" className="modo-perfis flex items-center gap-1 rounded-[10px] bg-[#eff1f5] p-1">
-              <button type="button" className={`grid size-8 place-items-center rounded-[8px] ${!grade ? tema.abaAtiva : tema.abaInativa}`} aria-label="Visualização em lista" aria-pressed={!grade} onClick={() => setGrade(false)}>
-                <ListIcon size={16} aria-hidden="true" />
-              </button>
-              <button type="button" className={`grid size-8 place-items-center rounded-[8px] ${grade ? tema.abaAtiva : tema.abaInativa}`} aria-label="Visualização em grade" aria-pressed={grade} onClick={() => setGrade(true)}>
-                <LayoutGrid size={16} aria-hidden="true" />
-              </button>
-            </div>}
+            {!emGrupo && !trash && <Segmentado rotulo="Visualização de perfis" className="modo-perfis"
+              itens={[false, true]} valor={grade} alterar={setGrade} icone={emGrade => emGrade ? LayoutGrid : ListIcon}
+              texto={emGrade => emGrade ? "Visualização em grade" : "Visualização em lista"} />}
           </div>
 
           <FiltrosDaLista id={id} aberto={aberto} tags={tags} filtrosDeTag={filtrosDeTag}

@@ -1,9 +1,10 @@
+import { Segmentado } from "../Segmentado";
 import { CampoBusca } from "../CampoBusca";
 import { useRef, useState } from "react";
 import { ArrowRight, Package, Plus, Trash2 } from "lucide-react";
 import { tema } from "../../lib/temaClocap";
 import { ModalDoPainel } from "../ModalDoPainel";
-import { Abas, Bloco, Campo, Metricas, RodapeSync, Selo, TabelaOperacao } from "./ui";
+import { Bloco, Campo, Metricas, RodapeSync, Selo, TabelaOperacao } from "./ui";
 import { moeda, type Produto, type TelaProps } from "./modelo";
 
 function Editor({ p, fechar, gravar }: { p: Produto; fechar: () => void; gravar: (p: Produto) => void }) {
@@ -25,7 +26,7 @@ function Editor({ p, fechar, gravar }: { p: Produto; fechar: () => void; gravar:
   return (
     <ModalDoPainel title={p.titulo} onClose={fechar} wide>
       <div className="corpo-modal grid gap-5">
-        <Abas itens={["Geral", "Variantes", "Imagens"]} valor={aba} alterar={tab} />
+        <Segmentado rotulo="Detalhes do produto" className="ui-abas-operacao" itens={["Geral", "Variantes", "Imagens"]} valor={aba} alterar={tab} />
         {aba === "Geral" && (
           <>
             {campo("titulo", "Título")}
@@ -108,7 +109,7 @@ export function Produtos({ dados, salvar, op }: TelaProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Abas itens={["Vitrine", "Checkout"]} valor={lado} alterar={trocar} />
+        <Segmentado rotulo="Origem dos produtos" className="ui-abas-operacao" itens={["Vitrine", "Checkout"]} valor={lado} alterar={trocar} />
         <CampoBusca rotulo="Buscar produto" valor={q} alterar={buscar} />
       </div>
       <p className="text-sm text-[#687080]">

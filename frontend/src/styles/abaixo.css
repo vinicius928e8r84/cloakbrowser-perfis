@@ -1,0 +1,55 @@
+.ui-abaixo {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ui-auxiliar) 52%, transparent) transparent;
+  scroll-padding-block: 5px;
+  touch-action: pan-y pinch-zoom;
+}
+.ui-abaixo > [data-cabecalho] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ui-painel);
+}
+.ui-abaixo.ui-popover { border-radius: 14px; }
+.ui-abaixo.ui-menu { background: var(--ui-painel); }
+.ui-abaixo.calendario { padding-block-start: 0; }
+.ui-abaixo.calendario header { padding-block: 8px; margin-block: 0 4px; }
+.ui-abaixo.calendario header :is(input, select) { flex-shrink: 1; }
+.ui-abaixo.calendario header input { min-width: 48px; }
+.data-rotulada { padding-bottom: var(--reserva-data, 0); }
+.seletor-do-topo > .ui-abaixo { width: min(384px, 100vw - 16px); }
+.ui-abaixo .lista-grupos .busca-painel { position: sticky; top: 0; z-index: 1; }
+.ui-navegacao { overscroll-behavior: contain; scrollbar-width: thin; }
+.ui-abaixo.ui-anexar { width: 180px; padding: 5px; z-index: 10000; }
+.ui-abaixo.arquivos-sessao { width: 320px; z-index: 10000; }
+@media (max-height: 855px) {
+  .ui-abaixo.calendario header { padding-block: 8px 6px; margin-bottom: 0; }
+}
+
+.calendario-interno {
+  box-shadow: none;
+  border-radius: var(--ui-raio);
+}
+.calendario .dias-semana { margin-bottom: 2px; }
+.calendario-interno .dias-calendario button {
+  max-width: 40px;
+  justify-self: center;
+}
+.ui-abaixo.calendario { scroll-padding-top: 74px; }
+.ui-abaixo.ui-avisos {
+  width: 380px;
+  z-index: 10000;
+  padding: 0;
+  font-size: 14px;
+  scroll-padding-top: 58px;
+}
+.ui-avisos > .corpo-modal { padding: 8px 16px; }
+.ui-avisos > .corpo-modal .linha-painel { text-align: left; }
+.ui-avisos .rodape-modal { padding: 12px 16px; }

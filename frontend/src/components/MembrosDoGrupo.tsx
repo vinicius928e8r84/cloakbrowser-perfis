@@ -91,7 +91,7 @@ export function MembrosDoGrupo({ group, members, subdivisions, onAdd, onClose }:
             {adding ? "Cancelar" : "Adicionar membro"}
           </button>
         </div>
-        {adding && <form className="grid min-w-0 grid-cols-1 gap-4" onSubmit={submit}>
+        {adding && <form data-expansao="" className="grid min-w-0 grid-cols-1 gap-4" onSubmit={submit}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={tema.rotulo}>E-mail<input className={tema.campo} type="email" required value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} /></label>
             <label className={tema.rotulo}>Papel na equipe<input className={tema.campo} value={role} onChange={(event) => setRole(event.target.value)} /></label>

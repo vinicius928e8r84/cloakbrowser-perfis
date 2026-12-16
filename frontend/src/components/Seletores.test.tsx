@@ -11,10 +11,10 @@ beforeEach(() => instalarListas());
 
 function pertoDaBorda(campo: HTMLElement) {
   vi.spyOn(campo, "getBoundingClientRect")
-    .mockReturnValue(new DOMRect(window.innerWidth - 108, window.innerHeight - 56, 100, 40));
+    .mockReturnValue(new DOMRect(window.innerWidth - 108, window.innerHeight - 138, 100, 40));
 }
 
-it("abre acima do campo junto à borda, sem deslocar o diálogo ou mudar o padding", () => {
+it("abre abaixo do campo e limita a altura ao espaço até a borda", () => {
   render(<dialog open style={{ overflowY: "auto", paddingBottom: 20 }}>
     <select aria-label="Grupo"><option>Um</option><option>Dois</option></select>
   </dialog>);
@@ -23,7 +23,7 @@ it("abre acima do campo junto à borda, sem deslocar o diálogo ou mudar o paddi
   pertoDaBorda(campo);
   fireEvent.click(campo);
   expect(within(dialogo).getByRole("listbox")).toHaveStyle({
-    top: "auto", bottom: "62px", width: "160px", left: window.innerWidth - 168 + "px",
+    top: window.innerHeight - 92 + "px", bottom: "auto", maxHeight: "84px", width: "160px", left: window.innerWidth - 168 + "px",
   });
   expect(dialogo.scrollTop).toBe(0);
   expect(dialogo).toHaveStyle({ paddingBottom: "20px" });
@@ -37,7 +37,7 @@ it("mantém a lista de meses dentro do calendário e fecha só a lista no primei
   pertoDaBorda(meses);
   fireEvent.click(meses);
   const lista = within(calendario).getByRole("listbox");
-  expect(lista).toHaveStyle({ bottom: "62px" });
+  expect(lista).toHaveStyle({ top: window.innerHeight - 92 + "px", bottom: "auto" });
   fireEvent.keyDown(meses, { key: "Escape" });
   expect(lista).not.toBeInTheDocument();
   expect(calendario).toBeVisible();
@@ -82,7 +82,7 @@ it("preserva a seleção nativa de vários itens", () => {
   expect(screen.getAllByRole("listbox")).toEqual([campo]);
 });
 
-it("abre a lista de loja acima, filtra e navega por teclado", () => {
+it("abre a lista de loja abaixo, filtra e navega por teclado", () => {
   const escolher = vi.fn();
   render(<PainelSeletorLoja campo="Moeda" resumo="BRL" bloqueado={false}>
     {(coincide, _, fechar) => <OpcoesSeletorLoja valor="BRL" lista={[["BRL", "Real"], ["EUR", "Euro"], ["USD", "Dólar"]]}
@@ -91,7 +91,7 @@ it("abre a lista de loja acima, filtra e navega por teclado", () => {
   const gatilho = screen.getByRole("button", { name: "Moeda: BRL" });
   pertoDaBorda(gatilho);
   fireEvent.keyDown(gatilho, { key: "ArrowDown" });
-  expect(screen.getByRole("group", { name: "Opções de Moeda" })).toHaveStyle({ bottom: "62px" });
+  expect(screen.getByRole("group", { name: "Opções de Moeda" })).toHaveStyle({ top: window.innerHeight - 92 + "px", bottom: "auto" });
   const busca = screen.getByRole("searchbox", { name: "Pesquisar moeda" });
   expect(busca).toHaveFocus();
   fireEvent.change(busca, { target: { value: "dolar" } });
@@ -142,4 +142,25 @@ it("cancela a nova conta sem fechar o formulário da despesa nem perder o rascun
   expect(conta).not.toBeInTheDocument();
   expect(fechar).not.toHaveBeenCalled();
   expect(screen.getByLabelText("Nome")).toHaveValue("Assinatura");
+});
+
+it("mantém o calendário e a lista de meses abaixo do campo mesmo quando a altura diminui", () => {
+  render(<CampoData rotulo="Prazo" valor="2026-05-03" onChange={vi.fn()} />);
+  const campo = screen.getByLabelText("Prazo");
+  vi.spyOn(campo, "getBoundingClientRect").mockReturnValue(new DOMRect(12, 300, 260, 40));
+  fireEvent.click(screen.getByRole("button", { name: "Calendário de Prazo" }));
+  const calendario = screen.getByRole("dialog");
+  expect(calendario).toHaveStyle({ top: "346px" });
+  const lista = within(calendario).getByRole("combobox");
+  vi.spyOn(lista, "getBoundingClientRect").mockReturnValue(new DOMRect(50, 355, 150, 32));
+  fireEvent.click(lista);
+  const painel = within(calendario).getByRole("listbox");
+  try {
+    vi.stubGlobal("innerHeight", 522);
+    fireEvent(window, new Event("resize"));
+    expect(painel).toHaveStyle({ top: "393px", maxHeight: "121px" });
+    expect(calendario).toHaveStyle({ top: "346px", maxHeight: "168px" });
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

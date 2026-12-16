@@ -1,8 +1,9 @@
+import { abrirAbaixo } from "../lib/abrirAbaixo";
 import { formatSize } from "../lib/profileFileSize";
 export { formatSize } from "../lib/profileFileSize";
 export { ProfileFilesSection } from "./ProfileFilesSection";
 import { Download, FileDown, FileText, FileUp, Folder, Loader2, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { api } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 import { capturarAnexos, processarAnexos, type DraftAttachment, type SelecaoAnexo } from "../lib/anexosDoPerfil";
@@ -120,8 +121,14 @@ export function ProfileFilesButton({
 }: ProfileFilesButtonProps) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const listaRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open || !triggerRef.current || !listaRef.current) return;
+    return abrirAbaixo(triggerRef.current, listaRef.current, { fim: true, fechar: () => setOpen(false) });
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -194,9 +201,9 @@ export function ProfileFilesButton({
         <div
           role="dialog"
           aria-label="Profile files"
-          className="ui-popover arquivos-sessao absolute right-0 top-full z-20 mt-1 w-80"
+          ref={listaRef} className="ui-popover arquivos-sessao"
         >
-          <div className="flex items-center justify-between border-b border-border px-3 py-2">
+          <div data-cabecalho className="flex items-center justify-between border-b border-border px-3 py-2">
             <span className="text-sm font-medium">Files for this profile</span>
             <button
               type="button"
@@ -225,7 +232,7 @@ export function ProfileFilesButton({
             </div>
           )}
 
-          <div className="max-h-64 overflow-y-auto">
+          <div className="arquivos-da-sessao">
             {files.length === 0 ? (
               <p className="px-3 py-4 text-xs text-gray-500">
                 No files yet. Upload one, drop it onto the screen, or download one in the browser.

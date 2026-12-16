@@ -41,6 +41,6 @@ export function CamposLancamento({ despesa = false, lojas, inicial, simbolo, ite
     <label className="min-[480px]:col-span-2"><span className="label">Descrição</span>
       <textarea name="descricao" defaultValue={item?.descricao} rows={2} className="input resize-y" />
     </label>
-    {despesa && item && <label className="flex items-center gap-2 min-[480px]:col-span-2"><input name="mensal" type="checkbox" defaultChecked={!!item?.diaMensal}/>Repetir mensalmente após cada pagamento</label>}
+    {despesa && item && <label className="flex items-center gap-2 min-[480px]:col-span-2"><input name="mensal" type="checkbox" role="switch" defaultChecked={!!item?.diaMensal}/>Repetir mensalmente após cada pagamento</label>}
   </div>;
 }

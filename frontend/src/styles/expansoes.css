@@ -1,0 +1,26 @@
+[data-rolagem-expansao] {
+  min-height: 0;
+  max-height: var(--altura-expansao);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 8px;
+}
+
+[data-rolagem-expansao]:focus-visible {
+  outline: 2px solid var(--ui-acao);
+  outline-offset: -2px;
+}
+
+:is(.editor-perfil .profile-edit-form, body) [data-rolagem-expansao] :is(button, input, select, textarea, summary, a[href]) {
+  scroll-margin-block: 4px;
+}
+
+dialog.modal-painel:has([data-rolagem-expansao]) [data-rodape-expansao] {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--ui-painel);
+}
+
+.faixa-tags [data-rolagem-expansao] { padding-bottom: 4px; }

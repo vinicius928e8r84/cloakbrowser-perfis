@@ -1,3 +1,4 @@
+import { Segmentado } from "./Segmentado";
 import { CampoBusca } from "./CampoBusca";
 import {
   DndContext,
@@ -259,10 +260,8 @@ export function QuadroDeTarefas({ grupo, gruposDosPerfis, perfis, usuarioId, onM
         </button>}
       </header>
       <div className="barra-painel">
-        <div className="segmentos">
-          <button aria-pressed={minhas} onClick={() => setMinhas(true)}>Minhas tarefas</button>
-          <button aria-pressed={!minhas} onClick={() => setMinhas(false)}>Todas as tarefas</button>
-        </div>
+        <Segmentado rotulo="Escopo das tarefas" itens={[true, false]} valor={minhas} alterar={setMinhas}
+          texto={pessoais => pessoais ? "Minhas tarefas" : "Todas as tarefas"} />
         <div className="acoes-painel">
           <button className={tema.botaoIcone} aria-label="Filtrar tarefas" title="Filtrar tarefas" aria-expanded={filtros} onClick={() => setFiltros(!filtros)}>
             <SlidersHorizontal size={16} className={filtros || Object.values(filtro).some(Boolean) ? "text-(--ui-link)" : ""} />
@@ -270,7 +269,7 @@ export function QuadroDeTarefas({ grupo, gruposDosPerfis, perfis, usuarioId, onM
           {onMetas && <button className={tema.botaoSecundario} onClick={onMetas}><Target size={16} />Ver metas</button>}
         </div>
       </div>
-      {filtros && <div className="filtros-tarefas">
+      {filtros && <div data-expansao="" className="filtros-tarefas">
         <CampoBusca rotulo="Pesquisar tarefas" dica="Buscar tarefas" valor={filtro.busca}
           alterar={busca => setFiltro({ ...filtro, busca })} />
         {!minhas && <select
@@ -292,17 +291,17 @@ export function QuadroDeTarefas({ grupo, gruposDosPerfis, perfis, usuarioId, onM
           {prioridades.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
         </select>
         <label>
-          <input type="checkbox" checked={filtro.soAtrasadas}
+          <input type="checkbox" role="switch" checked={filtro.soAtrasadas}
             onChange={(evento) => setFiltro({ ...filtro, soAtrasadas: evento.target.checked })} />
           Só atrasadas
         </label>
         <label>
-          <input type="checkbox" checked={mostrarCanceladas}
+          <input type="checkbox" role="switch" checked={mostrarCanceladas}
             onChange={(evento) => setMostrarCanceladas(evento.target.checked)} />
           Mostrar canceladas
         </label>
         <label>
-          <input type="checkbox" checked={!!temRevisao || revisao} disabled={temRevisao} onChange={e => setRevisao(e.target.checked)} />
+          <input type="checkbox" role="switch" checked={!!temRevisao || revisao} disabled={temRevisao} onChange={e => setRevisao(e.target.checked)} />
           Mostrar revisão
         </label>
       </div>}

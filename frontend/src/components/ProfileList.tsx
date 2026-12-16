@@ -69,7 +69,7 @@ function SortableProfileRow({ profile, selected, draggable, onSelect, marcada, i
       }`}
     >
       <div className="flex items-center gap-2">
-        {marcada !== undefined && <span aria-hidden="true">{marcada ? "☑" : "☐"}</span>}
+        {marcada !== undefined && <span className="ui-marca-selecao" aria-hidden="true" />}
         <StatusIndicator status={profile.status} />
         <span className="text-sm font-medium truncate">{profile.name}</span>
         {item && <EstadoNaLista item={item} />}

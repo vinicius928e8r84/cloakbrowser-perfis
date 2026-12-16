@@ -70,7 +70,7 @@ export function PaginaDaSessao({ perfil, voltar, editar, acoes, children }: Prop
         </section>
         {!lixeira && !travado && <section className="bloco-painel">
           <h2>Sessão</h2>
-          <div aria-label="Visualização" className="segmentos mt-4">
+          <div role="group" aria-label="Visualização" className="segmentos ui-segmentado mt-4">
             <span aria-current={perfil.viewer_mode !== "vnc"}>Neste Mac</span>
             <span aria-current={perfil.viewer_mode === "vnc"}>Remota</span>
           </div>

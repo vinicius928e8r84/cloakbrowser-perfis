@@ -4,7 +4,7 @@ import { useConfirmacao } from "./useConfirmacao";
 import { NotificacoesDoPainel } from "./NotificacoesDoPainel";
 import { useListaDePerfis } from "../hooks/useListaDePerfis";
 import type { AbaDoPerfil, EditorDePerfil, Destino } from "../lib/perfilEmEdicao";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, request, type Profile, type ProfileCreateData } from "../lib/api";
 import type { ItemDoLote } from "../lib/loteApi";
 import { SettingsPanel, type SettingsPanelProps } from "./SettingsPanel";
@@ -75,7 +75,8 @@ export function HomePerfis(props: HomePerfisProps) {
   const group = gruposAtivos || trash ? selecionada.grupo : "";
   const subdivision = gruposAtivos || trash ? selecionada.subdivisao : null;
   const [directIp, setDirectIp] = useState<string | null>(null);
-  const [notifications, setNotifications] = useState(false);
+  const [sino, mostrarAvisos] = useState<HTMLButtonElement | null>(null);
+  const fecharAvisos = useCallback(() => mostrarAvisos(null), []);
   const [tagEditor, setTagEditor] = useState<{ profileId?: string } | null>(null);
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
   const [descriptionId, setDescriptionId] = useState<string | null>(null);
@@ -255,14 +256,14 @@ export function HomePerfis(props: HomePerfisProps) {
           onPerfis={() => { navegar("Overview"); setGruposAtivos(false); }}
           direita={props.tools}
           onRecolher={() => window.innerWidth < 768 ? setMenuAberto(!menuAberto) : setRecolhida(!recolhida)}
-          onNotificacoes={() => setNotifications(!notifications)}
+          onNotificacoes={botao => mostrarAvisos(sino ? null : botao)}
           naoLidas={avisos.total + (props.notification ? 1 : 0)}
-          notificacoesAbertas={notifications}
+          notificacoesAbertas={!!sino}
           lixeira={{ quantidade: props.profiles.filter(p => p.archived_at).length, aberta: !props.ajustes && trash, onOpen: () => navegar("Overview", !trash || !!props.ajustes || !!props.editor || !!props.detalhe) }}
         />
         <SincronizarGrupos perfis={props.profiles} admin={administra} />
         {props.editor && message && <p role="alert" className="mx-6 text-sm text-red-700">{message}</p>}
-        {notifications && <NotificacoesDoPainel onTotal={avisos.receber} podeMarcar={!!conta.id} aviso={props.notification} onFechar={() => setNotifications(false)} />}
+        {sino && <NotificacoesDoPainel sino={sino} onTotal={avisos.receber} podeMarcar={!!conta.id} aviso={props.notification} onFechar={fecharAvisos} />}
 
         {props.ajustes && <main className="min-h-0 flex-1 overflow-y-auto bg-white">
           <SettingsPanel {...props.ajustes} onMinhaConta={conta ? () => setContaAberta(true) : undefined} inline onQuit={props.onQuit} totalPerfis={props.profiles.length} gerenciaSistema={administra}

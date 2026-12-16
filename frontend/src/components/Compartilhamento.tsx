@@ -107,7 +107,7 @@ export function Compartilhamento() {
           <input
             id="compartilhamento-ligado"
             aria-label="Usar o compartilhamento neste Mac" className="chave-membro"
-            type="checkbox"
+            type="checkbox" role="switch"
             checked={ligado}
             onChange={(e) => mudarOpcao(e.target.checked)}
           />

@@ -39,7 +39,7 @@ export function Amigos() {
       <button type="button" className={aberto ? tema.botaoSecundario : tema.botaoPrimario} aria-expanded={aberto}
         disabled={ocupado} onClick={() => setAberto(!aberto)}>{aberto ? "Cancelar" : "Adicionar amigo"}</button>
     </header>
-    {aberto && <form className="ui-bloco-ajuste space-y-4" onSubmit={enviar}>
+    {aberto && <form data-expansao="" className="ui-bloco-ajuste space-y-4" onSubmit={enviar}>
       <div className="dupla-campos">
         <label className={tema.rotulo}>Apelido do amigo<input className={tema.campo} required maxLength={120}
           value={apelido} onChange={e => setApelido(e.target.value)} /></label>

@@ -1,3 +1,4 @@
+import { Segmentado } from "./Segmentado";
 import { CampoBusca } from "./CampoBusca";
 import { ArrowRight, ArrowUpRight, Globe, Package, Palette, Plus, Store } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -33,9 +34,7 @@ function Cartoes({ lojas, editar }: { lojas: Loja[]; editar: Abrir }) {
   });
   return <>
     <div className="barra-painel">
-      <div className="segmentos">
-        {["Todas", "Prontas", "Rascunhos"].map(f => <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{f}</button>)}
-      </div>
+      <Segmentado rotulo="Situação das lojas" itens={["Todas", "Prontas", "Rascunhos"]} valor={filtro} alterar={setFiltro} />
       <CampoBusca rotulo="Buscar lojas" valor={busca} alterar={setBusca} />
     </div>
     <div className="grade-comercio">

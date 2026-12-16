@@ -1,0 +1,96 @@
+.ui-segmentado {
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  padding: 4px;
+  gap: 2px;
+  background: var(--ui-neutro);
+  border-radius: var(--ui-raio);
+}
+
+.segmentos.ui-segmentado > :is(button, span) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ui-tamanho-icone);
+  height: auto;
+  max-width: 100%;
+  padding: 5px 13px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: center;
+  border-radius: var(--ui-raio-icone);
+  color: var(--ui-auxiliar);
+  font-variant-numeric: tabular-nums;
+}
+
+.segmentos.ui-segmentado > button:enabled:hover {
+  color: var(--ui-texto);
+  background: color-mix(in srgb, var(--ui-painel) 55%, transparent);
+}
+
+.segmentos.ui-segmentado > :is(button, span):is([aria-selected=true], [aria-pressed=true], [aria-current=true]),
+.segmentos.ui-segmentado > button:enabled:hover:is([aria-selected=true], [aria-pressed=true]) {
+  color: var(--ui-texto);
+  background: var(--ui-painel);
+  box-shadow: 0 1px 3px rgb(12 20 34 / .1), 0 0 0 1px rgb(12 20 34 / .04);
+}
+
+.ui-segmentado > button:focus-visible {
+  outline: 2px solid var(--ui-acao);
+  outline-offset: 1px;
+}
+
+.ui-segmentado > button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.ui-segmentado.modo-perfis {
+  flex-wrap: nowrap;
+}
+
+.ui-segmentado.segmentos.modo-perfis > button {
+  width: var(--ui-tamanho-icone);
+  padding: 0;
+}
+
+.ui-segmentado.segmentos-niveis {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ui-segmentado.segmentos-niveis > button {
+  text-transform: capitalize;
+  padding-inline: 4px;
+}
+
+.ui-segmentado.segmentos-tipos > button {
+  padding-inline: 9px;
+  font-size: 12px;
+}
+
+@media (max-width: 650px) {
+  .ui-segmentado.segmentos > button {
+    padding-inline: 8px;
+  }
+
+  .ui-segmentado.segmentos-niveis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .filtros-perfis .segmentos.ui-segmentado > button {
+    padding-inline: clamp(4px, 1.9vw, 9px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-segmentado > button {
+    transition: background-color .14s, color .14s, box-shadow .14s;
+  }
+}

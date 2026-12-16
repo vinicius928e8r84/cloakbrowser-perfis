@@ -68,7 +68,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     expect(screen.getByLabelText("Plataforma")).toHaveValue("shopify");
     expect(screen.getByLabelText("Categoria")).toHaveValue("info");
     expect(screen.getByLabelText("Formato")).toHaveValue("checkout");
-    const usarPerfil = screen.getByRole("checkbox", { name: "Usar informações do perfil" });
+    const usarPerfil = screen.getByRole("switch", { name: "Usar informações do perfil" });
     expect(usarPerfil).toBeChecked();
     expect(screen.queryByLabelText("First Name")).toBeNull();
     expect(screen.queryByLabelText("Address")).toBeNull();
@@ -84,12 +84,12 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     expect(screen.getByLabelText("First Name")).toHaveValue("Nome da loja");
 
     fireEvent.change(screen.getByLabelText("Formato"), { target: { value: "vitrine" } });
-    expect(screen.queryByRole("checkbox", { name: "Usar informações do perfil" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Usar informações do perfil" })).toBeNull();
     expect(screen.getByText("Combinação reservada para uma etapa futura.")).toBeInTheDocument();
     expect(gerar).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Formato"), { target: { value: "checkout" } });
 
-    const padrao = screen.getByRole("checkbox", { name: "Padrão" });
+    const padrao = screen.getByRole("switch", { name: "Padrão" });
     const moeda = screen.getByRole("button", { name: /^Moeda: USD/ });
     expect(padrao).toBeChecked();
     expect(moeda).toBeDisabled();
@@ -119,7 +119,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     })) {
       fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } });
     }
-    const dadosDaLoja = screen.getByRole("checkbox", { name: "Dados da loja" });
+    const dadosDaLoja = screen.getByRole("switch", { name: "Dados da loja" });
     const dominio = screen.getByLabelText("Domínio");
     const email = screen.getByLabelText("E-mail");
     expect(dadosDaLoja).toBeChecked();
@@ -177,16 +177,16 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     fireEvent.click(screen.getByRole("checkbox", { name: "Brasil" }));
     expect(screen.getByRole("button", { name: "Mercado: Brasil" })).toBeTruthy();
     expect(screen.queryByRole("table", { name: "Produtos da loja" })).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "Padrão de produtos" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Padrão de produtos" })).toBeNull();
     const painelProdutos = screen.getByRole("button", { name: "Produtos" });
     fireEvent.click(painelProdutos);
-    const sync = screen.getByRole("checkbox", { name: "Sync" });
+    const sync = screen.getByRole("switch", { name: "Sync" });
     expect(sync).not.toBeChecked();
     fireEvent.click(sync);
     expect(sync).toBeChecked();
     expect(onSave).not.toHaveBeenCalled();
     const tabela = within(screen.getByRole("table", { name: "Produtos da loja" }));
-    const produtosPadrao = screen.getByRole("checkbox", { name: "Padrão de produtos" });
+    const produtosPadrao = screen.getByRole("switch", { name: "Padrão de produtos" });
     expect(produtosPadrao).toBeChecked();
     expect(tabela.getAllByRole("row")).toHaveLength(9);
     expect(tabela.getAllByRole("cell", { name: "Guia (individual)" })).toHaveLength(5);

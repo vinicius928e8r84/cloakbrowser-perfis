@@ -32,7 +32,7 @@ export function FiltrosDaLista({ aberto, id, tags, filtrosDeTag, onAlternarTag, 
 }) {
   return <div id={id} className="faixa-tags" inert={!aberto} aria-hidden={!aberto}>
     <div className="overflow-hidden">
-      <div role="group" aria-label="Filtrar perfis por tag" className="flex flex-wrap items-center gap-2 pt-3">
+      <div data-expansao={aberto ? "" : undefined} role="group" aria-label="Filtrar perfis por tag" className="flex flex-wrap items-center gap-2 pt-3">
         {nova && <button type="button" className="nova-tag" aria-haspopup="dialog" onClick={nova}>
           <Plus size={15} aria-hidden="true" /> Nova tag
         </button>}
