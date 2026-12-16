@@ -1,3 +1,4 @@
+import { exemploDeAbertura } from "../lib/exemploDeAbertura";
 import { CompartilharPerfil } from "./CompartilharPerfil";
 import { usePlano } from "../lib/planoDaConta";
 import { MenuDeAcoes } from "./MenuDeAcoes";
@@ -76,8 +77,9 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
   const result = proxyCheck?.proxy === profile.proxy ? proxyCheck?.result : undefined;
   const archived = Boolean(profile.archived_at);
   const locked = Boolean(profile.trava);
-  const running = profile.status === "running";
-  const automatico = running && profile.em_automacao;
+  const exemplo = exemploDeAbertura(profile);
+  const running = profile.status === "running" || exemplo === "Perfil aberto";
+  const automatico = (running && profile.em_automacao) || exemplo === "Agente abrindo o perfil";
 
   async function testProxy(mostrar = true) {
     const proxy = profile.proxy;
@@ -140,11 +142,11 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
           {!archived && (
             <button
               type="button"
-              disabled={locked || runningAction}
-              aria-label={`${automatico ? "Ver janela de" : running ? "Parar" : "Abrir"} ${profile.name}${automatico ? " (em automação)" : ""}`}
-              title={automatico ? "Ver janela da automação" : running ? "Fechar perfil" : "Abrir perfil"}
+              disabled={locked || runningAction || Boolean(exemplo)}
+              aria-label={exemplo ? exemplo + " · " + profile.name : `${automatico ? "Ver janela de" : running ? "Parar" : "Abrir"} ${profile.name}${automatico ? " (em automação)" : ""}`}
+              title={exemplo ? exemplo + " (demonstração)" : automatico ? "Ver janela da automação" : running ? "Fechar perfil" : "Abrir perfil"}
               onClick={() => void toggleRun()}
-              className="acionar-perfil" data-ativo={running || undefined}
+              className="acionar-perfil" data-ativo={running || automatico || undefined} data-exemplo={exemplo ? "" : undefined}
             >
               {automatico ? <Bot size={19} aria-hidden="true" /> : running ? <Power size={17} aria-hidden="true" /> : <Play fill="currentColor" size={15} aria-hidden="true" />}
             </button>
@@ -156,11 +158,11 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
                 {profile.name}
               </button>
             </div>
-            <time dateTime={profile.last_opened_at || undefined} title={profile.last_opened_at ? new Date(profile.last_opened_at).toLocaleString("pt-BR") : "Sem abertura registrada"}
+            {(exemplo || running) ? <span className="block text-[12px] text-(--ui-auxiliar)">{exemplo ?? (automatico ? "Em automação" : "Perfil aberto")}</span> : <time dateTime={profile.last_opened_at || undefined} title={profile.last_opened_at ? new Date(profile.last_opened_at).toLocaleString("pt-BR") : "Sem abertura registrada"}
               className="block text-[12px] text-[#717885]">
               {profile.last_opened_at ? new Date(profile.last_opened_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "Sem abertura registrada"}
               {locked ? " · Em uso em outro Mac" : ""}
-            </time>
+            </time>}
             <div className="detalhes-linha">
               {itemDoLote && <EstadoNaLista item={itemDoLote} />}
             </div>

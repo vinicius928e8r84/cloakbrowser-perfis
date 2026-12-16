@@ -49,8 +49,15 @@
   background: var(--ui-fundo);
 }
 
-.pagina-perfis .tabela-de-perfis :is(.conexao-perfil, .descricao-na-lista),
 .pagina-perfis .tabela-de-perfis td:nth-child(2) button.truncate {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.pagina-perfis .acionar-perfil svg.lucide-play { width: 17px; height: 17px; }
+.pagina-perfis .acionar-perfil[data-exemplo] { opacity: 1; }
+
+.pagina-perfis .tabela-de-perfis :is(.conexao-perfil, .descricao-na-lista) {
   font-size: var(--ui-texto-tabela);
   line-height: 20px;
 }
