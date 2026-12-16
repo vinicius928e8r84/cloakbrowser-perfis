@@ -57,7 +57,7 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, busca, nomes, p
       return <li key={m.email} title={m.email} className="ui-linha">
         {p ? acoes(p, podeRetirar ? () => void retirar(p, grupo) : undefined)
           : <span className="text-sm">{nomes.get(emailKey(m.email)) || m.email}</span>}
-        {nivel && <small>{rotulosDasPermissoes[nivel]}</small>}
+        {nivel && nivel !== "usar" && <small>{rotulosDasPermissoes[nivel]}</small>}
       </li>;
     })}</ul>;
   }
