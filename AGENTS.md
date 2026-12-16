@@ -1,5 +1,9 @@
 # Agent Instructions
 
+## Frontend
+
+Antes de criar ou alterar uma tela, consulte o [padrão aprovado do frontend](docs/padrao-frontend.md) e o Guia visual do painel. Reutilize o componente indicado para a mesma interação. Ao introduzir um padrão novo, registre o exemplo e onde ele é usado.
+
 ## Desenvolvimento no GitHub privado
 
 As tarefas do Codex e dos demais agentes começam na versão publicada de `pessoal/agentes/alteracoes-do-mac`. O remoto `pessoal` deve apontar para `aquilesneri/multilogin`.
