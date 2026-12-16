@@ -1,0 +1,27 @@
+[Unit]
+Description=Clocap Portal %i
+After=network.target
+ConditionPathExists=/etc/clocap-portal/%i
+
+[Service]
+Type=simple
+User=clocapweb
+Group=clocapweb
+WorkingDirectory=/opt/clocap-portal
+EnvironmentFile=/etc/clocap-portal/comum
+EnvironmentFile=/etc/clocap-portal/%i
+ExecCondition=/usr/bin/test %i = cliente -o %i = tailscale
+ExecStart=/opt/clocap-portal/venv/bin/python -m uvicorn backend.nuvem.app:servidor --factory --host 127.0.0.1 --port ${PORTA} --no-access-log --forwarded-allow-ips 127.0.0.1 --limit-concurrency 32
+UMask=0077
+Restart=on-failure
+RestartSec=5
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/clocap-portal
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
