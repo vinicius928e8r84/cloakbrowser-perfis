@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { Folder, UserPlus } from "lucide-react";
 import { adicionarPessoaAoGrupo, emailKey, retirarPessoaDoGrupo, type LocalGroups, type PermissaoDePerfis } from "../lib/localGroups";
 import { useConfirmacao } from "./useConfirmacao";
-import { usePlano } from "../lib/planoDaConta";
 import type { PessoaDoCrm } from "../lib/crmApi";
 import { tema } from "../lib/temaClocap";
 import { ModalDoPainel } from "./ModalDoPainel";
@@ -14,9 +13,10 @@ type Ator = { papel: string; id?: string; virtual?: boolean } | null;
 type Destino = { grupo: string; sub: string | null };
 type GrupoEncontrado = { nome: string; completo: boolean; membros: LocalGroups["members"][string] };
 
-export function GruposDaPaginaDePessoas({ perfis, local, grupos, busca, nomes, pessoas, ator, acoes }: {
+export function GruposDaPaginaDePessoas({ perfis, local, grupos, busca, nomes, pessoas, amigos, ator, podeAdicionar, acoes }: {
   perfis: Profile[]; grupos: GrupoEncontrado[]; busca: string; nomes: Map<string, string>;
-  local: LocalGroups; pessoas: PessoaDoCrm[]; ator: Ator; acoes: (p: PessoaDoCrm, retirar?: () => void) => ReactNode;
+  local: LocalGroups; pessoas: PessoaDoCrm[]; amigos: PessoaDoCrm[]; ator: Ator;
+  podeAdicionar: (grupo: string) => boolean; acoes: (p: PessoaDoCrm, retirar?: () => void) => ReactNode;
 }) {
   const [destino, escolher] = useState<Destino | null>(null);
   const [id, selecionar] = useState("");
@@ -26,22 +26,16 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, busca, nomes, p
   const [erro, avisar] = useState("");
   const { confirmar, dialogo } = useConfirmacao();
   const administrar = ator?.papel === "fundador";
-  const { grupos_de_convite } = usePlano();
-  const gerencia = (grupo: string) =>
-    (ator?.papel === "plus" || ator?.papel === "admin") && (grupos_de_convite ?? local.gruposGerenciados)?.includes(grupo);
   const contagem = contarPerfis(perfis, local);
-  const candidatas = destino ? pessoas.filter(p => {
-    if (!administrar && !["essencial", "operador", "leitor"].includes(p.papel)) return false;
-    if (!p.ativo || (p.id !== ator?.id && (p.papel === "fundador" ||
-        (p.papel === "admin" && (ator?.virtual || ator?.papel !== "fundador"))))) return false;
+  const candidatas = destino ? amigos.filter(p => {
     const membro = local.members[destino.grupo]?.find(m => emailKey(m.email) === emailKey(p.email));
-    return !membro || (p.papel === "plus" && destino.sub === null)
+    return !membro || (administrar && p.papel === "plus" && destino.sub === null)
       || (destino.sub === null ? membro.raiz === false : !membro.subgrupos?.includes(destino.sub));
   }) : [];
   const papel = candidatas.find(p => p.id === id)?.papel;
   const podeDelegar = administrar && destino?.sub === null && papel === "plus";
   function botao(grupo: string, sub: string | null) {
-    return (administrar || gerencia(grupo)) && <button type="button" className={sub ? tema.botaoIcone : `${tema.botaoIcone} adicionar-membro-grupo`}
+    return podeAdicionar(grupo) && <button type="button" className={sub ? tema.botaoIcone : `${tema.botaoIcone} adicionar-membro-grupo`}
       title="Adicionar membro"
       aria-label={`Adicionar membro em ${[grupo, sub].filter(Boolean).join(" / ")}`}
       onClick={() => { escolher({ grupo, sub }); selecionar(""); setGestao(false); setPermissao("ver"); avisar(""); }}>
@@ -52,7 +46,7 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, busca, nomes, p
     if (!lista.length) return <p className="mt-2 text-[13px] auxiliar-equipe">Nenhum membro nesta pasta.</p>;
     return <ul className="membros-do-grupo">{lista.map(m => {
       const p = pessoas.find(item => emailKey(item.email) === emailKey(m.email));
-      const podeRetirar = p && !sub && gerencia(grupo) && ["essencial", "operador", "leitor"].includes(p.papel);
+      const podeRetirar = p && !sub && podeAdicionar(grupo);
       return <li key={m.email} title={m.email} className="ui-linha">
         {p ? acoes(p, podeRetirar ? () => void retirar(p, grupo) : undefined)
           : <span className="text-sm">{nomes.get(emailKey(m.email)) || m.email}</span>}
@@ -120,10 +114,11 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, busca, nomes, p
               setGestao(local.members[destino.grupo]?.some(m =>
                 selecionada && emailKey(m.email) === emailKey(selecionada.email) && m.role === "Dono") ?? false);
             }}>
-              <option value="">{candidatas.length ? "Selecione um membro" : "Nenhum membro disponível"}</option>
+              <option value="">{candidatas.length ? "Selecione um amigo" : "Nenhum amigo disponível"}</option>
               {candidatas.map(p => <option value={p.id} key={p.id}>{p.nome} ({p.email})</option>)}
             </select>
           </label>
+          {!candidatas.length && <p className="text-sm">Adicione amigos em Configurações → Amigos.</p>}
           <PermissaoDosPerfis valor={permissao} mudar={setPermissao} papel={papel} pasta={!!destino.sub} />
           {podeDelegar && <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={gestao} onChange={e => setGestao(e.target.checked)} /> Pode gerenciar este grupo

@@ -49,7 +49,7 @@ export function SettingsPanel({ onClose, onSaved, inline, grupos, status, onQuit
   const [pasta, setPasta] = useState(false);
   const [secaoSelecionada, setSection] = useState<Section>(demonstraSoftwareAdmin ? "software" : "usuario");
   const { plano } = usePlano();
-  const permitidas = plano === "essencial" ? ["usuario", "faturamento", "software"] : ["usuario", "faturamento", "grupos", "amigos", "software"];
+  const permitidas = plano === "essencial" ? ["usuario", "faturamento", "amigos", "software"] : ["usuario", "faturamento", "grupos", "amigos", "software"];
   const section = gerenciaSistema || permitidas.includes(secaoSelecionada) ? secaoSelecionada : "usuario";
   const [compararPlanos, setCompararPlanos] = useState(false);
   const [current, setCurrent] = useState<ManagerSettings | null>(null);

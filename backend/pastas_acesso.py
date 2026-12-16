@@ -8,7 +8,7 @@ _CONFIGURACAO = (
     "/api/ia/chave", "/api/modelos", "/api/atualizacao", "/api/versao-combinada", "/api/aquecimento/listas",
 )
 _ESSENCIAL_BLOQUEADO = (
-    "/api/conexoes", "/api/operacoes", "/api/amigos", "/api/permissoes",
+    "/api/conexoes", "/api/operacoes", "/api/permissoes",
     "/api/pessoas/importar", "/api/profiles/attachments", "/api/evomi",
 )
 
@@ -43,7 +43,7 @@ def conferir_rota(conexao: HTTPConnection):
         if plano != "pro" and (caminho == "/api/publica" or caminho.startswith("/api/publica/")):
             raise HTTPException(403, "A API própria é exclusiva do plano Pro.")
         if plano == "essencial" and (
-            (caminho == "/api/pessoas" and metodo == "GET")
+            (caminho == "/api/pessoas" and metodo == "GET" and conexao.query_params.get("escopo") != "amigos")
             or any(caminho == prefixo or caminho.startswith(prefixo + "/") for prefixo in _ESSENCIAL_BLOQUEADO)
             or (caminho.startswith("/api/profiles/") and any(
                 trecho in caminho.split("/")[4:] for trecho in ("store-generation", "branding", "branding-images", "files", "file-folder")

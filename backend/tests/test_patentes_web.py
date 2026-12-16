@@ -1,4 +1,4 @@
-from backend.tests.apoio_crm import criar_pessoa, criar_primeiro_admin, criar_tarefa, entrar, sair
+from backend.tests.apoio_crm import amizade_aceita, criar_pessoa, criar_primeiro_admin, criar_tarefa, entrar, sair
 
 
 def test_contas_respeitam_o_escopo_de_perfis_e_tarefas(app_client, tmp_db):
@@ -8,6 +8,7 @@ def test_contas_respeitam_o_escopo_de_perfis_e_tarefas(app_client, tmp_db):
     plus = criar_pessoa(c, "Plus", "plus@example.test", "plus")
     essencial = criar_pessoa(c, "Essencial", "essencial@example.test", "essencial")
     membro = criar_pessoa(c, "Membro", "membro@example.test")
+    amizade_aceita(admin, plus, essencial, membro)
     externo = criar_pessoa(c, "Externo", "externo@example.test")
     for grupo in ("Equipe A", "Equipe B"):
         assert c.post("/api/grupos", json={"nome": grupo, "primeira": "Principal"}).status_code == 201

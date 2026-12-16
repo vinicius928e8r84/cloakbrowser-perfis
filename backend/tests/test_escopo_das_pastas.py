@@ -1,10 +1,11 @@
-from backend.tests.apoio_crm import criar_perfil, criar_pessoa, criar_primeiro_admin, criar_tarefa, entrar, sair
+from backend.tests.apoio_crm import amizade_aceita, criar_perfil, criar_pessoa, criar_primeiro_admin, criar_tarefa, entrar, sair
 
 
 def test_acesso_herdado_e_restrito_a_pasta(app_client):
-    criar_primeiro_admin(app_client)
+    admin = criar_primeiro_admin(app_client)
     geral = criar_pessoa(app_client, "Geral", "geral@example.test")
     norte = criar_pessoa(app_client, "Norte", "norte@example.test")
+    amizade_aceita(admin, geral, norte)
     destinos = ["Principal", "Norte", "Sul"]
     ids = [criar_perfil(app_client, nome) for nome in destinos]
     foto = app_client.get("/api/grupos").json()
@@ -38,6 +39,7 @@ def test_permissoes_de_perfis_do_grupo_e_da_pasta(app_client):
     admin = criar_primeiro_admin(app_client)
     operador = criar_pessoa(app_client, "Operador", "operador@example.test")
     leitor = criar_pessoa(app_client, "Leitor", "leitor@example.test", papel="leitor")
+    amizade_aceita(admin, operador, leitor)
     ids = [criar_perfil(app_client, nome) for nome in ("Norte", "Sul", "Fora")]
     foto = app_client.get("/api/grupos").json()
     dados = foto["dados"]

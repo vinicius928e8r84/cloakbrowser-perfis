@@ -4,6 +4,7 @@ from starlette.testclient import TestClient
 
 from backend.tests.apoio_crm import (
     SENHA,
+    amizade_aceita,
     criar_perfil,
     criar_pessoa,
     criar_primeiro_admin,
@@ -17,6 +18,7 @@ def _montar(app_client: TestClient) -> dict:
     admin = criar_primeiro_admin(app_client)
     operador = criar_pessoa(app_client, "Operador Um", "operador@exemplo.com")
     leitor = criar_pessoa(app_client, "Leitor Um", "leitor@exemplo.com", papel="leitor")
+    amizade_aceita(admin, operador)
     return {"admin": admin, "operador": operador, "leitor": leitor}
 
 
@@ -81,8 +83,9 @@ def test_responsavel_ve_a_tarefa_sem_vinculo(app_client: TestClient):
 
 
 def test_link_para_perfil_sem_acesso_da_403(app_client: TestClient):
-    _montar(app_client)
+    contas = _montar(app_client)
     plus = criar_pessoa(app_client, "Plus", "plus@exemplo.com", "plus")
+    amizade_aceita(contas["admin"], plus)
     perfil = criar_perfil(app_client, "Perfil fechado")
     assert app_client.post("/api/grupos", json={"nome": "Equipe", "primeira": "Principal"}).is_success
     assert app_client.post("/api/grupos/membros", json={
@@ -118,6 +121,7 @@ def test_dono_do_perfil_administra_o_acesso(app_client: TestClient):
         json={"nome": "Pessoa Tres", "email": "pessoa.tres@exemplo.com", "papel": "operador",
               "senha": SENHA},
     ).json()
+    amizade_aceita(titular, outro)
     perfil = criar_perfil(app_client, "Perfil pessoal")
     assert app_client.patch(
         f"/api/profiles/{perfil}/dono", json={"owner_person_id": titular["id"]}

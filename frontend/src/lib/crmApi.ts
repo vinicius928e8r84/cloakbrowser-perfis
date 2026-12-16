@@ -167,6 +167,8 @@ function normalizarTarefa(dados: DetalheRecebido): TarefaCompleta {
   };
 }
 
+export const amizadesAlteradas = "clocap:amizades-alteradas";
+
 export const crmApi = {
   listarTarefas: (filtros: FiltrosDasTarefas = {}) =>
     request<{ itens: Tarefa[] }>(`/api/tarefas${comFiltros(filtros)}`),
@@ -198,7 +200,8 @@ export const crmApi = {
     `/api/tarefas/${encodeURIComponent(id)}/eventos`,
     { method: "POST", body: JSON.stringify({ texto }) },
   ).then(eventoRecebido),
-  listarPessoas: () => request<{ itens: PessoaDoCrm[] }>(`/api/pessoas`),
+  listarPessoas: (escopo?: "amigos" | "membros") => request<{ itens: PessoaDoCrm[] }>(
+    escopo ? `/api/pessoas?escopo=${escopo}` : "/api/pessoas"),
   listarEquipes: () => request<{ itens: EquipeResumo[] }>("/api/equipes"),
   listarMetas: () => request<{ itens: MetaDoCrm[] }>(`/api/metas`),
   criarMeta: (dados: {

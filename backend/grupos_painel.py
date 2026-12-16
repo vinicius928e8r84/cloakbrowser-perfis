@@ -16,7 +16,7 @@ from .grupos_schema import Alteracao, DestinoDePessoa, Grupos
 from .subdivisoes_perfis import obter_destino
 
 from .crm_gestao_routes import proteger_conta
-from . import acesso_perfis, crm_erros, crm_identidade, database, pessoas, pasta_pessoal, planos
+from . import acesso_perfis, amigos, crm_erros, crm_identidade, database, pessoas, pasta_pessoal, planos
 
 router = APIRouter(prefix="/api/grupos")
 GERAL = "Geral"
@@ -60,7 +60,7 @@ def _membros(conn: sqlite3.Connection, dados: Grupos, ids: dict[str, str], agora
             else:
                 raise crm_erros.Invalido("Cadastre o membro antes de associá-lo ao grupo.")
     anteriores = {tuple(r) for r in conn.execute("SELECT equipe_id, pessoa_id FROM team_members")}
-    for pid in {pid for _, pid in anteriores ^ membros}:
+    for pid in {pid for _, pid in anteriores - membros}:
         if pid != ator.get("id"):
             proteger_conta(ator, pessoas.obter(conn, pid))
     pendentes = {tuple(r) for r in conn.execute("SELECT equipe_id, contato_id FROM team_contacts")}
@@ -69,6 +69,7 @@ def _membros(conn: sqlite3.Connection, dados: Grupos, ids: dict[str, str], agora
     for equipe, pessoa in membros - anteriores:
         if ator["papel"] != "fundador" and equipe not in acesso_perfis.grupos_para_convite(conn, ator):
             raise crm_erros.Proibido("Associe membros somente aos grupos que você gerencia.")
+        amigos.exigir_amizade(conn, ator, pessoa, permite_proprio=True)
         planos.conferir_equipe(conn, equipe, pessoa)
         conn.execute("INSERT INTO team_members (equipe_id, pessoa_id, criado_em) VALUES (?, ?, ?)",
                      (equipe, pessoa, agora))
@@ -160,16 +161,13 @@ def adicionar_membro(destino: DestinoDePessoa, pessoa: Pessoa):
             ):
                 raise crm_erros.Proibido("Adicione pessoas somente aos grupos que você gerencia.")
             alvo = pessoas.obter(conn, destino.pessoa_id)
-            if not acesso_perfis.e_admin(pessoa) and alvo["papel"] not in ("essencial", "operador", "leitor"):
-                raise crm_erros.Proibido("Admin ou Usuário Pro deve adicionar esse tipo de conta.")
             if not alvo["ativo"]:
                 raise crm_erros.Invalido("Esta pessoa está inativa.")
             if alvo["papel"] == "leitor" and destino.permissao_perfis not in (None, "ver"):
                 raise crm_erros.Invalido("Uma conta Leitor só pode visualizar os perfis.")
             if destino.gerenciar is not None and (destino.subgrupo is not None or alvo["papel"] != "plus"):
                 raise crm_erros.Invalido("A gestão só pode ser delegada a uma conta Plus na raiz do grupo.")
-            if destino.pessoa_id != pessoa.get("id"):
-                proteger_conta(pessoa, alvo)
+            amigos.exigir_amizade(conn, pessoa, alvo["id"], permite_proprio=True)
             agora = datetime.datetime.now(datetime.timezone.utc).isoformat()
             grupo = conn.execute("""
                 SELECT t.id, l.subdivisoes FROM teams t LEFT JOIN team_layout l ON l.equipe_id=t.id
@@ -195,10 +193,9 @@ def remover_membro_plus(grupo: str, pessoa_id: str, pessoa: Pessoa):
     with crm_erros.traduzindo(), database.get_db() as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         equipe = next((eid for eid, nome in acesso_perfis.grupos_para_convite(conn, pessoa).items() if nome == grupo), None)
-        alvo = pessoas.obter(conn, pessoa_id)
-        if not equipe or alvo["papel"] not in ("essencial", "operador", "leitor"):
+        if not equipe:
             raise crm_erros.Proibido("Você só pode remover membros dos grupos que gerencia.")
-        conn.execute("DELETE FROM team_members WHERE equipe_id=? AND pessoa_id=?", (equipe, pessoa_id))
+        conn.execute("DELETE FROM team_members WHERE equipe_id=? AND pessoa_id=? AND papel!='dono'", (equipe, pessoa_id))
     return ler(Response(), pessoa)
 
 
@@ -230,13 +227,15 @@ class AcaoNaPasta(BaseModel):
     destino: tuple[str, str] | None = None
 
 
-def _remover_vinculo(conn, equipe, pedido, ator):
+def _remover_vinculo(conn, equipe, pedido):
     email = pessoas.normalizar_email(pedido.email)
     pessoa = conn.execute("SELECT id FROM people WHERE email=?", (email,)).fetchone()
     if pessoa:
         pid = pessoa[0]
-        if pid != ator["id"]:
-            proteger_conta(ator, pessoas.obter(conn, pid))
+        if pedido.sub is None and conn.execute("""
+            SELECT 1 FROM team_members WHERE equipe_id=? AND pessoa_id=? AND papel='dono'
+        """, (equipe, pid)).fetchone():
+            raise crm_erros.Proibido("Transfira a gestão do grupo antes de remover o dono.")
         if pedido.sub is None:
             conn.execute("UPDATE team_members SET raiz=0, permissao_perfis=NULL WHERE equipe_id=? AND pessoa_id=?", (equipe, pid))
         else:
@@ -253,7 +252,7 @@ def alterar_pasta(conn, pedido, dados, equipe, ator):
     grupo, sub = pedido.grupo, pedido.sub
     subs = dados["subdivisions"].get(grupo, [])
     if pedido.acao == "remover":
-        _remover_vinculo(conn, equipe, pedido, ator)
+        _remover_vinculo(conn, equipe, pedido)
         return
     nome = pedido.nome.strip()
     if pedido.acao == "editar":

@@ -28,13 +28,14 @@ function DialogoDaPasta({ grupo, sub, acao, fechar }: Props & { acao: Acao; fech
   const [destino, setDestino] = useState("");
   const [pessoa, setPessoa] = useState("");
   const [permissao, setPermissao] = useState<PermissaoDePerfis>("ver");
+  const [amigos, setAmigos] = useState<PessoaDoCrm[]>([]);
   const [pessoas, setPessoas] = useState<PessoaDoCrm[]>([]);
   const [ocupado, aguardar] = useState(false);
   const [erro, avisar] = useState("");
   const dados = readGroups();
   const lista = dados.members[grupo] ?? [];
   const membros = lista.filter(m => sub ? m.subgrupos?.includes(sub) || m.raiz !== false : m.raiz !== false);
-  const disponiveis = pessoas.filter(p => p.ativo && !lista.some(m => m.email.toLowerCase() === p.email.toLowerCase()
+  const disponiveis = amigos.filter(p => p.ativo && !lista.some(m => m.email.toLowerCase() === p.email.toLowerCase()
     && (sub ? m.subgrupos?.includes(sub) : m.raiz !== false)));
   const papel = disponiveis.find(p => p.id === pessoa)?.papel;
   const titulo = acao === "membros" ? "Adicionar membro" : (acao === "editar" ? "Editar " : "Excluir ") + (sub ? "pasta" : "grupo");
@@ -44,7 +45,12 @@ function DialogoDaPasta({ grupo, sub, acao, fechar }: Props & { acao: Acao; fech
   useEffect(() => {
     if (acao !== "membros") return;
     let ativo = true;
-    crmApi.listarPessoas().then(({ itens }) => { if (ativo) setPessoas(itens); })
+    Promise.all([crmApi.listarPessoas("amigos"), crmApi.listarPessoas("membros")])
+      .then(([amizades, vinculados]) => {
+        if (!ativo) return;
+        setAmigos(amizades.itens);
+        setPessoas(vinculados.itens);
+      })
       .catch(e => { if (ativo) avisar(e.message); });
     return () => { ativo = false; };
   }, [acao]);
@@ -74,19 +80,20 @@ function DialogoDaPasta({ grupo, sub, acao, fechar }: Props & { acao: Acao; fech
         </>}
         {acao === "membros" && <>
           <label className={tema.rotulo}>Pessoa<select required className={tema.campo} value={pessoa} onChange={e => { setPessoa(e.target.value); setPermissao("ver"); }}>
-            <option value="">{disponiveis.length ? "Selecione uma pessoa" : "Nenhuma pessoa disponível"}</option>
+            <option value="">{disponiveis.length ? "Selecione um amigo" : "Nenhum amigo disponível"}</option>
             {disponiveis.map(p => <option key={p.id} value={p.id}>{p.nome} ({p.email})</option>)}
           </select></label>
+          {!disponiveis.length && <p className="ui-contexto-ajuste">Adicione amigos em Configurações → Amigos.</p>}
           <PermissaoDosPerfis valor={permissao} mudar={setPermissao} papel={papel} pasta={!!sub} />
           <section className="space-y-2"><h3 className="ui-subtitulo-ajuste">Membros atuais</h3>
             {!membros.length && <p className="ui-contexto-ajuste">Nenhum membro.</p>}
             {!!membros.length && <div className="ui-lista">
               {membros.map(m => {
-                const nomeDoMembro = pessoas.find(p => p.email === m.email)?.nome || m.email;
+                const nomeDoMembro = [...pessoas, ...amigos].find(p => p.email === m.email)?.nome || m.email;
                 const herdado = sub && m.raiz !== false && !m.subgrupos?.includes(sub);
                 return <div key={m.email} className="ui-linha justify-between">
                   <span className="min-w-0 break-all">{nomeDoMembro}</span>
-                  {!herdado && <MenuDeAcoes rotulo={"Opções de " + nomeDoMembro} desativado={ocupado} itens={[
+                  {!herdado && (sub || m.role !== "Dono") && <MenuDeAcoes rotulo={"Opções de " + nomeDoMembro} desativado={ocupado} itens={[
                     { title: "Remover", icon: Trash2, perigo: true,
                       action: () => executar(() => gerenciarPasta({ grupo, sub, acao: "remover", email: m.email })) },
                   ]} />}

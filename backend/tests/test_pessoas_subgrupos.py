@@ -1,9 +1,10 @@
-from backend.tests.apoio_crm import criar_pessoa, criar_primeiro_admin, entrar, sair
+from backend.tests.apoio_crm import amizade_aceita, criar_pessoa, criar_primeiro_admin, entrar, sair
 
 
 def test_adicionar_pessoa_no_grupo_e_subgrupos(app_client):
-    criar_primeiro_admin(app_client)
+    admin = criar_primeiro_admin(app_client)
     pessoa = criar_pessoa(app_client, "Operador", "operador@example.test")
+    amizade_aceita(admin, pessoa)
     inicial = app_client.get("/api/grupos").json()
     inicial["dados"]["groups"].extend(["Loja", "Geral"])
     inicial["dados"]["subdivisions"]["Geral"] = ["Principal"]

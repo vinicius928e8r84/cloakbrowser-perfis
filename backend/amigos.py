@@ -3,7 +3,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from . import crm_identidade, database, pessoas
+from . import crm_identidade, crm_erros, database, pessoas
 
 router = APIRouter(prefix="/api/amigos")
 
@@ -31,6 +31,22 @@ def listar(conn, usuario):
     for linha in linhas:
         resultado[linha["grupo"]].append({campo: linha[campo] for campo in ("id", "nome", "email")})
     return resultado
+
+
+def ids_aceitos(conn, usuario):
+    return {r[0] for r in conn.execute("""
+        SELECT p.id FROM amizades a JOIN people p
+          ON p.id = CASE WHEN a.remetente = :id THEN a.destinatario ELSE a.remetente END
+        WHERE a.aceita = 1 AND p.ativo = 1 AND :id IN (a.remetente, a.destinatario)
+    """, {"id": usuario})}
+
+
+def exigir_amizade(conn, ator, alvo_id, *, permite_proprio=False):
+    if not ator.get("virtual") and (
+        (permite_proprio and ator["id"] == alvo_id) or alvo_id in ids_aceitos(conn, ator["id"])
+    ):
+        return
+    raise crm_erros.Proibido("Adicione a pessoa em Configurações → Amigos e aguarde a aceitação.")
 
 
 def conta(pessoa):
