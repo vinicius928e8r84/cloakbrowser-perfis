@@ -2,24 +2,26 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useAtualizacao } from "../hooks/useAtualizacao";
 import { atualizacaoApi, type ParteDaAtualizacao } from "../lib/atualizacaoApi";
+import { tema } from "../lib/temaClocap";
+import { CartaoDeAtualizacao } from "./CartaoDeAtualizacao";
 
 const INTERVALO_MS = 5000;
 
 const COR_DA_FASE: Record<ParteDaAtualizacao["fase"], string> = {
-  em_dia: "text-green-400",
-  baixando: "text-accent",
-  pronta: "text-accent",
-  aplicando: "text-accent",
-  erro: "text-red-400",
-  indisponivel: "text-amber-400",
-  sem_chave: "text-amber-400",
+  em_dia: "text-(--ui-sucesso)",
+  baixando: "text-(--ui-link)",
+  pronta: "text-(--ui-link)",
+  aplicando: "text-(--ui-link)",
+  erro: "text-(--ui-destrutivo)",
+  indisponivel: "text-(--ui-alerta)",
+  sem_chave: "text-(--ui-alerta)",
 };
 
 function Parte({ nome, parte }: { nome: string; parte: ParteDaAtualizacao }) {
   const texto = parte.mensagem || "Em dia.";
   return (
-    <p role="status" data-fase={parte.fase} className={`text-xs ${COR_DA_FASE[parte.fase]}`}>
-      <span className="text-gray-500">{nome}: </span>
+    <p role="status" data-fase={parte.fase} className={`text-sm/5 [overflow-wrap:anywhere] ${COR_DA_FASE[parte.fase]}`}>
+      <span className="text-(--ui-texto)">{nome}: </span>
       {texto}
     </p>
   );
@@ -51,36 +53,26 @@ export function AtualizacaoAutomatica() {
   if (!estado) return null;
 
   return (
-    <div className="ui-lista ui-conteudo-ajuste space-y-2">
-      <h3 className="text-sm font-semibold">Atualização automática</h3>
-      <label className="flex items-center gap-2 text-sm" htmlFor="atualizacao-automatica">
-        <input
-          id="atualizacao-automatica"
-          type="checkbox" role="switch"
-          checked={estado.automatica}
-          onChange={(e) => agir(() => atualizacaoApi.gravar(e.target.checked))}
-        />
-        <span>Atualizar este Mac sozinho</span>
-      </label>
-      <p className="text-xs text-gray-500">
-        O Manager confere de tempos em tempos se há versão nova, baixa, confere o SHA-256 e a integridade do app, e
-        só troca quando nenhum perfil está aberto. O navegador segue a versão combinada.
-      </p>
+    <CartaoDeAtualizacao ligada={estado.automatica} mudar={valor => void agir(() => atualizacaoApi.gravar(valor))}
+      rotulo="Atualizar este Mac sozinho"
+      descricao="O Manager confere de tempos em tempos se há versão nova, baixa, confere o SHA-256 e a integridade do app, e só troca quando nenhum perfil está aberto. O navegador segue a versão combinada.">
       {estado.automatica && (
         <>
-          <Parte nome="Manager" parte={estado.manager} />
-          <Parte nome="Navegador" parte={estado.navegador} />
-          <button onClick={conferir} disabled={conferindo} className="btn-secondary flex items-center gap-1.5">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <Parte nome="Manager" parte={estado.manager} />
+            <Parte nome="Navegador" parte={estado.navegador} />
+          </div>
+          <button onClick={conferir} disabled={conferindo} type="button" className={`${tema.botaoSecundario} justify-self-start`}>
             {conferindo && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>Conferir agora</span>
           </button>
         </>
       )}
       {erro && (
-        <p role="alert" className="text-xs text-red-400">
+        <p role="alert" className="text-sm/5 text-(--ui-destrutivo)">
           {erro}
         </p>
       )}
-    </div>
+    </CartaoDeAtualizacao>
   );
 }

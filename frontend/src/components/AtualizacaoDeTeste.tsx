@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { tema } from "../lib/temaClocap";
+import { CartaoDeAtualizacao } from "./CartaoDeAtualizacao";
 
 const PREFERENCIA = "clocap.previa.atualizacao-automatica";
 const NOVA_VERSAO = "1.1.0";
@@ -29,26 +30,18 @@ export function AtualizacaoDeTeste({ aoInstalar }: { aoInstalar: (versao: string
     return () => window.clearTimeout(espera);
   }, [aoInstalar, fase]);
 
-  return <div className="ui-lista">
-    <label className="ui-opcao-ajuste">
-      <span className="flex-1">
-        Atualização automática
-        <small className="ui-contexto-ajuste">Simulação na prévia web</small>
-      </span>
-      <input aria-label="Atualização automática" className="chave-membro" type="checkbox" role="switch"
-        disabled={emAndamento} checked={automatica} onChange={evento => {
-          const ligado = evento.target.checked;
-          sessionStorage.setItem(PREFERENCIA, ligado ? "ligada" : "desligada");
-          definirAutomatica(ligado);
-        }} />
-    </label>
-    {automatica && <div className="ui-linha flex flex-wrap gap-2">
+  return <CartaoDeAtualizacao ligada={automatica} bloqueada={emAndamento} descricao="Simulação na prévia web"
+    mudar={ligada => {
+      sessionStorage.setItem(PREFERENCIA, ligada ? "ligada" : "desligada");
+      definirAutomatica(ligada);
+    }}>
+    {automatica && <div className="flex flex-wrap items-center gap-(--ui-espaco-acao)">
       {fase === "disponivel" ? <>
-        <span className="flex-1">Versão {NOVA_VERSAO} disponível<small>Versão fictícia para teste</small></span>
+        <span className="flex-1">Versão {NOVA_VERSAO} disponível<small className="ui-contexto-ajuste">Versão fictícia para teste</small></span>
         <button type="button" className={tema.botaoSecundario} onClick={() => definirFase("baixando")}>
           <Download size={16} aria-hidden="true" /> Baixar e reinstalar
         </button>
       </> : <span role="status">{mensagens[fase]}</span>}
     </div>}
-  </div>;
+  </CartaoDeAtualizacao>;
 }

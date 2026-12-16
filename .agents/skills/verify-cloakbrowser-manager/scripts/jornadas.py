@@ -12,6 +12,7 @@ from jornada_shopify_2fa import shopify_2fa
 from jornada_expiracao_usuario import expiracao_usuario
 from jornada_processos_web import processos_web
 from jornada_permissoes_de_membros import permissoes_de_membros
+from jornada_software import cartao_de_atualizacao
 
 ABRIR_PERFIL_MS = 180_000
 TELA_MS = 15_000
@@ -326,6 +327,7 @@ def cloud_api(j):
 
 
 PASSOS = {
+    "cartao-de-atualizacao": cartao_de_atualizacao,
     "permissoes-de-membros": permissoes_de_membros,
     "expiracao-usuario": expiracao_usuario,
     "processos-web": processos_web,
