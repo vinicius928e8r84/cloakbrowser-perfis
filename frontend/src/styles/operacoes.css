@@ -51,6 +51,7 @@
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
+  background: var(--ui-painel);
   border: 1px solid var(--ui-borda);
   border-radius: var(--ui-raio);
   scrollbar-width: thin;
@@ -66,24 +67,19 @@
   width: 100%;
   white-space: nowrap;
   overflow-wrap: normal;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
   color: var(--ui-rotulo);
 }
 
-.ui-tabela-operacao :is(th, td) {
-  padding: 10px 12px;
+.ui-tabela-operacao > table > :is(thead, tbody) > tr > :is(th, td) {
+  padding: 3px var(--ui-espaco-campo);
 }
 
 .ui-desempenho .ui-tabela-operacao :is(th, td) {
-  padding-inline: 8px;
+  padding-inline: var(--ui-espaco-acao);
 }
 
 .ui-tabela-operacao thead th {
   background: var(--ui-neutro);
-  font-weight: 600;
-  color: var(--ui-rotulo);
-  font-size: 12px;
 }
 
 .ui-tabela-operacao tbody tr {

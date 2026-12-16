@@ -27,11 +27,11 @@ export function ResultadoDaExtensaoPorPerfil({
         <p className="font-medium">
           {rotulo}: {resultados.length - faltaram} feito(s){faltaram > 0 && `, ${faltaram} sem a mudança`}
         </p>
-        {resultados.map((resultado) => (
-          <p key={resultado.profile_id} className={resultado.result === "falhou" ? "text-red-400" : resultado.result === "pulado" ? "text-amber-400" : undefined}>
+        <ul className="lista-de-resultados">{resultados.map((resultado) => (
+          <li key={resultado.profile_id} className={resultado.result === "falhou" ? "text-red-400" : resultado.result === "pulado" ? "text-amber-400" : undefined}>
             {resultado.result === "pulado" ? "🔒" : resultado.result === "falhou" ? "⚠️" : "✅"} {nome(resultado.profile_id)} · {resultado.mensagem}
-          </p>
-        ))}
+          </li>
+        ))}</ul>
       </div>
       {faltaram > 0 && <footer className="rodape-modal">
         <button type="button" className="btn-secondary" disabled={ocupado} onClick={onFechar}>

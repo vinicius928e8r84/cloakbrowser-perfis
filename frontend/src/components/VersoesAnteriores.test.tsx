@@ -83,7 +83,8 @@ describe("Versões anteriores", () => {
   it("avisa na confirmação que a mudança não salva da tela se perde", async () => {
     abrir();
     await screen.findByDisplayValue("wikipedia.org");
-    fireEvent.click(screen.getByRole("button", { name: "Tirar bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opções de bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar da lista" }));
     fireEvent.click(screen.getByRole("button", { name: "Versões anteriores" }));
     const painel = await screen.findByRole("complementary", { name: "Versões anteriores" });
 

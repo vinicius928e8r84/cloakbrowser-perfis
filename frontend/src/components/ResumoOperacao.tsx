@@ -149,11 +149,11 @@ function ResumoOperacao({ op, codigo, periodo, aba, selecionar }: { op: Operacao
     definir(atualizado);
   }
   return <Caixa socioIds={base.socioIds ?? base.socios.map((_,i) => "socio-" + i)} socios={base.socios} percentuais={base.percentuais ?? (demo && base.socios.join("|") === "Marina|Rafael" ? [50, 50] : [])} salvarSocios={salvarSocios} moeda={moeda} simbolo={simbolo} lojas={catalogo.pool} operacao={op.id} demo={demo} periodo={periodo} aba={aba} selecionar={selecionar} checkout={<Bloco titulo="Vendas por checkout">
-          {catalogo.pool.length ? <TabelaOperacao nome="Vendas por loja"><table aria-label="Vendas por checkout" className="w-full text-right text-xs tabular-nums">
-            <thead className="text-slate-600"><tr><th className="p-2 text-left">Loja checkout</th><th className="p-2">Faturamento</th><th className="p-2">Unidades vendidas</th></tr></thead>
+          {catalogo.pool.length ? <TabelaOperacao nome="Vendas por loja"><table aria-label="Vendas por checkout" className="w-full text-right">
+            <thead><tr><th scope="col" className="text-left">Loja checkout</th><th scope="col" className="text-right">Faturamento</th><th scope="col" className="text-right">Unidades vendidas</th></tr></thead>
             <tbody>{catalogo.pool.map(loja => { const venda = dados.checkouts?.[loja]; return <tr key={loja} className="border-t border-slate-100">
-              <th scope="row" className="p-2 text-left font-medium">{loja} {catalogo.ativo === loja && <Selo cor="verde">Ativo</Selo>}</th>
-              <td className="p-2">{venda?.faturamento != null ? moeda(venda.faturamento) : "—"}</td><td className="p-2">{quantidade(venda?.unidades)}</td>
+              <th scope="row" className="text-left font-medium">{loja} {catalogo.ativo === loja && <Selo cor="verde">Ativo</Selo>}</th>
+              <td>{venda?.faturamento != null ? moeda(venda.faturamento) : "—"}</td><td>{quantidade(venda?.unidades)}</td>
             </tr>; })}</tbody></table></TabelaOperacao> : <p>Nenhum checkout cadastrado.</p>}
         </Bloco>}>
     <div className="ui-lista">
@@ -187,22 +187,22 @@ function ResumoOperacao({ op, codigo, periodo, aba, selecionar }: { op: Operacao
             </section>
           </div>
           <div className="min-w-0 space-y-4">
-            <Bloco titulo="Produtos mais vendidos">{produtos.length ? <TabelaOperacao nome="Desempenho por produto"><table aria-label="Produtos mais vendidos" className="w-full text-right text-xs tabular-nums">
-              <thead className="text-slate-600"><tr>{["Produto", "Unidades", "Preço", "Custo", "Lucro unitário", "Faturamento", "Lucro total"].map((t,i) => <th key={t} className={i ? "p-2" : "p-2 text-left"}>{t}</th>)}</tr></thead>
+            <Bloco titulo="Produtos mais vendidos">{produtos.length ? <TabelaOperacao nome="Desempenho por produto"><table aria-label="Produtos mais vendidos" className="w-full text-right">
+              <thead><tr>{["Produto", "Unidades", "Preço", "Custo", "Lucro unitário", "Faturamento", "Lucro total"].map((t,i) => <th key={t} scope="col" className={i ? "text-right" : "text-left"}>{t}</th>)}</tr></thead>
               <tbody>{produtos.map(p => { const item = dados.produtos[p.id];
                 const lucro = item?.custo != null ? (Math.round(p.preco * 100) - Math.round(item.custo * 100)) / 100 : null;
                 return <tr className="border-t border-slate-100" key={p.id}>
-                <th scope="row" className="p-2 text-left font-medium">{p.titulo}<small className="block text-slate-500">{p.sku}</small></th>
-                <td className="p-2">{quantidade(item?.unidades)}</td>
-                <td className="p-2">{moeda(p.preco)}</td>
-                <td className="p-2"><input type="number" min="0" step="0.01" placeholder={simbolo + " —"}
+                <th scope="row" className="text-left font-medium">{p.titulo}<small className="block text-slate-500">{p.sku}</small></th>
+                <td>{quantidade(item?.unidades)}</td>
+                <td>{moeda(p.preco)}</td>
+                <td><input type="number" min="0" step="0.01" placeholder={simbolo + " —"}
                   aria-label={"Custo unitário de " + p.titulo} defaultValue={item?.custo ?? ""}
-                  className="input ui-custo-operacao text-right"
+                  className="input ui-custo-operacao ml-auto text-right tabular-nums"
                   onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
                   onBlur={e => salvarCusto(p.id, e.currentTarget)}/></td>
-                <td className="p-2">{lucro != null ? moeda(lucro) : "—"}</td>
-                <td className="p-2">{item?.unidades != null ? moeda(item.unidades * p.preco) : "—"}</td>
-                <td className="p-2">{lucro != null && item?.unidades != null ? moeda(item.unidades * lucro) : "—"}</td></tr>; })}</tbody></table></TabelaOperacao>
+                <td>{lucro != null ? moeda(lucro) : "—"}</td>
+                <td>{item?.unidades != null ? moeda(item.unidades * p.preco) : "—"}</td>
+                <td>{lucro != null && item?.unidades != null ? moeda(item.unidades * lucro) : "—"}</td></tr>; })}</tbody></table></TabelaOperacao>
                 : <p>O catálogo da vitrine está vazio.</p>}</Bloco>
             {erro && <p role="alert">{erro}</p>}
             <Bloco titulo="Vitrine e sócios">

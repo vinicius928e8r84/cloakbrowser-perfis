@@ -1,0 +1,81 @@
+table:not(:where(.grade-perfis table)) {
+  font-size: var(--ui-texto-tabela);
+  font-variant-numeric: tabular-nums;
+}
+
+table:not(:where(.grade-perfis table)) > thead > tr {
+  height: var(--ui-altura-coluna);
+}
+
+table:not(:where(.grade-perfis table)) > thead > tr > th {
+  color: var(--ui-rotulo);
+  font-size: var(--ui-texto-rotulo);
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: middle;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+table:not(:where(.grade-perfis table)) > tbody > tr {
+  height: var(--ui-altura-linha);
+}
+
+table:not(:where(.grade-perfis table)) > tbody > tr > :is(td, th) {
+  vertical-align: middle;
+}
+
+.rolagem-lista-aquecimento {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.rolagem-lista-aquecimento table {
+  min-width: 470px;
+  text-align: left;
+}
+
+.rolagem-lista-aquecimento :is(td, th) {
+  padding: 4px 8px;
+}
+
+.rolagem-lista-aquecimento tbody tr {
+  border-top: 1px solid var(--ui-borda);
+}
+
+.rolagem-lista-aquecimento td:first-child {
+  min-width: 170px;
+}
+
+.rolagem-lista-aquecimento td:first-child input {
+  width: 100%;
+}
+
+.ui-lista > .ui-linha,
+.ui-lista > .ui-expansivel > summary,
+.guia-visual .linha-painel,
+.ui-avisos .corpo-modal .linha-painel {
+  min-height: var(--ui-altura-linha);
+}
+
+.ui-linha > .ui-mais:last-child,
+.linha-painel > .ui-mais:last-child {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.linha-de-resultado,
+.lista-de-resultados > li {
+  min-height: var(--ui-altura-linha);
+  align-content: center;
+  font-size: var(--ui-texto-tabela);
+}
+
+.lista-de-resultados > li + li,
+.linha-de-resultado + .linha-de-resultado {
+  border-top: 1px solid var(--ui-borda);
+}
+
+td > .ui-mais:only-child {
+  margin-inline-start: auto;
+}

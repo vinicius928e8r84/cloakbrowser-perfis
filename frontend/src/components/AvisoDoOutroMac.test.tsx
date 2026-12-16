@@ -31,7 +31,8 @@ async function salvarSobreTelaVelha() {
   vi.mocked(listasApi.ler).mockResolvedValue(
     resposta({ versao: 4, mac: "Mac do escritório", quando: hora, listas: dele }),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Tirar bbc.com/news" }));
+  fireEvent.click(screen.getByRole("button", { name: "Opções de bbc.com/news" }));
+  fireEvent.click(screen.getByRole("button", { name: "Tirar da lista" }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
   return aberto;
 }
@@ -72,7 +73,8 @@ describe("Aviso de que o outro Mac salvou antes", () => {
     const { salvar } = await salvarSobreTelaVelha();
     fireEvent.click(within(await screen.findByRole("alert")).getByRole("button", { name: "Recarregar" }));
     await waitFor(() => expect(screen.getByDisplayValue("bbc.com/news")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Tirar bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opções de bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar da lista" }));
     salvar.mockImplementation(async (_versao, novas) => resposta({ versao: 5, listas: novas }));
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
@@ -94,7 +96,8 @@ describe("Aviso de que o outro Mac salvou antes", () => {
     const { salvar } = abrir();
     salvar.mockRejectedValue(new ApiError(409, "Outro Mac está salvando as listas agora."));
     await screen.findByDisplayValue("wikipedia.org");
-    fireEvent.click(screen.getByRole("button", { name: "Tirar bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opções de bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar da lista" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 

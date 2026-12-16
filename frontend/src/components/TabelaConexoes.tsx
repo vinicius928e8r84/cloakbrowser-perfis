@@ -3,22 +3,30 @@ import { useState } from "react";
 import { api, request } from "../lib/api";
 import type { AbaDoPerfil } from "../lib/perfilEmEdicao";
 import { tema } from "../lib/temaClocap";
+import { TabelaOperacao } from "./sync/ui";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { caminhoConexoes, NovaConexao, type DadosEdicao } from "./NovaConexao";
 import type { useConexoes } from "./useConexoes";
 
 type Linha = ReturnType<typeof useConexoes>["linhas"][number];
 type Acoes = { onEdit: (id: string, aba: AbaDoPerfil) => void; atualizar: () => void; autorizar: (id: string) => void };
-const cabecalhos = ["Nome", "Domínio", "API Shopify", "Auth", "Produtos", "Status", "Ações"];
 
 export function TabelaConexoes({ linhas, ...acoes }: Acoes & { linhas: Linha[] }) {
-  return <div className={tema.cartao + " overflow-x-auto " + tema.texto}>
-    <table aria-label="Conexões" className="ui-conexoes w-full min-w-[850px] border-collapse text-left">
-      <thead className="h-11 bg-[#f8f9fb] text-xs text-[#666f7d]">
-        <tr>{cabecalhos.map(t => <th scope="col" className="px-4 py-3 font-medium" key={t}>{t}</th>)}</tr>
+  return <TabelaOperacao nome="Lista de conexões">
+    <table aria-label="Conexões" className="w-full min-w-[850px] border-collapse text-left">
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">Domínio</th>
+          <th scope="col" className="text-right">API Shopify</th>
+          <th scope="col">Auth</th>
+          <th scope="col" className="text-right">Produtos</th>
+          <th scope="col">Status</th>
+          <th scope="col" className="text-right">Ações</th>
+        </tr>
       </thead><tbody>{linhas.map(c => <LinhaConexao key={JSON.stringify([c.id, c.dominio, c.plataforma, !!c.cadastrada])} c={c} {...acoes} />)}</tbody>
     </table>
-  </div>;
+  </TabelaOperacao>;
 }
 
 function LinhaConexao({ c, onEdit, atualizar, autorizar }: Acoes & { c: Linha }) {
@@ -75,15 +83,15 @@ function LinhaConexao({ c, onEdit, atualizar, autorizar }: Acoes & { c: Linha })
       className={tema.botaoIcone + " disabled:opacity-35"} onClick={clicar}><Icone size={15} /></button>;
   }
   return <tr className="border-t border-[#ebedf1] hover:bg-[#fafbfd]">
-    <th scope="row" className="px-4 py-3 font-semibold">{c.nome}{c.plataforma !== "Shopify" && <small className="block font-normal">{c.plataforma}</small>}</th>
-    <td className="px-4 text-[13px] text-[#697180]">{c.dominio || "—"}</td>
-    <td className="px-4 text-[13px] tabular-nums">{c.versao || "—"}</td>
-    <td className="px-4">{c.cadastrada ? <span className="etiqueta-painel" data-cor="2">Autorizada</span> : c.plataforma === "Shopify" ?
+    <th scope="row" className="font-semibold">{c.nome}{c.plataforma !== "Shopify" && <small className="block font-normal">{c.plataforma}</small>}</th>
+    <td className="max-w-64 whitespace-normal break-words text-[#697180]">{c.dominio || "—"}</td>
+    <td className="text-right tabular-nums">{c.versao || "—"}</td>
+    <td>{c.cadastrada ? <span className="etiqueta-painel" data-cor="2">Autorizada</span> : c.plataforma === "Shopify" ?
       <button className={tema.botaoSecundario} onClick={() => c.redirect ? autorizar(c.id) : editar()}>
         {c.redirect ? "Autorizar" : "Configurar"}</button> : "—"}</td>
-    <td className="px-4">{produtos}</td><td className="px-4 text-[#697180]" aria-live="polite">{ocupado && !modal ? "Testando…" : status || "Não testado"}
+    <td className="text-right tabular-nums">{produtos}</td><td className="max-w-64 whitespace-normal break-words text-[#697180]" aria-live="polite">{ocupado && !modal ? "Testando…" : status || "Não testado"}
       {erro && !modal && <small role="alert" className="block text-[#bf3854]">{erro}</small>}</td>
-    <td className="px-4"><div className="flex items-center">
+    <td className="w-px whitespace-normal"><div className="flex items-center justify-end gap-2">
       {botao(Wifi, "Testar conexão", !!c.cadastrada, () => void executar("teste"))}
       {botao(Webhook, "Consultar webhooks", !!c.cadastrada, () => { setHooks(""); setModal("webhooks"); void executar("webhooks"); })}
       {botao(Pencil, "Editar", !!c.id || !!c.cadastrada, () => void abrirEdicao())}

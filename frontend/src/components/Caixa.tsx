@@ -98,10 +98,10 @@ export function Caixa({ socioIds, socios, percentuais, salvarSocios, moeda, simb
         <button key={tipo} className={tema.cartao + " flex items-center gap-3 p-4 text-left hover:border-(--ui-link)"} onClick={() => abrir(tipo,"Pendentes")}>
           <Clock3 size={19} className="text-slate-500"/><span className="flex-1"><strong>{tipo === "Receitas" ? "A receber" : "A pagar"}</strong>
           <small className="block text-slate-500">Vencimento no período · {grupo(tipo,"Atrasados").length} em atraso</small></span>
-          <b>{dinheiro(soma(grupo(tipo,"Pendentes")))}</b><ChevronRight size={15}/></button>)}</div>
+          <b className="text-right tabular-nums">{dinheiro(soma(grupo(tipo,"Pendentes")))}</b><ChevronRight size={15}/></button>)}</div>
       <div className="ui-vendas grid items-start gap-4">{checkout}<Bloco titulo="Despesas pagas por categoria">
         {gastos.length ? gastos.map(g => <button className="block w-full rounded text-left hover:bg-slate-50" key={g.nome} onClick={() => abrir("Despesas","Concluídos",g.nome)}>
-          <span className="flex justify-between"><span>{g.nome}</span><b>{dinheiro(g.valor)}</b></span>
+          <span className="flex justify-between"><span>{g.nome}</span><b className="ml-auto text-right tabular-nums">{dinheiro(g.valor)}</b></span>
           <span className="mt-2 block h-1.5 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-blue-500" style={{width: (100*g.valor/saida) + "%"}}/></span></button>) : <p>Nenhuma despesa paga no período.</p>}
       </Bloco></div>{children}</section>;
   }

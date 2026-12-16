@@ -111,7 +111,8 @@ describe("ListasDeAquecimento", () => {
     await screen.findByDisplayValue("wikipedia.org");
 
     fireEvent.change(screen.getByLabelText("Tipo de wikipedia.org"), { target: { value: "vídeo" } });
-    fireEvent.click(screen.getByRole("button", { name: "Tirar bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opções de bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar da lista" }));
     fireEvent.click(screen.getByRole("tab", { name: "Buscas (1)" }));
     fireEvent.click(screen.getByLabelText("Com cidade: weather tomorrow"));
 
@@ -122,7 +123,8 @@ describe("ListasDeAquecimento", () => {
   it("descartar volta ao que estava salvo", async () => {
     abrir();
     await screen.findByDisplayValue("wikipedia.org");
-    fireEvent.click(screen.getByRole("button", { name: "Tirar bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opções de bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar da lista" }));
     expect(screen.getByText("1 mudança não salva")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
@@ -137,7 +139,8 @@ describe("ListasDeAquecimento", () => {
       resposta({ versao: 4, mac: "Mac de casa", listas: novas }),
     );
     await screen.findByDisplayValue("wikipedia.org");
-    fireEvent.click(screen.getByRole("button", { name: "Tirar bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opções de bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar da lista" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
@@ -154,7 +157,8 @@ describe("ListasDeAquecimento", () => {
       "Mac do escritório mudou as listas às 10:05 enquanto você editava. Suas mudanças continuam aqui embaixo; recarregue e faça de novo.";
     salvar.mockRejectedValue(new ApiError(409, aviso));
     await screen.findByDisplayValue("wikipedia.org");
-    fireEvent.click(screen.getByRole("button", { name: "Tirar bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opções de bbc.com/news" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar da lista" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
@@ -179,7 +183,7 @@ describe("ListasDeAquecimento", () => {
     expect((screen.getByRole("button", { name: "Salvar" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "+ País" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Adicionar" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Tirar bbc.com/news" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Opções de bbc.com/news" })).toBeNull();
   });
 
   it("sem servidor e sem cópia, só mostra o aviso", async () => {

@@ -7,6 +7,7 @@ import { BarraDaLista } from "./BarraDaLista";
 import type { HomePerfisProps } from "./HomePerfis";
 import { LinhaDaHome } from "./LinhaDaHome";
 import { RodapeDaLista } from "./RodapeDaLista";
+import "../styles/listasPerfil.css";
 
 type Acoes = Pick<HomePerfisProps, "lote" | "onArchive" | "onEdit" | "onPurged" | "onReset" | "onRestore" | "onToggleRun" | "onView" | "onWarmup" | "update">;
 
@@ -99,24 +100,24 @@ export function ListaDaHome({
 
 
       <div className={grade && !trash && !group ? "grade-perfis" : `lista-perfis overflow-hidden ${tema.cartao}`}>
-        <table className="w-full table-fixed text-left">
-          <thead className="h-11 text-xs font-medium">
+        <table className="tabela-de-perfis w-full text-left" aria-label={trash ? "Perfis na lixeira" : "Perfis"}>
+          <thead>
             <tr>
-              <th className="w-12 pl-5 pr-2">
+              <th scope="col">
                 <input type="checkbox" aria-label="Selecionar todos os perfis visíveis" checked={allChecked} disabled={!porAba.length}
                   ref={campo => { if (campo) campo.indeterminate = !allChecked && selectedProfiles.length > 0; }}
                   className="size-4 rounded-[5px] border-[#d3d8e0]"
                   onChange={() => setChecked(allChecked ? [] : visibleIds)} />
               </th>
-              <th className="w-[28%]" aria-sort={!ordem ? "none" : ordem === 1 ? "ascending" : "descending"}>
+              <th scope="col" aria-sort={!ordem ? "none" : ordem === 1 ? "ascending" : "descending"}>
                 <button type="button" className="flex items-center gap-1" onClick={() => setOrdem(ordem === 1 ? -1 : 1)}>
                   Perfil <ArrowUpDown size={13} />
                 </button>
               </th>
-              <th className="w-[24%]">Conexão</th>
-              <th className="w-[18%]">Tags</th>
-              <th className="w-[22%]">{trash ? "Arquivado em" : "Descrição"}</th>
-              <th className="w-20"><span className="sr-only">Opções</span></th>
+              <th scope="col">Conexão</th>
+              <th scope="col">Tags</th>
+              <th scope="col">{trash ? "Arquivado em" : "Descrição"}</th>
+              <th scope="col" className="text-right">Ações</th>
             </tr>
           </thead>
           <tbody>

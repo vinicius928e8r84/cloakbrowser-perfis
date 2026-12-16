@@ -69,25 +69,25 @@ export function PagamentosSocios({compensados, registrarAporte, aportes, socioId
           <Plus size={14}/>Registrar aporte</button>
         <button className={tema.botaoSecundario} onClick={() => { avisar(""); editar(socios.length ? socios.map((n,i) => ({ ...linha(n,percentuais[i]?.toString()), id:socioIds[i]! })) : [linha()]); }}>
           <Pencil size={14}/>{socios.length ? "Editar sócios" : "Adicionar sócios"}</button></div></header>
-      {socios.length ? <TabelaOperacao nome="Participação e balanço"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-600">
-        <tr><th className="p-2">Nome</th><th className="p-2 text-right">Participação</th><th className="p-2 text-right">Aportado</th><th className="p-2 text-right">Recebido</th><th className="p-2 text-right" title="Recebido menos aportado">Balanço</th></tr></thead>
+      {socios.length ? <TabelaOperacao nome="Participação e balanço"><table className="w-full text-left"><thead>
+        <tr><th scope="col">Nome</th><th scope="col" className="text-right">Participação</th><th scope="col" className="text-right">Aportado</th><th scope="col" className="text-right">Recebido</th><th scope="col" className="text-right" title="Recebido menos aportado">Balanço</th></tr></thead>
         <tbody>{socios.map((nome,i) => {
           const aportado = aportes[i] ?? 0;
           const recebidoSocio = acumulados[i] ?? 0;
           const balanco = recebidoSocio - aportado;
           const cor = balanco > 0 ? "text-emerald-700" : balanco < 0 ? "text-rose-700" : "text-slate-500";
-          return <tr key={socioIds[i]} className="border-b border-slate-100"><th scope="row" className="p-2 font-medium">{nome}</th>
-          <td className="p-2 text-right">{percentuais[i] == null ? "—" : percentuais[i].toLocaleString("pt-BR") + "%"}</td>
-          <td className="p-2 text-right tabular-nums">{dinheiro(aportado)}</td>
-          <td className="p-2 text-right tabular-nums">{dinheiro(recebidoSocio)}</td>
-          <td className={"whitespace-nowrap p-2 text-right font-medium tabular-nums " + cor}>{balanco > 0 ? "+" : ""}{dinheiro(balanco)}</td></tr>;
+          return <tr key={socioIds[i]} className="border-b border-slate-100"><th scope="row" className="font-medium">{nome}</th>
+          <td className="text-right">{percentuais[i] == null ? "—" : percentuais[i].toLocaleString("pt-BR") + "%"}</td>
+          <td className="text-right">{dinheiro(aportado)}</td>
+          <td className="text-right">{dinheiro(recebidoSocio)}</td>
+          <td className={"text-right font-medium " + cor}>{balanco > 0 ? "+" : ""}{dinheiro(balanco)}</td></tr>;
         })}</tbody></table></TabelaOperacao>
         : <p className="text-sm text-slate-500">Nenhum sócio cadastrado nesta operação.</p>}
     </section>
     <section className={caixa + " ui-resumo-socios"}><h2 className="text-base font-semibold">Resumo do período</h2>
       {[{titulo:"Receitas", itens:[["Recebido",recebido],["A receber",aReceber]]}, {titulo:"Despesas",itens:[["Pago",pago],["A pagar",aPagar]]}].map(grupo =>
         <div key={grupo.titulo} className="space-y-2 border-b border-slate-100 pb-3"><h3 className="text-sm font-semibold">{grupo.titulo}</h3>
-          <dl>{grupo.itens.map(([nome,valor]) => <div className="flex justify-between gap-2 py-1" key={nome}><dt className="text-slate-600">{nome}</dt><dd className="font-medium tabular-nums">{dinheiro(Number(valor))}</dd></div>)}</dl>
+          <dl>{grupo.itens.map(([nome,valor]) => <div className="flex justify-between gap-2 py-1" key={nome}><dt className="text-slate-600">{nome}</dt><dd className="text-right font-medium tabular-nums">{dinheiro(Number(valor))}</dd></div>)}</dl>
         </div>)}
       <form className="space-y-2 rounded-xl bg-[#e7f1ff] p-4" onSubmit={e => {
         e.preventDefault();
@@ -120,7 +120,7 @@ export function PagamentosSocios({compensados, registrarAporte, aportes, socioId
             <p className="text-xs text-slate-600">Limite nesta divisão: {dinheiro(limite)}.</p>
           </> : !socios.some((_,i)=>restante(i)>0) && <p>Nenhum aporte pendente de compensação.</p>}
           {ajusteValido && <div><h4 className="font-medium">Prévia da divisão</h4><dl>{socios.map((nome,i) =>
-            <div key={socioIds[i]} className="flex justify-between gap-2 py-1"><dt>{nome}</dt><dd className="tabular-nums">{dinheiro(parcelas[i]!)}</dd></div>)}</dl></div>}
+            <div key={socioIds[i]} className="flex justify-between gap-2 py-1"><dt>{nome}</dt><dd className="text-right tabular-nums">{dinheiro(parcelas[i]!)}</dd></div>)}</dl></div>}
         </div>}
         <button className={tema.botaoPrimario} disabled={!podeDividir}>Dividir</button>
         {centavos > saldo && centavos > 0 && <p className="text-sm">Saldo em caixa da operação: {dinheiro(saldo)}.</p>}

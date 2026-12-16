@@ -80,7 +80,7 @@ export function Pool({ dados, salvar }: TelaProps) {
           </div>
           <Bloco titulo="Histórico de rotação">
             {dados.historico.length ? (
-              dados.historico.map((h, i) => <p key={i}>{h}</p>)
+              <ul className="lista-de-resultados">{dados.historico.map((h, i) => <li key={i}>{h}</li>)}</ul>
             ) : (
               <p>Nenhuma troca registrada nesta prévia.</p>
             )}
@@ -94,10 +94,11 @@ export function Pool({ dados, salvar }: TelaProps) {
               <Selo cor={dados.rodando ? "verde" : "cinza"}>
                 {dados.rodando ? "Habilitado na prévia" : "Pausado"}
               </Selo>
-              <ol>
+              <ol className="lista-de-resultados">
                 {dados.plano.map((p, i) => (
-                  <li key={i} className="border-b border-[#eaecf0] py-3">
-                    {i + 1}. {p.loja} · {p.minutos} min
+                  <li key={i} className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 break-words">{i + 1}. {p.loja}</span>
+                    <span className="shrink-0 text-right tabular-nums">{p.minutos} min</span>
                   </li>
                 ))}
               </ol>
@@ -141,12 +142,14 @@ export function Pool({ dados, salvar }: TelaProps) {
             ]}
           />
           <Bloco titulo="Últimos 7 dias">
-            {dados.pool.map((loja) => (
-              <div key={loja} className="flex justify-between gap-3">
-                <strong>{loja}</strong>
-                <span>0 redirects · 0 pedidos</span>
-              </div>
-            ))}
+            <ul className="lista-de-resultados">
+              {dados.pool.map((loja) => (
+                <li key={loja} className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="min-w-0 break-words">{loja}</strong>
+                  <span className="ml-auto text-right tabular-nums">0 redirects · 0 pedidos</span>
+                </li>
+              ))}
+            </ul>
           </Bloco>
         </>
       )}

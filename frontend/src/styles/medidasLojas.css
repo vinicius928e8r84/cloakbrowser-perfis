@@ -135,51 +135,15 @@
 .ui-pendencias small,
 .ui-produtos-sync small,
 .ui-comparacao small,
-.ui-conexoes tbody > tr > :is(td, th) > small,
-.ui-tabela-operacao small {
+.ui-tabela-operacao tbody > tr > :is(td, th) > small {
   font-size: var(--ui-texto-apoio);
   line-height: 18px;
-}
-
-.ui-conexoes,
-.ui-tabela-operacao > table {
-  font-size: var(--ui-texto-tabela);
-  font-variant-numeric: tabular-nums;
-  line-height: 20px;
-}
-
-:is(.ui-conexoes, .ui-tabela-operacao > table) > :is(thead, tbody) > tr > :is(th, td) {
-  height: 56px;
-  padding: var(--ui-espaco-acao) var(--ui-espaco-campo);
-  vertical-align: middle;
-}
-
-.ui-desempenho .ui-tabela-operacao > table :is(th, td) {
-  padding-inline: var(--ui-espaco-acao);
-}
-
-:is(.ui-conexoes, .ui-tabela-operacao > table) > thead > tr > th {
-  height: 44px;
-  font-size: var(--ui-texto-apoio);
-  font-weight: 600;
-}
-
-.ui-conexoes thead th:last-child,
-.ui-conexoes :is(th, td):nth-child(5),
-.ui-lancamentos :is(th, td):nth-child(3),
-.ui-sync .ui-tabela-operacao :is(th, td):last-child {
-  text-align: right;
 }
 
 .ui-lancamentos td > button[aria-pressed] {
   min-height: var(--ui-altura);
   padding-inline: var(--ui-espaco-campo);
   font-size: var(--ui-texto-rotulo);
-}
-
-.ui-conexoes td:last-child > div.flex {
-  justify-content: flex-end;
-  gap: var(--ui-espaco-acao);
 }
 
 .ui-sync > .ui-cartao.text-center,

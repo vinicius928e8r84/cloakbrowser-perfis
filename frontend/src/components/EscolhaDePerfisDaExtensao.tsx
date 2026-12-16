@@ -30,7 +30,7 @@ export function EscolhaDePerfisDaExtensao({
         <p className="font-medium">{titulo}</p>
         {perfis.length === 0 && <p className="text-gray-500">Não há outros perfis.</p>}
         {perfis.map((perfil) => (
-          <label key={perfil.id} className="flex flex-wrap items-center gap-2">
+          <label key={perfil.id} className="linha-de-resultado flex flex-wrap items-center gap-2">
             <input type="checkbox" checked={marcados.includes(perfil.id)} onChange={() => alternar(perfil.id)} />
             {perfil.name}
             {perfil.trava && (

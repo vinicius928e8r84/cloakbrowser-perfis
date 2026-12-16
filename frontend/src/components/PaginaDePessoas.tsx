@@ -70,7 +70,7 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
   const acoes = (p: PessoaDoCrm, retirar?: () => void) =>
     <AcoesDoMembro pessoa={p} retirar={retirar} ator={ator} ocupado={excluindo} editar={editar} excluir={excluir} />;
   return (
-    <div className="pagina-painel pagina-equipe">
+    <div className="pagina-painel pagina-equipe pagina-membros">
       {barra && createPortal(<SeletorDeGrupos apenasGrupos {...local} profiles={perfis} group={grupo} subdivision={null}
           onSelect={onGrupo ?? setGrupoLocal} />, barra)}
       <header className="titulo-painel">

@@ -1,0 +1,285 @@
+.pagina-perfis .lista-perfis .tabela-de-perfis,
+.lista-perfis .tabela-de-perfis :is(thead, tbody) {
+  display: block;
+  height: auto;
+}
+
+.pagina-perfis .lista-perfis .tabela-de-perfis tr:not(:has(td[colspan])) {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1.55fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.35fr) var(--largura-acoes, 68px);
+  align-items: center;
+  gap: 8px 16px;
+  padding: 6px 16px;
+  height: auto;
+  min-height: var(--ui-altura-linha);
+  font-size: var(--ui-texto-tabela);
+}
+
+.pagina-perfis .lista-perfis .tabela-de-perfis thead tr:not(:has(td[colspan])) {
+  min-height: var(--ui-altura-coluna);
+  padding-block: 0;
+  font-size: var(--ui-texto-rotulo);
+}
+
+.lista-perfis .tabela-de-perfis thead button {
+  min-height: var(--ui-altura-coluna);
+}
+
+.pagina-perfis .lista-perfis .tabela-de-perfis tr > :is(td, th):not([colspan]) {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+}
+
+.lista-perfis .tabela-de-perfis tr:has(td[colspan]) {
+  display: block;
+  height: auto;
+  padding: 0;
+}
+
+.lista-perfis .tabela-de-perfis tr > td[colspan] {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 32px 16px;
+}
+
+.pagina-perfis .lista-perfis tbody tr:hover:not(:has(input:checked, td[colspan])) {
+  background: var(--ui-fundo);
+}
+
+.pagina-perfis .tabela-de-perfis :is(.conexao-perfil, .descricao-na-lista),
+.pagina-perfis .tabela-de-perfis td:nth-child(2) button.truncate {
+  font-size: var(--ui-texto-tabela);
+  line-height: 20px;
+}
+
+.pagina-perfis .tabela-de-perfis .descricao-na-lista {
+  min-height: var(--ui-tamanho-icone);
+  padding-block: 4px;
+}
+
+.pagina-perfis .tabela-de-perfis .acoes-do-perfil > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.pagina-perfis .tabela-de-perfis .acoes-do-perfil .ui-icone {
+  width: var(--ui-tamanho-icone);
+  border: 0;
+}
+
+.pagina-perfis .tabela-de-perfis .acoes-do-perfil .acao-excluir {
+  color: var(--ui-destrutivo);
+}
+
+.pagina-perfis .tabela-de-perfis .acoes-do-perfil button > span {
+  display: none;
+}
+
+@container tabela-perfis (min-width: 900px) {
+  .tabela-de-perfis:has([data-arquivado]) { --largura-acoes: 144px; }
+  .tabela-de-perfis .acoes-do-perfil button[aria-label="Restaurar perfil"].ui-icone {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    padding-inline: 8px;
+    font-size: var(--ui-texto-rotulo);
+  }
+  .pagina-perfis .tabela-de-perfis .acoes-do-perfil button[aria-label="Restaurar perfil"] > span {
+    display: inline;
+  }
+}
+
+@container tabela-perfis (min-width: 740px) {
+  .lista-perfis .tabela-de-perfis tr > :is(th,td):nth-child(3) { display: block; }
+}
+
+@container tabela-perfis (595px < width < 740px) {
+  .pagina-perfis .lista-perfis .tabela-de-perfis tr:not(:has(td[colspan])) {
+    grid-template-columns: 16px minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1.1fr) 68px;
+    column-gap: 12px;
+  }
+  .lista-perfis .tabela-de-perfis tr > :is(th,td):nth-child(3) { display: none; }
+  .lista-perfis .tabela-de-perfis tr > :is(th,td):nth-child(4) { display: block; }
+}
+
+@container tabela-perfis (max-width: 595px) {
+  .pagina-perfis .lista-perfis .tabela-de-perfis tr:not(:has(td[colspan])) {
+    grid-template-columns: 16px minmax(0,1fr) 68px;
+    padding-inline: 12px;
+    gap: 4px 10px;
+  }
+  .lista-perfis .tabela-de-perfis td:nth-child(2) > div { gap: 8px; }
+  .clocap .lista-perfis .tabela-de-perfis td:nth-child(2) button.truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pagina-perfis .lista-perfis .tabela-de-perfis tr td:nth-child(5) span {
+    font-size: var(--ui-texto-tabela);
+  }
+}
+
+.ui-documentos .documentos {
+  margin-top: var(--ui-espaco-secao);
+  container: documentos / inline-size;
+}
+
+.ui-documentos .pastas-documentos button.linha-painel {
+  min-height: var(--ui-altura-linha);
+  padding: 10px 16px;
+  gap: 10px;
+  font-size: var(--ui-texto-tabela);
+}
+
+.ui-documentos .pastas-documentos button.linha-painel > svg:last-child { margin-right: 0; }
+.ui-documentos .lista-documentos { overflow: hidden; }
+.lista-documentos :is(.colunas-documentos, .linha-documento) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(145px, .8fr) 110px 16px;
+  gap: 12px;
+  width: 100%;
+  align-items: center;
+  padding-inline: 16px;
+  color: var(--ui-rotulo);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.lista-documentos .colunas-documentos {
+  min-height: var(--ui-altura-coluna);
+  color: var(--ui-rotulo);
+  background: var(--ui-fundo);
+  font-size: var(--ui-texto-rotulo);
+  font-weight: 600;
+}
+.lista-documentos .linha-documento {
+  min-height: var(--ui-altura-linha);
+  padding-block: 6px;
+  font-size: var(--ui-texto-tabela);
+  line-height: 20px;
+  outline-offset: -2px;
+}
+.lista-documentos .linha-documento:hover { background: var(--ui-fundo); }
+.lista-documentos li + li { border-top: 1px solid var(--ui-borda); }
+.lista-documentos .nome-documento-lista {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+  color: var(--ui-texto);
+}
+.ui-documentos :is(.pastas-documentos, .lista-documentos) .icone-tile,
+.ui-ajustes .dispositivos-compartilhados .icone-tile {
+  width: var(--ui-tamanho-icone);
+  height: var(--ui-tamanho-icone);
+  border-radius: var(--ui-raio-icone);
+}
+.lista-documentos :is(.colunas-documentos > :last-child, .tamanho-documento) { text-align: right; }
+.lista-documentos .linha-documento > svg { color: var(--ui-auxiliar); }
+
+@container documentos (max-width: 699px) {
+  .lista-documentos .colunas-documentos { display: none; }
+  .lista-documentos > ul { border-top: 0; }
+  .lista-documentos .linha-documento {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+    grid-template-areas: "nome nome abrir" "perfil tamanho abrir" "data tamanho abrir";
+    gap: 2px 8px;
+    padding: 8px 12px;
+  }
+  .lista-documentos .nome-documento-lista { grid-area: nome; }
+  .lista-documentos .perfil-documento { grid-area: perfil; }
+  .lista-documentos time { grid-area: data; }
+  .lista-documentos .linha-documento > svg { grid-area: abrir; }
+  .lista-documentos .tamanho-documento { grid-area: tamanho; max-width: 92px; }
+  .lista-documentos :is(.perfil-documento, time, .tamanho-documento) {
+    font-size: var(--ui-texto-rotulo);
+    color: var(--ui-auxiliar);
+  }
+}
+
+:is(.arquivos-perfil, .arquivos-rascunho) .arvore-anexos,
+.ui-pastas.ui-lista {
+  --recuo-lista: 16px;
+  --reserva-menu: calc(var(--recuo-lista) + var(--ui-tamanho-icone) + var(--ui-espaco-acao));
+}
+
+.arvore-anexos li.linha-pasta > details.ui-expansivel > summary,
+.arvore-anexos li.ui-linha.linha-anexo,
+.ui-pastas.ui-lista article > :is(.ui-linha, details.ui-expansivel > summary),
+.ui-pastas.ui-lista .ui-subpastas button.ui-linha,
+.ui-ajustes .ui-lista .ui-linha,
+.ui-ajustes .ui-lista > details.ui-expansivel > summary,
+.ui-lista .ui-categoria-permissao .ui-opcao-ajuste,
+.ui-lista .ui-opcao-ajuste,
+.ui-usuarios .ui-lista .ui-linha,
+.ui-lista .ui-convidados li.ui-linha,
+.pagina-membros .ui-lista li.ui-linha,
+.membros-por-grupo label.linha-painel,
+.processos-perfil .documento-usuario.ui-linha,
+.arquivos-sessao .linha-arquivo-sessao {
+  min-height: var(--ui-altura-linha);
+  padding-block: 6px;
+  font-size: var(--ui-texto-tabela);
+  line-height: 20px;
+}
+
+.arvore-anexos li.ui-linha.linha-anexo,
+.ui-pastas.ui-lista article > .ui-linha {
+  padding-inline: var(--recuo-lista);
+}
+
+.arvore-anexos li.linha-pasta > details.ui-expansivel > summary,
+.ui-pastas.ui-lista .ui-pasta-gerenciavel > .ui-linha,
+.ui-pastas.ui-lista .ui-pasta-gerenciavel > details.ui-expansivel > summary {
+  padding-inline: var(--recuo-lista) var(--reserva-menu);
+}
+
+.ui-pastas.ui-lista article.ui-pasta-gerenciavel > button.ui-mais,
+.arvore-anexos li.linha-pasta > .acao-pasta {
+  right: var(--recuo-lista);
+  top: calc((var(--ui-altura-linha) - var(--ui-tamanho-icone)) / 2);
+}
+
+.ui-pastas.ui-lista .ui-expansivel > .ui-subpastas {
+  padding-right: var(--recuo-lista);
+}
+
+.arvore-anexos .linha-anexo .ui-icone,
+.ui-pastas .ui-subpasta .ui-mais,
+.pagina-membros .ui-linha .ui-mais,
+.ui-ajustes .ui-linha > button:last-child,
+.membros-por-grupo .linha-painel > input {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.ui-ajustes .ui-lista .ui-modelo,
+.pagina-membros .ui-lista .ui-linha,
+.ui-lista .ui-convidados .ui-linha > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-lista .ui-convidados .ui-linha > div { flex: 1; }
+.pagina-membros .membros-do-grupo > li.ui-linha:last-child { padding-bottom: 6px; }
+.membros-por-grupo .linha-painel > span[title] { flex: 1; }
+.ui-direitos-membro .tabela-permissoes tbody th { font-size: var(--ui-texto-tabela); }
+.ui-direitos-membro .tabela-permissoes thead th {
+  height: var(--ui-altura-coluna);
+  background: var(--ui-fundo);
+  font-size: var(--ui-texto-rotulo);
+}
+.ui-direitos-membro .tabela-permissoes tr > th:first-child { padding-left: 12px; }
+.arquivos-da-sessao .linha-arquivo-sessao + .linha-arquivo-sessao {
+  border-top: 1px solid var(--ui-borda);
+}
+
+@media (max-width: 640px) {
+  :is(.arquivos-perfil, .arquivos-rascunho) .arvore-anexos,
+  .ui-pastas.ui-lista { --recuo-lista: 12px; }
+  .ui-documentos .pastas-documentos button.linha-painel { padding-inline: 12px; }
+}

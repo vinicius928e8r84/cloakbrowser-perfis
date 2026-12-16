@@ -23,11 +23,11 @@ export function ResultadoDaLoja({ profileId, result }: { profileId: string; resu
           {result.produtos && result.produtos.length > 0 && (
             <details className="ui-expansivel">
               <summary>PDFs dos produtos ({result.produtos.length})</summary>
-              <ul className="mt-2 space-y-1">
+              <ul className="lista-de-resultados">
                 {result.produtos.map(({ handle, titulo }) => (
                   <li key={handle}>
-                    <a className="text-teal-200 hover:underline" href={urlGeracaoLoja(profileId, `/pdfs/${encodeURIComponent(handle)}`)}>
-                      {titulo}
+                    <a className="flex min-h-(--ui-altura-linha) items-center justify-between gap-2 text-teal-200 hover:underline" href={urlGeracaoLoja(profileId, `/pdfs/${encodeURIComponent(handle)}`)}>
+                      {titulo}<Download size={16} className="shrink-0" aria-hidden="true" />
                     </a>
                   </li>
                 ))}

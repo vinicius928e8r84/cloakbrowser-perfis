@@ -75,26 +75,26 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
           </label>
         </div>
         <div className="lista-catalogo">
-          <table aria-label="Produtos da loja" data-padrao={padrao} className="w-full text-left text-sm">
-            <thead className="bg-[#141c29] text-xs text-gray-400">
+          <table aria-label="Produtos da loja" data-padrao={padrao} className="w-full text-left tabular-nums">
+            <thead>
               <tr>
-                <th scope="col" className="px-2.5 py-2">Nome</th>
-                <th scope="col" className="px-2.5 py-2">Tipo</th>
-                <th scope="col" className="px-2.5 py-2 text-right">Preço ({moeda})</th>
-                <th scope="col" className="px-2.5 py-2 text-right">Produtos neste preço</th>
-                <th scope="col" className="px-2.5 py-2 text-right">Ações</th>
+                <th scope="col" className="px-2.5 py-1">Nome</th>
+                <th scope="col" className="px-2.5 py-1">Tipo</th>
+                <th scope="col" className="px-2.5 py-1 text-right">Preço ({moeda})</th>
+                <th scope="col" className="px-2.5 py-1 text-right">Produtos neste preço</th>
+                <th scope="col" className="px-2.5 py-1 text-right">Ações</th>
               </tr>
             </thead>
             <tbody>
               {itens.map((item, indice) => (
                 <tr key={item.id}>
-                  <td className="px-2.5 py-2" data-campo="Nome">
+                  <td className="px-2.5 py-1" data-campo="Nome">
                     {padrao ? <span className="text-gray-400">A gerar</span> : (
                       <input className="input min-w-28" aria-label={`Nome do produto ${indice + 1}`}
                         placeholder="A gerar" value={item.name} onChange={(event) => editar(item.id, { name: event.target.value })} />
                     )}
                   </td>
-                  <td className="px-2.5 py-2" data-campo="Tipo" aria-label={padrao ? opcoesTipo.get(item.kind) : undefined}>
+                  <td className="px-2.5 py-1" data-campo="Tipo" aria-label={padrao ? opcoesTipo.get(item.kind) : undefined}>
                     {padrao ? <>
                       <span className="tipo-completo">{opcoesTipo.get(item.kind)}</span>
                       <span className="tipo-resumido" aria-hidden="true">{item.kind === "guide" ? "Guia individual" : "Combo de guias"}</span>
@@ -105,26 +105,26 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
                       </select>
                     )}
                   </td>
-                  <td className="px-2.5 py-2 text-right" data-campo={`Preço (${moeda})`}>
+                  <td className="px-2.5 py-1 text-right" data-campo={`Preço (${moeda})`}>
                     {padrao ? <>
                       <span className="valor-tabela">{item.price}</span>
                       <span className="valor-resumido">{formatar?.format(Number(item.price)) ?? moeda + " " + item.price}</span>
                     </> : (
-                      <input className="input min-w-20 text-right" aria-label={`Preço do produto ${indice + 1}`}
+                      <input className="input min-w-20 text-right tabular-nums" aria-label={`Preço do produto ${indice + 1}`}
                         type="number" min="0" step="0.01" value={item.price}
                         onChange={(event) => editar(item.id, { price: event.target.value })} />
                     )}
                   </td>
-                  <td className="px-2.5 py-2 text-right" data-campo="Quantidade">
+                  <td className="px-2.5 py-1 text-right" data-campo="Quantidade">
                     {padrao ? <>
                       {item.quantity}<span className="unidade-resumida">{item.quantity === 1 ? " unidade" : " unidades"}</span>
                     </> : (
-                      <input className="input min-w-16 text-right" aria-label={`Quantidade do produto ${indice + 1}`}
+                      <input className="input min-w-16 text-right tabular-nums" aria-label={`Quantidade do produto ${indice + 1}`}
                         type="number" min="1" step="1" value={item.quantity ?? ""}
                         onChange={(event) => editar(item.id, { quantity: event.target.value ? event.target.valueAsNumber : null })} />
                     )}
                   </td>
-                  <td className="acoes-produto">
+                  <td className="acoes-produto text-right">
                     <button type="button" aria-label={"Editar produto " + (indice + 1)} className="ui-icone"
                       disabled={disabled} onClick={() => editarProduto(item)}><Pencil size={15} /></button>
                     {!padrao && <button type="button" aria-label={`Remover produto ${indice + 1}`} className="ui-icone remover-produto"

@@ -80,7 +80,7 @@ export function PainelDoLote({
         )}
         <ul className="min-w-0 divide-y divide-border">
           {estado.itens.map((item) => (
-            <li key={item.perfil_id} className="min-w-0 py-2">
+            <li key={item.perfil_id} className="linha-de-resultado min-w-0 py-2">
               <div className="flex items-center gap-2">
                 <span className="min-w-0 truncate text-sm">{item.nome}</span>
                 <EstadoNaLista item={item} />

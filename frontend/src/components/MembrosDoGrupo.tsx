@@ -97,7 +97,7 @@ export function MembrosDoGrupo({ group, members, subdivisions, onAdd, onClose }:
               </div>
             </fieldset>
             <div role="region" aria-label="Permissões por recurso" tabIndex={0} className="ui-direitos-membro">
-              <table className="w-full min-w-[420px] text-sm">
+              <table className="tabela-permissoes w-full min-w-[420px]">
                 <caption className="mb-2 text-left font-semibold">Direitos de acesso</caption>
                 <thead><tr><th scope="col" className="text-left">Ação</th>{resources.map(([key, label]) => <th key={key} scope="col" className="px-2 text-center font-medium">{label}</th>)}</tr></thead>
                 <tbody>{actions.map(([action, label]) => (

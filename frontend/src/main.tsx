@@ -26,6 +26,7 @@ import "./styles/medidas.css";
 import "./styles/medidasPerfil.css";
 import "./styles/medidasLojas.css";
 import "./styles/medidasModais.css";
+import "./styles/listas.css";
 import { instalarExpansoes } from "./lib/expansoes";
 import { instalarListas } from "./lib/listasSuspensas";
 import { instalarFoco } from "./lib/focoDoDialogo";

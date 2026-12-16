@@ -46,23 +46,31 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
   return <>
     {!dialogo && mensagem}
     <TabelaOperacao nome={despesa ? "Lançamentos de despesas" : "Lançamentos de receitas"}><table className="ui-lancamentos w-full whitespace-nowrap text-left">
-      <thead className="bg-slate-50 text-xs text-slate-600"><tr>
-        {[nome,origem,despesa ? "Valor" : "Previsto","Vencimento","Data efetiva","Situação"].map(h => <th key={h} className="p-2.5">{h}</th>)}
-        <th><span className="sr-only">Opções</span></th>
+      <thead><tr>
+        <th scope="col">{nome}</th>
+        <th scope="col">{origem}</th>
+        <th scope="col" className="text-right">{despesa ? "Valor" : "Previsto"}</th>
+        <th scope="col" className="text-right">Vencimento</th>
+        <th scope="col" className="text-right">Data efetiva</th>
+        <th scope="col">Situação</th>
+        <th scope="col" className="text-right"><span className="sr-only">Opções</span></th>
       </tr></thead>
       <tbody>{linhas.map(i => {
         const metodoEConta = [i.metodoPagamento, i.conta].filter(Boolean).join(" - ");
         const atraso = !i.data && i.vencimento < hoje;
         return <tr key={i.id} className="border-b border-slate-100">
-          <th scope="row" className="p-2.5 font-medium">{i.titulo}{despesa && <small className="block text-slate-500">{i.categoria}</small>}</th>
-          {[despesa ? metodoEConta || "—" : i.origem, dinheiro(i.previsto), dia(i.vencimento), dia(i.data)].map((v,j) => <td key={j} className="p-2.5 tabular-nums">{v}</td>)}
-          <td className="p-2"><button type="button" aria-pressed={!!i.data} title={i.data ? "Voltar para pendente" : despesa ? "Registrar pagamento" : "Registrar recebimento"}
+          <th scope="row" className="font-medium">{i.titulo}{despesa && <small className="block text-slate-500">{i.categoria}</small>}</th>
+          <td>{despesa ? metodoEConta || "—" : i.origem}</td>
+          <td className="text-right">{dinheiro(i.previsto)}</td>
+          <td className="text-right">{dia(i.vencimento)}</td>
+          <td className="text-right">{dia(i.data)}</td>
+          <td><button type="button" aria-pressed={!!i.data} title={i.data ? "Voltar para pendente" : despesa ? "Registrar pagamento" : "Registrar recebimento"}
             className={"rounded-full px-2.5 py-1 text-xs font-medium hover:underline " + (i.data ? "bg-emerald-50 text-emerald-700" : atraso ? "bg-rose-50 text-rose-700" : "bg-blue-50 text-blue-700")}
             onClick={() => gravar(i.id, atual => i.data ? {...atual, data: undefined, realizado: undefined} :
               atual.data ? atual : {...atual, data: hoje, realizado: atual.previsto})}>
             {i.data ? concluida : !despesa && atraso ? "Em atraso" : "Pendente"}
           </button></td>
-          <td className="w-10 p-1"><MenuDeAcoes rotulo={"Opções de " + i.titulo} itens={
+          <td className="w-px text-right"><MenuDeAcoes classe="ml-auto" rotulo={"Opções de " + i.titulo} itens={
             (["Ver transação","Editar","Excluir"] as const).map(acao => ({
               title: acao, icon: acao === "Editar" ? Pencil : acao === "Excluir" ? Trash2 : Eye,
               perigo: acao === "Excluir", separador: acao === "Excluir",
@@ -91,7 +99,7 @@ export function TabelaLancamentos({ despesa, linhas, lojas, hoje, simbolo, dinhe
         {Object.entries({[nome]:item.titulo, Descrição:item.descricao || "—", [origem]:despesa ? item.metodoPagamento || "Não informado" : item.origem, ...(despesa && item.origem ? {Fornecedor:item.origem} : {}), ...(despesa ? {Categoria:item.categoria, Conta:item.conta || "Não informada"} : {}), Previsto:dinheiro(item.previsto), Vencimento:dia(item.vencimento),
           Situação:item.data ? concluida : !despesa && item.vencimento < hoje ? "Em atraso" : "Pendente",
           [despesa ? "Pago" : "Recebido"]:item.data ? dinheiro(item.realizado ?? item.previsto) : "—", "Data efetiva":dia(item.data)
-        }).map(([k,v]) => <div className="ui-linha" key={k}><dt className="auxiliar-equipe">{k}</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-right">{v}</dd></div>)}
+        }).map(([k,v]) => <div className="ui-linha" key={k}><dt className="auxiliar-equipe">{k}</dt><dd className="min-w-0 whitespace-pre-wrap break-words text-right tabular-nums">{v}</dd></div>)}
       </dl></div>}
     </ModalDoPainel>}
   </>;

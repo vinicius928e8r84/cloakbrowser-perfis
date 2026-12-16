@@ -105,12 +105,12 @@ export function SaudeDaConexao({ nome, tipo, resultado, testar, testando, monito
               {dados.ativo ? "Em andamento" : "Encerrado"} · {duracao(Math.floor(dados.segundos / 60))} de {duracao(dados.minutos)} · {quantidade(dados.amostras, "amostra")} · {quantidade(dados.trocas, "troca")} · {quantidade(dados.falhas, "falha")} · {quantidade(dados.lacunas, "lacuna")}
             </p>
             <div className="max-h-40 overflow-auto rounded-xl border border-[#e4e7ed]">
-              <table className="w-full text-left text-xs tabular-nums">
+              <table className="w-full text-left tabular-nums">
                 <caption className="sr-only">Últimas 30 medições da sessão</caption>
-                <thead className="sticky top-0 bg-[#f6f7fa]"><tr>{["Data e hora", "Saída", "Resposta", "Evento"].map(t => <th key={t} className="p-2">{t}</th>)}</tr></thead>
+                <thead className="sticky top-0 bg-[#f6f7fa]"><tr>{["Data e hora", "Saída", "Resposta", "Evento"].map(t => <th scope="col" key={t} className={t === "Resposta" ? "p-2 text-right" : "p-2"}>{t}</th>)}</tr></thead>
                 <tbody>{dados.historico.map(a => <tr key={a.quando} className="border-t border-[#eaecf0]">
                   <td className="p-2">{hora(a.quando)}</td><td className="p-2">{a.ip || "—"}</td>
-                  <td className="p-2">{ms(a.ms)}</td><td className="p-2">{eventos[a.evento]}</td>
+                  <td className="whitespace-nowrap p-2 text-right">{ms(a.ms)}</td><td className="p-2">{eventos[a.evento]}</td>
                 </tr>)}</tbody>
               </table>
             </div>

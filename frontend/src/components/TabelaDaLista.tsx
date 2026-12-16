@@ -2,7 +2,8 @@ import { Segmentado } from "./Segmentado";
 import { CampoBusca } from "./CampoBusca";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useState } from "react";
-import { Pencil, X } from "lucide-react";
+import { MenuDeAcoes } from "./MenuDeAcoes";
+import { Pencil, Trash2 } from "lucide-react";
 import type { ItemDaLista, ListaDoPais } from "../lib/listasApi";
 import { TIPOS, chaveDoItem, type Aba } from "../lib/listasLogica";
 
@@ -134,71 +135,69 @@ export function TabelaDaLista({ lista, base, somenteLeitura, falhas, onMudar }: 
           }}>Salvar</button>
         </footer>
       </ModalDoPainel>}
-      <table className="w-full text-sm">
-        <tbody>
-          {visiveis.map(({ item, indice }) => (
-            <tr
-              key={indice}
-              data-novo={conhecidos.has(chaveDoItem(item)) ? undefined : "sim"}
-              className={conhecidos.has(chaveDoItem(item)) ? "" : "bg-green-500/10"}
-            >
-              {aba === "sites" && !somenteLeitura && <td className="pr-2">
-                <button className="p-2" aria-label={"Editar endereço " + item.texto}
-                  onClick={() => definir({ indice, texto: item.texto })}><Pencil size={15} /></button>
-              </td>}
-              <td className="w-full py-1 pr-2">
-                <input
-                  className="input"
-                  aria-label={`Texto de ${item.texto}`}
-                  value={item.texto}
-                  disabled={somenteLeitura}
-                  onChange={(e) => mudarItem(indice, { texto: e.target.value })}
-                />
-                {aba === "sites" && <AvisoDeFalha falha={falhas?.[item.texto.trim().toLowerCase()]} />}
-              </td>
-              <td className="py-1 pr-2">
-                <select
-                  className="input w-44"
-                  aria-label={`Tipo de ${item.texto}`}
-                  value={item.tipo}
-                  disabled={somenteLeitura}
-                  onChange={(e) => mudarItem(indice, { tipo: e.target.value })}
-                >
-                  {TIPOS.map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
-              </td>
-              {aba === "buscas" && (
-                <td className="py-1 pr-2">
-                  <label className="flex items-center gap-1 whitespace-nowrap text-xs text-gray-400">
-                    <input
-                      type="checkbox" role="switch"
-                      aria-label={`Com cidade: ${item.texto}`}
-                      checked={item.com_cidade === true}
-                      disabled={somenteLeitura}
-                      onChange={(e) => mudarItem(indice, { com_cidade: e.target.checked })}
-                    />
-                    <span>com cidade</span>
-                  </label>
+      <div className="rolagem-lista-aquecimento">
+        <table className="w-full text-sm" aria-label={aba === "sites" ? "Sites" : "Buscas"}>
+          <thead><tr>
+            <th scope="col">{aba === "sites" ? "Endereço" : "Busca"}</th>
+            <th scope="col">Tipo</th>
+            {aba === "buscas" && <th scope="col">Cidade</th>}
+            {!somenteLeitura && <th scope="col" className="text-right">Ações</th>}
+          </tr></thead>
+          <tbody>
+            {visiveis.map(({ item, indice }) => (
+              <tr
+                key={indice}
+                data-novo={conhecidos.has(chaveDoItem(item)) ? undefined : "sim"}
+                className={conhecidos.has(chaveDoItem(item)) ? "" : "bg-green-500/10"}
+              >
+                <td className="w-full py-1 pr-2">
+                  <input
+                    className="input"
+                    aria-label={`Texto de ${item.texto}`}
+                    value={item.texto}
+                    disabled={somenteLeitura}
+                    onChange={(e) => mudarItem(indice, { texto: e.target.value })}
+                  />
+                  {aba === "sites" && <AvisoDeFalha falha={falhas?.[item.texto.trim().toLowerCase()]} />}
                 </td>
-              )}
-              <td className="py-1">
-                {!somenteLeitura && (
-                  <button
-                    aria-label={`Tirar ${item.texto}`}
-                    title="Tirar da lista"
-                    onClick={() => trocarItens(itens.filter((_, i) => i !== indice))}
-                    className="text-gray-500 hover:text-red-400"
+                <td className="py-1 pr-2">
+                  <select
+                    className="input w-44"
+                    aria-label={`Tipo de ${item.texto}`}
+                    value={item.tipo}
+                    disabled={somenteLeitura}
+                    onChange={(e) => mudarItem(indice, { tipo: e.target.value })}
                   >
-                    <X className="h-4 w-4" />
-                  </button>
+                    {TIPOS.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </td>
+                {aba === "buscas" && (
+                  <td className="py-1 pr-2">
+                    <label className="flex items-center gap-1 whitespace-nowrap text-xs text-gray-400">
+                      <input
+                        type="checkbox" role="switch"
+                        aria-label={`Com cidade: ${item.texto}`}
+                        checked={item.com_cidade === true}
+                        disabled={somenteLeitura}
+                        onChange={(e) => mudarItem(indice, { com_cidade: e.target.checked })}
+                      />
+                      <span>com cidade</span>
+                    </label>
+                  </td>
                 )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                {!somenteLeitura && <td className="text-right">
+                  <MenuDeAcoes rotulo={"Opções de " + item.texto} itens={[
+                    ...(aba === "sites" ? [{ title: "Editar endereço", icon: Pencil, action: () => definir({ indice, texto: item.texto }) }] : []),
+                    { title: "Tirar da lista", icon: Trash2, perigo: true, action: () => trocarItens(itens.filter((_, i) => i !== indice)) },
+                  ]} />
+                </td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {visiveis.length === 0 && (
         <p className="text-xs text-gray-500">
           {itens.length === 0 ? "Nada nesta lista ainda." : "Nada bate com o que você procurou."}

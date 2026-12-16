@@ -63,7 +63,7 @@ export function MembrosPorGrupo({ pessoas, local, fechar }: Props) {
           {local.groups.map(g => <option key={g} value={g}>{g}</option>)}
         </select>
       </label>
-      <div className="mt-4">
+      <div className="mt-4 membros-por-grupo">
         {[...usuarios].map(([email, { nome, cor }]) => (
           <label className="linha-painel cursor-pointer" key={email}>
             <span className="avatar-painel" data-cor={cor}>{iniciais(nome)}</span>

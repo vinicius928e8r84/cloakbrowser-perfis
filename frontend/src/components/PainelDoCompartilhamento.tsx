@@ -115,16 +115,18 @@ export function PainelDoCompartilhamento() {
         {situacao.servidor !== false && !situacao.macs?.length && (
           <p className="mt-1 text-xs text-gray-500">Nenhum Mac concluiu a entrada ainda.</p>
         )}
-        <ul className="mt-2 space-y-2">
+        <ul className="ui-lista dispositivos-compartilhados mt-2 empty:hidden">
           {(situacao.macs ?? []).map((mac) => (
-            <li key={mac.id} className="border-b border-border py-3 text-sm last:border-0">
-              <div className="flex items-center gap-3">
-                <span className="icone-tile"><Laptop size={18} /></span>
-                <span className="font-medium text-gray-200">{mac.nome}</span>
-                {mac.este && <span className="text-gray-500">este Mac</span>}
-                <span className="text-gray-500">entrou em {dia(mac.desde)}</span>
+            <li key={mac.id}>
+              <div className="ui-linha">
+                <span className="icone-tile"><Laptop size={18} aria-hidden="true" /></span>
+                <div className="min-w-0 flex-1">
+                  <span>{mac.nome}</span>
+                  {mac.este && <span className="ui-resumo"> · este Mac</span>}
+                  <small>entrou em {dia(mac.desde)}</small>
+                </div>
                 {mac.fora && (
-                  <span className="rounded bg-surface-2 px-2 py-0.5 text-amber-400">
+                  <span className="etiqueta-painel" data-cor="3">
                     Fora{mac.fora_em ? ` desde ${dia(mac.fora_em)}` : ""}
                   </span>
                 )}

@@ -131,8 +131,8 @@ export function Produtos({ dados, salvar, op }: TelaProps) {
               <span className="text-xs text-[#687080]">{p.tipo}</span>
               <h2 className="font-semibold">{p.titulo}</h2>
               <div className="flex justify-between text-sm">
-                <strong>{moeda(p.preco)}</strong>
                 <small>1 variante</small>
+                <strong className="ml-auto text-right">{moeda(p.preco)}</strong>
               </div>
             </div>
           </button>
@@ -235,25 +235,24 @@ export function Mapeamento({ dados, salvar }: TelaProps) {
       {mensagem && <p role="status">{mensagem}</p>}
       <Bloco titulo={"Variantes mapeadas · " + lista.length}>
         <TabelaOperacao nome="Mapeamentos de variantes">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-right">
             <thead>
               <tr>
-                {["Produto", "Vitrine ID", "Checkout ID", "Ações"].map((x) => (
-                  <th className="p-2 text-xs text-[#687080]" key={x}>
-                    {x}
-                  </th>
-                ))}
+                <th scope="col" className="text-left">Produto</th>
+                <th scope="col" className="text-right">Vitrine ID</th>
+                <th scope="col" className="text-right">Checkout ID</th>
+                <th scope="col" className="text-right">Ações</th>
               </tr>
             </thead>
             <tbody>
               {filtrados.map((m) => (
                 <tr key={m.origem} className="border-t border-[#eaecf0]">
-                  <td className="p-2">{nome(m.origem)}</td>
+                  <th scope="row" className="text-left font-medium">{nome(m.origem)}</th>
                   <td>{m.origem}</td>
                   <td>{m.destino}</td>
-                  <td>
+                  <td className="w-px">
                     <button
-                      className={tema.botaoIcone}
+                      className={tema.botaoIcone + " ml-auto"}
                       aria-label={"Excluir vínculo " + m.origem}
                       onClick={() => abrir(m.origem)}
                     >
@@ -362,7 +361,7 @@ export function Comparacao({ dados }: TelaProps) {
                 <div className="rounded-lg bg-[#f6f7fa] p-3 text-sm">
                   <small>{i ? "Checkout" : "Vitrine"}</small>
                   <p>{prod?.titulo ?? "Sem correspondência"}</p>
-                  {prod && <b>{moeda(prod.preco)}</b>}
+                  {prod && <b className="block text-right tabular-nums">{moeda(prod.preco)}</b>}
                 </div>
               </div>
             ))}

@@ -130,12 +130,12 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
   const ip = (amostra ? amostra.ip : result?.ip || (!result && !config ? directIp : null)) || "IP indisponível";
 
   return (
-    <tr data-arquivado={archived || undefined} className="border-t border-[#eaecf0] align-middle hover:bg-[#fbfcfe]">
-      <td className="pl-5 pr-2 py-4">
+    <tr data-arquivado={archived || undefined} className="border-t border-(--ui-borda) align-middle">
+      <td>
         <input type="checkbox" aria-label={`Selecionar ${profile.name}`} checked={checked} onChange={onCheck}
           className="size-4 rounded-[5px] border-[#d3d8e0] text-[#0672ea]" />
       </td>
-      <td className="py-4 pr-4">
+      <td>
         <div className="flex items-center gap-3">
           {!archived && (
             <button
@@ -152,7 +152,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <button type="button" disabled={renaming} onClick={archived || !podeEditar ? onView : onEdit}
-                className="block max-w-full truncate text-left text-sm font-semibold text-[#191d26] enabled:hover:text-[#0672ea]">
+                title={profile.name} className="block max-w-full truncate text-left text-sm font-semibold text-[#191d26] enabled:hover:text-[#0672ea]">
                 {profile.name}
               </button>
             </div>
@@ -167,14 +167,14 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
           </div>
         </div>
       </td>
-      <td className="py-4 pr-4">
+      <td>
         <ConexaoNaLista perfil={profile} pais={result?.country} ip={ip} testando={testing}
           ok={amostra ? Boolean(amostra.ip) : result?.ok} alerta={alerta} abrir={() => void testProxy()} />
         {conexao && createPortal(<SaudeDaConexao nome={profile.name} tipo={config ? config.scheme || "Proxy" : "Direta"}
           monitor={monitor} resultado={result} testando={testing} testar={() => void testProxy()}
           editar={podeEditar} fechar={() => setConexao(false)} />, document.body)}
       </td>
-      <td className="py-4 pr-4">
+      <td>
         <button type="button" disabled={locked || archived || !podeEditar} className="flex flex-wrap items-center gap-1.5 text-left disabled:opacity-60"
           onClick={onTags} aria-label={`Editar tags de ${profile.name}`}>
           {profile.tags.length ? profile.tags.slice(0, 2).map((tag) => <Etiqueta key={tag.tag} {...tag} />) : (
@@ -182,7 +182,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
           )}
         </button>
       </td>
-      <td className="py-4 pr-4">
+      <td>
         {profile.archived_at ? <time dateTime={profile.archived_at}>
           {new Date(profile.archived_at).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
         </time> : <button type="button" disabled={!podeEditar} aria-label={`Abrir descrição de ${profile.name}`} onClick={onDescription}
@@ -190,9 +190,13 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
           <span className="line-clamp-2">{profile.notes?.trim() || "Adicionar descrição"}</span>
         </button>}
       </td>
-      <td className="acoes-do-perfil py-4 pr-4">
-        {archived ? podeEditar && <div className="flex items-center justify-end gap-1"><button className="grid size-8 place-items-center rounded-[8px] text-[#414856] hover:bg-[#eff1f5]" onClick={() => void onRestore()} aria-label="Restaurar perfil"><ArchiveRestore size={15} aria-hidden="true" /><span className="max-xl:hidden">Restaurar</span></button>
-          <button type="button" className="grid size-8 shrink-0 place-items-center rounded-[8px] text-[#bd303a] hover:bg-red-50" aria-label={`Apagar ${profile.name} permanentemente`} title="Apagar permanentemente" onClick={() => void onPurge?.()}><Trash2 size={15} /></button>
+      <td className="acoes-do-perfil">
+        {archived ? podeEditar && <div className="flex items-center justify-end gap-1">
+          <button type="button" className={tema.botaoIcone} onClick={() => void onRestore()} aria-label="Restaurar perfil" title="Restaurar perfil">
+            <ArchiveRestore size={16} aria-hidden="true" /><span>Restaurar</span>
+          </button>
+          <button type="button" className={tema.botaoIcone + " acao-excluir"} aria-label={`Apagar ${profile.name} permanentemente`}
+            title="Apagar permanentemente" onClick={() => void onPurge?.()}><Trash2 size={16} aria-hidden="true" /></button>
         </div> : (
           <div className="relative flex items-center justify-end gap-1">
             <button type="button" className={`${tema.botaoIcone} pino-do-perfil`} aria-pressed={fixado}

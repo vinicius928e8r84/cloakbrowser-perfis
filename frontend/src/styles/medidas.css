@@ -6,7 +6,9 @@
   --ui-linha-secao: 24px;
   --ui-texto-corpo: 14px;
   --ui-texto-rotulo: 13px;
-  --ui-texto-tabela: 13px;
+  --ui-texto-tabela: 14px;
+  --ui-altura-linha: 48px;
+  --ui-altura-coluna: 36px;
   --ui-texto-apoio: 12px;
   --ui-topo: 32px;
   --ui-margem: clamp(24px, 3vw, 40px);

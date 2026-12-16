@@ -18,6 +18,7 @@ const fontes = [
 ] as const;
 const medidas = [
   ["Entre ações", "espaco-acao", "8"], ["Entre campos", "espaco-campo", "16"],
+  ["Linha de lista", "altura-linha", "48"], ["Cabeçalho de tabela", "altura-coluna", "36"],
   ["Dentro dos cartões", "recuo", "20 / 16"], ["Entre seções", "espaco-secao", "24 / 20"],
   ["Botão de ícone", "tamanho-icone", "32"], ["Campo e botão", "altura", "40"],
 ] as const;

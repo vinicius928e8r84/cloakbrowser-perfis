@@ -216,7 +216,6 @@
   gap: var(--ui-espaco-acao);
 }
 .profile-edit-form .catalogo-loja .remover-produto { margin-left: var(--ui-espaco-acao); }
-.profile-edit-form .catalogo-loja .lista-catalogo th { font-size: var(--ui-texto-apoio); }
 .editor-perfil .profile-edit-form .produtos-editor-loja .catalogo-loja + label {
   margin-top: var(--ui-espaco-campo);
 }

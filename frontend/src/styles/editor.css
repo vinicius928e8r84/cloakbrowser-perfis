@@ -158,11 +158,11 @@
   font-variant-numeric: tabular-nums;
 }
 .lista-catalogo td { color: var(--ui-rotulo); }
-.lista-catalogo th { font-weight: 500; color: var(--ui-auxiliar); background: var(--ui-fundo); }
+.lista-catalogo th { background: var(--ui-neutro); }
 .lista-catalogo tbody > tr { border-top: 1px solid var(--ui-borda); }
 .lista-catalogo tbody > tr:last-child { border-bottom: 1px solid var(--ui-borda); }
 .lista-catalogo :is(.tipo-resumido,.valor-resumido,.unidade-resumida) { display: none; }
-.lista-catalogo .acoes-produto { white-space: nowrap; text-align: right; padding: 8px 0; }
+.lista-catalogo .acoes-produto { white-space: nowrap; text-align: right; padding: 4px 10px; }
 .lista-catalogo .ui-icone {
   display: inline-grid;
   place-items: center;
@@ -182,7 +182,7 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .lista-catalogo tbody tr { display: grid; align-items: center; }
+  .lista-catalogo tbody tr { display: grid; align-items: center; height: auto; }
   .lista-catalogo tbody td { min-width: 0; padding: 0; }
   .lista-catalogo :is(.tipo-resumido,.valor-resumido,.unidade-resumida) { display: inline; }
   .lista-catalogo :is(.tipo-completo,.valor-tabela) { display: none; }

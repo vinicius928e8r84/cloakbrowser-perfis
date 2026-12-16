@@ -121,7 +121,7 @@ export function PaginaDeDocumentos({ perfis, nativo, onEdit, onNew }: {
           </button>;
         })}
       </div>
-      <section className="bloco-painel mt-[18px] documentos">
+      <section className="documentos">
         <div className="barra-painel">
           <h2>{ativa?.name ?? "Arquivos recentes"}</h2>
           {ativa && <button className={tema.botaoSecundario} onClick={() => { setPasta(""); setLimite(30); }}>Todos os arquivos</button>}
@@ -130,13 +130,23 @@ export function PaginaDeDocumentos({ perfis, nativo, onEdit, onNew }: {
         {!!falhas.length && <p role="alert" className="my-3 text-sm text-red-700">Algumas pastas não carregaram. <button onClick={recarregar} className="underline">Tentar novamente</button></p>}
         {carregando && <p role="status" className="texto-vazio">Carregando arquivos…</p>}
         {!carregando && !documentos.length && !falhas.length && <p className="texto-vazio">{termo ? "Nenhum arquivo encontrado." : "Nenhum arquivo anexado."}</p>}
-        {documentos.slice(0, limite).map(doc => <div key={doc.perfil.id + ":" + doc.arquivo.id} className="flex items-center gap-2"><button className="linha-painel min-w-0 flex-1"
-          aria-label={"Detalhes de " + titulo(doc.arquivo) + " em " + doc.perfil.name} onClick={() => setDetalhes(doc)}>
-          <IconeArquivo item={doc.arquivo} />
-          <span className="flex-1">{titulo(doc.arquivo)}<small>{doc.perfil.name} · {data(doc.arquivo)}</small></span>
-          <span className="etiqueta-painel" data-cor="5">{tamanho(doc.arquivo)}</span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </button></div>)}
+        {!!documentos.length && <div className="ui-lista lista-documentos">
+          <div className="colunas-documentos" aria-hidden="true">
+            <span>Arquivo</span><span>Perfil</span><span>Adicionado em</span><span>Tamanho</span>
+          </div>
+          <ul>
+            {documentos.slice(0, limite).map(doc => <li key={doc.perfil.id + ":" + doc.arquivo.id}>
+              <button type="button" className="linha-documento" aria-haspopup="dialog"
+                aria-label={"Detalhes de " + titulo(doc.arquivo) + " em " + doc.perfil.name} onClick={() => setDetalhes(doc)}>
+                <span className="nome-documento-lista"><IconeArquivo item={doc.arquivo} /><span>{titulo(doc.arquivo)}</span></span>
+                <span className="perfil-documento">{doc.perfil.name}</span>
+                <time dateTime={doc.arquivo.created_at}>{data(doc.arquivo)}</time>
+                <span className="tamanho-documento">{tamanho(doc.arquivo)}</span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </li>)}
+          </ul>
+        </div>}
         {documentos.length > limite && <button className={tema.botaoSecundario + " mx-auto my-3"} onClick={() => setLimite(limite + 30)}>Mostrar mais</button>}
       </section>
     </>}
