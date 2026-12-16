@@ -11,10 +11,11 @@ import { ModalDoPainel } from "./ModalDoPainel";
 
 type Ator = { papel: string; id?: string; virtual?: boolean } | null;
 type Destino = { grupo: string; sub: string | null };
+type GrupoEncontrado = { nome: string; completo: boolean; membros: LocalGroups["members"][string] };
 
-export function GruposDaPaginaDePessoas({ perfis, local, grupos, convidados, pessoas, ator, busca, acoes }: {
-  perfis: Profile[]; grupos: string[]; convidados: LocalGroups["members"];
-  local: LocalGroups; pessoas: PessoaDoCrm[]; ator: Ator; busca: string; acoes: (p: PessoaDoCrm, retirar?: () => void) => ReactNode;
+export function GruposDaPaginaDePessoas({ perfis, local, grupos, busca, nomes, pessoas, ator, acoes }: {
+  perfis: Profile[]; grupos: GrupoEncontrado[]; busca: string; nomes: Map<string, string>;
+  local: LocalGroups; pessoas: PessoaDoCrm[]; ator: Ator; acoes: (p: PessoaDoCrm, retirar?: () => void) => ReactNode;
 }) {
   const [destino, escolher] = useState<Destino | null>(null);
   const [id, selecionar] = useState("");
@@ -22,8 +23,6 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, convidados, pes
   const [gestao, setGestao] = useState(false);
   const [erro, avisar] = useState("");
   const { confirmar, dialogo } = useConfirmacao();
-  const nomes = new Map(local.users.map(u => [emailKey(u.email), u.name]));
-  for (const p of pessoas) nomes.set(emailKey(p.email), p.nome);
   const administrar = ator?.papel === "fundador";
   const { grupos_de_convite } = usePlano();
   const gerencia = (grupo: string) =>
@@ -38,17 +37,15 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, convidados, pes
       || (membro.raiz === false && (destino.sub === null || !membro.subgrupos?.includes(destino.sub)));
   }) : [];
   function botao(grupo: string, sub: string | null) {
-    return (administrar || gerencia(grupo)) && <button type="button" className={sub ? tema.botaoIcone : tema.botaoSecundario}
-      title={sub ? "Adicionar membro" : undefined}
+    return (administrar || gerencia(grupo)) && <button type="button" className={sub ? tema.botaoIcone : `${tema.botaoIcone} adicionar-membro-grupo`}
+      title="Adicionar membro"
       aria-label={`Adicionar membro em ${[grupo, sub].filter(Boolean).join(" / ")}`}
       onClick={() => { escolher({ grupo, sub }); selecionar(""); setGestao(false); avisar(""); }}>
-      <UserPlus size={16} aria-hidden="true" />{!sub && "Adicionar membro"}
+      <UserPlus size={16} aria-hidden="true" />
     </button>;
   }
-  function membros(grupo: string, sub: string | null) {
-    const lista = (convidados[grupo] ?? []).filter(m => sub ? m.subgrupos?.includes(sub) : m.raiz !== false).filter(m =>
-      [nomes.get(emailKey(m.email)), m.email].some(v => v?.toLocaleLowerCase("pt-BR").includes(busca)));
-    if (!lista.length) return busca ? null : <p className="mt-2 text-[13px] auxiliar-equipe">Nenhum membro nesta pasta.</p>;
+  function membros(grupo: string, sub: string | null, lista: GrupoEncontrado["membros"]) {
+    if (!lista.length) return <p className="mt-2 text-[13px] auxiliar-equipe">Nenhum membro nesta pasta.</p>;
     return <ul className="membros-do-grupo">{lista.map(m => {
       const p = pessoas.find(item => emailKey(item.email) === emailKey(m.email));
       const podeRetirar = p && !sub && gerencia(grupo) && ["essencial", "operador", "leitor"].includes(p.papel);
@@ -81,29 +78,28 @@ export function GruposDaPaginaDePessoas({ perfis, local, grupos, convidados, pes
     {!destino && erro && <p role="alert">{erro}</p>}
     {grupos.length > 0 && <>
       <h2 className="titulo-organizacao">Grupos</h2>
-      <div className="grid gap-[var(--ui-espaco-campo)]">{grupos.map(grupo => {
-        const subs = local.subdivisions[grupo] ?? [];
-        const identificacao = <>
-          <Folder size={17} aria-hidden="true" />
-          <h3 className="min-w-0">{grupo}</h3>
-        </>;
-        const possuiMembros = !local.somenteSubgrupos?.includes(grupo) && convidados[grupo]?.some(m => m.raiz !== false);
-        return <div key={grupo} className="ui-lista">
+      <div className="grid gap-[var(--ui-espaco-campo)]">{grupos.map(({ nome: grupo, completo, membros: encontrados }) => {
+        const raiz = local.somenteSubgrupos?.includes(grupo) ? [] : encontrados.filter(m => m.raiz !== false);
+        const pastas = (local.subdivisions[grupo] ?? []).map(sub => ({
+          sub, lista: encontrados.filter(m => m.subgrupos?.includes(sub)),
+        })).filter(({ lista }) => completo || lista.length > 0);
+        return <div key={JSON.stringify([grupo, busca])} className="ui-lista grupo-de-membros">
           <details open className="ui-expansivel">
             <summary>
-              {identificacao}
+              <Folder size={17} aria-hidden="true" />
+              <h3 className="min-w-0">{grupo}</h3>
               <span className="ui-resumo"><ContagemDePerfis valor={contagem.pasta(grupo)} /></span>
             </summary>
             <div>
-              {botao(grupo, null)}
-              {possuiMembros && membros(grupo, null)}
-              {subs.map(sub => <div key={sub} className="subgrupo-equipe">
+              {raiz.length > 0 && membros(grupo, null, raiz)}
+              {pastas.map(({ sub, lista }) => <div key={sub} className="subgrupo-equipe">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-sm font-medium">{sub}</h4><ContagemDePerfis valor={contagem.pasta(grupo, sub)} />{botao(grupo, sub)}
-                </div>{membros(grupo, sub)}
+                </div>{membros(grupo, sub, lista)}
               </div>)}
             </div>
           </details>
+          {botao(grupo, null)}
         </div>;
       })}</div>
     </>}

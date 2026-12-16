@@ -1,5 +1,4 @@
 import { CampoBusca } from "./CampoBusca";
-import { rotuloDoPapel } from "../lib/papeisDaConta";
 import type { Profile } from "../lib/api";
 import { createPortal } from "react-dom";
 import { SeletorDeGrupos } from "./SeletorDeGrupos";
@@ -10,6 +9,10 @@ import { atualizarGrupos, readGroups, emailKey, groupsChanged, type LocalGroups 
 import { useCallback, useEffect, useState } from "react";
 import { crmApi, type PessoaDoCrm } from "../lib/crmApi";
 import { FormularioDePessoa } from "./FormularioDePessoa";
+
+function normalizarBusca(texto: string) {
+  return texto.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+}
 
 export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo }: { grupoSelecionado?: string; onGrupo?: (grupo: string) => void; barra?: HTMLElement | null; perfis?: Profile[] }) {
   const [ator, setAtor] = useState<Awaited<ReturnType<typeof crmApi.sessao>>["pessoa"]>();
@@ -51,19 +54,31 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
     convidados[grupo]?.some(membro => emailKey(membro.email) !== emailDoAtor));
   const grupo = gruposComMembros.includes(filtro) ? filtro : "";
   const gruposVisiveis = grupo ? [grupo] : gruposComMembros;
-  const emails = new Set(gruposVisiveis.flatMap(nome => (convidados[nome] ?? []).map(membro => emailKey(membro.email))));
   const [aviso, setAviso] = useState("");
   useEffect(() => {
     const atualizar = () => setLocal(readGroups());
     window.addEventListener(groupsChanged, atualizar);
     return () => window.removeEventListener(groupsChanged, atualizar);
   }, []);
-  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+  const termo = normalizarBusca(busca.trim());
+  const corresponde = (texto: string) => normalizarBusca(texto).includes(termo);
+  const nomes = new Map(local.users.map(u => [emailKey(u.email), u.name]));
+  for (const pessoa of pessoas) nomes.set(emailKey(pessoa.email), pessoa.nome);
+  const resultados = gruposVisiveis.map(nome => {
+    const completo = !termo || (!grupo && corresponde(nome));
+    const membros = convidados[nome] ?? [];
+    return {
+      nome,
+      completo,
+      membros: completo ? membros : membros.filter(membro =>
+        corresponde(membro.email) || corresponde(nomes.get(emailKey(membro.email)) ?? "")),
+    };
+  }).filter(resultado => resultado.membros.length > 0);
   const podeVerSemGrupo = !grupo && (!ator || ["admin", "fundador"].includes(ator.papel));
-  const semGrupo = podeVerSemGrupo ? pessoas.filter(p => !Object.values(local.members).some(lista =>
-    lista.some(m => emailKey(m.email) === emailKey(p.email)))) : [];
-  const noFiltro = (email: string) => emails.has(emailKey(email));
-  const corresponde = (p: PessoaDoCrm) => [p.nome, p.email, p.papel, rotuloDoPapel(p.papel)].some(v => v.toLocaleLowerCase("pt-BR").includes(termo));
+  const semGrupo = podeVerSemGrupo ? pessoas.filter(p =>
+    (corresponde(p.nome) || corresponde(p.email)) && !Object.values(local.members).some(lista =>
+      lista.some(m => emailKey(m.email) === emailKey(p.email)))) : [];
+  const total = grupo ? new Set(convidados[grupo]?.map(m => emailKey(m.email))).size : pessoas.length;
   const editar = (pessoa: PessoaDoCrm) => setFormulario({ pessoa });
   async function excluir(p: PessoaDoCrm) {
     if (!await confirmar("Excluir membro?", `Excluir a conta de ${p.nome} (${p.email}) do painel inteiro? O cadastro, as sessões e os vínculos com todos os grupos serão apagados.`, "Excluir membro")) return;
@@ -85,22 +100,24 @@ export function PaginaDePessoas({ barra, perfis = [], grupoSelecionado, onGrupo 
       {barra && createPortal(<SeletorDeGrupos apenasGrupos {...local} groups={gruposComMembros} profiles={perfis} group={grupo} subdivision={null}
           onSelect={onGrupo ?? setGrupoLocal} />, barra)}
       <header className="titulo-painel">
-        <h1>Membros <span className="contagem">{grupo ? emails.size : pessoas.length}</span></h1>
+        <h1>Membros <span className="contagem">{total}</span></h1>
       </header>
       <div className="barra-painel">
-        <CampoBusca rotulo="Pesquisar membros" dica="Buscar membros" valor={busca} alterar={setBusca} />
+        <CampoBusca rotulo={grupo ? "Pesquisar membros" : "Pesquisar membros ou grupos"}
+          dica={grupo ? "Buscar por nome ou e-mail" : "Buscar membro ou grupo"} valor={busca} alterar={setBusca} />
       </div>
       {erro && <p role="alert">{erro}</p>}
       {aviso && <p role="status">{aviso}</p>}
       {carregando && <p role="status">Carregando membros…</p>}
-      <GruposDaPaginaDePessoas perfis={perfis} local={local} grupos={gruposVisiveis} convidados={convidados} pessoas={pessoas} ator={ator ?? null} busca={termo} acoes={acoes} />
-      {semGrupo.some(corresponde) && <section>
+      <GruposDaPaginaDePessoas perfis={perfis} local={local} grupos={resultados} busca={termo} nomes={nomes} pessoas={pessoas} ator={ator ?? null} acoes={acoes} />
+      {semGrupo.length > 0 && <section>
         <h2 className="titulo-organizacao">Sem grupo</h2>
         <ul className="ui-lista">
-          {semGrupo.filter(corresponde).map(p => <li key={p.id} className="ui-linha">{acoes(p)}</li>)}
+          {semGrupo.map(p => <li key={p.id} className="ui-linha">{acoes(p)}</li>)}
         </ul>
       </section>}
-      {termo && !semGrupo.some(corresponde) && !pessoas.some(p => noFiltro(p.email) && corresponde(p)) && !local.users.some(u => noFiltro(u.email) && [u.name,u.email].some(v => v.toLowerCase().includes(termo))) && <p>Nenhum membro encontrado</p>}
+      {termo && !carregando && !resultados.length && !semGrupo.length &&
+        <p>{grupo ? "Nenhum membro encontrado" : "Nenhum grupo ou membro encontrado"}</p>}
       {dialogo}
       {formulario && (
         <FormularioDePessoa ator={ator ?? null} pessoa={formulario.pessoa} onFechar={() => setFormulario(null)} onSalvo={mensagem => { setFormulario(null); setAviso(mensagem ?? ""); void carregar(); }} />

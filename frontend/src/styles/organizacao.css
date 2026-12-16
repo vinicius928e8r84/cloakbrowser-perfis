@@ -22,6 +22,15 @@
   font-weight: 600;
 }
 
+.grupo-de-membros { position: relative; }
+.grupo-de-membros > .adicionar-membro-grupo {
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-end: 34px;
+}
+.grupo-de-membros:has(> .adicionar-membro-grupo) > details > summary::after {
+  margin-inline-start: calc(var(--ui-tamanho-icone) + var(--ui-espaco-acao));
+}
 .membros-do-grupo { margin-top: 8px; }
 .membros-do-grupo > .ui-linha { padding-inline: 0; }
 .membros-do-grupo > li + li { border-top: 1px solid var(--ui-borda); }

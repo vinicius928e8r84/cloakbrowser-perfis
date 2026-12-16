@@ -105,8 +105,8 @@ describe("página de pessoas", () => {
     vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [pessoa] });
     render(<PaginaDePessoas />);
     await screen.findByText("Marina Alves");
-    fireEvent.change(screen.getByLabelText("Pesquisar membros"), { target: { value: "ninguém" } });
-    expect(screen.getByText("Nenhum membro encontrado")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Pesquisar membros ou grupos"), { target: { value: "ninguém" } });
+    expect(screen.getByText("Nenhum grupo ou membro encontrado")).toBeInTheDocument();
     expect(screen.queryByText("Marina Alves")).toBeNull();
   });
 
@@ -245,6 +245,58 @@ it("mostra os mesmos grupos com outros membros na página e no seletor", async (
   fireEvent.click(within(topo.getByRole("region", { name: "Grupos" })).getByRole("button", { name: "Todos os grupos" }));
   expect(titulos()).toEqual(["Operações", "Estúdio"]);
   expect(screen.getByRole("heading", { name: "Operações" }).closest("details")).toHaveAttribute("open");
+  pagina.unmount();
+  barra.remove();
+});
+
+it("busca grupos e convidados em todos os grupos e só convidados no grupo escolhido", async () => {
+  const joao = { ...pessoa, id: "p2", nome: "João Lima", email: "joao@exemplo.test" };
+  const outra = { ...pessoa, id: "p3", nome: "Iara", email: "iara@exemplo.test" };
+  const vinculo = { role: "Membro", addedAt: "" };
+  vi.spyOn(crmApi, "sessao").mockResolvedValue({ modo: "sessao", pessoa: { id: "dono", nome: "Dono", papel: "fundador" } });
+  vi.spyOn(crmApi, "listarPessoas").mockResolvedValue({ itens: [pessoa, joao, outra] });
+  await simularGrupos({ groups: ["Operações", "Estúdio"], subdivisions: { "Operações": ["Sul"] }, members: {
+    "Operações": [{ ...vinculo, email: pessoa.email }, { ...vinculo, email: joao.email, raiz: false, subgrupos: ["Sul"] }],
+    "Estúdio": [{ ...vinculo, email: outra.email }],
+  } });
+  const barra = document.body.appendChild(document.createElement("header"));
+  const pagina = render(<PaginaDePessoas barra={barra} />);
+  await screen.findByText(pessoa.nome);
+  const buscar = (value: string) => fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
+  buscar("operacoes");
+  expect(screen.getByText(pessoa.nome)).toBeVisible();
+  expect(screen.getByText(joao.nome)).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Estúdio" })).toBeNull();
+
+  buscar("JOAO");
+  expect(screen.getByText(joao.nome)).toBeVisible();
+  expect(screen.queryByText(pessoa.nome)).toBeNull();
+  buscar("MARINA@EXEMPLO");
+  expect(screen.getByText(pessoa.nome)).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Sul" })).toBeNull();
+
+  fireEvent.click(within(barra).getByRole("button", { name: "Todos os grupos" }));
+  fireEvent.click(within(barra).getByRole("button", { name: "Operações" }));
+  expect(screen.getByRole("searchbox", { name: "Pesquisar membros" })).toBeVisible();
+  buscar("Operações");
+  expect(screen.getByText("Nenhum membro encontrado")).toBeVisible();
+  buscar("joao@");
+  expect(screen.getByText(joao.nome)).toBeVisible();
+  buscar("marina");
+  expect(screen.getByText(pessoa.nome)).toBeVisible();
+  buscar(outra.email);
+  expect(screen.getByText("Nenhum membro encontrado")).toBeVisible();
+
+  buscar("");
+  for (const destino of ["Operações", "Operações / Sul"]) {
+    const botao = screen.getByRole("button", { name: "Adicionar membro em " + destino });
+    expect(botao).toHaveClass("ui-icone");
+    expect(botao.textContent).toBe("");
+    fireEvent.click(botao);
+    const modal = screen.getByRole("dialog", { name: "Adicionar membro" });
+    expect(within(modal).getByText(destino)).toBeVisible();
+    fireEvent.click(within(modal).getByRole("button", { name: "Cancelar" }));
+  }
   pagina.unmount();
   barra.remove();
 });
