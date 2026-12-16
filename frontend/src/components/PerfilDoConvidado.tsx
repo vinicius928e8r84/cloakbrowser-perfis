@@ -1,5 +1,6 @@
+import { useAvisoDeCopia } from "../hooks/useAvisoDeCopia";
 import { rotuloDoPapel } from "../lib/papeisDaConta";
-import { useState } from "react";
+import { BarraComAcoes } from "./CampoComAcoes";
 import { BotaoDeCopia } from "./AcoesDoCampo";
 import { ModalDoPainel } from "./ModalDoPainel";
 
@@ -20,11 +21,11 @@ export function PerfilDoConvidado({ convite, fechar }: {
   convite: IdentificacaoConvite & { codigo?: string | null; convidadoPor?: IdentificacaoConvite | null };
   fechar: () => void;
 }) {
-  const [aviso, setAviso] = useState("");
+  const [aviso, setAviso] = useAvisoDeCopia("");
   async function copiar(codigo: string) {
     try {
       await navigator.clipboard.writeText(codigo);
-      setAviso(codigoCopiado);
+      setAviso(codigoCopiado, true);
     } catch {
       setAviso("Selecione o código para copiá-lo manualmente.");
     }
@@ -34,10 +35,11 @@ export function PerfilDoConvidado({ convite, fechar }: {
       <Identificacao pessoa={convite} />
       <div>
         <h3 className="text-sm font-semibold">Código de convite</h3>
-        {convite.codigo ? <div className="flex items-center gap-2">
-          <code className="min-w-0 select-all break-all">{convite.codigo}</code>
+        {convite.codigo ? <BarraComAcoes acoes={
           <BotaoDeCopia rotulo="Copiar código" copiado={aviso === codigoCopiado} onClick={() => void copiar(convite.codigo!)} />
-        </div> : <p className="text-sm">Código indisponível.</p>}
+        }>
+          <code className="input block select-all break-all">{convite.codigo}</code>
+        </BarraComAcoes> : <p className="text-sm">Código indisponível.</p>}
         {aviso && <p role="status" className="text-sm">{aviso}</p>}
       </div>
       <section className="space-y-2 border-t border-[#eaecf0] pt-4">

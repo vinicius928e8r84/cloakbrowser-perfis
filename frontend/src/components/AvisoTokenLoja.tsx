@@ -72,13 +72,13 @@ export function AvisoTokenLoja({ mensagem, perfil, logins, fechar, abrirLogins, 
   const pronto = status?.etapa === "ready";
   const falhou = status?.etapa === "error";
   const titulo = rodando ? (status?.mensagem || "Preparando a conta Shopify…")
-    : pronto ? "Aplicativo Loja online configurado."
+    : pronto ? "Aplicativo API online configurado."
       : falhou ? "A preparação automática parou." : mensagem;
-  return <ModalDoPainel title="Token da Loja online" onClose={fechar}>
+  return <ModalDoPainel title="Token da API online" onClose={fechar}>
     <div className="corpo-modal space-y-4">
       <p role="status">{titulo}</p>
       {!rodando && !pronto && !falhou && <>
-        <p>Escolha como preparar as credenciais do aplicativo Loja online.</p>
+        <p>Escolha como preparar as credenciais do aplicativo API online.</p>
         {perfil ? <p>O modo automático entra no perfil, usa o Outlook cadastrado, cria a conta Shopify, confirma o e-mail, ativa o 2FA e cria e instala o aplicativo. Se aparecer captcha ou verificação, resolva na janela do perfil.</p>
           : <p>Salve este perfil primeiro para poder gerar automaticamente.</p>}
       </>}
@@ -86,7 +86,7 @@ export function AvisoTokenLoja({ mensagem, perfil, logins, fechar, abrirLogins, 
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         Trabalhando no navegador do perfil. Se aparecer captcha ou verificação, resolva na janela. Você pode fechar este aviso; a preparação continua.
       </p>}
-      {pronto && <p>A conta Shopify (domínio <strong>{status?.dominio}</strong>) e o aplicativo Loja online estão prontos. As credenciais foram salvas no perfil. Feche e clique em Gerar loja novamente.</p>}
+      {pronto && <p>A conta Shopify (domínio <strong>{status?.dominio}</strong>) e o aplicativo API online estão prontos. As credenciais foram salvas no perfil. Feche e clique em Gerar loja novamente.</p>}
       {falhou && <p role="alert" className="text-red-400">{status?.erro || "Não consegui concluir a preparação automática."}</p>}
       {falhou && status?.manual && <p>Resolva a pendência na janela do perfil e tente novamente, ou configure manualmente.</p>}
       {erro && <p role="alert" className="text-red-400">{erro}</p>}

@@ -244,3 +244,20 @@ textarea:is(.ui-campo, .input) { min-height: 80px; }
 }
 
 :root[data-tema=dark] .amostra-clara, :root:not([data-tema=dark]) .amostra-escura { display: none; }
+
+.campo-acoes-internas {
+  position: relative;
+  --espaco-acoes-do-campo: calc(var(--ui-tamanho-icone) + 6px);
+}
+.campo-acoes-internas[data-protegido=true] {
+  --espaco-acoes-do-campo: calc(2 * var(--ui-tamanho-icone) + 10px);
+}
+.campo-acoes-internas :is(input, textarea, code).input {
+  padding-inline-end: var(--espaco-acoes-do-campo);
+}
+.campo-acoes-internas .acoes-do-campo {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 3px;
+  block-size: var(--ui-altura);
+}

@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { BotaoDeCopia } from "./AcoesDoCampo";
+import { useId, useState } from "react";
+import { BotaoDeCopia, BotaoDeVisibilidade } from "./AcoesDoCampo";
+import { BarraComAcoes } from "./CampoComAcoes";
+import { useAvisoDeCopia } from "../hooks/useAvisoDeCopia";
 import { request } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 import { ModalDoPainel } from "./ModalDoPainel";
@@ -10,11 +12,14 @@ export function CloudApi() {
   const [gerando, setGerando] = useState(false);
   const [token, setToken] = useState("");
   const [erro, setErro] = useState("");
-  const [copia, setCopia] = useState<"pendente" | "copiado" | "manual">("pendente");
+  const id = useId();
+  const [visivel, setVisivel] = useState(false);
+  const [copia, setCopia] = useAvisoDeCopia<"pendente" | "copiado" | "manual">("pendente");
 
   async function gerar() {
     setErro("");
     setCopia("pendente");
+    setVisivel(false);
     setGerando(true);
     try {
       const resposta = await request<{ token: string }>("/api/publica/token", { method: "POST" });
@@ -29,9 +34,10 @@ export function CloudApi() {
   async function copiar() {
     try {
       await navigator.clipboard.writeText(token);
-      setCopia("copiado");
+      setCopia("copiado", true);
     } catch {
       setCopia("manual");
+      setVisivel(true);
     }
   }
 
@@ -45,13 +51,19 @@ export function CloudApi() {
     {erro && <p role="alert" className="mt-2 text-sm text-red-700">{erro}</p>}
     {token && <ModalDoPainel title="Token da Cloud API" onClose={() => setToken("")}>
       <div className="corpo-modal campos-modal">
-        <label><span className="label">Token API</span><input className="input" type={copia === "manual" ? "text" : "password"} autoComplete="off" readOnly value={token} onFocus={e => e.currentTarget.select()} /></label>
+        <div>
+          <label htmlFor={id} className="label">Token API</label>
+          <BarraComAcoes protegido acoes={<>
+            <BotaoDeVisibilidade campo={id} rotulo="Token API" visivel={visivel} onClick={() => setVisivel(!visivel)} />
+            <BotaoDeCopia rotulo="Copiar token" copiado={copia === "copiado"} onClick={copiar} />
+          </>}>
+            <input id={id} className="input" type={visivel ? "text" : "password"} autoComplete="off"
+              readOnly value={token} onFocus={e => e.currentTarget.select()} />
+          </BarraComAcoes>
+        </div>
         <p className="text-sm">Copie o token antes de fechar. Ele só é exibido uma vez.</p>
         {copia !== "pendente" && <p role="status">{copia === "copiado" ? "Token copiado." : "Selecione o token e copie manualmente."}</p>}
       </div>
-      <footer className="rodape-modal">
-        <BotaoDeCopia rotulo="Copiar token" formato="primario" copiado={copia === "copiado"} onClick={copiar} />
-      </footer>
     </ModalDoPainel>}
   </section>;
 }

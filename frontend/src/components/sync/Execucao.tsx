@@ -1,3 +1,4 @@
+import { useAvisoDeCopia } from "../../hooks/useAvisoDeCopia";
 import { Segmentado } from "../Segmentado";
 import { useState } from "react";
 import { ArrowRight, Clock3, RefreshCw } from "lucide-react";
@@ -172,8 +173,8 @@ const exemploCopiado = "Exemplo copiado.";
 
 export function Script({ op, dados, salvar }: TelaProps) {
   const [aba, tab] = useState(op.tipo === "Site externo" ? "Site externo" : "Vitrine"),
-    [status, ver] = useState(false),
-    [msg, avisar] = useState("");
+    [status, ver] = useState(false);
+  const [msg, avisar] = useAvisoDeCopia("");
   const trecho =
     '<script src="https://cdn.example.invalid/ligsync.js" data-op="' +
     encodeURIComponent(op.id) +
@@ -240,7 +241,7 @@ export function Script({ op, dados, salvar }: TelaProps) {
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(trecho);
-                avisar(exemploCopiado);
+                avisar(exemploCopiado, true);
               } catch {
                 avisar("Selecione e copie o trecho acima.");
               }

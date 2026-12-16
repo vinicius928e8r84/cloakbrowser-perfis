@@ -35,7 +35,7 @@ export function ResultadoDaLoja({ profileId, result }: { profileId: string; resu
             </details>
           )}
           {result.shopify === "sem_conexao" && (
-            <p className="text-slate-300">Para enviar à Shopify, preencha Logins → Shopify → Apps → Online Store e clique em Gerar loja.</p>
+            <p className="text-slate-300">Para enviar à Shopify, preencha Logins → Shopify → Aplicativos → API online e clique em Gerar loja.</p>
           )}
           {(result.shopify === "pronto" || result.shopify === "rascunhos") && (
             <p className="text-slate-300">Vincule os PDFs no app Digital Products e teste o e-mail de entrega antes de ativar as vendas.</p>

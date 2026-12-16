@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { api, type UserInfo } from "../lib/api";
+import { dataLocal, exibirData } from "../lib/datasDoPainel";
 import { ProfileForm } from "./ProfileForm";
 
 import { profile } from "./ProfileForm.fixture";
@@ -22,28 +23,64 @@ it("salva a contagem manual de verificações da loja e a exibe ao reabrir", asy
     onSave={vi.fn().mockResolvedValue(true)} onCancel={vi.fn()} />;
   try {
     const { unmount } = render(formulario);
-    const contador = await screen.findByLabelText("Número de verificações");
-    const verificada = screen.getByRole("radio", { name: "Verificada" });
-    const naoVerificada = screen.getByRole("radio", { name: "Não verificada" });
-    expect(contador).toHaveValue("0");
+    const naoVerificada = await screen.findByRole("switch", { name: "Não verificada" });
+    const verificada = screen.getByRole("switch", { name: "Verificada" });
+    const negada = screen.getByRole("switch", { name: "Negada" });
+    const primeiraData = new Date(2026, 3, 7, 12);
+    const segundaData = new Date(2026, 3, 8, 12);
+    vi.setSystemTime(primeiraData);
+
     expect(naoVerificada).toBeChecked();
-    fireEvent.click(verificada);
-    expect(contador).toHaveValue("1");
-    fireEvent.change(contador, { target: { value: "4" } });
+    expect(screen.queryByLabelText("Contagem de não verificada")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("switch").filter(item => [naoVerificada, verificada, negada].includes(item)))
+      .toEqual([naoVerificada, verificada, negada]);
+    expect(verificada).not.toBeChecked();
     fireEvent.click(naoVerificada);
-    expect(contador).toHaveValue("0");
-    fireEvent.change(contador, { target: { value: "3" } });
+    expect(naoVerificada).not.toBeChecked();
+    fireEvent.click(negada);
+    fireEvent.click(verificada);
+    const verificadas = screen.getByLabelText("Contagem de verificada");
+    const negadas = screen.getByLabelText("Contagem de negada");
+    expect(verificadas).toHaveValue("1");
+    expect(negadas).toHaveValue("1");
+
+    vi.setSystemTime(segundaData);
+    fireEvent.change(verificadas, { target: { value: "4" } });
+    fireEvent.change(negadas, { target: { value: "2" } });
     expect(verificada).toBeChecked();
+    expect(negada).toBeChecked();
+    fireEvent.change(verificadas, { target: { value: "3" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico de verificação" }));
+    const historico = screen.getByRole("dialog", { name: "Histórico de verificação" });
+    expect(within(historico).getAllByText(exibirData(dataLocal(primeiraData)))).toHaveLength(2);
+    expect(within(historico).getAllByText(exibirData(dataLocal(segundaData)))).toHaveLength(4);
+    fireEvent.click(within(historico).getByRole("button", { name: "Fechar" }));
+
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(dados.store_generation?.store_info).toEqual({
+    await waitFor(() => expect(dados.store_generation?.store_info).toMatchObject({
       brand: "Example", verification_count: 3,
+      verification: {
+        verified: { count: 3, history: [
+          { occurrence: 1, day: dataLocal(primeiraData) },
+          ...[2, 3, 4].map(occurrence => ({ occurrence, day: dataLocal(segundaData) })),
+        ] },
+        denied: { count: 2, history: [
+          { occurrence: 1, day: dataLocal(primeiraData) },
+          { occurrence: 2, day: dataLocal(segundaData) },
+        ] },
+        unverified: false,
+      },
     }));
 
     unmount();
     render(formulario);
-    expect(await screen.findByLabelText("Número de verificações")).toHaveValue("3");
-    expect(screen.getByRole("radio", { name: "Verificada" })).toBeChecked();
+    expect(await screen.findByLabelText("Contagem de verificada")).toHaveValue("3");
+    expect(screen.getByLabelText("Contagem de negada")).toHaveValue("2");
+    expect(screen.getByRole("switch", { name: "Verificada" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Negada" })).toBeChecked();
   } finally {
+    vi.useRealTimers();
     leitura.mockRestore();
     gravacao.mockRestore();
     status.mockRestore();
@@ -261,7 +298,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
   }
 });
 
-it("bloqueia a geração sem token e abre os dados do aplicativo Loja online", async () => {
+it("bloqueia a geração sem token e abre os dados do aplicativo API online", async () => {
   const ler = vi.spyOn(api, "getUserInfo").mockResolvedValue({
     logins: { outlook: { email: "teste@example.test", password: "ficticia" } },
   });
@@ -278,7 +315,7 @@ it("bloqueia a geração sem token e abre os dados do aplicativo Loja online", a
     render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" abrirLoja
       onSave={salvar} onCancel={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Gerar loja" }));
-    const aviso = screen.getByRole("dialog", { name: "Token da Loja online" });
+    const aviso = screen.getByRole("dialog", { name: "Token da API online" });
     expect(aviso).toHaveTextContent("Falta o token");
     expect(within(aviso).getByRole("button", { name: "Gerar automaticamente" })).toBeEnabled();
     fireEvent.click(within(aviso).getByRole("button", { name: "Configurar manualmente" }));
@@ -311,7 +348,7 @@ it("gera as credenciais automaticamente a partir do pop-up", async () => {
     render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" abrirLoja
       onSave={vi.fn()} onCancel={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Gerar loja" }));
-    const aviso = screen.getByRole("dialog", { name: "Token da Loja online" });
+    const aviso = screen.getByRole("dialog", { name: "Token da API online" });
     fireEvent.click(within(aviso).getByRole("button", { name: "Gerar automaticamente" }));
     await waitFor(() => expect(iniciarConta).toHaveBeenCalledWith("p1"));
     expect(aviso).toHaveTextContent("Abrindo o perfil");

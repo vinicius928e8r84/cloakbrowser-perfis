@@ -1,11 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { NovaConexao, type PerfilRedirect } from "./NovaConexao";
+import { NovaConexao, type PerfilColcap } from "./NovaConexao";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function abrir(perfis: PerfilRedirect[] = []) {
+function abrir(perfis: PerfilColcap[] = []) {
   const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ dominio: "teste.myshopify.com" }) });
   vi.stubGlobal("fetch", fetch);
   render(<NovaConexao perfis={perfis} carregando={false} falhas={false} fechar={vi.fn()} recarregar={vi.fn()} salvar={vi.fn()} />);
@@ -16,7 +16,7 @@ it("usa o formato do perfil e exige escolha quando falta", () => {
   const fetch = abrir([{ id: "a", nome: "Loja A", formato: "vitrine", cadastrado: false },
     { id: "b", nome: "Loja B", cadastrado: false }, { id: "c", nome: "Loja C", cadastrado: true }]);
   fireEvent.click(screen.getByRole("button", { name: "Selecionar perfil" }));
-  const seletor = screen.getByLabelText("Perfil com Redirect");
+  const seletor = screen.getByLabelText("Perfil com Colcap");
   expect(screen.getByRole("option", { name: /Loja C/ })).toBeDisabled();
   fireEvent.change(seletor, { target: { value: "b" } });
   expect(screen.getByLabelText("Formato da conexão")).toBeRequired();

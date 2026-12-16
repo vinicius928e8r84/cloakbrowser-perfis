@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useAvisoDeCopia } from "../hooks/useAvisoDeCopia";
 import { BotaoDeCopia } from "./AcoesDoCampo";
 
 interface CdpEndpointButtonProps {
@@ -6,15 +6,14 @@ interface CdpEndpointButtonProps {
 }
 
 export function CdpEndpointButton({ cdpUrl }: CdpEndpointButtonProps) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useAvisoDeCopia(false);
 
   if (!cdpUrl) return null;
 
   const copyEndpoint = () => {
     const endpoint = `${window.location.protocol}//${window.location.host}${cdpUrl}`;
     navigator.clipboard?.writeText(endpoint).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopied(true, true);
     }).catch((error) => console.warn("[cdp] copy failed:", error));
   };
 

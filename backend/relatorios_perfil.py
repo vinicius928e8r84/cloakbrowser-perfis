@@ -36,7 +36,7 @@ _ROTULOS = {
     "password": "Senha", "recovery_email": "E-mail de recuperação",
     "recovery_number": "Telefone de recuperação", "two_factor": "Autenticação de dois fatores",
     "apps": "Apps", "client_id": "Client ID", "client_secret": "Client Secret",
-    "online_store": "Loja virtual", "redirect": "Redirecionamento",
+    "online_store": "API online", "redirect": "Colcap",
     "gmail": "Gmail", "outlook": "Outlook", "shopify": "Shopify", "stripe": "Stripe",
     "facebook": "Facebook", "instagram": "Instagram", "tiktok": "TikTok",
     "enabled": "Ativada", "platform": "Plataforma", "category": "Categoria", "format": "Formato",

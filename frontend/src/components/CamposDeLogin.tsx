@@ -1,3 +1,4 @@
+import { SeletorComSeta } from "./SeletorComSeta";
 import { Segmentado } from "./Segmentado";
 import { Camera, CreditCard, Globe, Inbox, KeyRound, Mail, Music2, ShoppingBag } from "lucide-react";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { EntradaComAcoes } from "./CampoComAcoes";
 import { usePlano } from "../lib/planoDaConta";
 import { CodigoShopify } from "./CodigoShopify";
 import { RecuperacaoShopify } from "./RecuperacaoShopify";
-import { DadosDoRedirect } from "./DadosDoRedirect";
+import { DadosDoColcap } from "./DadosDoColcap";
 
 export type Servico = typeof loginServices[number][0];
 type Aplicativo = typeof shopifyApps[number][0];
@@ -53,10 +54,10 @@ export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange,
         {loja && apps ? (
           <div className="grade-login">
             <label className="label">Aplicativo
-              <select className="input mt-1.5" disabled={disabled} value={aplicativo}
+              <SeletorComSeta className="mt-1.5" disabled={disabled} value={aplicativo}
                 onChange={e => selecionarApp(e.target.value as Aplicativo)}>
                 {shopifyApps.map(([id, titulo]) => <option key={id} value={id}>{titulo}</option>)}
-              </select>
+              </SeletorComSeta>
             </label>
             {shopifyAppFields.filter(([campo]) => campo !== "access_token" || aplicativo === "online_store").map(([campo, rotulo, tipo]) => (
               <EntradaComAcoes key={aplicativo + campo} rotulo={rotulo} className="input" type={tipo}
@@ -71,7 +72,7 @@ export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange,
             {aplicativo === "online_store" && <p className="text-sm sm:col-span-2">
               Informe o domínio e o token. Com Client ID e Client Secret, o sistema solicita o token à Shopify automaticamente.
             </p>}
-            {aplicativo === "redirect" && <DadosDoRedirect />}
+            {aplicativo === "redirect" && <DadosDoColcap />}
           </div>
         ) : (
           <div key={servico} className="grade-login">
@@ -98,9 +99,9 @@ export function CamposDeLogin({ servico, selecionar, logins, disabled, onChange,
       </div>
       <aside className="cartao-form servicos-login" aria-label="Serviços de login">
         <label className="label servico-compacto">Serviço
-          <select className="input mt-1.5" value={servico} onChange={e => trocarServico(e.target.value as Servico)}>
+          <SeletorComSeta className="mt-1.5" value={servico} onChange={e => trocarServico(e.target.value as Servico)}>
             {servicos.map(([id, titulo]) => <option key={id} value={id}>{titulo}</option>)}
-          </select>
+          </SeletorComSeta>
         </label>
         <h3>Serviços</h3>
         <div>

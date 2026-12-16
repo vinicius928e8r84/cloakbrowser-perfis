@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { lerLoteDePerfis } from "./importarPerfis";
 
-it("importa a chave e a recuperação da Shopify sem associá-las ao Outlook ou redirect", async () => {
+it("importa a chave e a recuperação da Shopify sem associá-las ao Outlook ou Colcap", async () => {
   const shopify = {email: "teste@example.org", password: "teste", two_factor: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", recovery_codes: "AAAA-BBBB-CCCC\nDDDD-EEEE-FFFF", apps: {online_store: {client_id: "teste", client_secret: "ficticio", domain: "teste.myshopify.com"}}};
   const outlook = {email: shopify.email, password: shopify.password};
   const file = new File([JSON.stringify({user: {email: shopify.email}, logins: {outlook, shopify}})], "user.txt");

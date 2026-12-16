@@ -342,7 +342,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
     if (loja) {
       const app = userInfo.logins?.shopify?.apps?.online_store;
       if (!app?.domain?.trim() || !(app.access_token?.trim() || (app.client_id?.trim() && app.client_secret?.trim()))) {
-        setAvisoToken("Falta o token do aplicativo Loja online da Shopify.");
+        setAvisoToken("Falta o token do aplicativo API online da Shopify.");
         return;
       }
     }
