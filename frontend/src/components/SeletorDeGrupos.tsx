@@ -67,14 +67,14 @@ export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, a
           <span>Todos os grupos{descricaoTodos && <small>{descricaoTodos}</small>}</span>
         </button>}
         {pastas.map(({ name, children }, index) => {
-          const podeAbrirRaiz = !ajustes && !apenasGrupos && !somenteSubgrupos?.includes(name);
+          const podeSelecionarDireto = apenasGrupos || (!ajustes && !children.length && !somenteSubgrupos?.includes(name));
           const open = query ? !recolhidos.includes(name) : expanded.includes(name);
           const titulo = <><Folder size={17} aria-hidden="true" /><span>{name}</span></>;
           const listaId = id + "-" + index;
           return <article key={name} className={gerenciar ? "ui-pasta-gerenciavel" : undefined}>
-            {apenasGrupos ? <button type="button" className="ui-linha" aria-current={group === name || undefined}
+            {podeSelecionarDireto ? <button type="button" className="ui-linha" aria-current={group === name && !subdivision || undefined}
               onClick={() => onSelect(name, null)}>{titulo}</button>
-            : !podeAbrirRaiz && !children.length ? <div className="ui-linha">{titulo}</div>
+            : !children.length ? <div className="ui-linha">{titulo}</div>
             : <details className="ui-expansivel" open={open}>
               <summary role="button" aria-label={name} aria-expanded={open} aria-controls={open ? listaId : undefined}
                 onClick={event => {
@@ -83,8 +83,6 @@ export function ListaDeGrupos({ descricaoTodos, apenasGrupos = false, ajustes, a
                   definir(lista => lista.includes(name) ? lista.filter(g => g !== name) : [...lista, name]);
                 }}>{titulo}</summary>
               {open && <div id={listaId} className="ui-subpastas">
-                {podeAbrirRaiz && <button type="button" className="ui-linha" aria-label={"Abrir grupo " + name}
-                  onClick={() => onSelect(name, null)} aria-current={group === name && !subdivision || undefined}>Abrir grupo</button>}
                 {children.map(child => <div key={child} className="ui-subpasta">
                   <button className="ui-linha" type="button" aria-label={name + " / " + child}
                     onClick={() => onSelect(name, child)} aria-current={group === name && subdivision === child || undefined}>

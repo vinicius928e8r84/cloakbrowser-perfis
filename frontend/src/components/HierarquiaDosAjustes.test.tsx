@@ -22,6 +22,7 @@ it("mostra o grupo da pasta encontrada e permite recolher e reabrir sem perder o
   fireEvent.change(busca, { target: { value: "revisão" } });
   const grupo = screen.getByRole("button", { name: "Estúdio" });
   expect(grupo).toHaveAttribute("aria-expanded", "true");
+  expect(screen.queryByRole("button", { name: /Abrir grupo/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Estúdio / Entrega" })).toBeNull();
   fireEvent.click(grupo);
   expect(grupo).toHaveAttribute("aria-expanded", "false");
@@ -30,6 +31,15 @@ it("mostra o grupo da pasta encontrada e permite recolher e reabrir sem perder o
   fireEvent.click(grupo);
   fireEvent.click(screen.getByRole("button", { name: "Estúdio / Revisão" }));
   expect(escolher).toHaveBeenCalledWith("Estúdio", "Revisão");
+});
+
+it("seleciona pelo nome um grupo sem subdivisões", () => {
+  const escolher = vi.fn();
+  render(<ListaDeGrupos {...grupos} onSelect={escolher} />);
+  const grupo = screen.getByRole("button", { name: "Loja" });
+  expect(grupo).not.toHaveAttribute("aria-expanded");
+  fireEvent.click(grupo);
+  expect(escolher).toHaveBeenCalledWith("Loja", null);
 });
 
 it("mantém a criação em destaque e separa a exclusão no menu da pasta", () => {
