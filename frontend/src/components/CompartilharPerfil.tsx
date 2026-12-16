@@ -4,10 +4,21 @@ import { request } from "../lib/api";
 import { crmApi, type PessoaDoCrm } from "../lib/crmApi";
 import { tema } from "../lib/temaClocap";
 import { ModalDoPainel } from "./ModalDoPainel";
+import { PermissoesDoPerfil } from "./PermissoesDoPerfil";
 
 type Grupo = { id: string; nome: string; nivel: string };
 type Acesso = { pessoa_id: string; nome: string; nivel: string };
 export function CompartilharPerfil({ id, nome, fechar }: { id: string; nome: string; fechar: () => void }) {
+  if (import.meta.env.VITE_PREVIA_PERMISSOES === "1") {
+    return <PermissoesDoPerfil nome={nome} fechar={fechar} destinos={[
+      { id: "pessoa-demo", nome: "Pessoa · Membro de teste" },
+      { id: "grupo-demo", nome: "Grupo · Operações de teste" },
+    ]} />;
+  }
+  return <CompartilhamentoAtual id={id} nome={nome} fechar={fechar} />;
+}
+
+function CompartilhamentoAtual({ id, nome, fechar }: { id: string; nome: string; fechar: () => void }) {
   const url = "/api/profiles/" + encodeURIComponent(id) + "/acesso";
   const [tipo, setTipo] = useState<"grupo" | "pessoa">("pessoa");
   const [grupos, setGrupos] = useState<Grupo[]>([]);
