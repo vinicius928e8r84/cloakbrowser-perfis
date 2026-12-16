@@ -397,7 +397,7 @@ def principal():
         servir()
         return 0
     if args.comando == "jornadas":
-        escrever("\n".join([*JORNADAS, "cloud-api", "permissoes-de-membros", "portal-nuvem"]))
+        escrever("\n".join([*JORNADAS, "cloud-api", "permissoes-de-membros", "portal-nuvem", "cartao-de-atualizacao"]))
         return 0
     if args.comando == "doctor":
         return doctor(args.corrida, args.motor)

@@ -38,22 +38,24 @@ function TopicosSoftware({
   simularAtualizacao = import.meta.env.VITE_PREVIA_ATUALIZACAO === "1",
 }: SecoesDoSoftware & { atualizacao?: ReactNode; tailscale?: ReactNode }) {
   const [versao, definirVersao] = useState(VERSAO_DO_MANAGER);
-  return <div className="space-y-5">
+  return <div className="grid gap-(--ui-espaco-secao)">
     {esteMac}
-    <section className="space-y-3" aria-labelledby="software-sistema">
+    <section aria-labelledby="software-sistema">
       <h2 id="software-sistema" className="ui-titulo-ajuste">Sistema</h2>
-      <div className="ui-lista">
-        <div className="ui-linha">
-          <img src="/clocap.svg" width="39" height="39" alt="" />
-          <span>Clocap Browser<small>Versão <span>{versao}</span></small></span>
-          {online && <span className="online-painel ml-auto">Online</span>}
+      <div className="grid gap-(--ui-espaco-campo)">
+        <div className="ui-lista">
+          <div className="ui-linha">
+            <img src="/clocap.svg" width="39" height="39" alt="" />
+            <span>Clocap Browser<small>Versão <span>{versao}</span></small></span>
+            {online && <span className="online-painel ml-auto">Online</span>}
+          </div>
+          {onQuit && <div className="ui-linha">
+            <span className="flex-1">Parar o servidor neste Mac</span>
+            <button type="button" onClick={onQuit} disabled={demonstracao} className={tema.botaoSecundario}>Encerrar</button>
+          </div>}
         </div>
-        {onQuit && <div className="ui-linha">
-          <span className="flex-1">Parar o servidor neste Mac</span>
-          <button type="button" onClick={onQuit} disabled={demonstracao} className={tema.botaoSecundario}>Encerrar</button>
-        </div>}
+        {demonstracao || simularAtualizacao ? <AtualizacaoDeTeste aoInstalar={definirVersao} /> : atualizacao}
       </div>
-      {demonstracao || simularAtualizacao ? <AtualizacaoDeTeste aoInstalar={definirVersao} /> : atualizacao}
     </section>
     {armazenamento}
     {tailscale && <section className="space-y-4" aria-labelledby="software-compartilhamento">
