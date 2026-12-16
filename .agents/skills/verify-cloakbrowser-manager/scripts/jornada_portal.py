@@ -1,0 +1,100 @@
+import json
+import platform
+import os
+from pathlib import Path
+import sys
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright, expect
+
+
+def rodar():
+    assert platform.system() == "Darwin"
+    url = os.environ["NUVEM_ORIGEM"]
+    assert urlsplit(url).hostname in {"localhost", "127.0.0.1"}
+    a = json.loads(Path("~/.config/clocap/testes/contas.json").expanduser().read_text())["macOS"]
+    assert a["nome"] == "Teste-MacBook"
+    provas = Path(os.environ["NUVEM_PROVAS"])
+    provas.mkdir(parents=True, mode=0o700, exist_ok=False)
+    with sync_playwright() as pw:
+        navegador = pw.chromium.launch()
+        p = navegador.new_context(viewport={"width": 1440, "height": 900}).new_page()
+        p.set_default_timeout(5500)
+        def botao(nome):
+            return p.get_by_role("button", name=nome, exact=True)
+        def verificar(pagina):
+            expect(pagina.get_by_text("Teste-MacBook", exact=True)).to_be_visible()
+            expect(pagina.get_by_text("Usuário Pro", exact=True)).to_be_visible()
+        def prova(nome):
+            p.screenshot(path=str(provas/(nome+".png")),full_page=True)
+            (provas/(nome+".aria.yml")).write_text(p.locator("body").aria_snapshot())
+        def salvar():
+            botao("Salvar e sincronizar").click()
+            expect(p.get_by_role("dialog")).to_have_count(0)
+        p.goto(url)
+        p.get_by_label("E-mail").fill(a["email"])
+        p.get_by_label("Senha").fill(a["senha"])
+        p.get_by_label("Manter conectado").check()
+        botao("Entrar").click()
+        verificar(p)
+        p.reload()
+        verificar(p)
+        expect(botao("Novo perfil")).to_be_visible()
+        if not p.get_by_text("Estúdio Norte", exact=True).count():
+            botao("Grupos").click()
+            if not p.get_by_text("Equipe de teste", exact=True).count():
+                botao("Novo grupo").click()
+                p.get_by_label("Nome do grupo").fill("Equipe de teste")
+                botao("Salvar").click()
+                expect(p.get_by_role("dialog")).to_have_count(0)
+            botao("Sincronização").click()
+            for nome, tag in [("Catálogo", "Demonstração"), ("Loja piloto", "Revisão"), ("Estúdio Norte", "Projeto piloto")]:
+                if botao("Editar "+nome).count():
+                    continue
+                botao("Novo perfil").click()
+                p.get_by_label("Nome do perfil").fill(nome)
+                p.get_by_label("Etiquetas").fill(tag)
+                if nome != "Catálogo":
+                    p.get_by_role("combobox").select_option(label="Equipe de teste")
+                salvar()
+                expect(botao("Editar "+nome)).to_be_visible()
+        botao("Editar Estúdio Norte").click()
+        expect(p.get_by_label("Notas")).to_be_visible()
+        outra = p.context.new_page()
+        outra.goto(url)
+        verificar(outra)
+        expect(outra.get_by_role("button",name="Editar Estúdio Norte")).to_be_disabled()
+        outra.close()
+        p.get_by_label("Notas").fill("Revisão da equipe")
+        prova("edicao")
+        salvar()
+        botao("Histórico de Estúdio Norte").click()
+        p.get_by_role("button", name="Restaurar").first.click()
+        botao("Confirmar").click()
+        expect(p.get_by_role("dialog")).to_have_count(0)
+        botao("Dispositivos").click()
+        expect(p.get_by_text("Este dispositivo")).to_be_visible()
+        botao("Assinatura").click()
+        expect(p.get_by_text("Sem vencimento",exact=True)).to_be_visible()
+        botao("Sincronização").click()
+        p.get_by_role("switch").click()
+        expect(p.get_by_text("Sincronização manual")).to_be_visible()
+        botao("Sincronizar agora").click()
+        expect(p.get_by_text("Dados atualizados.")).to_be_visible()
+        p.get_by_role("switch").click()
+        p.reload()
+        verificar(p)
+        expect(botao("Editar Estúdio Norte")).to_be_enabled()
+        prova("portal")
+        p.set_viewport_size({"width":390,"height":844})
+        prova("movel")
+        assert p.locator("body").evaluate("(el) => el.scrollWidth <= innerWidth")
+        p.get_by_title("Sair da conta").click()
+        expect(botao("Entrar")).to_be_visible()
+        navegador.close()
+        (provas/"resultado.txt").write_text("OK · login, recarga, perfis, grupos, trava, edição, restauração, dispositivos, plano, sincronização, celular e logout")
+        sys.stdout.write("Jornada do portal concluída.\n")
+
+
+if __name__ == "__main__":
+    rodar()

@@ -387,12 +387,17 @@ def principal():
             p.add_argument("jornadas", nargs="*", default=None, help=f"padrão: {' '.join(JORNADAS)}")
     sub.add_parser("servir").add_argument("--dados", help="só marca a corrida na linha de comando do Manager")
     sub.add_parser("jornadas")
+    sub.add_parser("portal-nuvem")
     args = analisador.parse_args()
+    if args.comando == "portal-nuvem":
+        from jornada_portal import rodar
+        rodar()
+        return 0
     if args.comando == "servir":
         servir()
         return 0
     if args.comando == "jornadas":
-        escrever("\n".join([*JORNADAS, "cloud-api"]))
+        escrever("\n".join([*JORNADAS, "cloud-api", "portal-nuvem"]))
         return 0
     if args.comando == "doctor":
         return doctor(args.corrida, args.motor)

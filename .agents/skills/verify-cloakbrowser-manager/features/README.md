@@ -37,6 +37,8 @@ Each feature file starts with an H1 and one paragraph of user-visible behavior, 
 
 ## Other surfaces (not driven through the panel)
 
+- [Portal web de sincronização](./portal-nuvem.md) · Jornada independente do Manager e do serviço de compartilhamento entre Macs.
+
 - **The app shell** (`app_entry.py`, pywebview, port 8080, the `.dmg` in `packaging/`): see [`../limites.md`](../limites.md).
 - **Backend rules** (`backend/tests`, `python -m pytest backend/tests -q`) and the panel's components (`cd frontend && npm test -- --run`): the CI's `backend` and `frontend` jobs. They prove rules, not a person's path.
 - **The existing manual proofs** in `scripts/prova/` (`*_api.py` and `roteiros/*.md`): each one is tied to an issue. Use them for that issue; this map is for the general paths.

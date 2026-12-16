@@ -1,0 +1,16 @@
+[Unit]
+Description=Cópia verificada da base do portal Clocap
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/clocap-portal
+User=clocapweb
+Group=clocapweb
+EnvironmentFile=/etc/clocap-portal/comum
+ExecStart=/opt/clocap-portal/venv/bin/python -m backend.nuvem.operacao backup
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+PrivateNetwork=true
+ReadWritePaths=/var/lib/clocap-portal

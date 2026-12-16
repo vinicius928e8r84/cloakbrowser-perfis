@@ -1,0 +1,21 @@
+# Portal web de sincronização
+
+O site da nuvem mantém os perfis, grupos, versões, dispositivos e planos em um serviço próprio com autenticação central. A compilação em `frontend/portal` não envolve o Manager.
+
+## Sub-features
+
+- Criar grupo, cadastrar perfis, editar, reservar e restaurar versões.
+- Acompanhar armazenamento, sessões, validade e sincronização.
+- Console de fundadores por Tailscale e migração de dados (no journey).
+
+## How to get to it (user POV)
+
+Abra a origem exclusiva do portal e entre na conta de teste do macOS. Confira o nome e a patente no rodapé da barra lateral. A primeira tela é Sincronização.
+
+## Driving it with verificar.py and Playwright
+
+Rode `python .agents/skills/verify-cloakbrowser-manager/scripts/verificar.py portal-nuvem` com `NUVEM_ORIGEM` local e `NUVEM_PROVAS` apontando para uma nova pasta de evidências na worktree. A jornada executa o Chromium de teste e confere o nome e a patente antes de alterar os dados. Mantém capturas, árvores de acessibilidade e resultado. Testes de regras em `python -m pytest backend/nuvem/test_nuvem.py`.
+
+## Gotchas
+
+A jornada é independente de `provar` porque usa `backend.nuvem.app:servidor`, com chave, base e login próprios. A conta Pro precisa estar provisionada em uma base exclusiva a partir do arquivo privado local. Nunca use o banco do Manager. A verificação com a VPS, DNS, HTTPS e a política do Tailscale segue `implantacao/portal/GUIA.md`.
