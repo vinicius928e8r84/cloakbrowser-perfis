@@ -52,6 +52,7 @@ interface Props {
   onWarmup: () => Promise<void>;
   onMove: () => void;
   podeEditar?: boolean;
+  podeUsar?: boolean;
   podeMover?: boolean;
   podeCriarTarefa?: boolean;
   pessoal?: boolean;
@@ -59,7 +60,7 @@ interface Props {
   onFixar?: () => void;
 }
 
-export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, onEdit, onDescription, onRename, onView, onToggleRun, onTags, onDuplicate, onNewTask, onReset, onArchive, onPurge, onRestore, onWarmup, onMove, pessoal, fixado = false, onFixar, podeEditar = true, podeMover = true, podeCriarTarefa = true }: Props) {
+export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, onEdit, onDescription, onRename, onView, onToggleRun, onTags, onDuplicate, onNewTask, onReset, onArchive, onPurge, onRestore, onWarmup, onMove, pessoal, fixado = false, onFixar, podeEditar = true, podeUsar = true, podeMover = true, podeCriarTarefa = true }: Props) {
   const essencial = usePlano().plano === "essencial";
   const [compartilhando, compartilhar] = useState(false);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
@@ -140,9 +141,9 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
           {!archived && (
             <button
               type="button"
-              disabled={locked || runningAction}
+              disabled={!podeUsar || locked || runningAction}
               aria-label={`${automatico ? "Ver janela de" : running ? "Parar" : "Abrir"} ${profile.name}${automatico ? " (em automação)" : ""}`}
-              title={automatico ? "Ver janela da automação" : running ? "Fechar perfil" : "Abrir perfil"}
+              title={!podeUsar ? "Acesso somente para visualizar" : automatico ? "Ver janela da automação" : running ? "Fechar perfil" : "Abrir perfil"}
               onClick={() => void toggleRun()}
               className="acionar-perfil" data-ativo={running || undefined}
             >

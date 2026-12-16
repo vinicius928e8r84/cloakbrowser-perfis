@@ -10,6 +10,7 @@ The gear in the header opens the **Configurações** window, with three sections
 - `previa-compartilhamento` **(no journey)** Prévia web optativa. Pro vê armazenamento, versões, sessões da própria conta e atualização automática. O Admin também vê o servidor privado, a versão combinada, os computadores, a recuperação, o monitoramento e os backups de exemplo.
 - `config-aquecimento` the section shows `Chave da IA` and the `Aquecimento` lists (`País da lista nova`).
 - `cloud-api` Em Configurações → APIs, a conta Pro abre a home da documentação. A jornada usa um token para criar um perfil pessoal nos dados de teste, consultar suas abas, editar e limpar a descrição, compartilhar e mover entre grupos de teste, consultar o aquecimento, conferir no painel uma tag e a fixação feitas pela API, criar uma tarefa, anexar e baixar um arquivo e enviar o perfil de teste para a Lixeira. A emissão seguinte substitui o token anterior da conta. Rode `verificar.py dirigir <run-id> cloud-api` com a conta de teste Pro do sistema provisionada nos dados isolados.
+- `permissoes-de-membros` Em Grupos, **Adicionar membro** define se a pessoa pode visualizar, abrir ou gerenciar os perfis existentes. A permissão específica de uma pasta prevalece sobre a do grupo.
 - `config-license-key` **(no journey; licensed engine only)** typing a license key and seeing the tier change.
 - `config-data-folder` **(no journey)** moving the data folder (`PastaDeDados`).
 
@@ -24,6 +25,8 @@ Preconditions: `doctor <run-id>` green.
 - **The three sections and saving the name (`config-open`, `config-este-mac`, `config-compartilhamento`, `config-aquecimento`).** `verificar.py dirigir <run-id> configuracoes`. Observable: the dialog opens; Este Mac shows `Nome deste Mac`, the key field and the run's data folder; typing `Mac de verificação` and Salvar closes the dialog, `/api/settings` and `settings.json` have it, reopening shows it; Compartilhamento and Aquecimento open with their headings; Fechar closes. Evidence: `configuracoes/01-este-mac.png`, `02-compartilhamento.png`, `03-aquecimento.png`; `efeitos.json` › `mac_name`.
 
 - **Prévia de Compartilhamento**. Siga o [roteiro isolado](../../../../frontend/previa-compartilhamento/README.md). Entre pelo menu normal de Configurações. Verifique a conta Pro do sistema antes de interagir. Abra Ver sessões, confirme Este navegador e volte com Esc. Confira os dois interruptores e o botão Conferir agora. A visão Admin é testada com dados fictícios no Vitest.
+
+- **Permissões em grupos e pastas**. Rode `verificar.py dirigir <run-id> permissoes-de-membros` com a conta Pro do sistema provisionada nos dados isolados e delegada como dona de **Grupo de demonstração**, com a pasta **Operações**. Cadastre também a conta fictícia **Operador de Demonstração**, com papel `operador`, e-mail `operador@example.test` e sem vínculo com o grupo. A jornada inclui a pessoa no grupo e na pasta pelo painel e confere os dois vínculos registrados.
 
 ## Gotchas
 

@@ -254,6 +254,10 @@ def criar_tabelas_crm(conn: sqlite3.Connection) -> None:
         conn.execute("""UPDATE team_members SET raiz=0 WHERE EXISTS (
             SELECT 1 FROM team_member_subdivisions s WHERE s.equipe_id=team_members.equipe_id
             AND s.pessoa_id=team_members.pessoa_id)""")
+    for tabela in ("team_members", "team_member_subdivisions"):
+        if "permissao_perfis" not in {r[1] for r in conn.execute(f"PRAGMA table_info({tabela})")}:
+            conn.execute(f"""ALTER TABLE {tabela} ADD COLUMN permissao_perfis TEXT
+                CHECK (permissao_perfis IN ('ver', 'usar', 'gerenciar'))""")
     colunas = {linha[1] for linha in conn.execute("PRAGMA table_info(convidados_cadastrados)")}
     if "codigo" not in colunas:
         conn.execute("ALTER TABLE convidados_cadastrados ADD COLUMN codigo TEXT")

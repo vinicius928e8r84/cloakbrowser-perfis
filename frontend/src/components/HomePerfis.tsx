@@ -91,7 +91,7 @@ export function HomePerfis(props: HomePerfisProps) {
   const podeCriarTarefa = administra || !!gruposGerenciados?.length;
   const podeCriarPerfil = administra || conta.papel === "essencial" || !!gruposGerenciados?.includes(group);
   const podeEditarPerfil = (id: string) => administra || (conta.papel === "essencial" && !!local.ownedPersonalProfiles?.includes(id))
-    || !!gruposGerenciados?.includes(local.membership[id] ?? "");
+    || (local.permissoesDosPerfis?.[id]?.editar ?? !!gruposGerenciados?.includes(local.membership[id] ?? ""));
   async function sairDaConta(abrirLogin = false) {
     if (abrirLogin || conta.id || !props.onLogout) await crmApi.sair();
     if (!abrirLogin) await props.onLogout?.();

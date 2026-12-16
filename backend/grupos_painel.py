@@ -10,9 +10,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 
-from .grupos_layout import gravar_layout, validar_nomes
+from .grupos_layout import gravar_layout, gravar_vinculo, validar_nomes
 from .grupos_leitura import ler_grupos
-from .grupos_schema import Grupos, Alteracao
+from .grupos_schema import Alteracao, DestinoDePessoa, Grupos
 from .subdivisoes_perfis import obter_destino
 
 from .crm_gestao_routes import proteger_conta
@@ -89,6 +89,11 @@ def ler(resposta: Response, pessoa: Pessoa):
         ctx = acesso_perfis.contexto(conn, pessoa)
         pastas = ctx["pastas"]
         dados = estado["dados"]
+        dados["permissoesDosPerfis"] = {
+            pid: {"editar": permissao == "gerenciar",
+                  "usar": acesso_perfis.pode_ver_perfil(conn, pessoa, pid, "usar")}
+            for pid, permissao in acesso_perfis.permissoes_dos_vinculos(conn, pessoa).items()
+        }
         dados["gruposGerenciados"] = sorted(acesso_perfis.grupos_gerenciados(conn, pessoa).values())
         dados["groups"] = [g for g in dados["groups"] if g in pastas]
         dados["somenteSubgrupos"] = [g for g in pastas if None not in pastas[g]]
@@ -101,7 +106,12 @@ def ler(resposta: Response, pessoa: Pessoa):
             for m in dados["members"].get(g, []):
                 subs = [s for s in m.get("subgrupos", []) if s in dados["subdivisions"][g]]
                 if None in pastas[g] or subs:
-                    membros[g].append({**m, "subgrupos": subs})
+                    membro = {**m, "subgrupos": subs}
+                    if "permissoesDasPastas" in membro:
+                        membro["permissoesDasPastas"] = {
+                            sub: nivel for sub, nivel in m["permissoesDasPastas"].items() if sub in subs
+                        }
+                    membros[g].append(membro)
         dados["members"] = membros
         emails = {m["email"] for lista in membros.values() for m in lista}
         dados["users"] = [u for u in dados["users"] if u["email"] in emails]
@@ -138,13 +148,6 @@ def salvar(pedido: Alteracao, pessoa: Pessoa):
                 raise crm_erros.Conflito("Grupo ou contato já cadastrado. Atualize a lista.") from erro
             return ler_grupos(conn, pessoa["id"])
 
-class DestinoDePessoa(BaseModel):
-    pessoa_id: str
-    grupo: str
-    subgrupo: str | None = None
-    gerenciar: bool | None = None
-
-
 @router.post("/membros")
 def adicionar_membro(destino: DestinoDePessoa, pessoa: Pessoa):
     with crm_erros.traduzindo():
@@ -159,6 +162,8 @@ def adicionar_membro(destino: DestinoDePessoa, pessoa: Pessoa):
                 raise crm_erros.Proibido("Admin ou Usuário Pro deve adicionar esse tipo de conta.")
             if not alvo["ativo"]:
                 raise crm_erros.Invalido("Esta pessoa está inativa.")
+            if alvo["papel"] == "leitor" and destino.permissao_perfis not in (None, "ver"):
+                raise crm_erros.Invalido("Uma conta Leitor só pode visualizar os perfis.")
             if destino.gerenciar is not None and (destino.subgrupo is not None or alvo["papel"] != "plus"):
                 raise crm_erros.Invalido("A gestão só pode ser delegada a uma conta Plus na raiz do grupo.")
             if destino.pessoa_id != pessoa.get("id"):
@@ -177,17 +182,7 @@ def adicionar_membro(destino: DestinoDePessoa, pessoa: Pessoa):
             ):
                 raise crm_erros.Proibido("Associe membros somente aos grupos que você gerencia.")
             planos.conferir_equipe(conn, *ids, delegando_plus=destino.gerenciar is True)
-            conn.execute("""
-                INSERT INTO team_members (equipe_id,pessoa_id,criado_em,raiz) VALUES (?,?,?,?)
-                ON CONFLICT(equipe_id,pessoa_id) DO UPDATE SET raiz=MAX(raiz,excluded.raiz)
-            """, (*ids, agora, int(destino.subgrupo is None)))
-            if destino.gerenciar is not None:
-                conn.execute("UPDATE team_members SET papel=? WHERE equipe_id=? AND pessoa_id=?",
-                             ("dono" if destino.gerenciar else "membro", *ids))
-            if destino.subgrupo is not None:
-                conn.execute("""
-                    INSERT INTO team_member_subdivisions VALUES (?,?,?) ON CONFLICT DO NOTHING
-                """, (*ids, destino.subgrupo))
+            gravar_vinculo(conn, grupo["id"], destino, agora)
             if acesso_perfis.e_admin(pessoa):
                 return ler_grupos(conn, pessoa["id"])
         return ler(Response(), pessoa)
@@ -241,7 +236,7 @@ def _remover_vinculo(conn, equipe, pedido, ator):
         if pid != ator["id"]:
             proteger_conta(ator, pessoas.obter(conn, pid))
         if pedido.sub is None:
-            conn.execute("UPDATE team_members SET raiz=0 WHERE equipe_id=? AND pessoa_id=?", (equipe, pid))
+            conn.execute("UPDATE team_members SET raiz=0, permissao_perfis=NULL WHERE equipe_id=? AND pessoa_id=?", (equipe, pid))
         else:
             conn.execute("DELETE FROM team_member_subdivisions WHERE equipe_id=? AND pessoa_id=? AND subdivisao=?",
                          (equipe, pid, pedido.sub))

@@ -32,3 +32,51 @@ def test_acesso_herdado_e_restrito_a_pasta(app_client):
         for i, pid in enumerate(ids):
             assert app_client.get(f"/api/profiles/{pid}").status_code == (200 if i in visiveis else 403)
     assert app_client.post("/api/tarefas", json={"titulo": "Teste", "destino": {"grupo": "Operações"}}).status_code == 403
+
+
+def test_permissoes_de_perfis_do_grupo_e_da_pasta(app_client):
+    admin = criar_primeiro_admin(app_client)
+    operador = criar_pessoa(app_client, "Operador", "operador@example.test")
+    leitor = criar_pessoa(app_client, "Leitor", "leitor@example.test", papel="leitor")
+    ids = [criar_perfil(app_client, nome) for nome in ("Norte", "Sul", "Fora")]
+    foto = app_client.get("/api/grupos").json()
+    dados = foto["dados"]
+    dados["groups"].extend(["Operações", "Outro grupo"])
+    dados["subdivisions"].update({"Operações": ["Norte", "Sul"], "Outro grupo": ["Fora"]})
+    for pid, grupo, pasta in zip(ids, ("Operações", "Operações", "Outro grupo"), ("Norte", "Sul", "Fora")):
+        dados["membership"][pid] = grupo
+        dados["subdivisionMembership"][pid] = pasta
+    assert app_client.put("/api/grupos", json=foto).is_success
+
+    pedido = {"grupo": "Operações", "pessoa_id": operador["id"]}
+    assert app_client.post("/api/grupos/membros", json={**pedido, "permissao_perfis": "gerenciar"}).is_success
+    pasta = {**pedido, "subgrupo": "Norte", "permissao_perfis": "ver"}
+    resposta = app_client.post("/api/grupos/membros", json=pasta)
+    assert resposta.is_success
+    membro, = resposta.json()["dados"]["members"]["Operações"]
+    assert membro["permissaoPerfis"] == "gerenciar"
+    assert membro["permissoesDasPastas"] == {"Norte": "ver"}
+    assert app_client.post("/api/grupos/membros", json={**pedido, "permissao_perfis": "administrador"}).status_code == 422
+    assert app_client.post("/api/grupos/membros", json={**pedido, "pessoa_id": leitor["id"], "permissao_perfis": "usar"}).status_code == 422
+
+    sair(app_client)
+    assert entrar(app_client, operador["email"]).is_success
+    escopo = app_client.get("/api/grupos").json()["dados"]["permissoesDosPerfis"]
+    assert escopo == {ids[0]: {"usar": False, "editar": False}, ids[1]: {"usar": True, "editar": True}}
+    norte, sul, fora = (f"/api/profiles/{pid}" for pid in ids)
+    assert app_client.get(norte).is_success
+    assert app_client.post(norte + "/stop").status_code == 403
+    assert app_client.get(norte + "/cdp/json/version").status_code == 403
+    assert app_client.put(norte, json={"name": "Alterado"}).status_code == 403
+    assert app_client.put(sul, json={"name": "Alterado"}).is_success
+    assert app_client.get(fora).status_code == 403
+    assert app_client.post("/api/grupos/membros", json={**pedido, "permissao_perfis": "gerenciar"}).status_code == 403
+
+    sair(app_client)
+    assert entrar(app_client, admin["email"]).is_success
+    assert app_client.post("/api/grupos/membros", json={**pasta, "permissao_perfis": "usar"}).is_success
+    sair(app_client)
+    assert entrar(app_client, operador["email"]).is_success
+    escopo = app_client.get("/api/grupos").json()["dados"]["permissoesDosPerfis"]
+    assert escopo[ids[0]] == {"usar": True, "editar": False}
+    assert app_client.put(norte, json={"name": "Ainda bloqueado"}).status_code == 403

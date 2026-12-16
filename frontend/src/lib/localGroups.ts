@@ -2,7 +2,9 @@ import type { Membro } from "../components/MembrosDoGrupo";
 import { ApiError, request, type Profile } from "./api";
 
 export type LocalUser = { id: string; name: string; email: string };
+export type PermissaoDePerfis = "ver" | "usar" | "gerenciar";
 export type LocalGroups = {
+  permissoesDosPerfis?: Record<string, { editar: boolean; usar: boolean }>;
   groups: string[];
   ownedPersonalProfiles?: string[];
   sharedPersonalProfiles?: string[];
@@ -26,10 +28,8 @@ const vazio: LocalGroups = {
   subdivisions: {}, subdivisionMembership: {}, users: [],
 };
 export const gruposApi = {
-  adicionarPessoa: (pessoa_id: string, grupo: string, subgrupo: string | null) =>
-    request<Estado>("/api/grupos/membros", { method: "POST", body: JSON.stringify({ pessoa_id, grupo, subgrupo }) }),
-  definirGestao: (pessoa_id: string, grupo: string, gerenciar: boolean) =>
-    request<Estado>("/api/grupos/membros", { method: "POST", body: JSON.stringify({ pessoa_id, grupo, gerenciar }) }),
+  adicionarPessoa: (pessoa_id: string, grupo: string, subgrupo: string | null, permissao_perfis?: PermissaoDePerfis, gerenciar?: boolean) =>
+    request<Estado>("/api/grupos/membros", { method: "POST", body: JSON.stringify({ pessoa_id, grupo, subgrupo, permissao_perfis, gerenciar }) }),
   ler: () => request<Estado>("/api/grupos", { cache: "no-store" }),
   salvar: (estado: Estado) => request<Estado>("/api/grupos", { method: "PUT", body: JSON.stringify(estado) }),
 };
@@ -61,14 +61,8 @@ export async function atualizarGrupos() {
   if (ordem === geracao) exibir(resposta);
 }
 
-export async function adicionarPessoaAoGrupo(id: string, grupo: string, subgrupo: string | null) {
-  const resposta = await gruposApi.adicionarPessoa(id, grupo, subgrupo);
-  geracao++;
-  exibir(resposta);
-}
-
-export async function definirGestaoDoGrupo(id: string, grupo: string, gerenciar: boolean) {
-  const resposta = await gruposApi.definirGestao(id, grupo, gerenciar);
+export async function adicionarPessoaAoGrupo(id: string, grupo: string, subgrupo: string | null, permissao?: PermissaoDePerfis, gerenciar?: boolean) {
+  const resposta = await gruposApi.adicionarPessoa(id, grupo, subgrupo, permissao, gerenciar);
   geracao++;
   exibir(resposta);
 }

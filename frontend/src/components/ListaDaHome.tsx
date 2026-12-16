@@ -122,6 +122,7 @@ export function ListaDaHome({
           </thead>
           <tbody>
             {paginaVisivel.map((profile) => <LinhaDaHome key={profile.id} profile={profile} directIp={directIp} itemDoLote={props.lote?.itens[profile.id]}
+              podeUsar={local.permissoesDosPerfis?.[profile.id]?.usar}
               podeEditar={podeEditarPerfil(profile.id)} podeMover={administra || !!gruposGerenciados?.includes(local.membership[profile.id] ?? "")}
               podeCriarTarefa={administra || !!gruposGerenciados?.includes(local.membership[profile.id] ?? "")}
               fixado={fixados.includes(profile.id)} onFixar={() => {

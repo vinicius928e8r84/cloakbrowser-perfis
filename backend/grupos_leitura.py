@@ -24,22 +24,29 @@ def ler_grupos(conn: sqlite3.Connection, pessoa_id: str) -> dict:
         destinos[pid] = divisao
     proprios = [r[0] for r in conn.execute("SELECT profile_id FROM personal_profiles WHERE pessoa_id=?", (pessoa_id,))]
     subgrupos = {}
-    for grupo, email, sub in conn.execute("""
-        SELECT t.nome, p.email, s.subdivisao FROM team_member_subdivisions s
+    permissoes_das_pastas = {}
+    for grupo, email, sub, permissao in conn.execute("""
+        SELECT t.nome, p.email, s.subdivisao, s.permissao_perfis FROM team_member_subdivisions s
         JOIN teams t ON t.id=s.equipe_id JOIN people p ON p.id=s.pessoa_id ORDER BY s.subdivisao
     """):
         subgrupos.setdefault((grupo, email), []).append(sub)
-    for grupo, email, papel, data, raiz in conn.execute("""
-        SELECT t.nome, p.email, m.papel, m.criado_em, m.raiz
+        if permissao:
+            permissoes_das_pastas.setdefault((grupo, email), {})[sub] = permissao
+    for grupo, email, papel, data, raiz, permissao in conn.execute("""
+        SELECT t.nome, p.email, m.papel, m.criado_em, m.raiz, m.permissao_perfis
           FROM team_members m JOIN teams t ON t.id=m.equipe_id JOIN people p ON p.id=m.pessoa_id
         UNION ALL
-        SELECT t.nome, c.email, 'membro', m.criado_em, 1
+        SELECT t.nome, c.email, 'membro', m.criado_em, 1, NULL
           FROM team_contacts m JOIN teams t ON t.id=m.equipe_id JOIN group_contacts c ON c.id=m.contato_id
         ORDER BY 1, 2
     """):
         membro = {"email": email, "role": papel.capitalize(), "addedAt": data, "raiz": bool(raiz)}
         if (grupo, email) in subgrupos:
             membro["subgrupos"] = subgrupos[(grupo, email)]
+        if permissao and raiz:
+            membro["permissaoPerfis"] = permissao
+        if (grupo, email) in permissoes_das_pastas:
+            membro["permissoesDasPastas"] = permissoes_das_pastas[(grupo, email)]
         membros.setdefault(grupo, []).append(membro)
     usuarios = [dict(r) for r in conn.execute("SELECT id, nome AS name, email FROM group_contacts ORDER BY id")]
     compartilhados = [r[0] for r in conn.execute("""SELECT pp.profile_id FROM personal_profiles pp

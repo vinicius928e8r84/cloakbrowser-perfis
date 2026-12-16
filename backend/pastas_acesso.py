@@ -60,7 +60,10 @@ def conferir_rota(conexao: HTTPConnection):
         leitura = metodo in ("GET", "HEAD")
         rota = conexao.scope["route"].path
         operacao = rota.split("}", 1)[-1]
-        if leitura or conexao.scope["type"] == "websocket" or operacao in {
+        if conexao.scope["type"] == "websocket" or operacao.startswith("/cdp") or operacao == "/screenshot":
+            conferir_perfis(conexao, [pid], "usar")
+            return
+        if leitura or operacao in {
             "/launch", "/stop", "/clipboard", "/files/{artifact_id}/open", "/aquecimento/mostrar", "/abertura/cancelar",
         }:
             conferir_perfis(conexao, [pid], "ver" if leitura else "usar")

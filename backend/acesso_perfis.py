@@ -72,9 +72,12 @@ def pode_editar_perfil(conn, pessoa, profile_id):
     titular = pasta_pessoal.dono(conn, profile_id)
     if e_admin(pessoa):
         return not titular or pode_ver_perfil(conn, pessoa, profile_id, "usar")
-    if papel_de(pessoa) == "essencial":
-        return titular == pessoa["id"]
-    if papel_de(pessoa) != "plus" or titular is not None:
+    if titular:
+        return papel_de(pessoa) == "essencial" and titular == pessoa["id"]
+    permissao = permissoes_dos_vinculos(conn, pessoa, profile_id).get(profile_id)
+    if permissao:
+        return permissao == "gerenciar"
+    if papel_de(pessoa) != "plus":
         return False
     destino = conn.execute("SELECT equipe_id FROM profile_groups WHERE profile_id=?", (profile_id,)).fetchone()
     return bool(destino and destino[0] in grupos_gerenciados(conn, pessoa))
@@ -119,6 +122,20 @@ _PERFIS_DA_PASTA = """
 """
 
 
+def permissoes_dos_vinculos(conn, pessoa, profile_id=None):
+    linhas = conn.execute("""
+        SELECT p.id, COALESCE(s.permissao_perfis, CASE WHEN m.raiz=1 THEN m.permissao_perfis END)
+        FROM profiles p LEFT JOIN profile_groups g ON g.profile_id=p.id
+        JOIN teams t ON (t.id=g.equipe_id OR (g.equipe_id IS NULL AND t.nome='Geral'))
+        JOIN team_members m ON m.equipe_id=t.id AND m.pessoa_id=?
+        LEFT JOIN team_member_subdivisions s
+            ON s.equipe_id=m.equipe_id AND s.pessoa_id=m.pessoa_id AND s.subdivisao=g.subdivisao
+        WHERE NOT EXISTS (SELECT 1 FROM personal_profiles pp WHERE pp.profile_id=p.id)
+          AND (? IS NULL OR p.id=?)
+    """, (pessoa["id"], profile_id, profile_id))
+    return {pid: nivel if pode_escrever(pessoa) else "ver" for pid, nivel in linhas if nivel}
+
+
 def contexto(conn: sqlite3.Connection, pessoa: dict) -> dict:
     if e_admin(pessoa) or eh_virtual(pessoa):
         return {"admin": True, "visiveis": None, "equipes": set()}
@@ -161,7 +178,8 @@ def nivel_no_perfil(conn: sqlite3.Connection, pessoa: dict, profile_id: str) -> 
     ).fetchone()
     direto = NIVEIS[linha["nivel"]] if linha else 0
     pasta = conn.execute(_PERFIS_DA_PASTA + " AND p.id=?", (pessoa["id"], profile_id)).fetchone()
-    herdado = NIVEIS["usar" if pode_escrever(pessoa) else "ver"] if pasta else 0
+    permissao = permissoes_dos_vinculos(conn, pessoa, profile_id).get(profile_id)
+    herdado = NIVEIS["ver" if permissao == "ver" or not pode_escrever(pessoa) else "usar"] if pasta else 0
     return max(direto, herdado) or None
 
 

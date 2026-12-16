@@ -3,7 +3,7 @@ import sqlite3
 import uuid
 
 from .crm_erros import Invalido
-from .grupos_schema import Grupos
+from .grupos_schema import DestinoDePessoa, Grupos
 
 
 def validar_nomes(nomes: list[str]) -> None:
@@ -42,3 +42,23 @@ def gravar_layout(conn: sqlite3.Connection, dados: Grupos, agora: str) -> dict[s
             AND subdivisao NOT IN (SELECT value FROM json_each(?))
         """, (ids[nome], json.dumps(divisoes)))
     return ids
+
+
+def gravar_vinculo(conn: sqlite3.Connection, equipe_id: str, destino: DestinoDePessoa, agora: str) -> None:
+    ids = (equipe_id, destino.pessoa_id)
+    conn.execute("""
+        INSERT INTO team_members (equipe_id,pessoa_id,criado_em,raiz) VALUES (?,?,?,?)
+        ON CONFLICT(equipe_id,pessoa_id) DO UPDATE SET raiz=MAX(raiz,excluded.raiz)
+    """, (*ids, agora, int(destino.subgrupo is None)))
+    if destino.gerenciar is not None:
+        conn.execute("UPDATE team_members SET papel=? WHERE equipe_id=? AND pessoa_id=?",
+                     ("dono" if destino.gerenciar else "membro", *ids))
+    if destino.subgrupo is not None:
+        conn.execute("""
+            INSERT INTO team_member_subdivisions (equipe_id, pessoa_id, subdivisao, permissao_perfis)
+            VALUES (?,?,?,?) ON CONFLICT(equipe_id,pessoa_id,subdivisao) DO UPDATE SET
+            permissao_perfis=COALESCE(excluded.permissao_perfis, permissao_perfis)
+        """, (*ids, destino.subgrupo, destino.permissao_perfis))
+    elif destino.permissao_perfis is not None:
+        conn.execute("UPDATE team_members SET permissao_perfis=? WHERE equipe_id=? AND pessoa_id=?",
+                     (destino.permissao_perfis, *ids))

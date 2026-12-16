@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -29,3 +31,11 @@ class Grupos(BaseModel):
 class Alteracao(BaseModel):
     versao: str
     dados: Grupos
+
+
+class DestinoDePessoa(BaseModel):
+    pessoa_id: str
+    grupo: str
+    subgrupo: str | None = None
+    gerenciar: bool | None = None
+    permissao_perfis: Literal["ver", "usar", "gerenciar"] | None = None

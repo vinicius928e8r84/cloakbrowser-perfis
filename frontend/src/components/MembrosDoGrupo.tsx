@@ -1,3 +1,4 @@
+import type { PermissaoDePerfis } from "../lib/localGroups";
 import { tema } from "../lib/temaClocap";
 import { useId, useState, type FormEvent } from "react";
 import { ModalDoPainel } from "./ModalDoPainel";
@@ -36,7 +37,7 @@ const initialAccess: Access = {
   allSubdivisions: true,
   subdivisions: [],
 };
-export type Membro = { email: string; role: string; addedAt: string; raiz?: boolean; subgrupos?: string[]; access?: Access };
+export type Membro = { email: string; role: string; addedAt: string; raiz?: boolean; subgrupos?: string[]; permissaoPerfis?: PermissaoDePerfis; permissoesDasPastas?: Record<string, PermissaoDePerfis>; access?: Access };
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return <input type="checkbox" role="switch" aria-label={label} checked={checked} onChange={(event) => onChange(event.target.checked)} />;
