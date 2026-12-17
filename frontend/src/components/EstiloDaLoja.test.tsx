@@ -91,12 +91,25 @@ describe("Ação da loja gerada", () => {
 
     const atualizar = screen.getByRole("button", { name: "Atualizar loja" });
     expect(atualizar).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Estilo cadastrado" })).toBeDisabled();
     fireEvent.click(atualizar);
 
     expect(aoGerar).toHaveBeenCalledWith(expect.objectContaining({
       enabled: true,
       store_info: expect.objectContaining({ use_defaults: false }),
     }));
+  });
+
+  it("oculta Atualizar loja ao restaurar o valor original e preserva o estilo cadastrado", async () => {
+    render(<Editor geracao={{ ...pronta, estilo_cadastrado: true }} />);
+    await act(async () => {});
+    const padrao = screen.getByRole("switch", { name: "Padrão" });
+    fireEvent.click(padrao);
+    expect(screen.getByRole("button", { name: "Atualizar loja" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Estilo cadastrado" })).toBeDisabled();
+    fireEvent.click(padrao);
+    expect(screen.queryByRole("button", { name: "Atualizar loja" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Estilo cadastrado" })).toBeDisabled();
   });
 
   it("começa em Atualizar loja quando a loja salva está diferente da gerada", async () => {
