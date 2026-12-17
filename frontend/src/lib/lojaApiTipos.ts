@@ -184,6 +184,7 @@ export type EstadoVerificacaoLoja = {
 
 export type StoreInfo = Partial<Record<typeof storeInfoFields[number][0], string>> & {
   use_defaults?: boolean;
+  store_theme?: string;
   products?: string;
   use_default_products?: boolean;
   product_catalog?: StoreProduct[] | null;

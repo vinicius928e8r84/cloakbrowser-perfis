@@ -13,6 +13,8 @@ import { MercadoLoja } from "./MercadoLoja";
 import { CamposInformacoes } from "./CamposInformacoes";
 import { ResultadoDaLoja } from "./ResultadoDaLoja";
 import { VerificacaoDaLoja } from "./VerificacaoDaLoja";
+import { CampoTemaDaLoja } from "./TemaDaLoja";
+import { temaAleatorio, temaPadrao, temasDaCombinacao } from "../lib/temasDaLoja";
 
 const padrao: StoreGeneration = {
   enabled: false,
@@ -72,6 +74,16 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
     manual_info: { ...dadosConta, ...alteracao },
   });
 
+  function alterarCombinacao(campo: (typeof campos)[number][0], valor: string) {
+    const proximo = { ...config, [campo]: valor } as StoreGeneration;
+    const tema = config.store_info?.store_theme;
+    if (tema && tema !== temaAleatorio && tema !== temaPadrao
+      && !temasDaCombinacao(proximo).some((item) => item.id === tema)) {
+      proximo.store_info = { ...config.store_info, store_theme: temaAleatorio };
+    }
+    onChange(proximo);
+  }
+
   return (
     <fieldset disabled={disabled} className="editor-loja min-w-0">
       <div className="acoes-editor-loja" role="group" aria-label="Ações da loja">
@@ -89,18 +101,20 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
         <div className="conteudo-editor-loja min-w-0">
       <div hidden={aba !== "Conta" && fluxoAtual} className="conta-editor-loja">
         {!fluxoAtual && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {campos.map(([campo, rotulo, opcoes]) => (
             <label key={campo}>
               <span className="label">{rotulo}</span>
               <SeletorComSeta value={config[campo]} onChange={(event) => {
                 const opcao = opcoes.find(([id]) => id === event.target.value);
-                if (opcao) onChange({ ...config, [campo]: opcao[0] });
+                if (opcao) alterarCombinacao(campo, opcao[0]);
               }}>
                 {opcoes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
               </SeletorComSeta>
             </label>
           ))}
+          <CampoTemaDaLoja valor={config.store_info?.store_theme} combinacao={config} bloqueado={disabled}
+            onChange={(store_theme) => onChange({ ...config, store_info: { ...config.store_info, store_theme } })} />
         </div>
         )}
         {fluxoAtual && (
@@ -115,18 +129,20 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
                 })} />
               Usar informações do perfil
             </label>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {campos.map(([campo, rotulo, opcoes]) => (
             <label key={campo}>
               <span className="label">{rotulo}</span>
               <SeletorComSeta value={config[campo]} onChange={(event) => {
                 const opcao = opcoes.find(([id]) => id === event.target.value);
-                if (opcao) onChange({ ...config, [campo]: opcao[0] });
+                if (opcao) alterarCombinacao(campo, opcao[0]);
               }}>
                 {opcoes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
               </SeletorComSeta>
             </label>
           ))}
+          <CampoTemaDaLoja valor={config.store_info?.store_theme} combinacao={config} bloqueado={disabled}
+            onChange={(store_theme) => onChange({ ...config, store_info: { ...config.store_info, store_theme } })} />
         </div>
             {!usarPerfil && (
               <CamposInformacoes userInfo={dadosConta} disabled={disabled} onChange={atualizarDados} />
@@ -187,7 +203,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
                 });
                 return (
                   <PainelSeletorLoja key={campo} campo={titulo}
-                    resumo={aleatorio ? "Aleatório" : texto || "Digitar"} bloqueado={disabled} pesquisavel={false}>
+                    resumo={aleatorio ? "Aleatório" : texto || "Personalizado"} bloqueado={disabled} pesquisavel={false}>
                     {() => (
                       <fieldset aria-label={titulo} className="space-y-2 p-2 text-sm text-slate-200">
                         <label className="flex items-center gap-2">
@@ -198,7 +214,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
                         <label className="flex items-center gap-2">
                           <input type="radio" className="accent-teal-300" name={`${seletorId}-${campo}`}
                             checked={!aleatorio} onChange={() => mudarModo(false)} />
-                          Digitar
+                          Personalizado
                         </label>
                         {!aleatorio && (
                           <label className="block">

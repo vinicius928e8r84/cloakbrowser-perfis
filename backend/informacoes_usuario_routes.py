@@ -152,6 +152,7 @@ class VerificacaoLoja(BaseModel):
 
 class StoreInfo(BaseModel):
     use_defaults: bool = True
+    store_theme: str = ""
     language: str = ""
     currency: str = ""
     market: str = ""

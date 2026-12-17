@@ -140,7 +140,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
       fireEvent.click(screen.getByRole("button", { name: `${titulo}: Aleatório` }));
       const grupo = within(screen.getByRole("group", { name: titulo }));
       const aleatorio = grupo.getByRole("radio", { name: "Aleatório" });
-      const digitar = grupo.getByRole("radio", { name: "Digitar" });
+      const digitar = grupo.getByRole("radio", { name: "Personalizado" });
       expect(aleatorio).toBeChecked();
       expect(grupo.queryByLabelText(rotulo)).toBeNull();
       fireEvent.click(digitar);
