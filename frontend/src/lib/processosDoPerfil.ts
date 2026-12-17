@@ -1,0 +1,62 @@
+import type { StoreGeneration } from "./lojaApiTipos";
+
+export const processoCheckoutInfo = "shopify_checkout_info";
+export const etapasCheckoutInfo = [
+  ["criar_loja", "Criar loja"],
+  ["verificar_email", "Verificar email"],
+  ["2fa", "2FA"],
+  ["dados", "Configurar dados pessoais e empresariais"],
+  ["moeda", "Configurar moeda"],
+  ["idioma", "Configurar idioma"],
+  ["mercado", "Configurar mercado"],
+  ["app_online", "Loja online"],
+  ["app_clocap", "clocap"],
+  ["disputas", "Chargeflow / Disputifier"],
+  ["aftersell", "Aftersell"],
+  ["digital_product", "Digital Product"],
+  ["marca", "Marca"],
+  ["imagens", "Imagens"],
+  ["tema", "Tema"],
+  ["produtos", "Produtos"],
+  ["checkout", "Checkout"],
+  ["dominio", "Trocar domínio"],
+  ["email_pedido", "Email de pedido"],
+  ["politicas", "Políticas"],
+  ["payments", "Cadastrar payments"],
+  ["paypal", "Desativar PayPal"],
+  ["pixel", "Pixel"],
+  ["webhook", "Webhook"],
+  ["email_marketing", "Configurar email marketing"],
+  ["dynadot", "Dynadot"],
+  ["cloudflare", "Cloudflare"],
+] as const;
+
+export function usaCheckoutInfo(loja?: StoreGeneration | null) {
+  return loja?.platform === "shopify" && loja.category === "info" && loja.format === "checkout";
+}
+
+export const fasesCheckoutInfo = [
+  ["Conta e segurança", ["criar_loja", "verificar_email", "2fa", "dados"]],
+  ["Configuração da loja", ["moeda", "idioma", "mercado"]],
+  ["Aplicativos", ["app_desenvolvedor", "disputas", "aftersell", "digital_product"]],
+  ["Marca e catálogo", ["marca", "imagens", "tema", "produtos"]],
+  ["Checkout e pagamentos", ["checkout", "payments", "paypal"]],
+  ["Domínio e comunicação", ["grupo_dominio", "email_pedido", "politicas", "email_marketing"]],
+  ["Rastreamento", ["pixel", "webhook"]],
+] as const;
+
+export type RegistroEtapa = {
+  estado: "pendente" | "em_andamento" | "concluido" | "erro";
+  origem: "manual" | "api" | "agente";
+  atualizado_em: string;
+};
+export type EstadoProcessos = Record<string, Record<string, RegistroEtapa>>;
+
+export const gruposDeEtapas: Record<string, { nome: string; chaves: string[] }> = {
+  app_desenvolvedor: { nome: "App de desenvolvedor", chaves: ["app_online", "app_clocap"] },
+  grupo_dominio: { nome: "Domínio", chaves: ["dynadot", "cloudflare", "dominio"] },
+};
+
+export function folhasDasEtapas(chaves: readonly string[]): string[] {
+  return chaves.flatMap(chave => gruposDeEtapas[chave]?.chaves ?? [chave]);
+}

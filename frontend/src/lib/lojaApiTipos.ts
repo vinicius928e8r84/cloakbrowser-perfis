@@ -215,6 +215,7 @@ export type StoreGeneration = {
 };
 
 export type UserInfo = DadosUsuario & {
+  processos_concluidos?: Record<string, Record<string, boolean>>;
   documentos_procurados?: Partial<Record<"ssn" | "ein", boolean>>;
   nome_conexao?: string | null;
   formato_conexao?: StoreGeneration["format"] | null;

@@ -1,7 +1,10 @@
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useId, useState } from "react";
 import type { UserInfo } from "../lib/api";
 import { tema } from "../lib/temaClocap";
+import { SecaoDoProcesso } from "./SecaoDoProcesso";
+import { etapasCheckoutInfo, fasesCheckoutInfo, gruposDeEtapas, folhasDasEtapas, processoCheckoutInfo, usaCheckoutInfo } from "../lib/processosDoPerfil";
+import { useProcessosDoPerfil } from "../hooks/useProcessosDoPerfil";
 import { ModalDoPainel } from "./ModalDoPainel";
 
 const documentos = [
@@ -16,34 +19,63 @@ function situacao(dados: UserInfo, campo: Documento["campo"]) {
   return dados.documentos_procurados?.[campo] ? "não encontrado" : "ainda não procurado";
 }
 
-export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
+export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId }: {
+  profileId?: string;
   userInfo: UserInfo;
   onChange: (dados: UserInfo) => void;
   disabled?: boolean;
 }) {
   const id = useId();
   const [detalhe, setDetalhe] = useState<Documento | null>(null);
-  const [recolhido, setRecolhido] = useState(false);
   const concluidos = documentos.filter(({ campo }) => situacao(userInfo, campo) === "encontrado").length;
   const total = documentos.length;
-  const listaId = id + "documentos";
+  const checkoutInfo = usaCheckoutInfo(userInfo.store_generation);
+  const acompanhamento = useProcessosDoPerfil(profileId);
+  const registros = acompanhamento.dados[processoCheckoutInfo] ?? {};
+  const antigos = userInfo.processos_concluidos?.[processoCheckoutInfo] ?? {};
+  const marcados = Object.fromEntries(etapasCheckoutInfo.map(([chave]) => [chave,
+    registros[chave] ? registros[chave].estado === "concluido" : Boolean(antigos[chave] ?? (chave.startsWith("app_") ? antigos.app : ["dynadot", "cloudflare"].includes(chave) ? antigos.logins_externos : false)),
+  ]));
+
+  function renderEtapa(chave: string) {
+    const grupo = gruposDeEtapas[chave];
+    if (grupo) return <li key={chave} className="p-3">
+      <SecaoDoProcesso nome={grupo.nome} total={grupo.chaves.length}
+        concluidos={grupo.chaves.filter(item => marcados[item]).length}>
+        <ul className="ui-lista processos-subitens">{grupo.chaves.map(renderEtapa)}</ul>
+      </SecaoDoProcesso>
+    </li>;
+    const nome = etapasCheckoutInfo.find(([id]) => id === chave)![1];
+    const registro = registros[chave];
+    return <li key={chave}>
+              <label className="ui-linha flex items-center gap-3 px-4">
+                <input type="checkbox" checked={Boolean(marcados[chave])} disabled={disabled || acompanhamento.salvando}
+                  onChange={e => profileId ? void acompanhamento.marcar(chave, e.target.checked) : onChange({ processos_concluidos: {
+                    ...userInfo.processos_concluidos,
+                    [processoCheckoutInfo]: { ...antigos, [chave]: e.target.checked },
+                  } })} />
+                <span className="flex-1">{nome}
+                  {registro && <small className="block instrucao-anexos" title={new Date(registro.atualizado_em).toLocaleString("pt-BR")}>
+                    {{ manual: "Manual", api: "API", agente: "Agente" }[registro.origem]}
+                    {" · "}{new Date(registro.atualizado_em).toLocaleString("pt-BR")}
+                  </small>}
+                </span>
+                <span className="estado-documento" data-informado={Boolean(marcados[chave])}>
+                  {marcados[chave] ? "Concluído" : registro?.estado === "em_andamento" ? "Em andamento" : registro?.estado === "erro" ? "Erro" : "Pendente"}
+                </span>
+              </label>
+              {["dynadot", "cloudflare"].includes(chave) && <div className="px-4 pb-3">
+                <a href={chave === "dynadot" ? "https://www.dynadot.com/" : "https://dash.cloudflare.com/"}
+                  target="_blank" rel="noreferrer">Abrir {nome}</a>
+              </div>}
+    </li>;
+  }
 
   return (
     <section aria-label="Processos" className="processos-perfil">
-      <div className="cabecalho-processos">
-        <h3>Usuário</h3>
-        <div>
-          <span>{concluidos} de {total} documentos</span>
-          <progress value={concluidos} max={total} aria-label="Documentos informados"
-            aria-valuetext={`${concluidos} de ${total} concluídos`} />
-          <button type="button" className="recolher-processos" aria-expanded={!recolhido} aria-controls={listaId}
-            aria-label={recolhido ? "Mostrar documentos do usuário" : "Recolher documentos do usuário"}
-            onClick={() => setRecolhido(!recolhido)}>
-            {recolhido ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-          </button>
-        </div>
-      </div>
-      <ul id={listaId} className="ui-lista" aria-label="Documentos do usuário" hidden={recolhido}>
+      <SecaoDoProcesso nome="Usuário" concluidos={concluidos} total={total} unidade="documentos"
+        rotulo="documentos do usuário" progresso="Documentos informados">
+      <ul className="ui-lista" aria-label="Documentos do usuário">
         {documentos.map(documento => {
           const estado = situacao(userInfo, documento.campo);
           return (
@@ -63,6 +95,25 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
           );
         })}
       </ul>
+      </SecaoDoProcesso>
+      <SecaoDoProcesso nome="Login" concluidos={0} total={0}>
+        <p className="instrucao-anexos">Nenhum processo de Login cadastrado.</p>
+      </SecaoDoProcesso>
+      <SecaoDoProcesso nome="Shopify" total={checkoutInfo ? etapasCheckoutInfo.length : 0}
+        concluidos={checkoutInfo ? etapasCheckoutInfo.filter(([chave]) => marcados[chave]).length : 0}>
+        {checkoutInfo ? <>
+          {acompanhamento.erro && <p role="alert">{acompanhamento.erro}</p>}
+          <div aria-label="Etapas de Shopify Checkout Info" className="processos-fases grid gap-5">
+          {fasesCheckoutInfo.map(([fase, chaves]) => {
+            const folhas = folhasDasEtapas(chaves);
+            return <SecaoDoProcesso key={fase} nome={fase} total={folhas.length}
+              concluidos={folhas.filter(chave => marcados[chave]).length}>
+              <ul className="ui-lista processos-subitens">{chaves.map(renderEtapa)}</ul>
+            </SecaoDoProcesso>;
+          })}
+          </div>
+        </> : <p className="instrucao-anexos">Nenhum processo de Shopify cadastrado.</p>}
+      </SecaoDoProcesso>
       {detalhe && <ModalDoPainel title={`Detalhes de ${detalhe.nome}`} className="modal-processo" tamanho="compacto" onClose={() => setDetalhe(null)}>
         <div className="corpo-modal">
           <p role="status">{detalhe.nome} {situacao(userInfo, detalhe.campo)}</p>

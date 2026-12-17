@@ -21,3 +21,7 @@ No [portal de clientes](../frontend/portal/main.tsx), consulte [Meu perfil](../f
 Na prévia do Manager, abra **Configurações → Software**. Use a [visão da conta](../frontend/previa-compartilhamento/Compartilhamento.tsx) e a [visão administrativa](../frontend/previa-compartilhamento/Administracao.tsx) como referências para conteúdo condicionado ao papel. A prévia usa sessões reais de teste e simula operações de infraestrutura. Os [passos de validação](../frontend/previa-compartilhamento/README.md) incluem os dois temas, teclado e acesso restrito.
 
 Ao integrar uma funcionalidade, confira a tela pelo seu caminho normal no site de teste. Verifique os dois temas, as larguras de computador e celular, títulos longos, foco pelo teclado e as ações que abrem e fecham painéis. Registre no guia os novos exemplos reutilizáveis.
+
+Para qualquer seção de processo, reutilize `SecaoDoProcesso`: título, contador, barra de progresso e seta, inicialmente recolhida. Usado em Usuário, Login e Shopify na aba Processos. As etapas de Shopify Checkout Info só aparecem para a combinação Shopify + Infoproduto + Checkout; a marcação manual é salva por perfil e por tipo de processo.
+
+O checklist Shopify é organizado em fases com contagem própria. Cada etapa mostra estado, origem e data; a marcação é salva imediatamente em perfis existentes e a atualização por API/agente é consultada a cada três segundos. Contrato em [processos-checkout-info.md](processos-checkout-info.md).

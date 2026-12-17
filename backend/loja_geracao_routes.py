@@ -13,6 +13,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
 from . import (
+    processos_perfil,
     branding_imagens,
     catalogo,
     crm_identidade,
@@ -202,13 +203,15 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave, chave_text
                 limpar = loja_vitrine.carregar_limpador()
                 chrome = loja_vitrine.navegador()
                 etapa("Marca e catálogo")
-                plano = info.planejar(pasta, loja, pedidos, chave_texto, texto)
+                with processos_perfil.acompanhar(raiz.name, "marca"):
+                    plano = info.planejar(pasta, loja, pedidos, chave_texto, texto)
                 marca = plano.marca.generated_brand
                 itens = info.catalogo(plano, loja, pedidos, sha256(f"{raiz.name}:{referencia}".encode()).hexdigest()[:10])
                 etapa("Conteúdo dos guias e combos", marca=marca, nicho=plano.marca.generated_niche)
                 info.redigir(pasta, plano, itens, regional, chave_texto, texto)
                 etapa("Capas, logo e banners")
-                _visuais(pasta, plano, itens, arquivos, chave, imagem, limpar)
+                with processos_perfil.acompanhar(raiz.name, "imagens"):
+                    _visuais(pasta, plano, itens, arquivos, chave, imagem, limpar)
                 etapa("PDFs, políticas e tema")
                 loja_vitrine.materiais(pasta, plano, itens, regional)
                 loja_vitrine.pdfs(pasta, plano, itens, limpar, chrome)
@@ -233,12 +236,14 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave, chave_text
                         f"A moeda da Shopify é {conta['currencyCode']}, mas o catálogo usa {regional['currency']}. "
                         "Ajuste a moeda antes de enviar os rascunhos."
                     )
-                for p in catalogo["produtos"]:
-                    capa = pasta / "LOJA" / "PRODUTOS" / "IMAGENS" / p["handle"] / "capa.png"
-                    shop.produto(p, catalogo["marca"], capa)
+                with processos_perfil.acompanhar(raiz.name, "produtos"):
+                    for p in catalogo["produtos"]:
+                        capa = pasta / "LOJA" / "PRODUTOS" / "IMAGENS" / p["handle"] / "capa.png"
+                        shop.produto(p, catalogo["marca"], capa)
                 etapa("Catálogo em rascunho. Enviando a prévia do tema.", shopify="rascunhos")
                 nome_tema = f"{catalogo['marca'][:35]} · {referencia[:8]}"
-                tema_id = shop.tema(nome_tema, tema)
+                with processos_perfil.acompanhar(raiz.name, "tema"):
+                    tema_id = shop.tema(nome_tema, tema)
                 etapa("Pacote e rascunhos prontos", etapa="ready", shopify="pronto",
                       tema_url=f"{shop.host}/admin/themes/{tema_id.rsplit('/', 1)[-1]}/editor")
     except info.ErroLoja as erro:

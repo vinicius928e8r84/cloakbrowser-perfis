@@ -187,6 +187,7 @@ class StoreGeneration(BaseModel):
 
 
 class InformacoesUsuario(DadosUsuario):
+    processos_concluidos: dict[str, dict[str, bool]] = Field(default_factory=dict)
     documentos_procurados: dict[Literal["ssn", "ein"], bool] = Field(default_factory=dict)
     nome_conexao: str | None = None
     formato_conexao: Literal["vitrine", "checkout"] | None = None

@@ -12,6 +12,7 @@ from pydantic import SecretStr
 from starlette.concurrency import run_in_threadpool
 
 from . import (
+    processos_perfil,
     catalogo,
     chaveiro,
     database,
@@ -118,7 +119,9 @@ async def _rodar(perfil: str, base: InformacoesUsuario, dados: shopify_dados.Dad
         )
         await entrar_email(contexto, perfil_email, asyncio.Event(), mostrar=True)
         _mudar(perfil, "Verificando a conta Shopify")
-        pagina, dominio = await shopify_conta.abrir_shopify(contexto, dados)
+        with processos_perfil.acompanhar(perfil, "criar_loja"):
+            pagina, dominio = await shopify_conta.abrir_shopify(contexto, dados)
+        processos_perfil.atualizar(perfil, "verificar_email")
         await asyncio.to_thread(_salvar_shopify, conta, base, email=dados.email, senha=dados.senha)
         _mudar(perfil, "Ativando o autenticador de dois fatores")
         dados_app = dados
@@ -128,7 +131,8 @@ async def _rodar(perfil: str, base: InformacoesUsuario, dados: shopify_dados.Dad
             await asyncio.to_thread(_salvar_shopify, conta, base, two_factor=segredo)
             dados_app = replace(dados_app, totp=segredo)
 
-        segredo, codigos = await shopify_seguranca.ativar_2fa(contexto, pagina, dados, dominio, salvar_2fa)
+        with processos_perfil.acompanhar(perfil, "2fa"):
+            segredo, codigos = await shopify_seguranca.ativar_2fa(contexto, pagina, dados, dominio, salvar_2fa)
         if segredo and not dados_app.totp:
             dados_app = replace(dados_app, totp=segredo)
         if codigos:

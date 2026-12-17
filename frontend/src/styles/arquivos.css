@@ -276,3 +276,22 @@
 }
 
 .arvore-anexos button.nome-anexo:is(:hover, :focus-visible) { color: var(--ui-link); }
+
+.processos-fases { padding-inline-start: 24px; }
+.processos-subitens { margin-inline-start: 24px; }
+
+@media (max-width: 640px) {
+  .processos-fases { padding-inline-start: 12px; }
+  .processos-subitens { margin-inline-start: 12px; }
+}
+
+.profile-edit-form .processos-fases > .processos-perfil > .cabecalho-processos h3 {
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.profile-edit-form .processos-subitens .cabecalho-processos h3,
+.profile-edit-form .processos-subitens .ui-linha {
+  font-size: 13px;
+  line-height: 19px;
+}

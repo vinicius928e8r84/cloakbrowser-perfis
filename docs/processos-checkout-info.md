@@ -1,0 +1,25 @@
+# Acompanhamento de Shopify Checkout Info na prévia web
+
+As 27 etapas ficam agrupadas em sete fases. Cada etapa aceita os estados `pendente`, `em_andamento`, `concluido` e `erro`. O total e os contadores das fases contam somente as concluídas.
+
+A marcação manual de um perfil salvo é persistida imediatamente. O painel consulta atualizações a cada três segundos e mostra origem e data. Antes de criar o perfil, as marcações seguem no rascunho e são salvas com ele. Os registros de execução ficam separados dos demais campos para um formulário antigo não apagar o progresso da automação. Cada alteração modifica somente a etapa indicada; a última atualização dessa etapa prevalece.
+
+## Integração do app e do agente
+
+Com sessão autenticada: `GET` ou `PATCH /api/profiles/{profile_id}/processos`.
+
+Com o token Pro já usado pela Cloud API: `GET` ou `PATCH /cloud-api/v1/perfis/{id}/processos`. Acesso limitado aos perfis visíveis/editáveis da conta do token. Não é necessário gerar outra credencial para esse recurso.
+
+Exemplo de corpo de atualização:
+
+```json
+{"etapa":"marca","estado":"concluido","origem":"agente"}
+```
+
+Origens aceitas: `manual`, `api`, `agente`. O processo atual é `shopify_checkout_info`; as chaves das etapas estão em `frontend/src/lib/processosDoPerfil.ts` e são validadas em `backend/processos_perfil.py`. O app ou agente envia `em_andamento` antes de executar, `concluido` depois de conferir o resultado e `erro` se falhar. Iniciar um trabalho não conclui sua etapa.
+
+A automação existente informa o progresso de conta Shopify, verificação de email, 2FA, geração da marca, geração de imagens, envio dos produtos e envio do tema em rascunho. Gerar conteúdo ou enviar tema em rascunho não significa publicar a loja nem concluir checkout, payments ou outras configurações. As etapas restantes aguardam marcação manual ou um evento explícito do app/agente. O passo que reúne os apps Loja online e clocap só deve ser concluído quando ambos estiverem prontos.
+
+Nenhuma operação real da Shopify é iniciada pelo acompanhamento. A validação da prévia usa eventos de teste, sem executar serviços pagos ou alterar lojas externas.
+
+Todas as sete fases e os grupos App de desenvolvedor e Domínio usam SecaoDoProcesso, inicialmente recolhidos, com contador e barra. App de desenvolvedor contém Loja online e clocap; Domínio contém Dynadot, Cloudflare e Trocar domínio. Os contadores somam as etapas finais, sem contar os cabeçalhos.
