@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { StoreGeneration } from "../lib/api";
-import { temasDaCombinacao } from "../lib/temasDaLoja";
+import { resumoDoTema, temasDaCombinacao } from "../lib/temasDaLoja";
 import { ConfiguracaoLoja } from "./ConfiguracaoLoja";
 
 function Editor({ inicial, aoMudar }: {
@@ -27,17 +27,21 @@ describe("Tema da loja", () => {
     expect(temasDaCombinacao({ platform: "shopify", category: "fisico", format: "vitrine" }).map((tema) => tema.nome))
       .toEqual(["Omaze Cotswolds", "BOTB", "Raffle House"]);
     expect(temasDaCombinacao({ platform: "web", category: "fisico", format: "vitrine" })).toEqual([]);
+    expect(resumoDoTema(undefined, inicio)).toBe("Padrão");
+    expect(resumoDoTema("premium", inicio)).toBe("Premium");
+    expect(resumoDoTema("aleatorio", inicio)).toBe("Aleatório");
   });
 
-  it("mostra Aleatório, Padrão e os temas da combinação, e salva a escolha", () => {
+  it("mostra Padrão como escolha inicial e os demais temas no mesmo estilo de botão", () => {
     const aoMudar = vi.fn();
     render(<Editor inicial={inicio} aoMudar={aoMudar} />);
 
-    expect(screen.getByRole("button", { name: "Tema da loja: Aleatório" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Aleatório" }));
+    expect(screen.getByRole("button", { name: "Tema da loja: Padrão" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Padrão" }));
     const grupo = screen.getByRole("group", { name: "Opções de Tema da loja" });
-    expect(within(grupo).getByRole("radio", { name: "Aleatório" })).toBeChecked();
-    expect(within(grupo).getByRole("radio", { name: "Padrão" })).not.toBeChecked();
+    expect(within(grupo).queryByRole("radio")).toBeNull();
+    expect(within(grupo).getByRole("button", { name: "Padrão" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(grupo).getByRole("button", { name: "Aleatório" })).toHaveAttribute("aria-pressed", "false");
     expect(within(grupo).getByText("Temas cadastrados")).toBeTruthy();
     expect(within(grupo).getByRole("button", { name: "Premium" })).toBeTruthy();
     expect(within(grupo).getByRole("button", { name: "Editorial" })).toBeTruthy();
@@ -54,15 +58,17 @@ describe("Tema da loja", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Premium" }));
     const aberto = screen.getByRole("group", { name: "Opções de Tema da loja" });
     expect(within(aberto).getByRole("button", { name: "Premium" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(within(aberto).getByRole("radio", { name: "Padrão" }));
+    fireEvent.click(within(aberto).getByRole("button", { name: "Aleatório" }));
+    expect(aoMudar).toHaveBeenLastCalledWith(expect.objectContaining({
+      store_info: expect.objectContaining({ store_theme: "aleatorio" }),
+    }));
+    expect(screen.getByRole("button", { name: "Tema da loja: Aleatório" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Aleatório" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Opções de Tema da loja" })).getByRole("button", { name: "Padrão" }));
     expect(aoMudar).toHaveBeenLastCalledWith(expect.objectContaining({
       store_info: expect.objectContaining({ store_theme: "padrao" }),
     }));
     expect(screen.getByRole("button", { name: "Tema da loja: Padrão" })).toBeTruthy();
-    fireEvent.click(within(screen.getByRole("group", { name: "Opções de Tema da loja" })).getByRole("radio", { name: "Aleatório" }));
-    expect(aoMudar).toHaveBeenLastCalledWith(expect.objectContaining({
-      store_info: expect.objectContaining({ store_theme: "aleatorio" }),
-    }));
   });
 
   it("troca a lista junto com a combinação e descarta um tema que não pertence a ela", () => {
@@ -70,10 +76,13 @@ describe("Tema da loja", () => {
     render(<Editor inicial={{ ...inicio, store_info: { store_theme: "premium" } }} aoMudar={aoMudar} />);
 
     fireEvent.change(screen.getByLabelText("Categoria"), { target: { value: "fisico" } });
-    expect(screen.getByRole("button", { name: "Tema da loja: Aleatório" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tema da loja: Padrão" })).toBeTruthy();
+    expect(aoMudar).toHaveBeenLastCalledWith(expect.objectContaining({
+      store_info: expect.objectContaining({ store_theme: "padrao" }),
+    }));
     fireEvent.change(screen.getByLabelText("Formato"), { target: { value: "vitrine" } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Aleatório" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Padrão" }));
     const grupo = screen.getByRole("group", { name: "Opções de Tema da loja" });
     expect(within(grupo).getByRole("button", { name: "Omaze Cotswolds" })).toBeTruthy();
     expect(within(grupo).getByRole("button", { name: "BOTB" })).toBeTruthy();
@@ -86,16 +95,23 @@ describe("Tema da loja", () => {
     }));
 
     fireEvent.change(screen.getByLabelText("Categoria"), { target: { value: "nutra" } });
-    expect(screen.getByRole("button", { name: "Tema da loja: Aleatório" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Aleatório" }));
+    expect(screen.getByRole("button", { name: "Tema da loja: Padrão" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Padrão" }));
     const outro = screen.getByRole("group", { name: "Opções de Tema da loja" });
     expect(within(outro).getByRole("button", { name: "Sea Moss" })).toBeTruthy();
     expect(within(outro).queryByRole("button", { name: "BOTB" })).toBeNull();
+    fireEvent.click(within(outro).getByRole("button", { name: "Aleatório" }));
+    expect(screen.getByRole("button", { name: "Tema da loja: Aleatório" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Categoria"), { target: { value: "info" } });
+    expect(screen.getByRole("button", { name: "Tema da loja: Aleatório" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Aleatório" }));
+    expect(within(screen.getByRole("group", { name: "Opções de Tema da loja" }))
+      .getByText("Nenhum tema cadastrado para esta combinação.")).toBeTruthy();
   });
 
   it("avisa quando a combinação ainda não tem tema cadastrado", () => {
     render(<Editor inicial={{ ...inicio, category: "info", format: "vitrine" }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Aleatório" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tema da loja: Padrão" }));
     expect(within(screen.getByRole("group", { name: "Opções de Tema da loja" }))
       .getByText("Nenhum tema cadastrado para esta combinação.")).toBeTruthy();
   });

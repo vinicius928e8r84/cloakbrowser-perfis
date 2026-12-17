@@ -30,6 +30,7 @@ export function temaDaCombinacao(id: string | undefined, combinacao: CombinacaoD
 }
 
 export function resumoDoTema(id: string | undefined, combinacao: CombinacaoDaLoja): string {
+  if (id === temaAleatorio) return "Aleatório";
   if (id === temaPadrao) return "Padrão";
-  return temaDaCombinacao(id, combinacao)?.nome ?? "Aleatório";
+  return temaDaCombinacao(id, combinacao)?.nome ?? "Padrão";
 }

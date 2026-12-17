@@ -79,7 +79,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
     const tema = config.store_info?.store_theme;
     if (tema && tema !== temaAleatorio && tema !== temaPadrao
       && !temasDaCombinacao(proximo).some((item) => item.id === tema)) {
-      proximo.store_info = { ...config.store_info, store_theme: temaAleatorio };
+      proximo.store_info = { ...config.store_info, store_theme: temaPadrao };
     }
     onChange(proximo);
   }
