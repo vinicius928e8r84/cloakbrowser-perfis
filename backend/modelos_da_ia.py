@@ -23,11 +23,12 @@ FUNCOES = {
     "aquecimento": ("Análise para aquecimento", TEXTO),
     "respostas": ("Textos da loja", TEXTO),
     "imagem": ("Geração de imagem", IMAGEM),
+    "agente": ("Agente", TEXTO),
 }
 
 
 def aceita_venice(funcao: str) -> bool:
-    return funcao in ("aquecimento", "respostas")
+    return funcao in ("aquecimento", "respostas", "agente")
 
 
 def destino(modelo: str) -> tuple[str, str]:
