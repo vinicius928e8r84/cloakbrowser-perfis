@@ -1,8 +1,8 @@
 import { SeletorComSeta } from "./SeletorComSeta";
 import { Segmentado } from "./Segmentado";
-import { ChevronRight, Store } from "lucide-react";
-import { useId, useState } from "react";
-import { camposGeraveisBranding, storeInfoFields, userInfoFields, type DadosUsuario, type GeracaoLoja, type ImagemBranding, type StoreGeneration } from "../lib/api";
+import { ChevronRight } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { camposGeraveisBranding, storeInfoFields, userInfoFields, type DadosUsuario, type EstiloDeLoja, type GeracaoLoja, type ImagemBranding, type StoreGeneration } from "../lib/api";
 import { idiomasLoja, moedasLoja, opcoesFuso } from "../lib/catalogoLoja";
 import { OpcoesSeletorLoja, PainelSeletorLoja } from "./SeletorLoja";
 import { BrandingDaLoja } from "./BrandingDaLoja";
@@ -15,6 +15,8 @@ import { ResultadoDaLoja } from "./ResultadoDaLoja";
 import { VerificacaoDaLoja } from "./VerificacaoDaLoja";
 import { CampoTemaDaLoja } from "./TemaDaLoja";
 import { temaAleatorio, temaPadrao, temasDaCombinacao } from "../lib/temasDaLoja";
+import { AcaoDaLoja } from "./AcaoDaLoja";
+import { apiEstilosDeLoja } from "../lib/estilosDeLojaApi";
 
 const padrao: StoreGeneration = {
   enabled: false,
@@ -49,9 +51,25 @@ interface Props {
   onGerar: (valor: StoreGeneration) => void;
 }
 
-export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disabled, onChange, onGerar, geracao, imagensPendentes, onImagemPendente }: Props) {
+export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disabled: bloqueado, onChange: comunicarMudanca, onGerar, geracao, imagensPendentes, onImagemPendente }: Props) {
   const abas = ["Conta", "Marca", "Imagens", "Produtos", "Marketing", "Resultado"] as const;
   const [aba, setAba] = useState<typeof abas[number]>(abrirProdutos ? "Produtos" : "Conta");
+  const [estilos, setEstilos] = useState<EstiloDeLoja[]>([]);
+  const [editou, setEditou] = useState(false);
+  const [cadastradoAgora, setCadastradoAgora] = useState(false);
+  const disabled = bloqueado || geracao?.etapa === "running";
+  const onChange = (novo: StoreGeneration) => {
+    setEditou(true);
+    comunicarMudanca(novo);
+  };
+  useEffect(() => {
+    const controle = new AbortController();
+    apiEstilosDeLoja.listar(controle.signal).then((lista) => {
+      if (!controle.signal.aborted) setEstilos(lista);
+    }).catch(() => {});
+    return () => controle.abort();
+  }, []);
+  useEffect(() => { setEditou(false); setCadastradoAgora(false); }, [geracao]);
   const config = valor ?? padrao;
   const comResumo = aba === "Conta" || aba === "Marca";
   const info = config.store_info;
@@ -78,10 +96,27 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
     const proximo = { ...config, [campo]: valor } as StoreGeneration;
     const tema = config.store_info?.store_theme;
     if (tema && tema !== temaAleatorio && tema !== temaPadrao
-      && !temasDaCombinacao(proximo).some((item) => item.id === tema)) {
+      && !temasDaCombinacao(proximo).some((item) => item.id === tema)
+      && !estilos.some((estilo) => estilo.id === tema && estilo.platform === proximo.platform
+        && estilo.category === proximo.category && estilo.format === proximo.format)) {
       proximo.store_info = { ...config.store_info, store_theme: temaPadrao };
     }
     onChange(proximo);
+  }
+
+  function aplicarEstilo(estilo: EstiloDeLoja) {
+    onChange({
+      ...config,
+      platform: estilo.platform,
+      category: estilo.category,
+      format: estilo.format,
+      store_info: { ...estilo.store_info, store_theme: estilo.id },
+    });
+  }
+
+  function aoCadastrarEstilo(estilo: EstiloDeLoja) {
+    setEstilos((anteriores) => [...anteriores.filter((item) => item.id !== estilo.id), estilo]);
+    setCadastradoAgora(true);
   }
 
   return (
@@ -89,13 +124,8 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
       <div className="acoes-editor-loja" role="group" aria-label="Ações da loja">
       <Segmentado rotulo="Seções da loja" className="abas-loja" itens={abas} valor={aba} alterar={setAba}
         desativado={item => !fluxoAtual && item !== "Conta" && item !== "Resultado"} />
-      <div className="flex justify-end">
-        <button type="button" className="btn-secondary" disabled={!fluxoAtual || geracao?.etapa === "running"}
-          onClick={() => onGerar({ ...config, enabled: true })}>
-          <Store size={16} aria-hidden="true" />
-          {geracao?.etapa === "running" ? "Gerando loja…" : profileId ? "Gerar loja" : "Criar perfil e gerar loja"}
-        </button>
-      </div>
+      <AcaoDaLoja profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
+        editou={editou} cadastradaAgora={cadastradoAgora} onGerar={onGerar} onEstiloCadastrado={aoCadastrarEstilo} />
       </div>
       <div className={fluxoAtual && comResumo ? "divisao-painel" : ""}>
         <div className="conteudo-editor-loja min-w-0">
@@ -114,6 +144,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
             </label>
           ))}
           <CampoTemaDaLoja valor={config.store_info?.store_theme} combinacao={config} bloqueado={disabled}
+            estilos={estilos} onAplicar={aplicarEstilo}
             onChange={(store_theme) => onChange({ ...config, store_info: { ...config.store_info, store_theme } })} />
         </div>
         )}
@@ -142,6 +173,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
             </label>
           ))}
           <CampoTemaDaLoja valor={config.store_info?.store_theme} combinacao={config} bloqueado={disabled}
+            estilos={estilos} onAplicar={aplicarEstilo}
             onChange={(store_theme) => onChange({ ...config, store_info: { ...config.store_info, store_theme } })} />
         </div>
             {!usarPerfil && (

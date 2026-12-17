@@ -17,6 +17,7 @@ from . import (
     catalogo,
     crm_identidade,
     database,
+    estilos_de_loja,
     gastos_de_api,
     loja_vitrine,
     modelos_da_ia,
@@ -124,6 +125,26 @@ def _arquivos_de_marca(raiz: Path, loja: StoreInfo) -> dict[str, bytes]:
                 raise info.ErroLoja(f"Envie a imagem manual de {imagem} na seção Branding antes de gerar.")
             arquivos[nome] = arquivo.read_bytes()
     return arquivos
+
+
+def _impressao(dados: InformacoesUsuario, raiz: Path):
+    loja, pedidos = info.configuracao(dados)
+    empresa = _empresa(dados, loja)
+    arquivos = _arquivos_de_marca(raiz, loja)
+    imagens = {nome: sha256(arquivo).hexdigest() for nome, arquivo in arquivos.items()}
+    impressao = {"loja": loja.model_dump(mode="json"), "empresa": empresa, "imagens": imagens, "versao": 1}
+    referencia = sha256(json.dumps(impressao, sort_keys=True).encode()).hexdigest()[:24]
+    return loja, pedidos, empresa, arquivos, referencia
+
+
+def _situacao(estado: dict, dados: InformacoesUsuario, loja: StoreInfo, referencia: str) -> dict:
+    configuracao = dados.store_generation
+    return {
+        "desatualizada": estado.get("referencia") != referencia,
+        "estilo_cadastrado": estilos_de_loja.cadastrado(
+            configuracao.platform, configuracao.category, configuracao.format, loja,
+        ),
+    }
 
 
 def _visuais(pasta: Path, plano, itens, arquivos, chave, modelo, limpar) -> None:
@@ -242,7 +263,16 @@ def consultar(profile_id: UUID, request: Request, response: Response):
         estado = _estado(raiz)
         if estado["etapa"] == "running" and perfil not in _ATIVOS:
             estado.update(etapa="error", erro="A geração foi interrompida. Tente novamente para retomar.")
-        return _publico(raiz, estado)
+        resposta = _publico(raiz, estado)
+    if estado.get("etapa") == "ready":
+        try:
+            dados = carregar(perfil, request)
+            loja, _, _, _, referencia = _impressao(dados, raiz)
+        except (HTTPException, info.ErroLoja, OSError):
+            resposta.update(desatualizada=True, estilo_cadastrado=False)
+        else:
+            resposta.update(_situacao(estado, dados, loja, referencia))
+    return resposta
 
 
 @router.post("", status_code=202)
@@ -263,20 +293,15 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks):
         if perfil in _ATIVOS:
             return _publico(raiz, anterior)
         try:
-            loja, pedidos = info.configuracao(dados)
-            empresa = _empresa(dados, loja)
-            arquivos = _arquivos_de_marca(raiz, loja)
-            imagens = {nome: sha256(arquivo).hexdigest() for nome, arquivo in arquivos.items()}
+            loja, pedidos, empresa, arquivos, referencia = _impressao(dados, raiz)
         except info.ErroLoja as erro:
             raise HTTPException(400, str(erro)) from None
-        impressao = {
-            "loja": loja.model_dump(mode="json"), "empresa": empresa, "imagens": imagens, "versao": 1,
-        }
-        referencia = sha256(json.dumps(impressao, sort_keys=True).encode()).hexdigest()[:24]
         destino = dominio_app(app.domain)
         if (anterior.get("referencia") == referencia and anterior["etapa"] == "ready"
             and anterior.get("shopify") == "pronto" and anterior.get("destino") == destino):
-            return _publico(raiz, anterior)
+            resposta = _publico(raiz, anterior)
+            resposta.update(_situacao(anterior, dados, loja, referencia))
+            return resposta
         chave = modelos_da_ia.chave_do_provedor("openai")
         escolhas = modelos_da_ia.escolhas()
         texto = escolhas.get("respostas") or "gpt-5.4-mini"

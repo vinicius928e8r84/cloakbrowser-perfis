@@ -234,6 +234,18 @@ export type GeracaoLoja = {
   produtos?: { titulo: string; handle: string }[];
   shopify?: "sem_conexao" | "rascunhos" | "pronto";
   tema_url?: string;
+  desatualizada?: boolean;
+  estilo_cadastrado?: boolean;
+};
+
+export type EstiloDeLoja = {
+  id: string;
+  nome: string;
+  criado_em: string;
+  platform: StoreGeneration["platform"];
+  category: StoreGeneration["category"];
+  format: StoreGeneration["format"];
+  store_info: StoreInfo;
 };
 
 export type PreparacaoShopify = {
