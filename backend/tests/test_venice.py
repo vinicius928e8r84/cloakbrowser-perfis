@@ -27,6 +27,9 @@ def test_catalogo_e_escolha_da_venice(app_client, monkeypatch):
     modelo = "venice:gpt-5.4"
     assert {"id": modelo, "nome": "GPT 5.4 via Venice", "provedor": "venice"} in funcoes["respostas"]["opcoes"]
     assert {opcao["id"] for opcao in funcoes["aquecimento"]["opcoes"] if opcao["provedor"] == "venice"} == {modelo}
+    assert any(opcao["id"] == modelo for opcao in funcoes["agente"]["opcoes"])
+    assert app_client.put("/api/modelos/agente", json={"modelo": modelo}).json() == {"selecionado": modelo}
+    assert modelos_da_ia.escolhas(dados)["agente"] == modelo
     assert all(opcao["provedor"] != "venice" for opcao in funcoes["imagem"]["opcoes"])
     assert app_client.put("/api/modelos/imagem", json={"modelo": modelo}).status_code == 400
     assert app_client.put("/api/modelos/respostas", json={"modelo": "venice:ausente"}).status_code == 400
