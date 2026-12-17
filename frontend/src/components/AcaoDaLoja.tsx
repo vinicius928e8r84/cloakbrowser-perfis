@@ -24,7 +24,7 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, editou, cad
   const gerando = geracao?.etapa === "running";
   const pronta = geracao?.etapa === "ready";
   const desatualizada = pronta && (editou || Boolean(geracao?.desatualizada));
-  const cadastrada = pronta && !desatualizada && (Boolean(geracao?.estilo_cadastrado) || cadastradaAgora);
+  const cadastrada = pronta && (Boolean(geracao?.estilo_cadastrado) || cadastradaAgora);
 
   function acionar() {
     if (!pronta || desatualizada) {
@@ -57,15 +57,21 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, editou, cad
 
   return (
     <>
+      <div className="flex flex-wrap items-center gap-2">
       <button type="button" className="btn-secondary" disabled={!fluxoAtual || gerando || cadastrada}
         onClick={acionar}>
         {cadastrada ? <Check size={16} aria-hidden="true" />
           : desatualizada ? <RefreshCw size={16} aria-hidden="true" />
             : <Store size={16} aria-hidden="true" />}
         {gerando ? "Gerando loja…" : !profileId ? "Criar perfil e gerar loja"
-          : !pronta ? "Gerar loja" : desatualizada ? "Atualizar loja"
-            : cadastrada ? "Estilo cadastrado" : "Cadastrar estilo de loja"}
+          : cadastrada ? "Estilo cadastrado" : !pronta ? "Gerar loja"
+            : desatualizada ? "Atualizar loja" : "Cadastrar estilo de loja"}
       </button>
+      {cadastrada && desatualizada && <button type="button" className="btn-secondary"
+        disabled={!fluxoAtual || gerando} onClick={() => onGerar({ ...config, enabled: true })}>
+        <RefreshCw size={16} aria-hidden="true" />Atualizar loja
+      </button>}
+      </div>
       {modal && createPortal(
         <ModalDoPainel title="Cadastrar estilo de loja" tamanho="compacto"
           onClose={() => { if (!salvando) setModal(false); }}>

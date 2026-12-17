@@ -25,6 +25,14 @@ const padrao: StoreGeneration = {
   format: "checkout",
 };
 
+function assinatura(config: StoreGeneration): string {
+  return JSON.stringify({
+    ...config, use_profile_info: config.use_profile_info ?? true,
+    store_info: { ...config.store_info, use_defaults: config.store_info?.use_defaults ?? true },
+  }, (_chave, valor) => valor && typeof valor === "object" && !Array.isArray(valor)
+    ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => a.localeCompare(b))) : valor);
+}
+
 const padraoLoja = {
   language: "en",
   currency: "USD",
@@ -55,11 +63,10 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
   const abas = ["Conta", "Marca", "Imagens", "Produtos", "Marketing", "Resultado"] as const;
   const [aba, setAba] = useState<typeof abas[number]>(abrirProdutos ? "Produtos" : "Conta");
   const [estilos, setEstilos] = useState<EstiloDeLoja[]>([]);
-  const [editou, setEditou] = useState(false);
+  const [original, setOriginal] = useState(() => assinatura(valor ?? padrao));
   const [cadastradoAgora, setCadastradoAgora] = useState(false);
   const disabled = bloqueado || geracao?.etapa === "running";
   const onChange = (novo: StoreGeneration) => {
-    setEditou(true);
     comunicarMudanca(novo);
   };
   useEffect(() => {
@@ -69,7 +76,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
     }).catch(() => {});
     return () => controle.abort();
   }, []);
-  useEffect(() => { setEditou(false); setCadastradoAgora(false); }, [geracao]);
+  useEffect(() => { setOriginal(assinatura(valor ?? padrao)); setCadastradoAgora(false); }, [profileId, geracao?.etapa]);
   const config = valor ?? padrao;
   const comResumo = aba === "Conta" || aba === "Marca";
   const info = config.store_info;
@@ -125,7 +132,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
       <Segmentado rotulo="Seções da loja" className="abas-loja" itens={abas} valor={aba} alterar={setAba}
         desativado={item => !fluxoAtual && item !== "Conta" && item !== "Resultado"} />
       <AcaoDaLoja profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
-        editou={editou} cadastradaAgora={cadastradoAgora} onGerar={onGerar} onEstiloCadastrado={aoCadastrarEstilo} />
+        editou={assinatura(config) !== original} cadastradaAgora={cadastradoAgora} onGerar={onGerar} onEstiloCadastrado={aoCadastrarEstilo} />
       </div>
       <div className={fluxoAtual && comResumo ? "divisao-painel" : ""}>
         <div className="conteudo-editor-loja min-w-0">

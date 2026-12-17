@@ -29,6 +29,8 @@ Preconditions: `doctor <run-id>` green.
 - **Processos na web (`perfil-processos-web`).** A jornada `processos-web` abre Novo perfil › Manual, confere o avanço de 0 a 2 documentos, abre os detalhes pelo teclado e verifica os resultados das buscas e o retorno do foco. Recolhe a lista pela seta ao lado do andamento, confere a seta para a direita e o andamento visível (`processos-recolhidos`), e reabre. Usa apenas dados fictícios e confirma que a aba exibe a situação sem mostrar os números. Confira também a volta a Contestação e o cancelamento sem salvar.
 - **Shopify 2FA (`shopify-2fa`).** `verificar.py dirigir <run-id> shopify-2fa`. Cria um perfil manual pela tela, usa a chave pública RFC 6238 e relógio controlado para conferir código, cópia e renovação, salva a recuperação e reabre o perfil. Confere a persistência por leitura da API, a separação do Outlook e a limpeza do código com chave inválida. Evidências em `shopify-2fa/01-codigo-e-recuperacao.png`, `02-codigo-renovado-recuperacao-revelada.png`, `03-perfil-reaberto.png` e `efeitos.json`. A importação é coberta por `frontend/src/lib/importarSegurancaShopify.test.ts`.
 
+- **Estilo cadastrado da loja (sem jornada automática).** Em Perfil → Loja, o botão desabilitado “Estilo cadastrado” permanece visível ao editar a configuração. “Atualizar loja” aparece ao lado enquanto há diferenças e desaparece ao restaurar os valores originais. A regressão de edição, restauração e envio da configuração é coberta por `EstiloDaLoja.test.tsx`.
+
 ## Gotchas
 
 - The journey fills only the name. It never touches `Fingerprint Seed`, Proxy, Timezone, Locale or the launch arguments: those are out of this skill's scope (see `SKILL.md`).
