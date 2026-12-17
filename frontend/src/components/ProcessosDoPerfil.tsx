@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useId, useState } from "react";
 import type { UserInfo } from "../lib/api";
 import { tema } from "../lib/temaClocap";
@@ -23,8 +23,10 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
 }) {
   const id = useId();
   const [detalhe, setDetalhe] = useState<Documento | null>(null);
+  const [recolhido, setRecolhido] = useState(false);
   const concluidos = documentos.filter(({ campo }) => situacao(userInfo, campo) === "encontrado").length;
   const total = documentos.length;
+  const listaId = id + "documentos";
 
   return (
     <section aria-label="Processos" className="processos-perfil">
@@ -34,9 +36,14 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled }: {
           <span>{concluidos} de {total} documentos</span>
           <progress value={concluidos} max={total} aria-label="Documentos informados"
             aria-valuetext={`${concluidos} de ${total} concluídos`} />
+          <button type="button" className="recolher-processos" aria-expanded={!recolhido} aria-controls={listaId}
+            aria-label={recolhido ? "Mostrar documentos do usuário" : "Recolher documentos do usuário"}
+            onClick={() => setRecolhido(!recolhido)}>
+            {recolhido ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+          </button>
         </div>
       </div>
-      <ul className="ui-lista" aria-label="Documentos do usuário">
+      <ul id={listaId} className="ui-lista" aria-label="Documentos do usuário" hidden={recolhido}>
         {documentos.map(documento => {
           const estado = situacao(userInfo, documento.campo);
           return (

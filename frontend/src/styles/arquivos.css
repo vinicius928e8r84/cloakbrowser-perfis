@@ -65,6 +65,18 @@
 .cabecalho-processos progress::-webkit-progress-value { background: var(--ui-acao); }
 .cabecalho-processos progress::-moz-progress-bar { background: var(--ui-acao); }
 
+.cabecalho-processos .recolher-processos {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ui-raio-icone);
+  color: var(--ui-auxiliar);
+  transition: background-color .15s;
+}
+.cabecalho-processos .recolher-processos:hover { background: var(--ui-fundo); color: var(--ui-link); }
+
 .documento-usuario.ui-linha {
   width: 100%;
   text-align: left;

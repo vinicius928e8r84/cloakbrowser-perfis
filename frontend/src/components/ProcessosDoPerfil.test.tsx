@@ -45,4 +45,31 @@ describe("Processos de Usuário", () => {
     fireEvent.click(procurar);
     expect(alterar).not.toHaveBeenCalled();
   });
+
+  it("recolhe a lista pela seta ao lado do andamento e reabre pela seta virada para a direita", () => {
+    const { container } = render(<ProcessosDoPerfil userInfo={{}} onChange={vi.fn()} />);
+    const lista = screen.getByRole("list", { name: "Documentos do usuário" });
+    const recolher = screen.getByRole("button", { name: "Recolher documentos do usuário" });
+    expect(recolher.getAttribute("aria-expanded")).toBe("true");
+    expect(recolher.getAttribute("aria-controls")).toBe(lista.id);
+    expect(recolher.querySelector(".lucide-chevron-down")).toBeTruthy();
+    expect(recolher.querySelector(".lucide-chevron-right")).toBeNull();
+
+    fireEvent.click(recolher);
+    const mostrar = screen.getByRole("button", { name: "Mostrar documentos do usuário" });
+    expect(mostrar.getAttribute("aria-expanded")).toBe("false");
+    expect(mostrar.getAttribute("aria-controls")).toBe(lista.id);
+    expect(mostrar.querySelector(".lucide-chevron-right")).toBeTruthy();
+    expect(mostrar.querySelector(".lucide-chevron-down")).toBeNull();
+    expect(lista.hidden).toBe(true);
+    expect(screen.queryByRole("list", { name: "Documentos do usuário" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Detalhes de SSN" })).toBeNull();
+    expect(screen.getByText("0 de 2 documentos")).toBeTruthy();
+
+    fireEvent.click(mostrar);
+    expect(screen.getByRole("button", { name: "Recolher documentos do usuário" })).toBe(recolher);
+    expect(lista.hidden).toBe(false);
+    expect(screen.getByRole("button", { name: "Detalhes de SSN" })).toBeTruthy();
+    expect(container.querySelector("details")).toBeNull();
+  });
 });
