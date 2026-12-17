@@ -18,7 +18,7 @@ export function CampoTemaDaLoja({ valor, combinacao, bloqueado = false, onChange
   };
 
   return (
-    <PainelSeletorLoja campo="Tema da loja" resumo={resumoDoTema(valor, combinacao)}
+    <PainelSeletorLoja campo="Estilo da loja" resumo={resumoDoTema(valor, combinacao)}
       bloqueado={bloqueado} pesquisavel={false}>
       {(_, __, fechar) => (
         <>
@@ -27,14 +27,14 @@ export function CampoTemaDaLoja({ valor, combinacao, bloqueado = false, onChange
           <OpcaoSeletorLoja nome="Aleatório" selecionada={selecionado === temaAleatorio}
             escolher={() => escolher(temaAleatorio, fechar)} />
           {temas.length > 0 && (
-            <p className="mt-3 px-2 text-xs font-medium text-slate-400">Temas cadastrados</p>
+            <p className="mt-3 px-2 text-xs font-medium text-slate-400">Estilos cadastrados</p>
           )}
           {temas.map((tema) => (
             <OpcaoSeletorLoja key={tema.id} nome={tema.nome} selecionada={selecionado === tema.id}
               escolher={() => escolher(tema.id, fechar)} />
           ))}
           {temas.length === 0 && (
-            <p className="p-2 text-sm">Nenhum tema cadastrado para esta combinação.</p>
+            <p className="p-2 text-sm">Nenhum estilo cadastrado para esta combinação.</p>
           )}
         </>
       )}
