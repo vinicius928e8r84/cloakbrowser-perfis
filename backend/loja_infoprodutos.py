@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from . import gostos_ia
+from . import gostos_ia, modelos_da_ia
 from .informacoes_usuario_routes import InformacoesUsuario, StoreBranding, StoreInfo
 
 TEXTO = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1600)]
@@ -196,19 +196,25 @@ def configuracao(dados: InformacoesUsuario) -> tuple[StoreInfo, list[Especificac
 
 def _resposta(chave: str, modelo: str, classe: type[BaseModel], instrucao: str, dados: dict, max_tokens: int):
     sistema = f"{HONESTIDADE}\n{instrucao}\nRetorne somente um objeto JSON no formato deste schema: {json.dumps(classe.model_json_schema())}"
-    erro = "A OpenAI devolveu um JSON incompleto ou fora do formato."
+    provedor, id_modelo = modelos_da_ia.destino(modelo)
+    nome = "Venice AI" if provedor == "venice" else "OpenAI"
     for _ in range(2):
         try:
             texto = gostos_ia.responder(
-                chave, modelo, "openai", sistema, [{"role": "user", "content": json.dumps(dados, ensure_ascii=False)}],
+                chave, id_modelo, provedor, sistema, [{"role": "user", "content": json.dumps(dados, ensure_ascii=False)}],
                 json_output=True, max_tokens=max_tokens, timeout=150,
             )
+            if provedor == "venice":
+                try:
+                    return classe.model_validate(gostos_ia.objeto_json(texto))
+                except gostos_ia.ErroDaIA:
+                    continue
             return classe.model_validate_json(texto)
         except ValidationError:
             continue
         except gostos_ia.ErroDaIA as falha:
-            raise ErroLoja(f"OpenAI: {falha.motivo}.") from None
-    raise ErroLoja(erro)
+            raise ErroLoja(f"{nome}: {falha.motivo}.") from None
+    raise ErroLoja(f"{nome} devolveu um JSON incompleto ou fora do formato.")
 
 
 def _manual(info: StoreInfo) -> dict:
@@ -296,7 +302,7 @@ def planejar(pasta: Path, info: StoreInfo, pedidos: list[Especificacao], chave: 
             gravar_json(registro / f"{pasta.parent.name}-{pasta.name}.json", {"marca": nome, "nicho": tema})
             gravar_json(arquivo, plano.model_dump(mode="json"))
         return plano
-    raise ErroLoja("A OpenAI não retornou uma marca única e um catálogo válido. Tente novamente.")
+    raise ErroLoja("O modelo não retornou uma marca única e um catálogo válido. Tente novamente.")
 
 
 def catalogo(plano: Plano, info: StoreInfo, pedidos: list[Especificacao], serie: str) -> list[dict]:
@@ -339,7 +345,7 @@ def redigir(pasta: Path, plano: Plano, itens: list[dict], regional: dict, chave:
             if len(resposta.capitulos) != len(titulos) or any(
                 len(" ".join(c.paragrafos)) < 1100 for c in resposta.capitulos
             ):
-                raise ErroLoja("A OpenAI devolveu capítulos muito curtos ou faltando. Tente novamente.")
+                raise ErroLoja("O modelo devolveu capítulos muito curtos ou faltando. Tente novamente.")
             capitulos.extend(
                 {"titulo": titulo, **capitulo.model_dump()} for titulo, capitulo in zip(titulos, resposta.capitulos)
             )

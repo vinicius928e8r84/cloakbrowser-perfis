@@ -9,7 +9,7 @@ type Gasto = {
   valor_usd: number;
 };
 
-const nomes: Record<string, string> = { openai: "OpenAI", claude: "Claude", deepseek: "DeepSeek" };
+const nomes: Record<string, string> = { openai: "OpenAI", claude: "Claude", deepseek: "DeepSeek", venice: "Venice AI" };
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" });
 
 function formatar(valor: number) {

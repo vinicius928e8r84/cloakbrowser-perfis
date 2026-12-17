@@ -42,6 +42,8 @@ def _tokens(dados, campo, padrao=None):
 
 
 def _custo(provedor, modelo, dados):
+    if provedor == "venice":
+        return None
     uso = dados["usage"]
     if modelo in _IMAGENS:
         entrada = uso["input_tokens_details"]

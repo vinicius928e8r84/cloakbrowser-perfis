@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from . import chave_da_ia, chaveiro, settings_store
+from . import chave_da_ia, chaveiro, settings_store, venice
 
 SERVICO_DAS_APIS = "CloakBrowser Manager: chaves de API"
 PADRAO = "claude-haiku-5-5"
@@ -26,13 +26,25 @@ FUNCOES = {
 }
 
 
+def aceita_venice(funcao: str) -> bool:
+    return funcao in ("aquecimento", "respostas")
+
+
+def destino(modelo: str) -> tuple[str, str]:
+    id_venice = venice.modelo_da_api(modelo)
+    if id_venice:
+        return "venice", id_venice
+    return CATALOGO[modelo][0], modelo
+
+
 def escolhas(settings: dict | None = None) -> dict:
     dados = (settings if settings is not None else settings_store.load_settings()).get("modelos_ia", {})
     dados = dados if isinstance(dados, dict) else {}
     resultado = {}
     for funcao, (_, permitidos) in FUNCOES.items():
         modelo = dados.get(funcao)
-        resultado[funcao] = modelo if modelo in permitidos else PADRAO if funcao == "aquecimento" else None
+        aceito = modelo in permitidos or (aceita_venice(funcao) and venice.modelo_da_api(modelo) is not None)
+        resultado[funcao] = modelo if aceito else PADRAO if funcao == "aquecimento" else None
     return resultado
 
 

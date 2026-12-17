@@ -10,6 +10,7 @@ const providers = [
   ["evomi", "Evomi"],
   ["deepseek", "DeepSeek"],
   ["claude", "Claude"],
+  ["venice", "Venice AI"],
 ] as const;
 type Provider = typeof providers[number][0];
 

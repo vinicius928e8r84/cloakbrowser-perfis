@@ -5,10 +5,11 @@ interface Funcao {
   id: string;
   nome: string;
   selecionado: string | null;
+  aviso?: string;
   opcoes: { id: string; nome: string; provedor: string }[];
 }
 
-const provedores: Record<string, string> = { openai: "OpenAI", deepseek: "DeepSeek", claude: "Anthropic" };
+const provedores: Record<string, string> = { openai: "OpenAI", deepseek: "DeepSeek", claude: "Anthropic", venice: "Venice AI" };
 
 export function ModelosDaIa() {
   const [funcoes, setFuncoes] = useState<Funcao[] | null>(null);
@@ -37,6 +38,8 @@ export function ModelosDaIa() {
     }
   }
 
+  const avisoCatalogo = funcoes?.find(funcao => funcao.aviso)?.aviso;
+
   return (
     <section className="space-y-4">
       <h2 className="ui-titulo-ajuste">Modelos</h2>
@@ -64,6 +67,7 @@ export function ModelosDaIa() {
         })}
       </div>
       {funcoes?.some(f => f.id !== "aquecimento") && <p className="ui-contexto-ajuste">Configure a chave do provedor em APIs.</p>}
+      {avisoCatalogo && <p role="status" className="ui-contexto-ajuste">{avisoCatalogo}</p>}
       {aviso && <p role="status" className="text-sm text-gray-300">{aviso}</p>}
       {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}
     </section>

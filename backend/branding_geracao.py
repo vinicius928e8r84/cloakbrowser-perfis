@@ -21,7 +21,7 @@ def _configuracao(funcao: str) -> tuple[str, str, str]:
     modelo = modelos_da_ia.escolhas()[funcao]
     if modelo is None:
         raise HTTPException(409, "Escolha um modelo para esta função em Configurações → Modelos.")
-    provedor, _ = modelos_da_ia.CATALOGO[modelo]
+    provedor, modelo = modelos_da_ia.destino(modelo)
     chave = modelos_da_ia.chave_do_provedor(provedor)
     if not chave:
         raise HTTPException(409, "Cadastre a chave do provedor escolhido em Configurações → APIs.")

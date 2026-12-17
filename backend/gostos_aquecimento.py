@@ -36,7 +36,7 @@ def mesma_cidade(a: str, b: str) -> bool:
 
 def _descobrir(perfil: dict) -> tuple[dict | None, str | None]:
     modelo = modelos_da_ia.escolhas()["aquecimento"]
-    provedor, _ = modelos_da_ia.CATALOGO[modelo]
+    provedor, modelo = modelos_da_ia.destino(modelo)
     chave = modelos_da_ia.chave_do_provedor(provedor)
     if chave is None:
         return None, SEM_CHAVE

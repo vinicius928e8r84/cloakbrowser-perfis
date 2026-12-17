@@ -22,6 +22,7 @@ from . import (
     modelos_da_ia,
     preparacao_shopify,
     preparacao_shopify_automatica,
+    venice,
 )
 from . import loja_infoprodutos as info
 from .branding_geracao import gerar_png
@@ -164,7 +165,7 @@ def _visuais(pasta: Path, plano, itens, arquivos, chave, modelo, limpar) -> None
         )
 
 
-def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave, texto, imagem, app, token) -> None:
+def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave, chave_texto, texto, imagem, app, token) -> None:
     pasta = raiz / referencia
     estado = _estado(raiz)
 
@@ -180,11 +181,11 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave, texto, ima
                 limpar = loja_vitrine.carregar_limpador()
                 chrome = loja_vitrine.navegador()
                 etapa("Marca e catálogo")
-                plano = info.planejar(pasta, loja, pedidos, chave, texto)
+                plano = info.planejar(pasta, loja, pedidos, chave_texto, texto)
                 marca = plano.marca.generated_brand
                 itens = info.catalogo(plano, loja, pedidos, sha256(f"{raiz.name}:{referencia}".encode()).hexdigest()[:10])
                 etapa("Conteúdo dos guias e combos", marca=marca, nicho=plano.marca.generated_niche)
-                info.redigir(pasta, plano, itens, regional, chave, texto)
+                info.redigir(pasta, plano, itens, regional, chave_texto, texto)
                 etapa("Capas, logo e banners")
                 _visuais(pasta, plano, itens, arquivos, chave, imagem, limpar)
                 etapa("PDFs, políticas e tema")
@@ -277,19 +278,25 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks):
             and anterior.get("shopify") == "pronto" and anterior.get("destino") == destino):
             return _publico(raiz, anterior)
         chave = modelos_da_ia.chave_do_provedor("openai")
-        if not chave and not (raiz / referencia / "loja-infoprodutos.zip").is_file():
-            raise HTTPException(409, "Cadastre a chave da OpenAI em Configurações → APIs.")
         escolhas = modelos_da_ia.escolhas()
-        texto = escolhas.get("respostas")
-        if texto not in ("gpt-5.4", "gpt-5.4-mini"):
+        texto = escolhas.get("respostas") or "gpt-5.4-mini"
+        chave_texto = chave
+        if venice.modelo_da_api(texto):
+            chave_texto = modelos_da_ia.chave_do_provedor("venice")
+        elif texto not in ("gpt-5.4", "gpt-5.4-mini"):
             texto = "gpt-5.4-mini"
+        if not (raiz / referencia / "loja-infoprodutos.zip").is_file():
+            if not chave:
+                raise HTTPException(409, "Cadastre a chave da OpenAI em Configurações → APIs.")
+            if not chave_texto:
+                raise HTTPException(409, "Cadastre a chave da Venice em Configurações → APIs.")
         imagem = escolhas.get("imagem") or "gpt-image-2.6-flare"
         estado = {"referencia": referencia, "destino": destino, "etapa": "running", "fase": "Na fila"}
         info.gravar_json(raiz / "estado.json", estado)
         _ATIVOS.add(perfil)
         with gastos_de_api.da_conta(crm_identidade.pessoa_atual(request)["id"]):
             tarefas.add_task(copy_context().run, _gerar, raiz, referencia, loja, pedidos,
-                             empresa, arquivos, chave, texto, imagem, app, token)
+                             empresa, arquivos, chave, chave_texto, texto, imagem, app, token)
         return _publico(raiz, estado)
 
 

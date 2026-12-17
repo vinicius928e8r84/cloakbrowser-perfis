@@ -5,7 +5,7 @@ import re
 
 import httpx
 
-from . import gastos_de_api
+from . import gastos_de_api, venice
 
 ENDERECO = "https://api.anthropic.com/v1/messages"
 VERSAO_DA_API = "2023-06-01"
@@ -13,6 +13,7 @@ MODELO = "claude-haiku-5-5"
 ENDERECOS_CHAT = {
     "openai": "https://api.openai.com/v1/chat/completions",
     "deepseek": "https://api.deepseek.com/chat/completions",
+    "venice": venice.BASE_URL + "/chat/completions",
 }
 TEMPO_LIMITE = 30.0
 MAXIMO_DE_GOSTOS = 4
@@ -53,9 +54,13 @@ def responder(
         corpo["messages"] = [{"role": "system", "content": sistema}, *mensagens]
         if provedor == "openai":
             corpo.update(max_completion_tokens=max_tokens, reasoning_effort="none", store=False)
-        else:
+        elif provedor == "deepseek":
             corpo.update(max_tokens=max_tokens, thinking={"type": "disabled"})
-        if json_output:
+        elif provedor == "venice":
+            corpo.update(max_tokens=max_tokens, venice_parameters={
+                "include_venice_system_prompt": False, "strip_thinking_response": True,
+            })
+        if json_output and provedor != "venice":
             corpo["response_format"] = {"type": "json_object"}
     return _enviar(chave, corpo, provedor, timeout)
 
