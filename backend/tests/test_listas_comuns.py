@@ -213,7 +213,7 @@ def test_servidor_nao_configurado_conta_como_sem_servidor(macs: Macs, monkeypatc
 
     assert vista["estado"] == "sem_servidor"
     assert vista["somente_leitura"] is True
-    assert "Configurações › Compartilhamento" in vista["mensagem"]
+    assert "Configurações › Software › Compartilhamento" in vista["mensagem"]
 
 
 def test_com_o_compartilhamento_desligado_nao_fala_com_o_servidor(
