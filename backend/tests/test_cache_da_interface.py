@@ -1,0 +1,15 @@
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+especificacao = importlib.util.spec_from_file_location("app_entry_do_teste_cache", RAIZ / "app_entry.py")
+app_entry = importlib.util.module_from_spec(especificacao)
+especificacao.loader.exec_module(app_entry)
+
+
+def test_url_da_janela_muda_com_a_versao():
+    assert app_entry._url_da_janela("local-3ee130c") == "http://127.0.0.1:8080/?versao=local-3ee130c"
+    assert app_entry._url_da_janela("local-abc") != app_entry._url_da_janela("local-3ee130c")
+    assert app_entry._url_da_janela("local com espaço") == "http://127.0.0.1:8080/?versao=local%20com%20espa%C3%A7o"
