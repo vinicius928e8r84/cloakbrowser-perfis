@@ -20,7 +20,7 @@ def modelo_agente(j):
     ajustes.click()
     p.get_by_role("button", name="Modelos", exact=True).click()
     seletores = p.locator(".ui-modelo .gatilho-seletor")
-    nomes = ["Cérebro", "Aquecimento", "Copys", "Imagem", "Vídeo", "Arquivos"]
+    nomes = ["Cérebro", "Copys", "Imagem", "Vídeo", "Arquivos"]
     expect(seletores).to_have_count(len(nomes))
     for posicao, rotulo in enumerate(nomes):
         expect(seletores.nth(posicao)).to_have_attribute("aria-label", rotulo + ": " + seletores.nth(posicao).inner_text())

@@ -55,7 +55,7 @@ export function ModelosDaIa() {
                 (!funcao.opcoes.length ? "Nenhum modelo disponível" : funcao.id === "arquivos" ? "Usar modelo de Copys" : "Escolher modelo")}
               bloqueado={salvando !== null || !funcao.opcoes.length} pesquisavel={false}>
               {(_, __, fechar) => <OpcoesDeModelo modelos={funcao.opcoes} selecionado={funcao.selecionado}
-                permiteLimpar={funcao.id !== "aquecimento"} escolher={id => {
+                permiteLimpar escolher={id => {
                   fechar();
                   if (id !== (funcao.selecionado ?? "")) void escolher(funcao, id);
                 }} />}
@@ -63,7 +63,7 @@ export function ModelosDaIa() {
           </div>;
         })}
       </div>
-      {funcoes?.some(f => f.id !== "aquecimento") && <p className="ui-contexto-ajuste">Configure a chave do provedor em APIs.</p>}
+      {!!funcoes?.length && <p className="ui-contexto-ajuste">Configure a chave do provedor em APIs.</p>}
       {funcoes?.some(f => f.id === "arquivos") && <p className="ui-contexto-ajuste">
         Arquivos escreve os capítulos dos PDFs da loja. Sem seleção, usa o modelo de Copys.
       </p>}

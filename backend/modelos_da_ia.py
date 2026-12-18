@@ -22,7 +22,6 @@ TEXTO = tuple(modelo for modelo in CATALOGO if modelo not in IMAGEM)
 
 FUNCOES = {
     "agente": ("Cérebro", TEXTO, "text"),
-    "aquecimento": ("Aquecimento", TEXTO, "text"),
     "respostas": ("Copys", TEXTO, "text"),
     "imagem": ("Imagem", IMAGEM, "image"),
     "video": ("Vídeo", (), "video"),
@@ -44,8 +43,12 @@ def escolhas(settings: dict | None = None) -> dict:
     for funcao, (_, permitidos, tipo_venice) in FUNCOES.items():
         modelo = dados.get(funcao)
         aceito = modelo in permitidos or (tipo_venice and venice.modelo_da_api(modelo) is not None)
-        resultado[funcao] = modelo if aceito else PADRAO if funcao == "aquecimento" else None
+        resultado[funcao] = modelo if aceito else None
     return resultado
+
+
+def modelo_do_agente() -> str | None:
+    return escolhas()["agente"]
 
 
 def chave_do_provedor(provedor: str) -> str | None:

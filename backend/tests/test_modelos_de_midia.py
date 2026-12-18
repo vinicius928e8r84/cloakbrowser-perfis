@@ -23,7 +23,7 @@ def test_modelos_por_funcao(app_client, monkeypatch):
 
     monkeypatch.setattr(venice.httpx, "get", catalogo)
     funcoes = app_client.get("/api/modelos").json()
-    assert [f["nome"] for f in funcoes] == ["Cérebro", "Aquecimento", "Copys", "Imagem", "Vídeo", "Arquivos"]
+    assert [f["nome"] for f in funcoes] == ["Cérebro", "Copys", "Imagem", "Vídeo", "Arquivos"]
     por_id = {f["id"]: f for f in funcoes}
     assert por_id["agente"]["selecionado"] == "gpt-5.4"
     assert por_id["respostas"]["selecionado"] == "gpt-5.4-mini"
