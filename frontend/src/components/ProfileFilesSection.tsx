@@ -1,9 +1,9 @@
-import { ArquivosDaLoja } from "./ArquivosDaLoja";
+import { useArquivosDaLoja } from "./ArquivosDaLoja";
 import { RenomearAnexo } from "./RenomearAnexo";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useConfirmacao } from "./useConfirmacao";
 import { Download, FileText, FileUp, Folder, FolderOpen, Pencil } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useProfileFiles } from "../hooks/useProfileFiles";
 import { api, type ProfileFile, type ProfileFolderEntry } from "../lib/api";
 import { capturarAnexos, processarAnexos, type SelecaoAnexo } from "../lib/anexosDoPerfil";
@@ -12,7 +12,8 @@ import { formatSize } from "../lib/profileFileSize";
 import { SeletorDeAnexos } from "./SeletorDeAnexos";
 import { AcoesDoAnexo, NomeDoAnexo } from "./AcoesDoAnexo";
 
-function FolderContents({ profileId, fileId, path = "", nativePicker }: {
+function FolderContents({ profileId, fileId, path = "", nativePicker, children }: {
+  children?: ReactNode;
   profileId: string; fileId: string; path?: string; nativePicker: boolean;
 }) {
   const [edicao, editar] = useState<ProfileFolderEntry>();
@@ -94,10 +95,12 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
       {edicao && <RenomearAnexo inicial={edicao.name} pasta={edicao.directory}
         salvar={nome => editEntry(edicao, nome)} fechar={() => editar(undefined)} />}
       {actionError && <p role="alert" className="aviso-anexo">{actionError}</p>}
-      {entries.length === 0 ? <p className="aviso-anexo">Pasta vazia.</p> : (
+      {children}
+      {entries.length === 0 ? (!children && <p className="aviso-anexo">Pasta vazia.</p>) : (
         <ul className="arvore-anexos">
           {entries.map(entry => (
             <LinhaDeAnexo key={entry.report ? `report:${entry.path}` : `attachment:${entry.path}`}
+              destino={entry.directory ? { profileId, fileId, path: entry.path } : undefined}
               nome={entry.name} resumo={entry.report ? "Relatório" : undefined}
               previa={!entry.directory && !entry.report && <NomeDoAnexo profileId={profileId} fileId={fileId} path={entry.path} name={entry.name} />}
               acoes={entry.report ? (
@@ -128,10 +131,13 @@ function FolderContents({ profileId, fileId, path = "", nativePicker }: {
   );
 }
 
-function LinhaDeAnexo({ nome, resumo, acoes, children, previa }: {
+function LinhaDeAnexo({ nome, resumo, acoes, children, previa, destino }: {
+  destino?: { profileId: string; fileId: string; path: string };
   nome: string; resumo?: string; acoes: ReactNode; children?: ReactNode; previa?: ReactNode;
 }) {
   const [aberta, abrir] = useState(false);
+  const [versao, atualizar] = useState(0);
+  const [aviso, avisar] = useState("");
   const Icone = aberta ? FolderOpen : Folder;
   const dados = <>
     {previa || <span className="nome-anexo" title={nome}>{nome}</span>}
@@ -147,13 +153,29 @@ function LinhaDeAnexo({ nome, resumo, acoes, children, previa }: {
   );
 
   return (
-    <li className="linha-pasta">
+    <li className="linha-pasta" onDrop={async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!destino) return;
+      const { profileId, fileId, path } = destino;
+      const painel = event.currentTarget.querySelector("details");
+      const itens = capturarAnexos(event.dataTransfer);
+      if (!itens.length) return;
+      if (painel) painel.open = true;
+      avisar("Enviando…");
+      const erros = await processarAnexos(itens, async ({ file, kind }) => {
+        await api.uploadProfileFile(profileId, file, kind, { folderId: fileId, path });
+      });
+      avisar(erros.join(" "));
+      atualizar(v => v + 1);
+    }}>
       <details className="ui-expansivel" onToggle={event => abrir(event.currentTarget.open)}>
         <summary>
           <Icone size={17} aria-hidden="true" />
           {dados}
         </summary>
-        {aberta && children}
+        {aviso && <p role="status" className="aviso-anexo">{aviso}</p>}
+        {aberta && <Fragment key={versao}>{children}</Fragment>}
       </details>
       <div className="acao-pasta">{acoes}</div>
     </li>
@@ -229,6 +251,9 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker, gera
     }
   };
 
+  const loja = useArquivosDaLoja(profileId, gerando);
+  const gerados = loja.quantidade === 1 ? "1 arquivo gerado" : `${loja.quantidade} arquivos gerados`;
+  const pastaLoja = files.find(file => file.kind === "folder" && file.state === "ready" && attachmentName(file).toLowerCase() === "loja");
   const pastas = files.filter(file => file.kind === "folder").length;
   const documentos = files.length - pastas;
   const contagem = [
@@ -289,7 +314,7 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker, gera
         </p>
       ))}
       {!loaded && <p role="status" className="aviso-anexo">Carregando arquivos…</p>}
-      <ArquivosDaLoja perfil={profileId} gerando={gerando} vazio={loaded && !error && files.length === 0} />
+      {loaded && !error && !files.length && !loja.conteudo && <p className="aviso-anexo">Nenhum arquivo salvo neste perfil.</p>}
       {files.length > 0 && (
         <ul className="ui-lista arvore-anexos">
           {files.map(file => {
@@ -299,7 +324,9 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker, gera
             const resumo = pronta ? formatSize(file.size)
               : file.state === "pending" ? "Download em andamento" : "Download indisponível";
             return (
-              <LinhaDeAnexo key={file.id} nome={nome} resumo={resumo}
+              <LinhaDeAnexo key={file.id} nome={nome}
+                destino={pronta && pasta ? { profileId, fileId: file.id, path: "" } : undefined}
+                resumo={file === pastaLoja && loja.quantidade ? `${gerados}${file.size ? ` · ${resumo} em anexos` : ""}` : resumo}
                 previa={pronta && !pasta && <NomeDoAnexo profileId={profileId} fileId={file.id} name={nome} />}
                 acoes={pronta && (file.default_folder ? (
                   <a className={tema.botaoIcone} href={api.profileFileUrl(profileId, file.id)}
@@ -311,13 +338,16 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker, gera
                     pasta={pasta} nativePicker={nativePicker} disabled={busy || uploading}
                     onEdit={() => editar(file)} onTrash={() => trashFile(file)} />
                 ))}>
-                {pronta && pasta && <FolderContents profileId={profileId} fileId={file.id} nativePicker={nativePicker} />}
+                {pronta && pasta && <FolderContents profileId={profileId} fileId={file.id} nativePicker={nativePicker}>
+                  {file === pastaLoja && loja.conteudo}
+                </FolderContents>}
               </LinhaDeAnexo>
             );
           })}
         </ul>
       )}
-      <p className="instrucao-anexos">Arraste arquivos ou pastas para cá para adicioná-los ao perfil.</p>
+      {loaded && !pastaLoja && loja.conteudo && <details className="ui-expansivel"><summary>Loja</summary>{loja.conteudo}</details>}
+      <p className="instrucao-anexos">Arraste arquivos ou pastas sobre a pasta de destino ou solte aqui para adicionar ao perfil.</p>
     </section>
   );
 }

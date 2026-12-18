@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { fasesCheckoutInfo } from "../lib/processosDoPerfil";
+import { processosShopify } from "../lib/processosDoPerfil";
 import { ProcessosDoPerfil } from "./ProcessosDoPerfil";
 
 describe("Processos de Usuário", () => {
@@ -89,6 +89,8 @@ describe("Processos de Usuário", () => {
 });
 
 
+const fasesCheckoutInfo = [...processosShopify[0][1], ...processosShopify[1][1]];
+
 function expandirFases() {
   for (const [fase] of fasesCheckoutInfo) fireEvent.click(screen.getByRole("button", { name: `Mostrar processos de ${fase}` }));
   for (const nome of ["App de desenvolvedor", "Domínio"]) fireEvent.click(screen.getByRole("button", { name: `Mostrar processos de ${nome}` }));
@@ -96,6 +98,23 @@ function expandirFases() {
 
 describe("Shopify Checkout Info", () => {
   const loja = { enabled: false, platform: "shopify", category: "info", format: "checkout" } as const;
+  it("separa configuração e geração, mantendo as políticas salvas só na geração", () => {
+    const dados = { store_generation: loja, processos_concluidos: { shopify_checkout_info: { politicas: true } } };
+    render(<ProcessosDoPerfil abrirShopify userInfo={dados} onChange={vi.fn()} />);
+    const configurar = within(screen.getByRole("region", { name: "Configurar loja" }));
+    const gerar = within(screen.getByRole("region", { name: "Gerar loja" }));
+    expect(configurar.getByText("0 de 22 etapas")).toBeTruthy();
+    expect(gerar.getByText("1 de 5 etapas")).toBeTruthy();
+    expect(configurar.getAllByRole("heading").map(h => h.textContent)).toEqual([
+      "Configurar loja", "Contas e segurança", "Configuração da loja", "Aplicativos",
+      "Checkout e pagamentos", "Domínio e comunicação", "Traqueamento",
+    ]);
+    expect(gerar.getAllByRole("heading").map(h => h.textContent)).toEqual(["Gerar loja", "Marca e catálogo", "Políticas"]);
+    expandirFases();
+    expect(configurar.queryByRole("checkbox", { name: "Políticas" })).toBeNull();
+    expect(gerar.getByRole("checkbox", { name: "Políticas", checked: true })).toBeTruthy();
+  });
+
   it("conta e salva etapas separadamente, sem perder outros processos", () => {
     const alterar = vi.fn();
     const dados = { store_generation: loja, processos_concluidos: { outro: { etapa: true }, shopify_checkout_info: { criar_loja: true } } };

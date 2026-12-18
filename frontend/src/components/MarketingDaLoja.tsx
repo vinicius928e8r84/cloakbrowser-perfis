@@ -1,16 +1,20 @@
-import { storeMarketingFields, type StoreInfo } from "../lib/api";
+import { storeMarketingFields, type DadosUsuario, type StoreInfo } from "../lib/api";
 
 type DadosMarketing = Pick<StoreInfo, "brand" | "random_brand" | "branding" | "use_store_marketing" | "marketing_channels">;
 
 interface Props {
   dados?: DadosMarketing | null;
-  numeroPerfil?: string;
+  conta: DadosUsuario;
+  usarPerfil: boolean;
   onChange: (alteracao: DadosMarketing) => void;
 }
 
 const variavel = "nomedamarca";
 
-export function MarketingDaLoja({ dados, numeroPerfil = "", onChange }: Props) {
+export function MarketingDaLoja({ dados, conta, usarPerfil, onChange }: Props) {
+  const numeroPerfil = conta.number?.trim() ?? "";
+  const endereco = conta.address?.trim() ? [conta.address, conta.address_complement, conta.city,
+    conta.address_region, conta.postal_code, conta.address_country].map(parte => parte?.trim()).filter(Boolean).join(", ") : "";
   const usarDadosDaLoja = dados?.use_store_marketing ?? true;
   const nomeMarca = (!dados?.random_brand && dados?.brand?.trim()) || dados?.branding?.generated_brand || "";
   const rotuloMarca = nomeMarca
@@ -30,13 +34,16 @@ export function MarketingDaLoja({ dados, numeroPerfil = "", onChange }: Props) {
           onChange={(evento) => onChange({ use_store_marketing: evento.target.checked })} />
         Dados da loja
       </label>
+      <p className="mb-3 text-sm">Os dados comerciais preenchidos aqui têm prioridade sobre os dados {usarPerfil ? "do perfil" : "manuais da conta"}. Campos sem valor não aparecem nas políticas.{conta.company_name?.trim() && ` Razão social: ${conta.company_name.trim()}.`} Confira os dados públicos antes de publicar.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {storeMarketingFields.map(([campo, rotulo, tipo]) => {
           const padrao = campo === "domain" || campo === "email" || campo === "whatsapp" || campo === "sms"
             ? automatizados[campo] : undefined;
           const bloqueado = usarDadosDaLoja && padrao !== undefined;
           const salvo = dados?.marketing_channels?.[campo];
-          const editavel = salvo ?? padrao ?? "";
+          const herdado = campo === "public_address" ? endereco : campo === "phone" ? numeroPerfil
+            : campo === "email" && !usarDadosDaLoja ? conta.email?.trim() || "" : undefined;
+          const editavel = salvo ?? herdado ?? padrao ?? "";
           const usaMarca = campo === "domain" || campo === "email";
           const resolver = (valor: string) => usaMarca && rotuloMarca
             ? valor.replaceAll(/nomedamarca/gi, rotuloMarca) : valor;
@@ -47,11 +54,16 @@ export function MarketingDaLoja({ dados, numeroPerfil = "", onChange }: Props) {
                 <span className="label">{rotulo}</span>
                 <input className={bloqueado ? "input text-gray-400 opacity-100" : "input text-white"}
                   type={tipo} autoComplete="off" disabled={bloqueado}
+                  min={campo === "delivery_hours" ? 1 : undefined} max={campo === "delivery_hours" ? 9999 : undefined}
+                  placeholder={herdado || undefined}
                   value={bloqueado ? resolver(padrao) : editavel}
                   onChange={(evento) => onChange({
                     marketing_channels: { ...dados?.marketing_channels, [campo]: evento.target.value },
                   })} />
               </label>
+              {herdado && !salvo?.trim() && <span className="mt-1 block text-xs text-slate-400">
+                {usarPerfil ? "Usando dados do perfil" : "Usando dados da conta"}
+              </span>}
               {!bloqueado && editavel !== resolvido && (
                 <span className="mt-1 block break-all text-xs text-gray-400">{resolvido}</span>
               )}

@@ -79,6 +79,9 @@ class DadosUsuario(BaseModel):
 
 class StoreMarketing(BaseModel):
     phone: str = ""
+    public_address: str = Field(default='', max_length=240)
+    business_type: str = Field(default='', max_length=80)
+    delivery_hours: str = Field(default='', pattern=r'^([1-9][0-9]{0,3})?$')
     domain: str | None = None
     email: str | None = None
     facebook: str = ""

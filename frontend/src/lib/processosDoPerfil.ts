@@ -35,14 +35,23 @@ export function usaCheckoutInfo(loja?: StoreGeneration | null) {
   return loja?.platform === "shopify" && loja.category === "info" && loja.format === "checkout";
 }
 
-export const fasesCheckoutInfo = [
-  ["Conta e segurança", ["criar_loja", "verificar_email", "2fa", "dados"]],
+const fasesConfiguracao = [
+  ["Contas e segurança", ["criar_loja", "verificar_email", "2fa", "dados"]],
   ["Configuração da loja", ["moeda", "idioma", "mercado"]],
   ["Aplicativos", ["app_desenvolvedor", "disputas", "aftersell", "digital_product"]],
-  ["Marca e catálogo", ["marca", "imagens", "tema", "produtos"]],
   ["Checkout e pagamentos", ["checkout", "payments", "paypal"]],
-  ["Domínio e comunicação", ["grupo_dominio", "email_pedido", "politicas", "email_marketing"]],
-  ["Rastreamento", ["pixel", "webhook"]],
+  ["Domínio e comunicação", ["grupo_dominio", "email_pedido", "email_marketing"]],
+  ["Traqueamento", ["pixel", "webhook"]],
+] as const;
+
+const fasesGeracao = [
+  ["Marca e catálogo", ["marca", "imagens", "tema", "produtos"]],
+  ["Políticas", ["politicas"]],
+] as const;
+
+export const processosShopify = [
+  ["Configurar loja", fasesConfiguracao],
+  ["Gerar loja", fasesGeracao],
 ] as const;
 
 export type RegistroEtapa = {

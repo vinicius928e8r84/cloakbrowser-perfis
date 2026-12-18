@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EstiloDeLoja, GeracaoLoja, StoreGeneration } from "../lib/api";
+import * as servico from "../lib/api";
 import { apiEstilosDeLoja } from "../lib/estilosDeLojaApi";
 import { ConfiguracaoLoja } from "./ConfiguracaoLoja";
 
@@ -48,16 +49,56 @@ afterEach(() => {
 });
 
 describe("Ação da loja gerada", () => {
-  it("exige confirmação para publicar e permite retomar o tema sem gerar outra loja", async () => {
+  it("só libera a publicação após retomar e concluir a criação", async () => {
     const gerar = vi.fn();
-    render(<Editor aoGerar={gerar} geracao={{ ...pronta, versao: "v1", pacote: true, etapa: "error", shopify: "rascunhos" }} />);
-    expect(screen.queryByText("Baixar pacote da loja")).toBeNull();
+    const loja = { ...pronta, versao: "v1", pacote: true };
+    const { rerender } = render(<Editor aoGerar={gerar} geracao={{ ...loja, etapa: "error", shopify: "rascunhos" }} />);
+    expect(screen.queryByText("Publicar loja")).toBeNull();
+    expect(await screen.findByText("Com erro")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Criando loja" }));
+    expect(gerar).toHaveBeenCalledOnce();
+
+    rerender(<Editor geracao={{ ...loja, etapa: "running" }} />);
+    expect(screen.getByRole("button", { name: "Criando loja" })).toBeDisabled();
+    expect(screen.getByText("Em andamento")).toBeVisible();
+    expect(screen.queryByText("Publicar loja")).toBeNull();
+
+    rerender(<Editor geracao={loja} />);
+    expect(screen.queryByText("Criando loja")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Publicar loja" }));
     const dialogo = screen.getByRole("dialog", { name: "Publicar loja?" });
     fireEvent.click(within(dialogo).getByText("Cancelar"));
-    expect(gerar).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Retomar tema" }));
     expect(gerar).toHaveBeenCalledOnce();
+  });
+
+  it("permite pausar, retomar e confirmar a exclusão mesmo com os campos bloqueados", async () => {
+    const solicitar = vi.spyOn(servico, "request").mockResolvedValue({ etapa: "running" });
+    const rodando = { etapa: "running", versao: "v1" } as const;
+    const { rerender } = render(<Editor geracao={rodando} />);
+    const pausar = await screen.findByRole("button", { name: "Pausar" });
+    expect(pausar).toBeEnabled();
+    expect(screen.getByLabelText("Plataforma")).toBeDisabled();
+    fireEvent.click(pausar);
+    await waitFor(() => expect(solicitar).toHaveBeenCalledWith(expect.stringContaining("/controle?acao=pausar&versao=v1"), { method: "POST" }));
+    rerender(<Editor geracao={{ ...rodando, etapa: "paused" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retomar" }));
+    await waitFor(() => expect(solicitar).toHaveBeenCalledWith(expect.stringContaining("?retomar=v1"), { method: "POST" }));
+    rerender(<Editor geracao={rodando} />);
+    fireEvent.click(screen.getByRole("button", { name: "Apagar geração" }));
+    const modal = screen.getByRole("dialog", { name: "Apagar geração da loja?" });
+    expect(solicitar).toHaveBeenCalledTimes(2);
+    fireEvent.click(within(modal).getByText("Apagar geração"));
+    await waitFor(() => expect(solicitar).toHaveBeenCalledWith(expect.stringContaining("/controle?acao=apagar&versao=v1"), { method: "POST" }));
+    rerender(<Editor geracao={{ etapa: "idle" }} />);
+    expect(screen.getByRole("button", { name: "Gerar loja" })).toBeEnabled();
+  });
+
+  it("permite retomar a publicação recusada sem gerar outro catálogo", async () => {
+    render(<Editor geracao={{ ...pronta, etapa: "error", publicando: true, pacote: true, versao: "v1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Retomar publicação" }));
+    const modal = screen.getByRole("dialog", { name: "Publicar loja?" });
+    expect(modal).toHaveTextContent("substituir as políticas de reembolso, entrega, privacidade");
+    fireEvent.click(within(modal).getByText("Cancelar"));
   });
 
   it("oferece cadastro de estilo separado da publicação", async () => {

@@ -87,6 +87,30 @@ it("salva a contagem manual de verificações da loja e a exibe ao reabrir", asy
   }
 });
 
+it("abre Shopify em Processos ao escolher a configuração manual sem gerar a loja", async () => {
+  const leitura = vi.spyOn(api, "getUserInfo").mockResolvedValue({});
+  const status = vi.spyOn(api, "statusGeracaoLoja").mockResolvedValue({ etapa: "idle" });
+  const gerar = vi.spyOn(api, "gerarLoja").mockResolvedValue({ etapa: "running" });
+  try {
+    render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Loja" }));
+    const configurar = await screen.findByRole("button", { name: "Configurar loja" });
+    expect(configurar.nextElementSibling).toHaveTextContent("Gerar loja");
+    fireEvent.click(configurar);
+    const modal = screen.getByRole("dialog", { name: "Configurar loja" });
+    expect(within(modal).getByRole("button", { name: /Com agente/ })).toBeDisabled();
+    fireEvent.click(within(modal).getByRole("button", { name: "Manual" }));
+    expect(modal).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Recolher processos de Shopify" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Etapas de Shopify Checkout Info")).toBeVisible();
+    expect(gerar).not.toHaveBeenCalled();
+  } finally {
+    leitura.mockRestore();
+    status.mockRestore();
+    gerar.mockRestore();
+  }
+});
+
 it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados do perfil", async () => {
   const atual = { first_name: "Nome do perfil", address: "Endereço do perfil", number: "+12025550100", drive_link: "https://example.com",
     logins: { shopify: { apps: { online_store: { domain: "loja-teste.myshopify.com", access_token: "token-ficticio" } } } } };
@@ -109,6 +133,10 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     expect(usarPerfil).toBeChecked();
     expect(screen.queryByLabelText("First Name")).toBeNull();
     expect(screen.queryByLabelText("Address")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
+    expect(screen.getByLabelText("Endereço comercial público completo")).toHaveValue(atual.address);
+    expect(screen.getByLabelText("Telefone público de suporte")).toHaveValue(atual.number);
+    fireEvent.click(screen.getByRole("button", { name: "Conta" }));
     fireEvent.click(usarPerfil);
     expect(screen.getByLabelText("First Name")).toHaveValue(atual.first_name);
     expect(screen.getByLabelText("Address")).toHaveValue(atual.address);

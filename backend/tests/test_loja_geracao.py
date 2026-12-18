@@ -29,6 +29,7 @@ def plano_teste() -> dict:
     return {
         "marca": {
             "generated_brand": "Field and Folio", "generated_niche": "Nature journalling",
+            "voice": "Calm and precise", "value_proposition": "Observe nature through drawing",
             "slogan": "Notice the details", "short_description": "Practical nature journals.",
             "about": "Make room for observation.", "logo_brief": "A book and a leaf.",
             "seo_title": "Field and Folio", "seo_description": "Guidebooks for nature journalling.",
@@ -61,6 +62,41 @@ def capitulos_teste(quantidade: int) -> dict:
 
 
 class GeracaoDeLojaTest(TestCase):
+    def test_politicas_herdam_apenas_dados_publicos_da_conta_selecionada(self):
+        dados = InformacoesUsuario(
+            company_name='Editora', address=' Rua A, 123 ', address_complement='Sala 4', city='Cidade',
+            address_region='SP', postal_code='00000-000', address_country='BR', number='5550100',
+            email='perfil@example.com', ssn='privado', ein='privado', birth='privado',
+            store_generation=StoreGeneration(enabled=True, category='info', format='checkout', platform='shopify',
+                manual_info={'company_name': 'Manual', 'address': 'Outra rua', 'email': 'manual@example.com'},
+                store_info=StoreInfo(use_store_marketing=False)),
+        )
+        with TemporaryDirectory() as pasta:
+            def calcular():
+                return rotas._impressao(dados, Path(pasta))
+
+            _, _, empresa, _, versao = calcular()
+            self.assertEqual(empresa['public_address'], 'Rua A, 123, Sala 4, Cidade, SP, 00000-000, BR')
+            self.assertEqual(empresa['contact_phone'], '5550100')
+            self.assertEqual(empresa['contact_email'], 'perfil@example.com')
+            self.assertNotIn('privado', str(empresa))
+            dados.address = 'Rua B'
+            self.assertNotEqual(calcular()[-1], versao)
+            dados.store_generation.use_profile_info = False
+            empresa = calcular()[2]
+            self.assertEqual(empresa['public_address'], 'Outra rua')
+            self.assertEqual(empresa['contact_phone'], '')
+            self.assertEqual(empresa['contact_email'], 'manual@example.com')
+            self.assertEqual(empresa['legal_name'], 'Manual')
+            dados.store_generation.use_profile_info = True
+            dados.store_generation.store_info = StoreInfo(marketing_channels={
+                'public_address': 'Endereço comercial', 'phone': '5550200',
+            })
+            empresa = calcular()[2]
+            self.assertEqual(empresa['public_address'], 'Endereço comercial')
+            self.assertEqual(empresa['contact_phone'], '5550200')
+            self.assertEqual(empresa['contact_email'], 'contact@nomedamarca.com')
+
     def test_precos_e_especificacao(self):
         loja = StoreInfo()
         pedidos = info.especificar(loja)
@@ -93,6 +129,14 @@ class GeracaoDeLojaTest(TestCase):
             self.assertEqual((provedor, _modelo), esperado)
             self.assertEqual(_chave, f"chave-{provedor}")
             comandos.append(pedido)
+            if "catalogo_digital" in pedido:
+                return json.dumps({
+                    "reembolso": "Questions about your journal purchase?",
+                    "entrega": "Find your Field notes 1 PDF & start drawing.",
+                    "privacidade": "Read how your order details are handled.",
+                    "termos": "Here is how to use your journal.",
+                    "contato": "Have a question about a field guide?",
+                })
             return json.dumps(capitulos_teste(len(pedido["escrever"])) if "escrever" in pedido else plano_teste())
 
         def pdfs_ficticios(pasta, _plano, itens, *_):
@@ -124,8 +168,9 @@ class GeracaoDeLojaTest(TestCase):
                 "from pathlib import Path\n"
                 "saida = Path(sys.argv[3]) / 'SHOPIFY'\n"
                 "saida.mkdir(parents=True)\n"
-                "(saida.parent / 'UK.md').write_bytes(Path(sys.argv[1]).read_bytes())\n"
-                "(saida / 'SHIPPING_POLICY.html').write_text('Politica de teste', encoding='utf-8')\n",
+                "(saida.parent / 'UK.md').write_text(''.join(f'# ({c}) Policy\\nClause\\n' for c in 'abcde'))\n"
+                "for tipo in ['SHIPPING_POLICY','REFUND_POLICY','PRIVACY_POLICY','TERMS_OF_SERVICE','CONTACT_INFORMATION']:\n"
+                "    (saida / (tipo + '.html')).write_text('<p>Original clause</p>', encoding='utf-8')\n",
                 encoding="utf-8",
             )
             with patch.dict("os.environ", {"CLOAKBROWSER_LOJA_SKILL": str(skill)}):
@@ -146,7 +191,21 @@ class GeracaoDeLojaTest(TestCase):
                 loja_shopify.return_value.token = "ficticio"
                 loja_shopify.return_value.host = "https://teste.myshopify.com"
                 loja_shopify.return_value.tema.return_value = "gid://shopify/OnlineStoreTheme/1"
+                def pausar_na_primeira_imagem(*args, **kwargs):
+                    if imagens.call_count == 1:
+                        versao = cliente.get(rota).json()['versao']
+                        resultado = cliente.post(rota + '/controle?acao=pausar&versao=' + versao)
+                        self.assertEqual(resultado.json()['controle'], 'pausar')
+                    return PNG, 'modelo-ficticio'
+
+                imagens.side_effect = pausar_na_primeira_imagem
                 self.assertEqual(cliente.post(rota).status_code, 202)
+                pausa = cliente.get(rota).json()
+                self.assertEqual(pausa['etapa'], 'paused', pausa)
+                self.assertEqual(imagens.call_count, 1)
+                self.assertEqual(cliente.post(rota).status_code, 409)
+                self.assertEqual(cliente.post(rota + '?retomar=antiga').status_code, 409)
+                self.assertEqual(cliente.post(rota + '?retomar=' + pausa['versao']).status_code, 202)
             estado = cliente.get(rota).json()
             self.assertEqual(estado["etapa"], "ready", estado)
             self.assertEqual(estado["shopify"], "pronto")
@@ -165,11 +224,18 @@ class GeracaoDeLojaTest(TestCase):
             self.assertEqual(logs[-1]['estado'], 'erro')
             self.assertIn('403', logs[-1]['mensagem'])
             loja_shopify.return_value.tema.side_effect = None
-            with (patch.object(rotas.loja_publicacao, 'publicar_produtos') as produtos,
+            with (patch.object(rotas.loja_publicar_politicas, 'publicar') as politicas,
+                  patch.object(rotas.loja_publicacao, 'publicar_produtos') as produtos,
                   patch.object(rotas.loja_publicacao, 'publicar_tema') as tema):
+                politicas.side_effect = [info.ErroLoja('Política recusada'), None]
+                self.assertEqual(cliente.post(publicar).status_code, 202)
+                self.assertEqual(cliente.get(rota).json()['erro'], 'Política recusada')
+                produtos.assert_not_called()
+                tema.assert_not_called()
                 self.assertEqual(cliente.post(publicar).status_code, 202)
                 self.assertEqual(cliente.get(rota).json()['shopify'], 'publicado')
                 self.assertEqual(cliente.post(publicar).json()['shopify'], 'publicado')
+                self.assertEqual(politicas.call_count, 2)
                 produtos.assert_called_once()
                 tema.assert_called_once()
             self.assertEqual(loja_shopify.return_value.produto.call_count, 8)
@@ -180,6 +246,10 @@ class GeracaoDeLojaTest(TestCase):
             })
             self.assertEqual(cliente.post(rota).json()["etapa"], "ready")
             self.assertEqual(imagens.call_count, 17)
+            pedido, = [c for c in comandos if "catalogo_digital" in c]
+            self.assertEqual(pedido["marca"]["voice"], "Calm and precise")
+            self.assertEqual(pedido["marca"]["value_proposition"], "Observe nature through drawing")
+            self.assertEqual(pedido["catalogo_digital"][0]["titulo"], "Field notes 1")
             self.assertNotIn("Dado privado", str(comandos))
             self.assertNotIn("Identificador fictício", str(comandos))
             self.assertNotIn("Field Services", str(comandos))
@@ -194,9 +264,59 @@ class GeracaoDeLojaTest(TestCase):
                 self.assertIsNone(zipado.testzip())
                 nomes = zipado.namelist()
                 self.assertIn("LOJA/TEMA/tema-shopify.zip", nomes)
-                self.assertIn("LOJA/POLITICAS/UK/SHOPIFY/SHIPPING_POLICY.html", nomes)
+                entrega = zipado.read("LOJA/POLITICAS/UK/SHOPIFY/SHIPPING_POLICY.html").decode()
+                for trecho in ("Field and Folio", "Field notes 1 PDF &amp;", "<p>Original clause</p>",
+                               "#133F33", "#EFC682", "#FAF8F4", "#18231C"):
+                    self.assertIn(trecho, entrega)
+                self.assertIn(b"Field notes 1 PDF", zipado.read("LOJA/POLITICAS/UK/UK.md"))
                 self.assertEqual(sum(n.endswith(".pdf") for n in nomes), 8)
                 self.assertNotIn(b"Identificador fict", zipado.read("LOJA/POLITICAS/UK/UK.md"))
+
+    def test_apagar_durante_geracao_descarta_apenas_o_ciclo_atual(self):
+        app = FastAPI()
+        app.include_router(rotas.router)
+        dados = InformacoesUsuario(store_generation=StoreGeneration(
+            enabled=True, category='info', format='checkout', platform='shopify', store_info=StoreInfo(),
+        ), logins={'shopify': {'apps': {'online_store': {'domain': 'teste.myshopify.com'}}}})
+        with (
+            TemporaryDirectory() as temporario,
+            patch.object(rotas.database, 'DATA_DIR', Path(temporario)),
+            patch.object(rotas.database, 'get_profile', return_value={'id': PERFIL}),
+            patch.object(rotas.catalogo, 'extras_de', return_value={PERFIL: {}}),
+            patch.object(rotas, 'carregar', return_value=dados),
+            patch.object(rotas, '_validar_token', return_value='teste'),
+            patch.object(rotas.modelos_da_ia, 'chave_do_provedor', return_value='teste'),
+            patch.object(rotas.modelos_da_ia, 'escolhas', return_value={}),
+            patch.object(loja_vitrine, 'carregar_limpador'), patch.object(loja_vitrine, 'navegador'),
+            patch.object(info, 'redigir') as redigir,
+        ):
+            cliente = TestClient(app, base_url='http://localhost', client=('127.0.0.1', 50001))
+            rota = f'/api/profiles/{PERFIL}/store-generation'
+            raiz = rotas._raiz(PERFIL)
+            anterior = rotas._impressao(dados, raiz)[-1]
+            info.gravar(raiz / 'anterior' / 'outro', b'outro')
+            rotas.processos_perfil.atualizar(PERFIL, 'idioma')
+            respostas = []
+
+            def cancelar(*args, **kwargs):
+                versao = cliente.get(rota).json()['versao']
+                url = rota + '/controle?acao=apagar&versao='
+                respostas.extend([cliente.post(url + 'antiga').status_code, cliente.post(url + versao).status_code])
+                return json.dumps(plano_teste())
+
+            with patch.object(info.gostos_ia, 'responder', side_effect=cancelar):
+                self.assertEqual(cliente.post(rota).status_code, 202)
+            self.assertEqual(respostas, [409, 200])
+            redigir.assert_not_called()
+            self.assertEqual(cliente.get(rota).json(), {'etapa': 'idle', 'pacote': False})
+            self.assertFalse((raiz / anterior).exists())
+            self.assertTrue((raiz / 'anterior' / 'outro').exists())
+            self.assertNotEqual(rotas._impressao(dados, raiz)[-1], anterior)
+            registros = rotas.processos_perfil.ler(PERFIL)[rotas.processos_perfil.PROCESSO]
+            self.assertEqual(registros['idioma']['estado'], 'concluido')
+            for chave in ('marca', 'produtos', 'tema', 'imagens', 'politicas'):
+                self.assertEqual(registros[chave]['estado'], 'pendente')
+                self.assertEqual(registros[chave]['logs'], [])
 
     def test_shopify_mantem_nova_variante_digital_em_rascunho_e_reusa_o_handle(self):
         import httpx

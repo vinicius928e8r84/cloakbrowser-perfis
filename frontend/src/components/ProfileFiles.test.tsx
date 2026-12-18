@@ -152,6 +152,31 @@ describe("panel steadiness", () => {
 });
 });
 
+it("agrupa a geração em Loja e envia arquivos diretamente à pasta fechada escolhida", async () => {
+  vi.spyOn(api, "arquivosDaLoja").mockResolvedValue([{ id: "abc", nome: "tema.zip", pastas: ["Loja · Aurora"] }]);
+  vi.spyOn(api, "listProfileFiles").mockResolvedValue(["Loja", "User", "Logins"].map(name =>
+    file({ id: name, name, kind: "folder", default_folder: true })));
+  vi.spyOn(api, "getProfileFileFolder").mockResolvedValue({ name: "Perfil" });
+  vi.spyOn(api, "listAttachmentFolder").mockResolvedValue([]);
+  const enviar = vi.spyOn(api, "uploadProfileFile").mockResolvedValue(file({}));
+  try {
+    render(<ProfileFilesSection profileId="p1" profileName="Perfil" nativePicker={false} />);
+    const loja = await screen.findByText("Loja");
+    expect(screen.queryByText(/Loja · Aurora/)).toBeNull();
+    fireEvent.click(loja);
+    const pasta = within(loja.closest("li")!);
+    fireEvent.click(await pasta.findByText(/Loja · Aurora/));
+    expect(pasta.getByText("tema.zip")).toBeTruthy();
+    expect(pasta.queryByText("Pasta vazia.")).toBeNull();
+    const doc = new File(["a"], "doc.txt");
+    fireEvent.drop(screen.getByText("Usuário"), { dataTransfer: { items: [], files: [doc] } });
+    await waitFor(() => expect(enviar).toHaveBeenCalledWith("p1", doc, undefined, { folderId: "User", path: "" }));
+    expect(enviar).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+
 it("anexa dois arquivos e duas pastas numa única soltura em Arquivos", async () => {
   const loja = vi.spyOn(api, "arquivosDaLoja").mockResolvedValue([]);
   const listar = vi.spyOn(api, "listProfileFiles").mockResolvedValue([]);

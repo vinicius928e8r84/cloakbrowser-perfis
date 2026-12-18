@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from . import gostos_ia, modelos_da_ia
+from . import gostos_ia, loja_controle, modelos_da_ia
 from .informacoes_usuario_routes import InformacoesUsuario, StoreBranding, StoreInfo
 
 TEXTO = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1600)]
@@ -200,6 +200,7 @@ def _resposta(chave: str, modelo: str, classe: type[BaseModel], instrucao: str, 
     nome = modelos_da_ia.PROVEDORES[provedor]
     for _ in range(2):
         try:
+            loja_controle.verificar()
             texto = gostos_ia.responder(
                 chave, id_modelo, provedor, sistema, [{"role": "user", "content": json.dumps(dados, ensure_ascii=False)}],
                 json_output=True, max_tokens=max_tokens, timeout=150,

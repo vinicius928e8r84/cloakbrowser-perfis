@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from . import loja_campos_politicas, loja_controle, loja_politicas
 from .loja_infoprodutos import ErroLoja, Plano, gravar, gravar_json
 
 
@@ -98,6 +99,7 @@ def pdfs(pasta: Path, plano: Plano, itens: list[dict], limpar, chrome: str) -> N
         destino = produtos / "PDFS" / f"{handle}.pdf"
         if destino.is_file():
             continue
+        loja_controle.verificar()
         imagem = (produtos / "IMAGENS" / handle / "capa.png").resolve().as_uri()
         corpo = f'<div class="cover"><img alt="" src="{imagem}"></div><h1>{_texto(item["titulo"])}</h1>'
         corpo += _paragrafos([item["subtitulo"], r.licenca])
@@ -288,7 +290,7 @@ def materiais(pasta: Path, plano: Plano, itens: list[dict], regional: dict) -> N
     ).encode())
 
 
-def politicas(pasta: Path, regional: dict, empresa: dict) -> None:
+def politicas(pasta: Path, regional: dict, empresa: dict, plano: Plano, itens: list[dict], chave: str, modelo: str) -> None:
     loja = pasta / "LOJA"
     saida = loja / "POLITICAS"
     script = ferramenta("gerar_politicas.py")
@@ -300,20 +302,22 @@ def politicas(pasta: Path, regional: dict, empresa: dict) -> None:
     python = shutil.which("python3") if getattr(sys, "frozen", False) else sys.executable
     if not python:
         raise ErroLoja("Instale o Python 3 para executar o gerador de políticas da skill.")
+    if (saida / 'REVISAR.txt').is_file():
+        return
+    textos = loja_politicas.redigir(plano, itens, regional, chave, modelo)
     for codigo in mercados or ["US"]:
         with TemporaryDirectory() as temp:
             dados = Path(temp) / "dados.json"
-            gravar_json(dados, {
-                **empresa, "infoproduto": True, "currency": regional["currency"],
-                "entrega_digital": {"prazo": "within minutes"},
-            })
+            gravar_json(dados, loja_campos_politicas.para_modelo(empresa))
             try:
                 subprocess.run([
                     python, "-I", str(script), str(dados), str(loja / "MARCA" / "marca.json"),
-                    str(saida / codigo), "--mercados", codigo,
+                    str(Path(temp) / codigo), "--mercados", codigo,
                 ], capture_output=True, check=True, timeout=40)
             except (OSError, subprocess.SubprocessError):
                 raise ErroLoja(f"O gerador da skill não conseguiu preparar as políticas de {codigo}.") from None
+            loja_politicas.personalizar(Path(temp) / codigo, codigo, plano.marca, textos, empresa)
+            shutil.copytree(Path(temp) / codigo, saida / codigo, dirs_exist_ok=True)
     revisao = [c.strip() for c in codigos if c.strip() not in suportados]
     nota = "Revise os dados comerciais, a privacidade e as regras do mercado antes de publicar as políticas.\n"
     if revisao:

@@ -1,12 +1,13 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
-export function SecaoDoProcesso({ nome, concluidos, total, unidade = "etapas", rotulo, progresso, children }: {
+export function SecaoDoProcesso({ nome, concluidos, total, unidade = "etapas", rotulo, progresso, abertaInicialmente = false, children }: {
+  abertaInicialmente?: boolean;
   nome: string; concluidos: number; total: number; unidade?: string;
   rotulo?: string; progresso?: string; children: ReactNode;
 }) {
   const id = useId();
-  const [recolhido, setRecolhido] = useState(true);
+  const [recolhido, setRecolhido] = useState(!abertaInicialmente);
   const conteudo = rotulo ?? `processos de ${nome}`;
   return <section aria-label={`Processos de ${nome}`} className="processos-perfil">
     <div className="cabecalho-processos">

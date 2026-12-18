@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import type { UserInfo } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 import { SecaoDoProcesso } from "./SecaoDoProcesso";
-import { etapasCheckoutInfo, fasesCheckoutInfo, gruposDeEtapas, folhasDasEtapas, processoCheckoutInfo, usaCheckoutInfo } from "../lib/processosDoPerfil";
+import { etapasCheckoutInfo, processosShopify, gruposDeEtapas, folhasDasEtapas, processoCheckoutInfo, usaCheckoutInfo } from "../lib/processosDoPerfil";
 import { useProcessosDoPerfil } from "../hooks/useProcessosDoPerfil";
 import { ModalDoPainel } from "./ModalDoPainel";
 
@@ -21,7 +21,8 @@ function situacao(dados: UserInfo, campo: Documento["campo"]) {
   return dados.documentos_procurados?.[campo] ? "não encontrado" : "ainda não procurado";
 }
 
-export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId }: {
+export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abrirShopify = false }: {
+  abrirShopify?: boolean;
   profileId?: string;
   userInfo: UserInfo;
   onChange: (dados: UserInfo) => void;
@@ -31,7 +32,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId }: {
   const [detalhe, setDetalhe] = useState<Documento | null>(null);
   const concluidos = documentos.filter(({ campo }) => situacao(userInfo, campo) === "encontrado").length;
   const total = documentos.length;
-  const checkoutInfo = usaCheckoutInfo(userInfo.store_generation);
+  const checkoutInfo = abrirShopify || usaCheckoutInfo(userInfo.store_generation);
   const acompanhamento = useProcessosDoPerfil(profileId);
   const registros = acompanhamento.dados[processoCheckoutInfo] ?? {};
   const [logs, verLogs] = useState<string>();
@@ -122,18 +123,27 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId }: {
       <SecaoDoProcesso nome="Login" concluidos={0} total={0}>
         <p className="instrucao-anexos">Nenhum processo de Login cadastrado.</p>
       </SecaoDoProcesso>
-      <SecaoDoProcesso nome="Shopify" total={checkoutInfo ? etapasCheckoutInfo.length : 0}
+      <SecaoDoProcesso nome="Shopify" abertaInicialmente={abrirShopify} total={checkoutInfo ? etapasCheckoutInfo.length : 0}
         concluidos={checkoutInfo ? etapasCheckoutInfo.filter(([chave]) => marcados[chave]).length : 0}>
         {checkoutInfo ? <>
           {acompanhamento.erro && <p role="alert">{acompanhamento.erro}</p>}
-          <div aria-label="Etapas de Shopify Checkout Info" className="processos-fases grid gap-5">
-          {fasesCheckoutInfo.map(([fase, chaves]) => {
-            const folhas = folhasDasEtapas(chaves);
-            return <SecaoDoProcesso key={fase} nome={fase} total={folhas.length}
-              concluidos={folhas.filter(chave => marcados[chave]).length}>
-              <ul className="ui-lista processos-subitens">{chaves.map(renderEtapa)}</ul>
-            </SecaoDoProcesso>;
-          })}
+          <div aria-label="Etapas de Shopify Checkout Info" className="grid gap-5">
+            {processosShopify.map(([nome, fases]) => {
+              const etapas = fases.flatMap(([, chaves]) => folhasDasEtapas(chaves));
+              return <section key={nome} aria-label={nome} className="processos-fases grid gap-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3>{nome}</h3>
+                  <span className="instrucao-anexos">{etapas.filter(chave => marcados[chave]).length} de {etapas.length} etapas</span>
+                </div>
+                {fases.map(([fase, chaves]) => {
+                  const folhas = folhasDasEtapas(chaves);
+                  return <SecaoDoProcesso key={fase} nome={fase} total={folhas.length}
+                    concluidos={folhas.filter(chave => marcados[chave]).length}>
+                    <ul className="ui-lista processos-subitens">{chaves.map(renderEtapa)}</ul>
+                  </SecaoDoProcesso>;
+                })}
+              </section>;
+            })}
           </div>
         </> : <p className="instrucao-anexos">Nenhum processo de Shopify cadastrado.</p>}
       </SecaoDoProcesso>

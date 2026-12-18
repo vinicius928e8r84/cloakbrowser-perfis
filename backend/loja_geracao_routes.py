@@ -5,7 +5,7 @@ import logging
 from contextvars import copy_context
 from hashlib import sha256
 from pathlib import Path
-from threading import Lock, Semaphore
+from threading import Event, Lock, Semaphore
 from uuid import UUID
 
 import httpx
@@ -20,9 +20,11 @@ from . import (
     database,
     estilos_de_loja,
     gastos_de_api,
+    loja_controle,
     loja_vitrine,
     loja_arquivos,
     loja_publicacao,
+    loja_publicar_politicas,
     modelos_da_ia,
     preparacao_shopify,
     preparacao_shopify_automatica,
@@ -44,7 +46,7 @@ router.include_router(preparacao_shopify_automatica.router)
 logger = logging.getLogger(__name__)
 
 _TRAVA = Lock()
-_ATIVOS: set[str] = set()
+_ATIVOS: dict[str, Event] = {}
 _GERADORES = Semaphore(2)
 _IMAGENS = (
     ("logo", "logo", "1024x1024", "Create a minimal original wordmark and mark, with the exact brand name."),
@@ -73,7 +75,7 @@ def _versao(estado: dict) -> str:
 
 
 def _publico(raiz: Path, estado: dict) -> dict:
-    atual = {k: v for k, v in estado.items() if k not in {"referencia", "destino"}}
+    atual = {k: v for k, v in estado.items() if k not in {"referencia", "destino", "ciclo"}}
     referencia = estado.get("referencia")
     if referencia:
         atual['versao'] = _versao(estado)
@@ -90,7 +92,7 @@ def _sem_token(mensagem: str) -> HTTPException:
     return HTTPException(409, {"reason": "token_loja_online", "message": mensagem})
 
 
-def _validar_token(app) -> str:
+def _validar_token(app, *, publicar=False) -> str:
     if not app or not app.domain.strip() or not (
         app.access_token.strip() or (app.client_id.strip() and app.client_secret.strip())
     ):
@@ -105,7 +107,7 @@ def _validar_token(app) -> str:
             dados = loja.consulta("{shop{id}}", "shop")
             if not isinstance(dados, dict) or not dados.get("id"):
                 raise CredencialLojaRecusada("O token do aplicativo API online não deu acesso à loja.")
-            loja.permissoes()
+            loja.permissoes(publicar=publicar)
             return loja.token
     except CredencialLojaRecusada as erro:
         raise _sem_token(str(erro)) from None
@@ -118,11 +120,23 @@ def _empresa(dados: InformacoesUsuario, configuracao: StoreInfo) -> dict:
     if dados.store_generation and not dados.store_generation.use_profile_info:
         conta = dados.store_generation.manual_info
     marketing = configuracao.marketing_channels
+    endereco = ''
+    if conta and conta.address.strip():
+        endereco = ', '.join(parte.strip() for parte in (
+            conta.address, conta.address_complement, conta.city, conta.address_region,
+            conta.postal_code, conta.address_country,
+        ) if parte.strip())
+    automatico = configuracao.use_store_marketing
     return {
-        "legal_name": conta.company_name.strip() if conta else "",
-        "contact_email": (marketing.email or "").strip() if marketing else "",
-        "contact_phone": marketing.phone.strip() if marketing else "",
-        "domain": (marketing.domain or "").strip() if marketing else "",
+        'legal_name': conta.company_name.strip() if conta else '',
+        'contact_email': 'contact@nomedamarca.com' if automatico else (
+            ((marketing.email or '').strip() if marketing else '') or (conta.email.strip() if conta else '')
+        ),
+        'contact_phone': (marketing.phone.strip() if marketing else '') or (conta.number.strip() if conta else ''),
+        'domain': 'nomedamarca.com' if automatico else ((marketing.domain or '').strip() if marketing else ''),
+        'public_address': (marketing.public_address.strip() if marketing else '') or endereco,
+        'business_type': marketing.business_type.strip() if marketing else '',
+        'delivery_hours': marketing.delivery_hours if marketing else '',
     }
 
 
@@ -142,7 +156,23 @@ def _impressao(dados: InformacoesUsuario, raiz: Path):
     empresa = _empresa(dados, loja)
     arquivos = _arquivos_de_marca(raiz, loja)
     imagens = {nome: sha256(arquivo).hexdigest() for nome, arquivo in arquivos.items()}
-    impressao = {"loja": loja.model_dump(mode="json"), "empresa": empresa, "imagens": imagens, "versao": 1}
+    config = loja.model_dump(mode='json')
+    canais = config.get('marketing_channels') or {}
+    for campo in ('public_address', 'business_type', 'delivery_hours'):
+        if not canais.get(campo):
+            canais.pop(campo, None)
+    # Preserve as referências existentes quando nenhum dado herdado altera as políticas.
+    identidade = {
+        'legal_name': empresa['legal_name'], 'contact_phone': empresa['contact_phone'],
+        'contact_email': (canais.get('email') or '').strip() if loja.use_store_marketing else empresa['contact_email'],
+        'domain': (canais.get('domain') or '').strip(),
+    }
+    if empresa['public_address'] and not (canais.get('public_address') or '').strip():
+        identidade['public_address'] = empresa['public_address']
+    impressao = {"loja": config, "empresa": identidade, "imagens": imagens, "versao": 1}
+    ciclo = _estado(raiz).get('ciclo')
+    if ciclo:
+        impressao['ciclo'] = ciclo
     referencia = sha256(json.dumps(impressao, sort_keys=True).encode()).hexdigest()[:24]
     return loja, pedidos, empresa, arquivos, referencia
 
@@ -168,6 +198,7 @@ def _visuais(pasta: Path, plano, itens, arquivos, configuracao_imagem, limpar) -
     )
 
     def imagem(arquivo: Path, prompt: str, formato: str, fonte: bytes | None = None):
+        loja_controle.verificar()
         if arquivo.is_file():
             return
         if fonte:
@@ -202,24 +233,32 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, c
            publicar=False) -> None:
     pasta = raiz / referencia
     estado = _estado(raiz)
-
+    sinal = _ATIVOS[raiz.name]
+    contexto = loja_controle.parada.set(sinal)
     atual = None
 
     def etapa(fase, processo=None, **campos):
         nonlocal atual
-        if processo != atual and atual:
+        with _TRAVA:
             falha = campos.get('erro')
-            processos_perfil.atualizar(raiz.name, atual, 'erro' if falha else 'concluido', mensagem=falha or 'Concluído')
-        atual = processo
-        if atual:
-            processos_perfil.atualizar(raiz.name, atual, 'em_andamento', mensagem=fase)
-        if campos.get('erro'):
-            _interromper_fila(raiz.name)
-        estado.update(fase=fase, **campos)
-        info.gravar_json(raiz / "estado.json", estado)
+            if sinal.is_set() and falha:
+                return
+            loja_controle.verificar()
+            if processo != atual and atual:
+                processos_perfil.atualizar(raiz.name, atual, 'erro' if falha else 'concluido', mensagem=falha or 'Concluído')
+            atual = processo
+            if atual:
+                processos_perfil.atualizar(raiz.name, atual, 'em_andamento', mensagem=fase)
+            if falha:
+                _interromper_fila(raiz.name)
+            estado.update(fase=fase, **campos)
+            info.gravar_json(raiz / "estado.json", estado)
 
     try:
-        with _GERADORES:
+        while not _GERADORES.acquire(timeout=0.25):
+            loja_controle.verificar()
+        try:
+            loja_controle.verificar()
             regional = info.mercado(loja)
             tema = pasta / "LOJA" / "TEMA" / "tema-shopify.zip"
             if not (pasta / "loja-infoprodutos.zip").is_file():
@@ -236,15 +275,12 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, c
                 etapa('Montando PDFs dos produtos', 'produtos')
                 loja_vitrine.materiais(pasta, plano, itens, regional)
                 loja_vitrine.pdfs(pasta, plano, itens, limpar, chrome)
-                nome_de_dominio = info.slug(marca).replace("-", "")
-                contatos = {
-                    campo: valor.replace("nomedamarca", nome_de_dominio)
-                    for campo, valor in empresa.items()
-                }
-                etapa('Preparando arquivos de políticas', 'politicas')
-                loja_vitrine.politicas(pasta, regional, contatos)
+                contatos = loja_publicar_politicas.dados_publicos(empresa, marca, regional)
+                etapa('Personalizando políticas da marca', 'politicas')
+                loja_vitrine.politicas(pasta, regional, contatos, plano, itens, *copys)
                 etapa('Montando o tema', 'tema')
                 loja_vitrine.pacote_vitrine(pasta, plano, itens, regional)
+            loja_controle.verificar()
             if not estado.get('otimizado'):
                 etapa('Otimizando imagens do tema e organizando arquivos', 'tema')
                 loja_arquivos.otimizar(tema)
@@ -273,6 +309,8 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, c
                 tema_id = shop.tema(nome_tema, tema)
                 estado.update(shopify='pronto', tema_url=f"{shop.host}/admin/themes/{tema_id.rsplit('/', 1)[-1]}/editor")
                 if publicar:
+                    etapa('Verificando políticas da loja', 'politicas')
+                    loja_publicar_politicas.publicar(shop, pasta, regional, empresa, catalogo, lambda msg: etapa(msg, 'politicas'))
                     etapa('Validando produtos e canal de vendas', 'produtos')
                     loja_publicacao.publicar_produtos(shop, catalogo, lambda msg: etapa(msg, 'produtos'))
                     etapa('Ativando tema principal', 'tema')
@@ -280,6 +318,10 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, c
                     etapa('Loja publicada', etapa='ready', shopify='publicado')
                 else:
                     etapa('Pacote e rascunhos prontos', etapa='ready')
+        finally:
+            _GERADORES.release()
+    except loja_controle.Interrompida:
+        pass
     except info.ErroLoja as erro:
         etapa(estado.get("fase", "Geração da loja"), etapa="error", erro=str(erro))
     except HTTPException as erro:
@@ -288,17 +330,35 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, c
         logger.error("Falha ao preparar loja de infoproduto: %s", type(erro).__name__)
         etapa(estado.get("fase", "Geração da loja"), etapa="error", erro="A geração da loja foi interrompida. Tente novamente.")
     finally:
+        loja_controle.parada.reset(contexto)
         with _TRAVA:
-            _ATIVOS.discard(raiz.name)
+            _ATIVOS.pop(raiz.name, None)
+            if sinal.is_set():
+                _finalizar_controle(raiz, _estado(raiz))
 
 
-def _interromper_fila(perfil):
+def _finalizar_controle(raiz, estado):
+    acao = estado.pop('controle')
+    _interromper_fila(raiz.name, pausa=True)
+    if acao == 'apagar':
+        try:
+            loja_controle.apagar(raiz, estado)
+            return
+        except (OSError, ValueError):
+            estado.update(etapa='error', erro='Não foi possível apagar toda a geração. Tente apagar novamente.')
+    else:
+        estado.update(etapa='paused')
+    info.gravar_json(raiz / 'estado.json', estado)
+
+
+def _interromper_fila(perfil, pausa=False):
     registros = processos_perfil.ler(perfil).get(processos_perfil.PROCESSO, {})
     for chave in ('marca', 'imagens', 'produtos', 'tema', 'politicas', 'moeda'):
         registro = registros.get(chave, {})
         if registro.get('origem') == 'api' and registro['estado'] in ('aguardando', 'em_andamento'):
-            estado = 'pendente' if registro['estado'] == 'aguardando' else 'erro'
-            processos_perfil.atualizar(perfil, chave, estado, mensagem='Execução interrompida. Retome pela aba Loja.')
+            estado = 'pendente' if pausa or registro['estado'] == 'aguardando' else 'erro'
+            mensagem = 'Geração pausada.' if pausa else 'Execução interrompida. Retome pela aba Loja.'
+            processos_perfil.atualizar(perfil, chave, estado, mensagem=mensagem)
 
 
 @router.get("")
@@ -309,6 +369,9 @@ def consultar(profile_id: UUID, request: Request, response: Response):
     raiz = _raiz(perfil)
     with _TRAVA:
         estado = _estado(raiz)
+        if estado.get('controle') and perfil not in _ATIVOS:
+            estado['controle'] = 'pausar'
+            _finalizar_controle(raiz, estado)
         if estado["etapa"] == "running" and perfil not in _ATIVOS:
             estado.update(etapa="error", erro="A execução foi interrompida. Tente novamente para retomar.")
             _interromper_fila(perfil)
@@ -324,21 +387,55 @@ def consultar(profile_id: UUID, request: Request, response: Response):
     return resposta
 
 
+def _editavel(perfil):
+    atual = database.get_profile(perfil)
+    if not atual or atual.get('archived_at') or catalogo.extras_de([atual])[perfil].get('trava'):
+        raise HTTPException(409, 'O perfil está arquivado ou em uso por outro Mac.')
+
+
+@router.post('/controle')
+def controlar(profile_id: UUID, request: Request, acao: str, versao: str):
+    perfil = str(profile_id)
+    conta_local(perfil, request)
+    _editavel(perfil)
+    raiz = _raiz(perfil)
+    with _TRAVA:
+        estado = _estado(raiz)
+        if (not estado.get('referencia') or versao != _versao(estado) or estado.get('controle')
+                or estado.get('publicando') or estado.get('shopify') == 'publicado'):
+            raise HTTPException(409, 'Esta geração não pode ser alterada. Atualize a loja.')
+        if perfil in _ATIVOS and estado['etapa'] != 'running':
+            raise HTTPException(409, 'A geração acabou de terminar. Atualize a loja.')
+        if acao == 'pausar' and perfil not in _ATIVOS:
+            raise HTTPException(409, 'A geração não está em andamento.')
+        if acao not in ('pausar', 'apagar'):
+            raise HTTPException(400, 'Ação inválida.')
+        estado['controle'] = acao
+        if perfil in _ATIVOS:
+            estado['etapa'] = 'running'
+            info.gravar_json(raiz / 'estado.json', estado)
+            _ATIVOS[perfil].set()
+        else:
+            _finalizar_controle(raiz, estado)
+        return _publico(raiz, _estado(raiz))
+
+
 @router.post("", status_code=202)
-def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, publicar: str | None = None):
+def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, publicar: str | None = None, retomar: str | None = None):
     perfil = str(profile_id)
     dados = carregar(perfil, request)
-    atual = database.get_profile(perfil)
-    if not atual or atual.get("archived_at") or catalogo.extras_de([atual])[perfil].get("trava"):
-        raise HTTPException(409, "O perfil está arquivado ou em uso por outro Mac.")
+    _editavel(perfil)
     raiz = _raiz(perfil)
     with _TRAVA:
         if perfil in _ATIVOS:
             return _publico(raiz, _estado(raiz))
+        inicial = _estado(raiz)
+        if inicial.get('controle') or (inicial['etapa'] == 'paused' and not retomar):
+            raise HTTPException(409, 'Retome ou apague a geração pausada.')
     app = _aplicativo(dados)
     processos_perfil.atualizar(perfil, 'app_online', 'em_andamento', mensagem='Validando permissões da Shopify')
     try:
-        token = _validar_token(app)
+        token = _validar_token(app, publicar=publicar is not None)
     except HTTPException as exc:
         motivo = exc.detail.get('message') if isinstance(exc.detail, dict) else exc.detail
         processos_perfil.atualizar(perfil, 'app_online', 'erro', mensagem=str(motivo))
@@ -354,8 +451,13 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, public
             raise HTTPException(400, str(erro)) from None
         destino = dominio_app(app.domain)
         mesma = anterior.get('referencia') == referencia and anterior.get('destino') == destino
+        if anterior != inicial:
+            raise HTTPException(409, 'A geração mudou. Atualize a loja.')
+        if retomar is not None and (publicar is not None or anterior['etapa'] != 'paused' or not mesma or retomar != _versao(anterior)):
+            raise HTTPException(409, 'A configuração mudou. Restaure os dados anteriores ou apague a geração.')
         pacote = (raiz / referencia / 'loja-infoprodutos.zip').is_file()
-        if publicar is not None and (not mesma or publicar != _versao(anterior) or not pacote):
+        if publicar is not None and (not mesma or publicar != _versao(anterior) or not pacote or (
+                anterior['etapa'] != 'ready' and not anterior.get('publicando'))):
             raise HTTPException(409, 'A loja ou o destino mudou. Atualize a loja antes de publicar.')
         if mesma and (anterior.get('shopify') == 'publicado' or (
                 publicar is None and anterior['etapa'] == 'ready' and anterior.get('shopify') == 'pronto')):
@@ -379,14 +481,18 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, public
             copys = (chaves[origem_texto], texto)
             redacao = (chaves[origem_livro], livro)
             configuracao_imagem = (chaves[provedor], imagem, provedor)
-        estado = dict(anterior) if mesma and pacote else {}
+        estado = dict(anterior) if mesma and (pacote or retomar) else {}
+        if anterior.get('ciclo'):
+            estado['ciclo'] = anterior['ciclo']
         estado.pop('erro', None)
         estado.update(referencia=referencia, destino=destino, etapa='running', fase='Na fila', publicando=bool(publicar))
-        fila = ['tema'] if pacote else ['marca', 'imagens', 'produtos', 'tema']
+        fila = ['tema'] if pacote else ['marca', 'imagens', 'produtos', 'politicas', 'tema']
+        if publicar:
+            fila.append('politicas')
         for passo in fila:
             processos_perfil.atualizar(perfil, passo, 'aguardando', mensagem='Na fila de publicação' if publicar else 'Na fila de geração')
         info.gravar_json(raiz / "estado.json", estado)
-        _ATIVOS.add(perfil)
+        _ATIVOS[perfil] = Event()
         with gastos_de_api.da_conta(crm_identidade.pessoa_atual(request)["id"]):
             tarefas.add_task(copy_context().run, _gerar, raiz, referencia, loja, pedidos,
                              empresa, arquivos, copys, redacao, configuracao_imagem, app, token, bool(publicar))

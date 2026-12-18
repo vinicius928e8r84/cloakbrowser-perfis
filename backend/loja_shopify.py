@@ -149,11 +149,13 @@ class LojaShopify:
         if produto.get("status") != "DRAFT" or len(variantes) != 1 or variantes[0]["inventoryItem"]["requiresShipping"]:
             raise ErroLoja("A Shopify não confirmou o produto em rascunho com uma variante sem frete.")
 
-    def permissoes(self):
+    def permissoes(self, *, publicar=False):
         app = self.consulta("{currentAppInstallation{accessScopes{handle}}}", "currentAppInstallation")
         faltam = {"write_products", "write_themes", "write_files", "write_publications"} - {
             item["handle"] for item in app["accessScopes"]
         }
+        if publicar and not any(item['handle'] == 'write_legal_policies' for item in app['accessScopes']):
+            faltam.add('write_legal_policies')
         if faltam:
             raise ErroLoja("Permissões ausentes na Shopify: " + ", ".join(sorted(faltam)))
 

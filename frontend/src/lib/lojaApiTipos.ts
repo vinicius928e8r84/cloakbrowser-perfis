@@ -68,6 +68,10 @@ export const storeInfoFields = [
 export const storeMarketingFields = [
   ["domain", "Domínio", "text"],
   ["email", "E-mail", "email"],
+  ["phone", "Telefone público de suporte", "tel"],
+  ["public_address", "Endereço comercial público completo", "text"],
+  ["business_type", "Forma jurídica da empresa", "text"],
+  ["delivery_hours", "Prazo de entrega digital (horas)", "number"],
   ["facebook", "Facebook", "text"],
   ["instagram", "Instagram", "text"],
   ["whatsapp", "WhatsApp", "tel"],
@@ -226,7 +230,8 @@ export type UserInfo = DadosUsuario & {
 };
 
 export type GeracaoLoja = {
-  etapa: "idle" | "running" | "ready" | "error";
+  etapa: "idle" | "running" | "paused" | "ready" | "error";
+  controle?: "pausar" | "apagar";
   fase?: string;
   erro?: string;
   pacote?: boolean;

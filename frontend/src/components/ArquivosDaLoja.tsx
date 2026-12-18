@@ -27,7 +27,7 @@ function Pastas({ arquivos, url, nivel = 0 }: { arquivos: Arquivo[]; url: string
   </ul>;
 }
 
-export function ArquivosDaLoja({ perfil, vazio, gerando }: { perfil: string; vazio: boolean; gerando?: boolean }) {
+export function useArquivosDaLoja(perfil: string, gerando?: boolean) {
   const url = urlGeracaoLoja(perfil, "/arquivos");
   const [arquivos, definir] = useState<Arquivo[]>();
   const [erro, falhou] = useState(false);
@@ -38,7 +38,7 @@ export function ArquivosDaLoja({ perfil, vazio, gerando }: { perfil: string; vaz
     }).catch(() => { if (!controlador.signal.aborted) falhou(true); });
     return () => controlador.abort();
   }, [perfil, gerando]);
-  if (erro) return <p className="aviso-anexo">Não foi possível consultar os arquivos da loja.</p>;
-  if (!arquivos?.length) return vazio && arquivos ? <p className="aviso-anexo">Nenhum arquivo salvo neste perfil.</p> : null;
-  return <section aria-label="Arquivos da loja"><Pastas arquivos={arquivos} url={url} /></section>;
+  const conteudo = erro ? <p className="aviso-anexo">Não foi possível consultar os arquivos da loja.</p>
+    : arquivos?.length ? <section aria-label="Arquivos da loja"><Pastas arquivos={arquivos} url={url} /></section> : null;
+  return { conteudo, quantidade: arquivos?.length ?? 0 };
 }

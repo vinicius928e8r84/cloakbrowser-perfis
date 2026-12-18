@@ -9,7 +9,7 @@ import { useItensPorPerfil } from "../hooks/useItensPorPerfil";
 import { tema } from "../lib/temaClocap";
 import { GrupoSemPerfis } from "./GrupoSemPerfis";
 
-const etapas = { idle: "Rascunho", running: "Em geração", ready: "Pronta", error: "Falha na geração" };
+const etapas = { idle: "Rascunho", running: "Em geração", paused: "Geração pausada", ready: "Pronta", error: "Falha na geração" };
 const opcoes = [
   ["platform", "Plataforma", [["shopify", "Shopify"], ["web", "Web"]]],
   ["category", "Categoria", [["info", "Infoproduto"], ["nutra", "Nutra"], ["fisico", "Físico"]]],

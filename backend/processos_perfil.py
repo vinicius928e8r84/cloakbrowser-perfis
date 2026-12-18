@@ -42,12 +42,27 @@ def atualizar(perfil, etapa, estado="concluido", origem="api", autor=None, *, me
             "estado": estado, "origem": origem, "autor": autor,
             "atualizado_em": agora, "logs": historico,
         }
-        arquivo = _arquivo(perfil)
-        arquivo.parent.mkdir(parents=True, exist_ok=True)
-        temporario = arquivo.with_suffix(".tmp")
-        temporario.write_text(json.dumps(dados, ensure_ascii=False))
-        os.replace(temporario, arquivo)
+        _salvar(perfil, dados)
         return dados
+
+
+def _salvar(perfil, dados):
+    arquivo = _arquivo(perfil)
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    temporario = arquivo.with_suffix('.tmp')
+    temporario.write_text(json.dumps(dados, ensure_ascii=False))
+    os.replace(temporario, arquivo)
+
+
+def reiniciar_geracao(perfil):
+    with _TRAVA:
+        dados = ler(perfil)
+        registros = dados.setdefault(PROCESSO, {})
+        agora = datetime.now(timezone.utc).isoformat()
+        for etapa in ('marca', 'imagens', 'produtos', 'tema', 'politicas'):
+            registros[etapa] = {'estado': 'pendente', 'origem': 'api', 'autor': None,
+                                'atualizado_em': agora, 'logs': []}
+        _salvar(perfil, dados)
 
 
 @contextmanager

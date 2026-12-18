@@ -56,6 +56,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
     (v): v is SecaoDoPerfil => !!profile && secoes.some(nome => nome === v));
   const activeSection = essencial && secaoAtiva !== "Logins" ? "Perfil" : secaoAtiva;
   const [avisoToken, setAvisoToken] = useState("");
+  const [abrirShopify, setAbrirShopify] = useState(false);
   const [abrirLojaOnline, setAbrirLojaOnline] = useState(false);
   const [geracao, setGeracao] = useState<GeracaoLoja | null>(null);
   const geracaoPendente = useRef(false);
@@ -394,6 +395,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
       {createError && <p role="alert" className="text-sm text-red-400">{createError}</p>}
       <SecoesDoPerfil atual={activeSection} essencial={essencial} selecionar={section => {
         if (section !== "Logins") setAbrirLojaOnline(false);
+        setAbrirShopify(false);
         setActiveSection(section);
         if (section === "Logins" || section === "Usuário" || section === "Loja" || section === "Processos") void loadUserInfo();
       }} />
@@ -425,6 +427,10 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
           {userInfoError && <p role="alert" className="text-sm text-red-400">{userInfoError}</p>}
           {userInfoLoaded && (
             <ConfiguracaoLoja abrirProdutos={abrirProdutos} profileId={profile?.id} perfil={userInfo} valor={userInfo.store_generation}
+              onConfigurarManual={() => {
+                setAbrirShopify(true);
+                setActiveSection("Processos");
+              }}
               imagensPendentes={brandingImages}
               onImagemPendente={(imagem, tarefa) => setBrandingImages((anteriores) => ({ ...anteriores, [imagem]: tarefa }))}
               disabled={saving || preparingAttachments || Boolean(profile?.trava)}
@@ -433,7 +439,10 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
                 setUserInfoDirty(true);
               }}
               geracao={geracao}
-              onAtualizarGeracao={setGeracao}
+              onAtualizarGeracao={status => {
+                consultaGeracao.current?.abort();
+                setGeracao(status);
+              }}
               onGerar={submit} />
           )}
         </section>
@@ -450,7 +459,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
       {activeSection === "Processos" && <>
         {userInfoLoading && <p role="status" className="text-sm text-slate-300">Carregando dados do usuário…</p>}
         {userInfoError && <p role="alert" className="text-sm text-red-400">{userInfoError}</p>}
-        {userInfoLoaded && <ProcessosDoPerfil profileId={profile?.id} userInfo={userInfo} onChange={alterarDados} disabled={saving || Boolean(profile?.trava)} />}
+        {userInfoLoaded && <ProcessosDoPerfil abrirShopify={abrirShopify} profileId={profile?.id} userInfo={userInfo} onChange={alterarDados} disabled={saving || Boolean(profile?.trava)} />}
       </>}
 
       {activeSection === "Arquivos" && (

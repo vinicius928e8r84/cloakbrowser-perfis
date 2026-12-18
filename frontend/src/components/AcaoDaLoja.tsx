@@ -1,4 +1,4 @@
-import { Check, RefreshCw, Store } from "lucide-react";
+import { Check, Pause, Play, RefreshCw, Settings, Store, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { useConfirmacao } from "./useConfirmacao";
@@ -14,26 +14,51 @@ interface Props {
   onAtualizarGeracao?: (status: GeracaoLoja) => void;
   editou: boolean;
   cadastradaAgora?: boolean;
+  onConfigurarManual?: () => void;
   onGerar: (valor: StoreGeneration) => void;
   onEstiloCadastrado: (estilo: EstiloDeLoja) => void;
 }
 
-export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizarGeracao, editou, cadastradaAgora = false, onGerar, onEstiloCadastrado }: Props) {
+export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizarGeracao, editou, cadastradaAgora = false, onGerar, onEstiloCadastrado, onConfigurarManual }: Props) {
+  const [configurando, setConfigurando] = useState(false);
   const [modal, setModal] = useState(false);
   const [nome, setNome] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const gerando = geracao?.etapa === "running";
+  const comErro = geracao?.etapa === "error";
+  const publicando = gerando && geracao.publicando;
+  const pausada = geracao?.etapa === "paused";
+  const falhaPublicacao = comErro && geracao.publicando && geracao.pacote;
+  const criando = (gerando && !publicando) || (comErro && !falhaPublicacao) || pausada;
+  const controle = geracao?.controle;
+  const [operando, setOperando] = useState(false);
   const pronta = geracao?.etapa === "ready";
   const { confirmar, dialogo } = useConfirmacao();
   const [enviando, enviar] = useState(false);
   const [falha, avisar] = useState("");
-  const recuperavel = geracao?.etapa === "error" && geracao.pacote;
-  const desatualizada = (pronta || recuperavel) && (editou || Boolean(geracao?.desatualizada));
+  const desatualizada = (pronta || falhaPublicacao) && (editou || Boolean(geracao?.desatualizada));
   const publicada = geracao?.shopify === "publicado";
+  const podePublicar = !desatualizada && !!geracao?.versao && ((pronta && geracao.shopify === "pronto") || falhaPublicacao);
+  async function controlar(acao: "pausar" | "retomar" | "apagar") {
+    if (!profileId || !geracao?.versao || operando || controle) return;
+    if (acao === "apagar" && !await confirmar("Apagar geração da loja?",
+      "Isso apaga os arquivos e o progresso da geração atual neste dispositivo. A configuração do perfil e os produtos e temas na Shopify serão mantidos. Não é possível desfazer.", "Apagar geração")) return;
+    const versao = encodeURIComponent(geracao.versao);
+    const sufixo = acao === "retomar" ? `?retomar=${versao}` : `/controle?acao=${acao}&versao=${versao}`;
+    setOperando(true);
+    avisar("");
+    try {
+      const status = await request<GeracaoLoja>(urlGeracaoLoja(profileId, sufixo), { method: "POST" });
+      onAtualizarGeracao?.(status);
+    } catch (e) {
+      avisar(e instanceof Error ? e.message : "Não foi possível alterar a geração.");
+    } finally { setOperando(false); }
+  }
+
   async function publicar() {
-    if (!profileId || !geracao?.versao || enviando) return;
-    if (!await confirmar("Publicar loja?", `Você vai ativar os produtos de ${geracao.marca || "sua loja"} no canal Loja virtual e substituir o tema atual. A publicação pode ser parcial se houver erro.\n\nConfirme que vinculou os PDFs e testou a entrega digital.`, "Publicar loja")) return;
+    if (!profileId || !podePublicar || !geracao.versao || enviando) return;
+    if (!await confirmar("Publicar loja?", `Você vai substituir as políticas de reembolso, entrega, privacidade, termos de serviço e contato de ${geracao.marca || "sua loja"} na Shopify, ativar os produtos e trocar o tema. Em caso de erro, parte das alterações pode ficar publicada.\n\nO endereço e os contatos exibidos em Marketing ficarão públicos, inclusive os preenchidos pelo perfil. Confirme que revisou esses dados e os textos, vinculou os PDFs e testou a entrega digital.`, "Publicar loja")) return;
     avisar("");
     enviar(true);
     try {
@@ -78,21 +103,53 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizar
     <>
       <div className="flex flex-wrap items-center gap-2">
       {dialogo}
-      {((pronta || recuperavel) && !desatualizada || gerando && geracao.publicando) &&
-        <button type="button" className="btn-primary" disabled={!fluxoAtual || gerando || publicada || enviando || !geracao?.versao} onClick={publicar}>
-          <Store size={16} aria-hidden="true" />{publicada ? "Loja publicada" : gerando || enviando ? "Publicando loja…" : "Publicar loja"}
+      {onConfigurarManual && profileId && !pronta && !criando && !publicando && (
+        <button type="button" className="btn-secondary" disabled={!fluxoAtual} aria-haspopup="dialog"
+          onClick={() => setConfigurando(true)}>
+          <Settings size={16} aria-hidden="true" />Configurar loja
+        </button>
+      )}
+      {configurando && onConfigurarManual && createPortal(
+        <ModalDoPainel title="Configurar loja" tamanho="compacto" onClose={() => setConfigurando(false)}>
+          <div className="corpo-modal">
+            <p>Como deseja configurar a loja?</p>
+          </div>
+          <footer className="rodape-modal">
+            <button type="button" className="btn-secondary" disabled>Com agente (em breve)</button>
+            <button type="button" className="btn-primary" onClick={onConfigurarManual}>Manual</button>
+          </footer>
+        </ModalDoPainel>, document.body,
+      )}
+      {(podePublicar || publicando || (pronta && publicada && !desatualizada)) &&
+        <button type="button" className="btn-primary" disabled={!fluxoAtual || !podePublicar || enviando || operando} onClick={publicar}>
+          <Store size={16} aria-hidden="true" />{publicada ? "Loja publicada" : gerando || enviando ? "Publicando loja…" : falhaPublicacao ? "Retomar publicação" : "Publicar loja"}
         </button>}
       {falha && <p role="alert">{falha}</p>}
-      {!(gerando && geracao.publicando) && <button type="button" className="btn-secondary" disabled={!fluxoAtual || gerando || cadastrada || enviando}
+      {!publicando && !pausada && (!falhaPublicacao || desatualizada) && <button type="button" className="btn-secondary" disabled={!fluxoAtual || gerando || cadastrada || enviando || operando}
+        title={comErro ? "Tentar novamente" : undefined}
         onClick={acionar}>
         {cadastrada ? <Check size={16} aria-hidden="true" />
           : desatualizada ? <RefreshCw size={16} aria-hidden="true" />
             : <Store size={16} aria-hidden="true" />}
-        {gerando ? "Gerando loja…" : !profileId ? "Criar perfil e gerar loja"
-          : recuperavel && !desatualizada ? (geracao.shopify === "rascunhos" ? "Retomar tema" : "Retomar preparação")
-          : cadastrada ? "Estilo cadastrado" : !pronta ? "Gerar loja"
+        {criando ? "Criando loja" : !profileId ? "Criar perfil e gerar loja"
+          : cadastrada ? "Estilo cadastrado" : falhaPublicacao ? "Atualizar loja" : !pronta ? "Gerar loja"
             : desatualizada ? "Atualizar loja" : "Cadastrar estilo de loja"}
       </button>}
+      {criando && <span role="status" className="status-etapa" data-estado={comErro ? "erro" : "em_andamento"}>
+        {controle === "apagar" ? "Apagando…" : controle === "pausar" ? "Pausando…"
+          : pausada ? "Geração pausada" : comErro ? "Com erro" : "Em andamento"}
+      </span>}
+      {profileId && geracao?.versao && !geracao.publicando && !publicada && !controle && <>
+        {(gerando || pausada) && <button type="button" className="btn-secondary" disabled={operando}
+          onClick={() => controlar(pausada ? "retomar" : "pausar")}>
+          {pausada ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+          {pausada ? "Retomar" : "Pausar"}
+        </button>}
+        <button type="button" className="btn-secondary" disabled={operando || enviando}
+          onClick={() => controlar("apagar")}>
+          <Trash2 size={16} aria-hidden="true" />Apagar geração
+        </button>
+      </>}
       {cadastrada && desatualizada && <button type="button" className="btn-secondary"
         disabled={!fluxoAtual || gerando} onClick={() => onGerar({ ...config, enabled: true })}>
         <RefreshCw size={16} aria-hidden="true" />Atualizar loja

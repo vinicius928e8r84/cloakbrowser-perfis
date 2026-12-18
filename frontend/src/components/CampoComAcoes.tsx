@@ -34,7 +34,7 @@ export function CampoComAcoes({ rotulo, valor, protegido, children }: CampoProps
   }
 
   return (
-    <div className="min-w-0">
+    <div className="relative min-w-0">
       <label className="label" htmlFor={id}>{rotulo}</label>
       <BarraComAcoes protegido={protegido} acoes={<>
           {protegido && <BotaoDeVisibilidade campo={id} rotulo={rotulo} visivel={revelar}

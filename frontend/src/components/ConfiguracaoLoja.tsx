@@ -54,19 +54,20 @@ interface Props {
   valor?: StoreGeneration | null;
   disabled: boolean;
   abrirProdutos?: boolean;
+  onConfigurarManual?: () => void;
   geracao: GeracaoLoja | null;
   onAtualizarGeracao?: (status: GeracaoLoja) => void;
   onChange: (valor: StoreGeneration) => void;
   onGerar: (valor: StoreGeneration) => void;
 }
 
-export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disabled: bloqueado, onChange: comunicarMudanca, onGerar, geracao, onAtualizarGeracao, imagensPendentes, onImagemPendente }: Props) {
+export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId, perfil, valor, disabled: bloqueado, onChange: comunicarMudanca, onGerar, geracao, onAtualizarGeracao, imagensPendentes, onImagemPendente }: Props) {
   const abas = ["Conta", "Marca", "Imagens", "Produtos", "Marketing", "Resultado"] as const;
   const [aba, setAba] = useState<typeof abas[number]>(abrirProdutos ? "Produtos" : "Conta");
   const [estilos, setEstilos] = useState<EstiloDeLoja[]>([]);
   const [original, setOriginal] = useState(() => assinatura(valor ?? padrao));
   const [cadastradoAgora, setCadastradoAgora] = useState(false);
-  const disabled = bloqueado || geracao?.etapa === "running";
+  const disabled = bloqueado || geracao?.etapa === "running" || geracao?.etapa === "paused";
   const onChange = (novo: StoreGeneration) => {
     comunicarMudanca(novo);
   };
@@ -128,13 +129,14 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
   }
 
   return (
-    <fieldset disabled={disabled} className="editor-loja min-w-0">
+    <fieldset disabled={bloqueado} className="editor-loja min-w-0">
       <div className="acoes-editor-loja" role="group" aria-label="Ações da loja">
       <Segmentado rotulo="Seções da loja" className="abas-loja" itens={abas} valor={aba} alterar={setAba}
         desativado={item => !fluxoAtual && item !== "Conta" && item !== "Resultado"} />
-      <AcaoDaLoja profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
+      <AcaoDaLoja onConfigurarManual={onConfigurarManual} profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
         onAtualizarGeracao={onAtualizarGeracao} editou={assinatura(config) !== original} cadastradaAgora={cadastradoAgora} onGerar={onGerar} onEstiloCadastrado={aoCadastrarEstilo} />
       </div>
+      <fieldset disabled={disabled} className="min-w-0 contents">
       <div className={fluxoAtual && comResumo ? "divisao-painel" : ""}>
         <div className="conteudo-editor-loja min-w-0">
       <div hidden={aba !== "Conta" && fluxoAtual} className="conta-editor-loja">
@@ -323,14 +325,14 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
         </div>
       )}
       {fluxoAtual && aba === "Marketing" && (
-        <MarketingDaLoja dados={config.store_info} numeroPerfil={perfil.number}
+        <MarketingDaLoja dados={config.store_info} conta={usarPerfil ? perfil : (config.manual_info ?? {})} usarPerfil={usarPerfil}
           onChange={(alteracao) => onChange({
             ...config,
             store_info: { ...config.store_info, ...alteracao },
           })} />
       )}
       {!fluxoAtual && <p className="text-sm text-slate-400">Combinação reservada para uma etapa futura.</p>}
-      {(aba === "Resultado" || geracao?.etapa === "running" || geracao?.etapa === "error") &&
+      {(aba === "Resultado" || geracao?.etapa === "running" || geracao?.etapa === "paused" || geracao?.etapa === "error") &&
         (profileId && geracao && geracao.etapa !== "idle"
           ? <ResultadoDaLoja result={geracao} />
           : <p className="texto-vazio">O resultado aparecerá aqui depois da geração da loja.</p>)}
@@ -348,7 +350,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
             <div className="mt-4 flex gap-3" aria-label="Paleta de cores">{paleta.map((cor, i) =>
               <span key={i} className="size-7 rounded-full border border-border" style={{ backgroundColor: cor }} title={cor} />)}</div>
           </section>
-          <section className="bloco-painel">
+          {aba === "Marca" && <section className="bloco-painel">
             <h3>Conteúdo</h3>
             <button type="button" className="linha-painel" aria-label="Ver catálogo de produtos" onClick={() => setAba("Produtos")}>
               <span>Produtos<small>{info?.use_default_products === false ? (info.product_catalog?.length ?? 0) + " no catálogo" : "Padrão"}</small></span>
@@ -357,9 +359,10 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
             <button type="button" className="linha-painel" aria-label="Ver canais de contato" onClick={() => setAba("Marketing")}>
               <span>Marketing<small>Canais de contato</small></span><ChevronRight size={15} />
             </button>
-          </section>
+          </section>}
         </aside>}
       </div>
+      </fieldset>
     </fieldset>
   );
 }
