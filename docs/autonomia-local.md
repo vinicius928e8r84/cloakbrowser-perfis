@@ -16,7 +16,7 @@ Cada entrega é um commit rastreável na branch de trabalho `agente/codex-autono
 
 ## 0. Isolar — preparado
 
-1. Manter a cópia sem remotos, com ambiente Python próprio. Usar bibliotecas já instaladas apenas para leitura. Guardar dados de testes em `.test-data` fora do controle de versão.
+1. Manter a cópia com ambiente Python próprio e somente o remoto privado para publicar a branch de trabalho autorizada. Usar bibliotecas já instaladas apenas para leitura. Guardar dados de testes em `.test-data` fora do controle de versão.
 2. No futuro ensaio visual, reservar porta livre exclusiva e diretório vazio. Não configurar sincronização, restauração de perfis reais ou atualização automática.
 3. Confirmar Teste-MacBook e Usuário Pro no navegador de entrega. Sem essa validação, não apresentar prévia.
 
@@ -44,15 +44,23 @@ Cada entrega é um commit rastreável na branch de trabalho `agente/codex-autono
 ## 4. Memória e retomada — histórico parcial
 
 1. O painel consulta etapas já persistidas da loja e mostra a última marcada como concluída. Não confundir com progresso da execução atual.
-2. Pendente: separar por tarefa e versão do roteiro. Registrar identificadores, horários, estado e confirmação sem conteúdo privado. Definir etapas obrigatórias antes de calcular percentuais.
+2. O diário local separa perfil e execução (UUID), versão numérica, lista ordenada de etapas e revisão. Na rota `/api/profiles/{perfil}/execucoes/{execucao}`, GET lê o progresso e PUT registra transições para quem pode editar. Inicie com `versao`, `etapas` e `revisao: 0`. Depois repita a versão e a lista com a revisão retornada, `etapa` e `estado`. Os estados são `em_andamento`, `aguardando`, `nao_confirmado` e `confirmado`. Uma confirmação declarada pelo roteiro conta no percentual, mas não é prova independente. Revisões antigas não avançam. O diário não executa ações. Falta ligá-lo aos roteiros e ao painel de cada execução.
 3. Após reconectar, conferir contexto e última etapa comprovada. Em resultado incerto, consultar antes de repetir. Testar reinício, falta de rede e edição manual concorrente.
 
 ## 5. Paralelismo e alertas — isolamento lógico implementado
 
-1. Cada sessão tem trava, operador, revisão e sinal de interrupção próprios. A lista indica controle temporário e espera pelo titular.
+1. Cada sessão tem trava, operador, revisão e sinal de interrupção próprios. A Central de agentes na lista de perfis agrupa sessões do filtro atual por estado e permite acompanhar uma sem iniciar outra. Não exibe perfis bloqueados ou sem permissão de uso.
 2. Pendente: medir 1, 2 e 5 perfis descartáveis, confirmar que uma pausa não afeta outro perfil e definir limite de concorrência e fila. Validar notificações sem conteúdo privado e recuperação de controle abandonado.
 
 ## 6. Aceite antes de atualizar — bloqueado até aprovação
+
+### Evidências do laboratório em 18/12/2026
+
+- Servidor: 180 testes aprovados nos conjuntos de sessão do agente, gerenciador do navegador, VNC, API e processos. O navegador foi simulado.
+- Diário pela interface HTTP simulada: iniciou em 0%, manteve 0% durante a execução, registrou 50% após uma de duas etapas confirmadas, recuperou a próxima etapa e recusou revisão repetida com 409. Não prova a execução em site real.
+- Verificação estática do TypeScript aprovada. O primeiro ensaio do Vitest não iniciou os processos a tempo. Não confundir com aceite visual.
+
+### Critérios finais
 
 1. Repetir testes de API, navegador e interface. Na conta de teste Pro, usar páginas de demonstração e dados fictícios. Confirmar que ponteiro, foco e teclado do Mac ficam livres.
 2. Testar interrupção e reconexão com o agente utilizado. Confirmar que ele não recupera o controle depois de Abrir perfil. Documentar limitações de abas e formulários não salvos.
