@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { api, request, type GeracaoLoja } from "../lib/api";
 import { aquecimentoApi, type EstadoDoAquecimento } from "../lib/aquecimentoApi";
 import type { ItemDoLote } from "../lib/loteApi";
-import { etapasCheckoutInfo, processoCheckoutInfo, type EstadoProcessos, type RegistroEtapa } from "../lib/processosDoPerfil";
+import { todasEtapas, processoCheckoutInfo, type EstadoProcessos, type RegistroEtapa } from "../lib/processosDoPerfil";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { HistoricoDaEtapa } from "./ProcessosDoPerfil";
 
@@ -41,7 +41,7 @@ function atividade({ registros = {}, loja, aquecimento }: Dados, lote?: ItemDoLo
     const estado = loja.etapa === "error" ? "erro" : loja.etapa === "paused" || loja.fase === "Na fila" ? "aguardando" : "em_andamento";
     atividades.push({ nome: loja.publicando ? "Publicar loja" : "Criar loja", estado, destino: "loja", detalhe: loja.fase });
   }
-  const etapas = etapasCheckoutInfo.filter(([id]) => registros[id] && registros[id].estado !== "concluido")
+  const etapas = todasEtapas.filter(([id]) => registros[id] && registros[id].estado !== "concluido")
     .sort(([a], [b]) => (registros[b]?.atualizado_em ?? "").localeCompare(registros[a]?.atualizado_em ?? ""));
   for (const [id, titulo] of etapas) {
     const registro = registros[id]!;
@@ -125,7 +125,7 @@ export function ProcessoNaLista({ id, nome, lote, automacao, loja, aquecer, jane
       <Icone size={14} aria-hidden="true" className={atual.estado === "em_andamento" ? "shrink-0 motion-safe:animate-spin" : "shrink-0"} />
       <span className="truncate !whitespace-nowrap">{atual.nome}</span>{acao && <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />}
     </button> : <span className="text-(--ui-auxiliar)" title={dados.falha ? "Não foi possível consultar todos os processos" : "Sem processo ativo"}>—</span>}
-    {aberta && createPortal(<ModalDoPainel title={`${nome} · ${etapasCheckoutInfo.find(([id]) => id === aberta)?.[1]}`} onClose={() => abrir(undefined)}>
+    {aberta && createPortal(<ModalDoPainel title={`${nome} · ${todasEtapas.find(([id]) => id === aberta)?.[1]}`} onClose={() => abrir(undefined)}>
       <HistoricoDaEtapa registro={dados.registros?.[aberta]} />
     </ModalDoPainel>, document.body)}
   </>;

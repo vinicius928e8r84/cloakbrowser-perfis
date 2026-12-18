@@ -63,7 +63,7 @@ describe("App com lote de aquecimento", () => {
 
     render(<App />);
     const botao = await screen.findByRole("button", { name: /🔥 1 de 2 · Loja 01 · site 4 de 6/ });
-    expect(within(screen.getByRole("table")).getByText("aquecendo")).toBeTruthy();
+    expect(within(screen.getByRole("table")).getByRole("button", { name: "Aquecimento · Em andamento · Loja 01" })).toBeTruthy();
 
     fireEvent.click(botao);
 
