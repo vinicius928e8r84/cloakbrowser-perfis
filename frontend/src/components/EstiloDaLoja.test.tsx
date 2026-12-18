@@ -138,7 +138,8 @@ describe("Ação da loja gerada", () => {
     render(<Editor geracao={{ ...pronta, etapa: "error", publicando: true, pacote: true, versao: "v1" }} />);
     fireEvent.click(await screen.findByRole("button", { name: "Retomar publicação" }));
     const modal = screen.getByRole("dialog", { name: "Publicar loja?" });
-    expect(modal).toHaveTextContent("substituir as políticas de reembolso, entrega, privacidade");
+    expect(modal).toHaveTextContent("substituir as políticas de reembolso, entrega, termos de serviço e contato");
+    expect(modal).toHaveTextContent("A política de privacidade continuará sob o controle da Shopify");
     fireEvent.click(within(modal).getByText("Cancelar"));
   });
 

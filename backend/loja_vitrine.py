@@ -308,19 +308,32 @@ def politicas(pasta: Path, regional: dict, empresa: dict, plano: Plano, itens: l
         textos = loja_politicas.redigir(plano, itens, regional, chave, modelo)
     for codigo in mercados or ["US"]:
         with TemporaryDirectory() as temp:
+            # Use uma cópia privada dos modelos, sem alterar a skill compartilhada.
+            gerador = script
+            modelos = script.parent.parent / 'modelos-politicas'
+            if modelos.is_dir():
+                gerador = Path(temp) / 'scripts' / script.name
+                gerador.parent.mkdir()
+                shutil.copy2(script, gerador)
+                for modulo in ('ajustar_politica.py', 'padroes_loja.py'):
+                    shutil.copy2(script.parent / modulo, gerador.parent / modulo)
+                for caminho in (Path(f'{codigo}.md'), Path('infoproduto/digital.md')):
+                    modelo = (modelos / caminho).read_text(encoding='utf-8')
+                    gravar(Path(temp) / 'modelos-politicas' / caminho, loja_politicas.sem_privacidade(modelo).encode())
             dados = Path(temp) / "dados.json"
             gravar_json(dados, loja_campos_politicas.para_modelo(empresa))
             try:
                 subprocess.run([
-                    python, "-I", str(script), str(dados), str(loja / "MARCA" / "marca.json"),
+                    python, "-I", str(gerador), str(dados), str(loja / "MARCA" / "marca.json"),
                     str(Path(temp) / codigo), "--mercados", codigo,
                 ], capture_output=True, check=True, timeout=40)
             except (OSError, subprocess.SubprocessError):
                 raise ErroLoja(f"O gerador da skill não conseguiu preparar as políticas de {codigo}.") from None
             loja_politicas.personalizar(Path(temp) / codigo, codigo, plano.marca, textos, empresa)
             shutil.copytree(Path(temp) / codigo, saida / codigo, dirs_exist_ok=True)
+            (saida / codigo / 'SHOPIFY' / 'PRIVACY_POLICY.html').unlink(missing_ok=True)
     revisao = [c.strip() for c in codigos if c.strip() not in suportados]
-    nota = "Revise os dados comerciais, a privacidade e as regras do mercado antes de publicar as políticas.\n"
+    nota = "Revise os dados comerciais e as regras do mercado antes de publicar as políticas.\n"
     if revisao:
         nota += "Mercados sem modelo digital da skill: " + ", ".join(revisao) + ". O texto em inglês serve de referência.\n"
     gravar(saida / "REVISAR.txt", nota.encode())

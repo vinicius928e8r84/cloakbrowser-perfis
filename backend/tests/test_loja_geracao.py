@@ -181,7 +181,6 @@ class GeracaoDeLojaTest(TestCase):
                 return json.dumps({
                     "reembolso": "Questions about your journal purchase?",
                     "entrega": "Find your Field notes 1 PDF & start drawing.",
-                    "privacidade": "Read how your order details are handled.",
                     "termos": "Here is how to use your journal.",
                     "contato": "Have a question about a field guide?",
                 })
@@ -339,6 +338,8 @@ class GeracaoDeLojaTest(TestCase):
                 self.assertIsNone(zipado.testzip())
                 nomes = zipado.namelist()
                 self.assertIn("LOJA/TEMA/tema-shopify.zip", nomes)
+                self.assertFalse(any('PRIVACY_POLICY' in nome for nome in nomes))
+                self.assertNotIn('# (c)', zipado.read('LOJA/POLITICAS/UK/UK.md').decode())
                 entrega = zipado.read("LOJA/POLITICAS/UK/SHOPIFY/SHIPPING_POLICY.html").decode()
                 for trecho in ("Field and Folio", "Field notes 1 PDF &amp;", "<p>Original clause</p>",
                                "#133F33", "#EFC682", "#FAF8F4", "#18231C"):

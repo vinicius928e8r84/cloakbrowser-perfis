@@ -46,10 +46,14 @@ def publicar(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('mercado,codigo', [('GB', 'UK'), ('UK', 'UK'), ('US', 'US')])
-def test_envia_cinco_politicas_para_o_mercado_correto(publicar, mercado, codigo):
+def test_envia_quatro_politicas_sem_tocar_na_privacidade(publicar, mercado, codigo, tmp_path):
     executar, shop = publicar
+    if mercado == 'US':
+        (tmp_path / 'LOJA/POLITICAS/US/SHOPIFY/PRIVACY_POLICY.html').write_text('{{arquivo antigo}}')
     executar(mercado)
-    assert shop.consulta.call_count == 5
+    assert shop.consulta.call_count == 4
+    assert set(pol.validar.call_args.args[0]) == {'SHIPPING_POLICY', 'REFUND_POLICY', 'TERMS_OF_SERVICE', 'CONTACT_INFORMATION'}
+    assert pol.validar.call_args.args[1]['privacy_automatica'] is True
     for chamada, tipo in zip(shop.consulta.call_args_list, pol.TIPOS):
         assert chamada.args[1:] == ('shopPolicyUpdate', {'input': {'type': tipo, 'body': f'<p>{codigo} {tipo}</p>'}})
     assert pol.validar.call_args.args[1]['contact_email'] == 'help@acme.com'

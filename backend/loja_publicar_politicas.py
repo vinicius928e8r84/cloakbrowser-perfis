@@ -10,7 +10,7 @@ from .loja_infoprodutos import ErroLoja, gravar_json, slug
 from .loja_vitrine import ferramenta
 
 TIPOS = {
-    'REFUND_POLICY': 'reembolso', 'SHIPPING_POLICY': 'entrega', 'PRIVACY_POLICY': 'privacidade',
+    'REFUND_POLICY': 'reembolso', 'SHIPPING_POLICY': 'entrega',
     'TERMS_OF_SERVICE': 'termos de serviço', 'CONTACT_INFORMATION': 'contato',
 }
 MUTACAO = '''mutation($input: ShopPolicyInput!) {
@@ -25,7 +25,7 @@ def dados_publicos(empresa, marca, regional):
     horas = dados.pop('delivery_hours', '')
     prazo = f"within {horas} hour{'s' if horas != '1' else ''}" if horas else ''
     dados.update(business={'address': dados.pop('public_address', '')}, entrega_digital={'prazo': prazo},
-                 modelo_loja='infoproduto', currency=regional['currency'], infoproduto=True)
+                 modelo_loja='infoproduto', currency=regional['currency'], infoproduto=True, privacy_automatica=True)
     return dados
 
 

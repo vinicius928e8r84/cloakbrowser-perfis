@@ -59,7 +59,7 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizar
 
   async function publicar() {
     if (!profileId || !podePublicar || !geracao.versao || enviando) return;
-    if (!await confirmar("Publicar loja?", `Você vai substituir as políticas de reembolso, entrega, privacidade, termos de serviço e contato de ${geracao.marca || "sua loja"} na Shopify, ativar os produtos e trocar o tema. Em caso de erro, parte das alterações pode ficar publicada.\n\nO endereço e os contatos exibidos em Contato ficarão públicos, inclusive os preenchidos pelo perfil. Confirme que revisou esses dados e os textos, vinculou os PDFs e testou a entrega digital.`, "Publicar loja")) return;
+    if (!await confirmar("Publicar loja?", `Você vai substituir as políticas de reembolso, entrega, termos de serviço e contato de ${geracao.marca || "sua loja"} na Shopify, ativar os produtos e trocar o tema. A política de privacidade continuará sob o controle da Shopify. Em caso de erro, parte das alterações pode ficar publicada.\n\nO endereço e os contatos exibidos em Contato ficarão públicos, inclusive os preenchidos pelo perfil. Confirme que revisou esses dados e os textos, vinculou os PDFs e testou a entrega digital.`, "Publicar loja")) return;
     avisar("");
     enviar(true);
     try {

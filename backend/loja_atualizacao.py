@@ -49,7 +49,7 @@ def conferir(pasta, estado, loja, pedidos, arquivos):
 
 
 def aberturas(pasta):
-    campos = ('reembolso', 'entrega', 'privacidade', 'termos', 'contato')
+    campos = ('reembolso', 'entrega', 'termos', 'contato')
     valores = {}
     for campo, tipo in zip(campos, loja_publicar_politicas.TIPOS):
         pagina = (pasta / 'SHOPIFY' / f'{tipo}.html').read_text(encoding='utf-8')
