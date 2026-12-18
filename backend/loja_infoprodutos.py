@@ -244,6 +244,15 @@ def planejar(pasta: Path, info: StoreInfo, pedidos: list[Especificacao], chave: 
     marca = info.brand.strip() if not info.random_brand else ""
     nicho = info.niche.strip() if not info.random_niche else ""
     manuais = _manual(info)
+    redes = None
+    if info.marketing.startswith('plano-redes-v1:'):
+        try:
+            lista = json.loads(info.marketing.split(':', 1)[1])
+            if not isinstance(lista, list) or len(lista) != 9:
+                raise ValueError
+            redes = [Post.model_validate(post) for post in lista]
+        except ValueError:
+            raise ErroLoja('Revise o plano de redes sociais: cada post precisa de título, legenda, imagem e 2 a 8 hashtags.') from None
     try:
         validacao = Marca.model_json_schema()["properties"]
         for campo in ("primary_color", "accent_color", "background_color", "text_color"):
@@ -282,6 +291,8 @@ def planejar(pasta: Path, info: StoreInfo, pedidos: list[Especificacao], chave: 
             })
         except ValidationError:
             raise ErroLoja("Revise os campos manuais de Branding, incluindo slogan, descrição e cores.") from None
+        if redes is not None:
+            plano.redes = redes
         for produto, pedido in zip(plano.produtos, pedidos):
             if pedido.nome:
                 produto.titulo = pedido.nome

@@ -62,6 +62,14 @@ def capitulos_teste(quantidade: int) -> dict:
 
 
 class GeracaoDeLojaTest(TestCase):
+    def test_preserva_plano_editado_ao_atualizar(self):
+        posts = plano_teste()['redes']
+        posts[0]['legenda'] = 'Legenda editada'
+        loja = StoreInfo(marketing='plano-redes-v1:' + json.dumps(posts))
+        with TemporaryDirectory() as temp, patch.object(info, '_resposta', return_value=info.Plano.model_validate(plano_teste())):
+            plano = info.planejar(Path(temp) / 'perfil' / 'pacote', loja, info.especificar(loja), '', '')
+            self.assertEqual(plano.redes[0].legenda, 'Legenda editada')
+
     def test_politicas_herdam_apenas_dados_publicos_da_conta_selecionada(self):
         dados = InformacoesUsuario(
             company_name='Editora', address=' Rua A, 123 ', address_complement='Sala 4', city='Cidade',

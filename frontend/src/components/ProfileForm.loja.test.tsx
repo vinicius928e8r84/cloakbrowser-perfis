@@ -14,7 +14,9 @@ it("preenche as cinco abas com o pacote da loja pronta sem salvar o formulário"
   const ler = vi.spyOn(api, "getUserInfo").mockResolvedValue({ store_generation: {
     enabled: true, platform: "shopify", category: "info", format: "checkout", store_info: { random_brand: true, random_niche: true },
   } });
-  const salvar = vi.spyOn(api, "saveUserInfo");
+  const salvar = vi.spyOn(api, "saveUserInfo").mockResolvedValue({ ok: true });
+  const copiar = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText: copiar } }));
   const imagens = vi.spyOn(api, "listarImagensBranding").mockResolvedValue({});
   const arquivos = vi.spyOn(api, "arquivosDaLoja").mockResolvedValue([
     ["Marca", "marca.json"], ["Marca", "hero.png"], ["Produtos", "produtos.json"], ["Redes Sociais", "plano.json"],
@@ -27,20 +29,37 @@ it("preenche as cinco abas com o pacote da loja pronta sem salvar o formulário"
   vi.stubGlobal("fetch", async (url: string) => Response.json(respostas[url.split("/").pop()!] ?? []));
   try {
     render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" abrirLoja onSave={vi.fn()} onCancel={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByText("Aurora").length).toBeGreaterThan(1));
-    expect(screen.getAllByText("Jardins").length).toBeGreaterThan(1);
+    expect(await screen.findByDisplayValue("Aurora")).toBeEnabled();
+    expect(screen.getByDisplayValue("Jardins")).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Resultado" })).toBeNull();
     const abrir = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    abrir("Copiar Nome da marca");
+    expect(copiar).toHaveBeenCalledWith("Aurora");
+    const alterar = (campo: string, value: string) => fireEvent.change(screen.getByLabelText(campo), { target: { value } });
+    alterar("Nicho", "");
+    expect(screen.getByLabelText("Nicho")).toHaveValue("");
+    alterar("Nicho", "Hortas");
     abrir("Marca");
-    expect(await screen.findByDisplayValue("Plante hoje")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("Plante hoje")).toBeEnabled();
+    expect(screen.queryByLabelText("Modo de Slogan principal")).toBeNull();
+    alterar("Slogan principal", "Novo slogan");
     abrir("Imagens");
     expect(screen.getByAltText("Banner principal · desktop")).toHaveAttribute("src", expect.stringContaining("/arquivos/hero.png"));
     abrir("Produtos");
-    expect(screen.getByText("Horta urbana")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Horta urbana")).toBeEnabled();
+    alterar("Nome do produto 1", "Minha horta");
     abrir("Marketing");
     expect(screen.getByDisplayValue("contact@aurora.com")).toBeInTheDocument();
-    expect(screen.getByText("Lançamento da horta")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Lançamento da horta")).toBeEnabled();
+    alterar("Domínio", "horta.test");
     expect(salvar).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Atualizar loja" })).toBeEnabled();
+    abrir("Salvar");
+    await waitFor(() => expect(salvar.mock.calls[0]?.[1].store_generation?.store_info).toMatchObject({
+      niche: "Hortas", random_niche: false, branding: { slogan: "Novo slogan" }, branding_manual_fields: ["slogan"],
+      product_catalog: [{ name: "Minha horta" }], use_default_products: false,
+      marketing_channels: { domain: "horta.test" }, use_store_marketing: false,
+    }));
   } finally {
     vi.unstubAllGlobals();
     for (const mock of [status, ler, salvar, imagens, arquivos]) mock.mockRestore();

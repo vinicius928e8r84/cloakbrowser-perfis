@@ -1,3 +1,5 @@
+import { BotaoDeCopia } from "./AcoesDoCampo";
+import { useAvisoDeCopia } from "../hooks/useAvisoDeCopia";
 import { useEffect, useRef, useState } from "react";
 import {
   api, imagensDeBranding, urlImagemBranding,
@@ -10,6 +12,7 @@ export type ImagemPendente = { rotulo: string } & (
 );
 
 interface Props {
+  pronta?: boolean;
   profileId?: string;
   geradas?: Partial<Record<ImagemBranding, string>>;
   pendentes: Partial<Record<ImagemBranding, ImagemPendente>>;
@@ -23,9 +26,28 @@ interface Props {
 const limite = 12 * 1024 * 1024;
 const aceitos = "image/png,image/jpeg,image/webp";
 
-export function ImagensDeBranding({ geradas, profileId, modos, identidade, logoAnterior, onModo, pendentes, onPendente }: Props) {
+export function ImagensDeBranding({ pronta, geradas, profileId, modos, identidade, logoAnterior, onModo, pendentes, onPendente }: Props) {
   const [versoes, setVersoes] = useState<VersoesImagemBranding>({});
   const [ocupado, setOcupado] = useState<ImagemBranding | null>(null);
+  const [copiada, marcar] = useAvisoDeCopia<ImagemBranding | null>(null);
+  async function copiar(imagem: ImagemBranding, url: string) {
+    setErro("");
+    try {
+      const png = (async () => {
+        const resposta = await fetch(url);
+        if (!resposta.ok) throw new Error();
+        const bitmap = await createImageBitmap(await resposta.blob());
+        const tela = document.createElement("canvas");
+        tela.width = bitmap.width;
+        tela.height = bitmap.height;
+        tela.getContext("2d")!.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        return new Promise<Blob>((ok, falha) => tela.toBlob(b => b ? ok(b) : falha(), "image/png"));
+      })();
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      marcar(imagem, true);
+    } catch { setErro("Não foi possível copiar a imagem."); }
+  }
   const operacao = useRef(false);
   const [erro, setErro] = useState("");
   const [status, setStatus] = useState("");
@@ -61,6 +83,7 @@ export function ImagensDeBranding({ geradas, profileId, modos, identidade, logoA
         ? await api.enviarImagemBranding(profileId, imagem, arquivo)
         : await api.gerarImagemBranding(profileId, imagem, identidade);
       setVersoes((anteriores) => ({ ...anteriores, [imagem]: { ...anteriores[imagem], [modo]: versao } }));
+      if (pronta && modo !== modos?.[imagem]) onModo(imagem, modo);
       setStatus(`${rotulo}: imagem salva.`);
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : "Não consegui preparar a imagem.");
@@ -87,12 +110,13 @@ export function ImagensDeBranding({ geradas, profileId, modos, identidade, logoA
             <div key={imagem} className="min-w-0 space-y-3 rounded-[15px] border border-border bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-medium text-slate-200">{rotulo}</span>
-                <select className="input h-8 w-auto py-1 text-xs" aria-label={`Modo de ${rotulo}`}
+                {pronta ? <BotaoDeCopia rotulo={`Copiar ${rotulo}`} disabled={!previa} copiado={copiada === imagem}
+                  onClick={() => previa && void copiar(imagem, previa)} /> : <select className="input h-8 w-auto py-1 text-xs" aria-label={`Modo de ${rotulo}`}
                   disabled={ocupado !== null} value={modo}
                   onChange={(evento) => onModo(imagem, evento.target.value === "manual" ? "manual" : "auto")}>
                   <option value="auto">Automático</option>
                   <option value="manual">Manual</option>
-                </select>
+                </select>}
               </div>
               {previa && <img className="max-h-44 w-full rounded-md bg-surface-2 object-contain" src={previa}
                 referrerPolicy="no-referrer" alt={rotulo} />}
@@ -104,17 +128,18 @@ export function ImagensDeBranding({ geradas, profileId, modos, identidade, logoA
                   </button>
                 </div>
               )}
-              {modo === "manual" ? (
+              {(pronta || modo === "manual") && (
                 <input type="file" aria-label={`Enviar imagem: ${rotulo}`} accept={aceitos} disabled={ocupado !== null}
                   className="block w-full text-xs text-slate-300 file:mr-2 file:rounded file:border-0 file:bg-slate-800 file:px-2 file:py-1.5 file:text-slate-200"
                   onChange={(evento) => {
                     const arquivo = evento.currentTarget.files?.[0];
                     evento.currentTarget.value = "";
-                    if (arquivo) void atualizar(imagem, modo, rotulo, arquivo);
+                    if (arquivo) void atualizar(imagem, "manual", rotulo, arquivo);
                   }} />
-              ) : (
+              )}
+              {(pronta || modo === "auto") && (
                 <button type="button" className="btn-secondary" aria-label={`Gerar ${rotulo}`}
-                  disabled={!podeGerar || ocupado !== null} onClick={() => void atualizar(imagem, modo, rotulo)}>
+                  disabled={!podeGerar || ocupado !== null} onClick={() => void atualizar(imagem, "auto", rotulo)}>
                   {ocupado === imagem ? "Gerando…" : "Gerar imagem"}
                 </button>
               )}

@@ -1,3 +1,4 @@
+import { CatalogoGerado } from "./DadosGerados";
 import { EditorDeProduto } from "./EditorDeProduto";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -20,6 +21,7 @@ const produtosPadrao: StoreProduct[] = [
 type DadosProdutos = Pick<StoreInfo, "use_default_products" | "product_catalog" | "product_types" | "products">;
 
 interface Props {
+  pronta?: boolean;
   gerados?: StoreProduct[];
   titulos?: string[];
   dados?: DadosProdutos | null;
@@ -28,7 +30,7 @@ interface Props {
   onChange: (alteracao: DadosProdutos) => void;
 }
 
-export function ProdutosDaLoja({ gerados, titulos, dados, disabled, moeda, onChange }: Props) {
+export function ProdutosDaLoja({ pronta, gerados, titulos, dados, disabled, moeda, onChange }: Props) {
   const [adicionar, setAdicionar] = useState<"menu" | "tipo" | null>(null);
   const [nomeTipo, setNomeTipo] = useState("");
   const [sync, setSync] = useState(false);
@@ -42,6 +44,11 @@ export function ProdutosDaLoja({ gerados, titulos, dados, disabled, moeda, onCha
     const inicio = posicao;
     posicao += item.quantity ?? 0;
     return titulos?.slice(inicio, posicao) ?? [];
+  });
+  const exibidos = itens.flatMap((item, i) => {
+    const lista = nomes[i] ?? [];
+    if (item.name || editados.has(item.id) || !lista.length || lista.length !== item.quantity) return [item];
+    return lista.map((name, n) => ({ ...item, name, quantity: 1, id: lista.length === 1 ? item.id : `${item.id}-${n}` }));
   });
   const tiposExtras = dados?.product_types ?? [];
   const formatar = /^[A-Z]{3}$/.test(moeda)
@@ -83,6 +90,10 @@ export function ProdutosDaLoja({ gerados, titulos, dados, disabled, moeda, onCha
             Padrão
           </label>
         </div>
+        {pronta ? <CatalogoGerado moeda={moeda} itens={exibidos} alterar={product_catalog => {
+          setEditados(new Set(product_catalog.map(p => p.id)));
+          onChange({ use_default_products: false, product_catalog });
+        }} /> :
         <div className="lista-catalogo">
           <table aria-label="Produtos da loja" data-padrao={padrao} className="w-full text-left tabular-nums">
             <thead>
@@ -158,8 +169,8 @@ export function ProdutosDaLoja({ gerados, titulos, dados, disabled, moeda, onCha
               product_catalog: itens.map(item => item.id === novo.id ? novo : item),
             })} />}
           {!itens.length && <p className="px-2.5 py-3 text-sm text-gray-400">Nenhum produto adicionado.</p>}
-        </div>
-        {!padrao && (
+        </div>}
+        {(!padrao || pronta) && (
           <div className="mt-3 space-y-2">
             <button type="button" className="btn-secondary inline-flex items-center gap-2" aria-expanded={adicionar !== null}
               onClick={() => setAdicionar(adicionar ? null : "menu")}>
@@ -169,7 +180,7 @@ export function ProdutosDaLoja({ gerados, titulos, dados, disabled, moeda, onCha
             {adicionar === "menu" && (
               <div data-expansao="" className="flex flex-wrap gap-2">
                 <button type="button" className="btn-secondary" onClick={() => {
-                  onChange({ product_catalog: [...itens, { id: crypto.randomUUID(), name: "", kind: "guide", price: "", quantity: 1 }] });
+                  onChange({ use_default_products: false, product_catalog: [...(pronta ? exibidos : itens), { id: crypto.randomUUID(), name: "", kind: "guide", price: "", quantity: 1 }] });
                   setAdicionar(null);
                 }}>
                   Adicionar produto

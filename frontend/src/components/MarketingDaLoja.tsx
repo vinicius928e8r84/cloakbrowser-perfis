@@ -1,8 +1,10 @@
+import { Dado, PlanoGerado } from "./DadosGerados";
 import { storeMarketingFields, type DadosUsuario, type StoreInfo } from "../lib/api";
 
-type DadosMarketing = Pick<StoreInfo, "brand" | "random_brand" | "branding" | "use_store_marketing" | "marketing_channels">;
+type DadosMarketing = Pick<StoreInfo, "brand" | "random_brand" | "branding" | "marketing" | "use_store_marketing" | "marketing_channels">;
 
 interface Props {
+  pronta?: boolean;
   posts?: import("../lib/useLojaGerada").Post[];
   dados?: DadosMarketing | null;
   conta: DadosUsuario;
@@ -12,7 +14,7 @@ interface Props {
 
 const variavel = "nomedamarca";
 
-export function MarketingDaLoja({ posts, dados, conta, usarPerfil, onChange }: Props) {
+export function MarketingDaLoja({ pronta, posts, dados, conta, usarPerfil, onChange }: Props) {
   const numeroPerfil = conta.number?.trim() ?? "";
   const endereco = conta.address?.trim() ? [conta.address, conta.address_complement, conta.city,
     conta.address_region, conta.postal_code, conta.address_country].map(parte => parte?.trim()).filter(Boolean).join(", ") : "";
@@ -49,6 +51,13 @@ export function MarketingDaLoja({ posts, dados, conta, usarPerfil, onChange }: P
           const resolver = (valor: string) => usaMarca && rotuloMarca
             ? valor.replaceAll(/nomedamarca/gi, rotuloMarca) : valor;
           const resolvido = resolver(editavel);
+          if (pronta) return <Dado key={campo} rotulo={rotulo} type={tipo === "number" ? "text" : tipo}
+            pattern={campo === "delivery_hours" ? "[1-9][0-9]{0,3}" : undefined}
+            valor={bloqueado ? resolver(padrao) : resolvido} placeholder={herdado}
+            mudar={valor => onChange({
+              ...(bloqueado ? { use_store_marketing: false } : {}),
+              marketing_channels: { ...dados?.marketing_channels, ...(bloqueado ? automatizados : {}), [campo]: valor },
+            })} />;
           return (
             <div key={campo} className="min-w-0">
               <label className="block">
@@ -75,15 +84,7 @@ export function MarketingDaLoja({ posts, dados, conta, usarPerfil, onChange }: P
       {!usarDadosDaLoja && (
         <p className="mt-3 text-xs text-gray-400">Use <code>{variavel}</code> no domínio ou no e-mail para inserir o nome da marca.</p>
       )}
-      {!!posts?.length && <section className="mt-4 space-y-3 break-words">
-        <h3 className="font-semibold">Plano de redes sociais</h3>
-        {posts.map((post, i) => <details className="rounded-lg border border-border p-3" key={i}>
-          <summary className="cursor-pointer">{post.titulo}</summary>
-          <p className="my-2 whitespace-pre-line">{post.legenda}</p>
-          <p>{post.hashtags.join(" ")}</p>
-          <p className="mt-2 text-sm">Imagem: {post.imagem}</p>
-        </details>)}
-      </section>}
+      {!!posts?.length && <PlanoGerado posts={posts} salvo={dados?.marketing} alterar={marketing => onChange({ marketing })} />}
     </fieldset>
   );
 }

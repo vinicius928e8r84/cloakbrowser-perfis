@@ -48,7 +48,7 @@ export function useLojaGerada(id: string | undefined, status: GeracaoLoja | null
   const [atual, definir] = useState<{ chave: string; loja: Loja }>();
   const nome = status?.marca;
   const handles = status?.produtos?.length ? JSON.stringify(status.produtos.map(p => p.handle)) : "";
-  const chave = status && !status.desatualizada && (status.etapa === "ready" || status.pacote && status.etapa === "error")
+  const chave = status && (status.etapa === "ready" || status.pacote && status.etapa === "error")
     ? JSON.stringify([id, status.versao, nome, handles]) : "";
   useEffect(() => {
     if (!chave || !id || !nome) return;
