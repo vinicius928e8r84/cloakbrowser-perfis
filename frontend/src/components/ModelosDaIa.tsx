@@ -49,11 +49,10 @@ export function ModelosDaIa() {
           return <div key={funcao.id} className="ui-linha ui-modelo">
             <label className="min-w-0 flex-1" htmlFor={"modelo-" + funcao.id}>
               {funcao.nome}
-              {funcao.id === "aquecimento" && <small>Interesses e cidade do perfil</small>}
             </label>
             <select id={`modelo-${funcao.id}`} className="input" value={funcao.selecionado ?? ""}
-              disabled={salvando !== null} onChange={(e) => void escolher(funcao, e.target.value)}>
-              {funcao.id !== "aquecimento" && <option value="">Escolher modelo</option>}
+              disabled={salvando !== null || funcao.opcoes.length === 0} onChange={(e) => void escolher(funcao, e.target.value)}>
+              {funcao.id !== "aquecimento" && <option value="">{funcao.opcoes.length ? "Escolher modelo" : "Nenhum modelo disponível"}</option>}
               {Object.entries(provedores).map(([id, nome]) => {
                 const opcoes = funcao.opcoes.filter((opcao) => opcao.provedor === id);
                 return opcoes.length > 0 && (

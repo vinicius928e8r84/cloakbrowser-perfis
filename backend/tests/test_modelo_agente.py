@@ -10,7 +10,7 @@ def test_agente_salva_modelo_sem_alterar_as_outras_funcoes(app_client, monkeypat
     def agente():
         return next(f for f in app_client.get("/api/modelos").json() if f["id"] == "agente")
 
-    assert agente()["nome"] == "Agente"
+    assert agente()["nome"] == "Cérebro"
     assert agente()["selecionado"] is None
     assert {o["id"] for o in agente()["opcoes"]} == set(modelos_da_ia.TEXTO)
     assert app_client.put("/api/modelos/agente", json={"modelo": "gpt-image-2.6-flare"}).status_code == 400

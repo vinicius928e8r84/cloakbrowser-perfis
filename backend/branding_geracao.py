@@ -10,7 +10,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
 
-from . import crm_identidade, gastos_de_api, gostos_ia, modelos_da_ia
+from . import crm_identidade, gastos_de_api, gostos_ia, modelos_da_ia, venice
 from .informacoes_usuario_routes import StoreBranding, conta_local
 
 router = APIRouter(prefix="/api/profiles")
@@ -43,26 +43,28 @@ def gerar_png(
     prompt: str, tamanho: str = "1024x1024", *,
     configuracao: tuple[str, str, str] | None = None, qualidade: str = "auto",
 ) -> tuple[bytes, str]:
-    chave, modelo, _ = configuracao or _configuracao("imagem")
+    chave, modelo, provedor = configuracao or _configuracao("imagem")
+    url = venice.BASE_URL + "/images/generations" if provedor == "venice" else IMAGENS_OPENAI
+    nome_provedor = "Venice" if provedor == "venice" else "OpenAI"
     try:
         with httpx.Client(timeout=180) as cliente:
             resposta = cliente.post(
-                IMAGENS_OPENAI,
+                url,
                 headers={"Authorization": f"Bearer {chave}"},
                 json={"model": modelo, "prompt": prompt, "n": 1, "size": tamanho, "output_format": "png", "quality": qualidade},
             )
             resposta.raise_for_status()
             dados = resposta.json()
-            gastos_de_api.registrar("openai", modelo, dados)
+            gastos_de_api.registrar(provedor, modelo, dados)
             imagem = base64.b64decode(dados["data"][0]["b64_json"], validate=True)
             if not imagem.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise ValueError
     except httpx.HTTPStatusError as erro:
-        raise HTTPException(502, f"A OpenAI retornou o código {erro.response.status_code}.") from None
+        raise HTTPException(502, f"A {nome_provedor} retornou o código {erro.response.status_code}.") from None
     except httpx.TimeoutException:
         raise HTTPException(504, "A geração da imagem demorou mais que o esperado.") from None
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, binascii.Error):
-        raise HTTPException(502, "Não consegui receber uma imagem PNG da OpenAI.") from None
+        raise HTTPException(502, f"Não consegui receber uma imagem PNG da {nome_provedor}.") from None
     return imagem, modelo
 
 

@@ -17,23 +17,24 @@ def modelo_da_api(modelo: str | None) -> str | None:
     return None
 
 
-def listar_modelos(chave: str) -> dict[str, str]:
+def listar_modelos(chave: str) -> dict[str, dict[str, str]]:
     resposta = httpx.get(
-        BASE_URL + "/models", params={"type": "text"},
+        BASE_URL + "/models", params={"type": "all"},
         headers={"Authorization": f"Bearer {chave}"}, timeout=8.0,
     )
     resposta.raise_for_status()
     dados = resposta.json()["data"]
     if not isinstance(dados, list):
         raise ValueError("Catálogo de modelos inválido.")
-    modelos = {}
+    modelos: dict[str, dict[str, str]] = {tipo: {} for tipo in ("text", "image", "video")}
     for item in dados:
-        if not isinstance(item, dict) or item.get("type") != "text" or not isinstance(item.get("id"), str):
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
             continue
+        tipo = item.get("type")
         id_modelo = PREFIXO + item["id"]
         spec = item.get("model_spec") or {}
-        if not modelo_da_api(id_modelo) or spec.get("offline"):
+        if tipo not in modelos or not modelo_da_api(id_modelo) or spec.get("offline"):
             continue
         nome = spec.get("name")
-        modelos[id_modelo] = nome if isinstance(nome, str) and nome.strip() else item["id"]
-    return dict(sorted(modelos.items(), key=lambda item: item[1].casefold()))
+        modelos[tipo][id_modelo] = nome if isinstance(nome, str) and nome.strip() else item["id"]
+    return {tipo: dict(sorted(itens.items(), key=lambda item: item[1].casefold())) for tipo, itens in modelos.items()}

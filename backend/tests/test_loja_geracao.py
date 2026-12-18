@@ -104,8 +104,8 @@ class GeracaoDeLojaTest(TestCase):
             patch.object(rotas.catalogo, "extras_de", return_value={PERFIL: {}}),
             patch.object(rotas, "carregar", return_value=dados),
             patch.object(rotas, "LojaShopify") as loja_shopify,
-            patch.object(rotas.modelos_da_ia, "chave_do_provedor", return_value="chave-ficticia"),
-            patch.object(rotas.modelos_da_ia, "escolhas", return_value={}),
+            patch.object(rotas.modelos_da_ia, "chave_do_provedor", side_effect=lambda origem: f"chave-{origem}"),
+            patch.object(rotas.modelos_da_ia, "escolhas", return_value={"imagem": "venice:gpt-image-2-5-flare"}),
             patch.object(info.gostos_ia, "responder", side_effect=responder),
             patch.object(rotas, "gerar_png", return_value=(PNG, "modelo-ficticio")) as imagens,
             patch.object(loja_vitrine, "carregar_limpador", return_value=lambda _: True),
@@ -148,6 +148,9 @@ class GeracaoDeLojaTest(TestCase):
             self.assertEqual(estado["shopify"], "pronto")
             self.assertEqual(len(estado["produtos"]), 8)
             self.assertEqual(imagens.call_count, 17)
+            self.assertEqual({c.kwargs["configuracao"] for c in imagens.call_args_list}, {
+                ("chave-venice", "gpt-image-2-5-flare", "venice"),
+            })
             self.assertEqual(cliente.post(rota).json()["etapa"], "ready")
             self.assertEqual(imagens.call_count, 17)
             self.assertNotIn("Dado privado", str(comandos))

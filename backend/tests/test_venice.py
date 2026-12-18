@@ -14,11 +14,11 @@ def test_catalogo_e_escolha_da_venice(app_client, monkeypatch):
 
     def catalogo(url, *, params, headers, timeout):
         assert url == venice.BASE_URL + "/models"
-        assert params == {"type": "text"}
+        assert params == {"type": "all"}
         assert headers == {"Authorization": f"Bearer {chave}"}
         return httpx.Response(200, request=httpx.Request("GET", url), json={"data": [
             {"id": "gpt-5.4", "type": "text", "model_spec": {"name": "GPT 5.4 via Venice"}},
-            {"id": "imagem", "type": "image"},
+            {"id": "imagem", "type": "inpaint"},
             {"id": "aposentado", "type": "text", "model_spec": {"offline": True}},
         ]})
 

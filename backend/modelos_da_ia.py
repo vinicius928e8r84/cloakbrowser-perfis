@@ -20,15 +20,13 @@ IMAGEM = ("gpt-image-2.6-flare", "gpt-image-2.6-sunburst")
 TEXTO = tuple(modelo for modelo in CATALOGO if modelo not in IMAGEM)
 
 FUNCOES = {
-    "aquecimento": ("Análise para aquecimento", TEXTO),
-    "respostas": ("Textos da loja", TEXTO),
-    "imagem": ("Geração de imagem", IMAGEM),
-    "agente": ("Agente", TEXTO),
+    "agente": ("Cérebro", TEXTO, "text"),
+    "aquecimento": ("Aquecimento", TEXTO, "text"),
+    "respostas": ("Copys", TEXTO, "text"),
+    "imagem": ("Imagem", IMAGEM, "image"),
+    "video": ("Vídeo", (), "video"),
+    "arquivos": ("Arquivos", (), None),
 }
-
-
-def aceita_venice(funcao: str) -> bool:
-    return funcao in ("aquecimento", "respostas", "agente")
 
 
 def destino(modelo: str) -> tuple[str, str]:
@@ -42,9 +40,9 @@ def escolhas(settings: dict | None = None) -> dict:
     dados = (settings if settings is not None else settings_store.load_settings()).get("modelos_ia", {})
     dados = dados if isinstance(dados, dict) else {}
     resultado = {}
-    for funcao, (_, permitidos) in FUNCOES.items():
+    for funcao, (_, permitidos, tipo_venice) in FUNCOES.items():
         modelo = dados.get(funcao)
-        aceito = modelo in permitidos or (aceita_venice(funcao) and venice.modelo_da_api(modelo) is not None)
+        aceito = modelo in permitidos or (tipo_venice and venice.modelo_da_api(modelo) is not None)
         resultado[funcao] = modelo if aceito else PADRAO if funcao == "aquecimento" else None
     return resultado
 

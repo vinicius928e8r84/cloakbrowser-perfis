@@ -65,7 +65,7 @@ class EscolhaDeModelo(BaseModel):
     modelo: str | None
 
 
-def _catalogo_venice() -> dict[str, str]:
+def _catalogo_venice() -> dict[str, dict[str, str]]:
     chave = modelos_da_ia.chave_do_provedor("venice")
     if not chave:
         return {}
@@ -75,16 +75,15 @@ def _catalogo_venice() -> dict[str, str]:
         raise HTTPException(502, "Não consegui consultar os modelos da Venice. Confira a chave em APIs.") from None
 
 
-def _opcoes(funcao: str, permitidos: tuple, selecionado: str | None, catalogo_venice: dict[str, str]) -> list[dict]:
+def _opcoes(permitidos: tuple, selecionado: str | None, catalogo_venice: dict[str, str]) -> list[dict]:
     opcoes = [
         {"id": modelo, "provedor": modelos_da_ia.CATALOGO[modelo][0], "nome": modelos_da_ia.CATALOGO[modelo][1]}
         for modelo in permitidos
     ]
-    if modelos_da_ia.aceita_venice(funcao):
-        opcoes.extend({"id": modelo, "provedor": "venice", "nome": nome} for modelo, nome in catalogo_venice.items())
-        id_venice = venice.modelo_da_api(selecionado)
-        if id_venice and selecionado not in catalogo_venice:
-            opcoes.append({"id": selecionado, "provedor": "venice", "nome": id_venice + " (fora do catálogo)"})
+    opcoes.extend({"id": modelo, "provedor": "venice", "nome": nome} for modelo, nome in catalogo_venice.items())
+    id_venice = venice.modelo_da_api(selecionado)
+    if id_venice and selecionado not in catalogo_venice:
+        opcoes.append({"id": selecionado, "provedor": "venice", "nome": id_venice + " (fora do catálogo)"})
     return opcoes
 
 
@@ -102,10 +101,10 @@ def listar_modelos():
             "id": funcao,
             "nome": nome,
             "selecionado": escolhas[funcao],
-            "opcoes": _opcoes(funcao, permitidos, escolhas[funcao], catalogo_venice),
-            **({"aviso": aviso} if aviso and modelos_da_ia.aceita_venice(funcao) else {}),
+            "opcoes": _opcoes(permitidos, escolhas[funcao], catalogo_venice.get(tipo_venice, {})),
+            **({"aviso": aviso} if aviso and tipo_venice else {}),
         }
-        for funcao, (nome, permitidos) in modelos_da_ia.FUNCOES.items()
+        for funcao, (nome, permitidos, tipo_venice) in modelos_da_ia.FUNCOES.items()
     ]
 
 
@@ -113,9 +112,10 @@ def listar_modelos():
 async def escolher_modelo(funcao: str, pedido: EscolhaDeModelo):
     if funcao not in modelos_da_ia.FUNCOES:
         raise HTTPException(404, "Função desconhecida.")
-    if pedido.modelo is not None and pedido.modelo not in modelos_da_ia.FUNCOES[funcao][1]:
-        if not (modelos_da_ia.aceita_venice(funcao) and venice.modelo_da_api(pedido.modelo)
-                and pedido.modelo in await asyncio.to_thread(_catalogo_venice)):
+    _, permitidos, tipo_venice = modelos_da_ia.FUNCOES[funcao]
+    if pedido.modelo is not None and pedido.modelo not in permitidos:
+        if not (tipo_venice and venice.modelo_da_api(pedido.modelo)
+                and pedido.modelo in (await asyncio.to_thread(_catalogo_venice)).get(tipo_venice, {})):
             raise HTTPException(400, "Este modelo não está disponível para a função.")
     dados = settings_store.load_settings()
     escolhas = modelos_da_ia.escolhas(dados)
