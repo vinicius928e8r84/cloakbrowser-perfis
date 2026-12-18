@@ -3,7 +3,8 @@ import { useLojaGerada } from "../lib/useLojaGerada";
 import { Dado, MarcaGerada } from "./DadosGerados";
 import { Segmentado } from "./Segmentado";
 import { ChevronRight } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { pendenciasLoja, type Pendencia } from "../lib/pendenciasLoja";
+import { useEffect, useId, useState, useRef } from "react";
 import { camposGeraveisBranding, storeInfoFields, userInfoFields, type DadosUsuario, type EstiloDeLoja, type GeracaoLoja, type ImagemBranding, type StoreGeneration } from "../lib/api";
 import { idiomasLoja, moedasLoja, opcoesFuso } from "../lib/catalogoLoja";
 import { OpcoesSeletorLoja, PainelSeletorLoja } from "./SeletorLoja";
@@ -87,6 +88,16 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
   const comResumo = aba === "Conta" || aba === "Marca";
   const info = config.store_info;
   const gerada = useLojaGerada(profileId, geracao);
+  const editor = useRef<HTMLFieldSetElement>(null);
+  const pendencias = pendenciasLoja(geracao?.erro, info);
+  const [destino, irPara] = useState<Pendencia>();
+  useEffect(() => {
+    if (!destino || aba !== "Marketing") return;
+    const campo = editor.current?.querySelector<HTMLInputElement>(`[data-pendencia="${destino.campo}"]`);
+    campo?.focus({ preventScroll: true });
+    campo?.scrollIntoView?.({ block: "center" });
+    irPara(undefined);
+  }, [destino, aba]);
   const pronta = fluxoGerado(geracao);
   const [fusos] = useState(opcoesFuso);
   const fluxoAtual = config.platform === "shopify" && config.category === "info" && config.format === "checkout";
@@ -138,6 +149,11 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
   }
 
   function atualizarLoja(novo: StoreGeneration) {
+    if (fluxoAtual && pendencias?.[0]) {
+      setAba("Marketing");
+      irPara(pendencias[0]);
+      return;
+    }
     if (!pronta || !gerada.marca || !fluxoAtual) return onGerar(novo);
     const dados = { ...novo.store_info };
     if ((dados.random_brand ?? !dados.brand?.trim()) && gerada.marca.generated_brand) {
@@ -157,7 +173,7 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
   }
 
   return (
-    <fieldset disabled={bloqueado} className="editor-loja min-w-0">
+    <fieldset ref={editor} disabled={bloqueado} className="editor-loja min-w-0">
       <div className="acoes-editor-loja" role="group" aria-label="Ações da loja">
       <Segmentado rotulo="Seções da loja" className="abas-loja" itens={abas} valor={aba} alterar={setAba}
         desativado={item => !fluxoAtual && item !== "Conta"} />
@@ -168,6 +184,8 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
       <fieldset disabled={disabled} className="min-w-0 contents">
       <div className={fluxoAtual && comResumo ? "divisao-painel" : ""}>
         <div className="conteudo-editor-loja min-w-0">
+      {geracao?.etapa === "error" && pendencias && fluxoAtual && <ResultadoDaLoja result={geracao} pendencias={pendencias}
+        corrigir={item => { setAba("Marketing"); irPara(item); }} />}
       <div hidden={aba !== "Conta" && fluxoAtual} className="conta-editor-loja">
           <fieldset className={fluxoAtual ? "bloco-painel space-y-3" : ""}>
             {fluxoAtual && <legend className="px-1 text-sm font-semibold text-slate-200">Informações de conta</legend>}
@@ -339,14 +357,14 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
         </div>
       )}
       {fluxoAtual && aba === "Marketing" && (
-        <MarketingDaLoja pronta={pronta} posts={gerada.posts} dados={{ ...info, branding: marca }} conta={usarPerfil ? perfil : (config.manual_info ?? {})} usarPerfil={usarPerfil}
+        <MarketingDaLoja pendencias={pendencias} pronta={pronta} posts={gerada.posts} dados={{ ...info, branding: marca }} conta={usarPerfil ? perfil : (config.manual_info ?? {})} usarPerfil={usarPerfil}
           onChange={(alteracao) => onChange({
             ...config,
             store_info: { ...config.store_info, ...alteracao },
           })} />
       )}
       {!fluxoAtual && <p className="text-sm text-slate-400">Combinação reservada para uma etapa futura.</p>}
-      {geracao?.etapa === "error" && <ResultadoDaLoja result={geracao} />}
+      {geracao?.etapa === "error" && (!pendencias || !fluxoAtual) && <ResultadoDaLoja result={geracao} />}
         </div>
         {fluxoAtual && comResumo && <aside className="grid min-w-0 content-start gap-4">
           <VerificacaoDaLoja info={info} onChange={verification => onChange({

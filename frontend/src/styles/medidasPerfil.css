@@ -207,6 +207,13 @@
   width: auto;
 }
 
+.profile-edit-form .editor-loja input.input[data-pendencia][aria-invalid=true] {
+  border-color: #f87171;
+  outline: 2px solid #f87171;
+  outline-offset: 1px;
+  background-color: color-mix(in srgb, #ef4444 10%, var(--ui-neutro));
+}
+
 .profile-edit-form .imagens-editor-loja {
   clear: both;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));

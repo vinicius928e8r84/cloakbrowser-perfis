@@ -49,6 +49,38 @@ afterEach(() => {
 });
 
 describe("Ação da loja gerada", () => {
+  it("leva ao prazo de entrega, mantém o erro até receber horas válidas e permite atualizar", async () => {
+    const gerar = vi.fn();
+    render(<Editor aoGerar={gerar} geracao={{ ...pronta, etapa: "error", publicando: true, pacote: true,
+      erro: "Dados necessários para publicar: prazo de entrega. Confira Conta e Marketing." }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Preencher prazo de entrega" }));
+    const prazo = await screen.findByLabelText("Prazo de entrega digital (horas)");
+    expect(prazo).toHaveFocus();
+    expect(prazo).toHaveAttribute("aria-invalid", "true");
+    expect(prazo).toHaveAccessibleDescription(/1 a 9999/);
+    fireEvent.change(prazo, { target: { value: "0" } });
+    expect(prazo).toHaveAttribute("aria-invalid", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Atualizar loja" }));
+    expect(gerar).not.toHaveBeenCalled();
+    expect(prazo).toHaveFocus();
+    fireEvent.change(prazo, { target: { value: "24" } });
+    expect(prazo).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText("Preencher prazo de entrega")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Atualizar loja" }));
+    expect(gerar.mock.calls[0]?.[0].store_info.marketing_channels.delivery_hours).toBe("24");
+  });
+
+  it("aponta cada pendência e permite voltar ao campo na mesma aba", async () => {
+    render(<Editor geracao={{ ...pronta, etapa: "error", publicando: true, pacote: true,
+      erro: "Dados necessários para publicar: endereço, telefone, e-mail. Confira Conta e Marketing." }} />);
+    for (const [nome, rotulo] of [["telefone", "Telefone público de suporte"], ["endereço", "Endereço comercial público completo"], ["e-mail", "E-mail"]] as const) {
+      fireEvent.click(screen.getByRole("button", { name: `Preencher ${nome}` }));
+      const campo = await screen.findByLabelText(rotulo);
+      expect(campo).toHaveFocus();
+      expect(campo).toBeEnabled();
+      expect(campo).toHaveAttribute("aria-invalid", "true");
+    }
+  });
   it("só libera a publicação após retomar e concluir a criação", async () => {
     const gerar = vi.fn();
     const loja = { ...pronta, versao: "v1", pacote: true };

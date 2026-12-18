@@ -1,3 +1,5 @@
+import { useId } from "react";
+import type { Pendencia } from "../lib/pendenciasLoja";
 import { Dado, PlanoGerado } from "./DadosGerados";
 import { storeMarketingFields, type DadosUsuario, type StoreInfo } from "../lib/api";
 
@@ -5,6 +7,7 @@ type DadosMarketing = Pick<StoreInfo, "brand" | "random_brand" | "branding" | "m
 
 interface Props {
   pronta?: boolean;
+  pendencias?: Pendencia[] | null;
   posts?: import("../lib/useLojaGerada").Post[];
   dados?: DadosMarketing | null;
   conta: DadosUsuario;
@@ -14,7 +17,8 @@ interface Props {
 
 const variavel = "nomedamarca";
 
-export function MarketingDaLoja({ pronta, posts, dados, conta, usarPerfil, onChange }: Props) {
+export function MarketingDaLoja({ pronta, pendencias, posts, dados, conta, usarPerfil, onChange }: Props) {
+  const prefixo = useId();
   const numeroPerfil = conta.number?.trim() ?? "";
   const endereco = conta.address?.trim() ? [conta.address, conta.address_complement, conta.city,
     conta.address_region, conta.postal_code, conta.address_country].map(parte => parte?.trim()).filter(Boolean).join(", ") : "";
@@ -51,13 +55,19 @@ export function MarketingDaLoja({ pronta, posts, dados, conta, usarPerfil, onCha
           const resolver = (valor: string) => usaMarca && rotuloMarca
             ? valor.replaceAll(/nomedamarca/gi, rotuloMarca) : valor;
           const resolvido = resolver(editavel);
-          if (pronta) return <Dado key={campo} rotulo={rotulo} type={tipo === "number" ? "text" : tipo}
+          const erro = pendencias?.find(p => p.campo === campo);
+          const aviso = `${prefixo}-${campo}`;
+          if (pronta || pendencias) return <div key={campo} className="min-w-0">
+            <Dado rotulo={rotulo} type={tipo === "number" ? "text" : tipo}
+            data-pendencia={campo} aria-invalid={erro ? true : undefined} aria-describedby={erro ? aviso : undefined}
             pattern={campo === "delivery_hours" ? "[1-9][0-9]{0,3}" : undefined}
             valor={bloqueado ? resolver(padrao) : resolvido} placeholder={herdado}
             mudar={valor => onChange({
               ...(bloqueado ? { use_store_marketing: false } : {}),
               marketing_channels: { ...dados?.marketing_channels, ...(bloqueado ? automatizados : {}), [campo]: valor },
-            })} />;
+            })} />
+            {erro && <p className="mt-1 text-sm text-red-400" id={aviso}>{erro.dica}</p>}
+          </div>;
           return (
             <div key={campo} className="min-w-0">
               <label className="block">
