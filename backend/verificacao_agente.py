@@ -18,10 +18,17 @@ async def conferir(pagina, site, rotulo, papel):
             return 'origem_divergente'
     except ValueError:
         raise HTTPException(422, 'Origem inválida.')
+    endereco = pagina.url
     alvo = pagina.get_by_role(papel, name=rotulo, exact=True)
     quantidade = await alvo.count()
     if quantidade != 1:
         return 'ambiguo' if quantidade else 'ausente'
-    if not await alvo.is_visible() or origem(pagina.url) != esperado:
+    try:
+        visivel = await alvo.is_visible()
+        if origem(pagina.url) != esperado:
+            return 'origem_divergente'
+    except ValueError:
+        return 'origem_divergente'
+    if not visivel or pagina.url != endereco:
         return 'nao_confirmado'
     return 'visivel'
