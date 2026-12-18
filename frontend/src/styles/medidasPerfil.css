@@ -207,6 +207,10 @@
   width: auto;
 }
 
+.profile-edit-form .imagens-editor-loja {
+  clear: both;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
+}
 .profile-edit-form .imagens-editor-loja > div {
   display: flex;
   flex-direction: column;
