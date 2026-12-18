@@ -2,7 +2,9 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import execucoes_agente
 
 from . import acesso_perfis, crm_identidade, database, processos_perfil
 from .cloud_perfis import Editavel, Perfil
@@ -44,6 +46,33 @@ def consultar(profile_id: UUID, request: Request):
 def atualizar(profile_id: UUID, pedido: Atualizacao, request: Request):
     pessoa = _local(str(profile_id), request, editar=True)
     return _atualizar(str(profile_id), pedido, pessoa["id"])
+
+
+class RegistroExecucao(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    versao: int = Field(ge=1)
+    etapas: list[str] = Field(min_length=1, max_length=64)
+    revisao: int = Field(ge=0)
+    etapa: str | None = None
+    estado: Literal['em_andamento', 'aguardando', 'nao_confirmado', 'confirmado'] | None = None
+
+
+@router.get('/api/profiles/{profile_id}/execucoes/{execucao}')
+def progresso(profile_id: UUID, execucao: UUID, request: Request):
+    _local(str(profile_id), request)
+    dados = execucoes_agente.consultar(profile_id, execucao)
+    if not dados:
+        raise HTTPException(404, 'Execução não encontrada.')
+    return dados
+
+
+@router.put('/api/profiles/{profile_id}/execucoes/{execucao}')
+def registrar_progresso(profile_id: UUID, execucao: UUID, pedido: RegistroExecucao, request: Request):
+    _local(str(profile_id), request, editar=True)
+    try:
+        return execucoes_agente.registrar(profile_id, execucao, **pedido.model_dump())
+    except ValueError as erro:
+        raise HTTPException(409, str(erro)) from erro
 
 
 @router.get("/cloud-api/v1/perfis/{id}/processos")
