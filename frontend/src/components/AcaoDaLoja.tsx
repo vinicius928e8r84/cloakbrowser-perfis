@@ -125,7 +125,7 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizar
           <Store size={16} aria-hidden="true" />{publicada ? "Loja publicada" : gerando || enviando ? "Publicando loja…" : falhaPublicacao ? "Retomar publicação" : "Publicar loja"}
         </button>}
       {falha && <p role="alert">{falha}</p>}
-      {!publicando && !pausada && (!falhaPublicacao || desatualizada) && <button type="button" className="btn-secondary" disabled={!fluxoAtual || gerando || cadastrada || enviando || operando}
+      {!gerando && !pausada && (!falhaPublicacao || desatualizada) && <button type="button" className="btn-secondary" disabled={!fluxoAtual || cadastrada || enviando || operando}
         title={comErro ? "Tentar novamente" : undefined}
         onClick={acionar}>
         {cadastrada ? <Check size={16} aria-hidden="true" />

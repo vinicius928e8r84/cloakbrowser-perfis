@@ -59,7 +59,9 @@ describe("Ação da loja gerada", () => {
     expect(gerar).toHaveBeenCalledOnce();
 
     rerender(<Editor geracao={{ ...loja, etapa: "running" }} />);
-    expect(screen.getByRole("button", { name: "Criando loja" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Criando loja" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Apagar geração" })).toBeEnabled();
     expect(screen.getByText("Em andamento")).toBeVisible();
     expect(screen.queryByText("Publicar loja")).toBeNull();
 
