@@ -10,6 +10,7 @@ import type { ItemDoLote } from "../lib/loteApi";
 import { SettingsPanel, type SettingsPanelProps } from "./SettingsPanel";
 import { ListaDeGrupos, SeletorDeGrupos } from "./SeletorDeGrupos";
 import { PaginaDoPerfil } from "./PaginaDoPerfil";
+import { CentralAgentes } from './CentralAgentes';
 import { ListaDaHome } from "./ListaDaHome";
 import { ConteudoDaSecao } from "./ConteudoDaSecao";
 import { BarraSuperior } from "./BarraSuperior";
@@ -292,6 +293,8 @@ export function HomePerfis(props: HomePerfisProps) {
               podeCriarTarefa={podeCriarTarefa} gruposGerenciados={gruposGerenciados} />
           ) : null}
 
+          {!props.ajustes && !props.detalhe && !props.editor && !trash && section === 'Overview' &&
+            <CentralAgentes perfis={visible.filter(p => local.permissoesDosPerfis?.[p.id]?.usar !== false)} observar={props.onView} />}
           {!props.detalhe && !props.editor && section === "Overview" && (
             <ListaDaHome
               acoes={props} lista={lista} local={local} group={group} subdivision={subdivision} gruposAtivos={gruposAtivos}
