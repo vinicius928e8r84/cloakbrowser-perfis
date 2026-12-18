@@ -236,7 +236,7 @@ def falta_do_registro_reconferido(pr):
 
 
 def ler_os_testes(cliente, pr):
-    citados = ci_exigido.arquivos_de_teste_citados(registro_que_vale(pr))
+    citados = ci_exigido.arquivos_de_teste_citados(registro_que_vale(pr)) if pr.registros else []
     pr.testes_lidos = {arquivo: cliente.texto_do_arquivo(arquivo, pr.head) for arquivo in citados}
 
 

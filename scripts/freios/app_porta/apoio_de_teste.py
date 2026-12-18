@@ -160,6 +160,9 @@ class GitHubDeMentira(ThreadingHTTPServer):
             (rf"/repos/{REPO}/pulls/(\d+)", ("GET", rota_pr)),
             (rf"/repos/{REPO}/pulls/(\d+)/(reviews|files)", ("GET", rota_vazia)),
             (rf"/repos/{REPO}/issues/(\d+)/comments", ("GET", rota_comentarios)),
+            (rf"/repos/{REPO}/compare/.+", ("GET", rota_comparacao)),
+            (rf"/repos/{REPO}/pulls/(\d+)/commits", ("GET", rota_commits_da_pr)),
+            (rf"/repos/{REPO}/contents/.+", ("GET", rota_arquivo)),
             (rf"/repos/{REPO}/commits/([^/]+)/check-runs", ("GET", rota_corridas)),
             (rf"/repos/{REPO}/check-runs", ("POST", rota_criar)),
             (rf"/repos/{REPO}/check-runs/(\d+)", ("PATCH", rota_atualizar)),
@@ -221,6 +224,25 @@ def rota_vazia(h, achado, consulta, corpo, quem, permissoes):
     if achado.group(2) == "reviews":
         return h.enviar(200, h.server.comentarios.get(("reviews", int(achado.group(1))), []))
     h.enviar(200, h.server.comentarios.get(("files", int(achado.group(1))), []))
+
+
+def rota_comparacao(h, achado, consulta, corpo, quem, permissoes):
+    if not exige(permissoes, "contents", "read"):
+        return h.enviar(403)
+    h.enviar(200, {"merge_base_commit": {"sha": "e" * 40}})
+
+
+def rota_commits_da_pr(h, achado, consulta, corpo, quem, permissoes):
+    if not exige(permissoes, "pull_requests", "read"):
+        return h.enviar(403)
+    pr = h.server.prs.get(int(achado.group(1)))
+    h.enviar(200 if pr else 404, [{"sha": pr["head"]["sha"]}] if pr else None)
+
+
+def rota_arquivo(h, achado, consulta, corpo, quem, permissoes):
+    if not exige(permissoes, "contents", "read"):
+        return h.enviar(403)
+    h.enviar(404, {"message": "Not Found"})
 
 
 def rota_comentarios(h, achado, consulta, corpo, quem, permissoes):
