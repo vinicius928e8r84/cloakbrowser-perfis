@@ -128,12 +128,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
           {acompanhamento.erro && <p role="alert">{acompanhamento.erro}</p>}
           <div aria-label="Etapas de Shopify Checkout Info" className="grid gap-5">
             {processosShopify.map(([nome, fases]) => {
-              const etapas = fases.flatMap(([, chaves]) => folhasDasEtapas(chaves));
               return <section key={nome} aria-label={nome} className="processos-fases grid gap-5">
-                <div className="flex items-center justify-between gap-2">
-                  <h3>{nome}</h3>
-                  <span className="instrucao-anexos">{etapas.filter(chave => marcados[chave]).length} de {etapas.length} etapas</span>
-                </div>
                 {fases.map(([fase, chaves]) => {
                   const folhas = folhasDasEtapas(chaves);
                   return <SecaoDoProcesso key={fase} nome={fase} total={folhas.length}

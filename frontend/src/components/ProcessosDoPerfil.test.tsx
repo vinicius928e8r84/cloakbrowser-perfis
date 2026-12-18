@@ -122,13 +122,14 @@ describe("Shopify Checkout Info", () => {
     render(<ProcessosDoPerfil abrirShopify userInfo={dados} onChange={vi.fn()} />);
     const configurar = within(screen.getByRole("region", { name: "Configurar loja" }));
     const gerar = within(screen.getByRole("region", { name: "Gerar loja" }));
-    expect(configurar.getByText("0 de 22 etapas")).toBeTruthy();
-    expect(gerar.getByText("1 de 5 etapas")).toBeTruthy();
+    expect(configurar.queryByText("0 de 22 etapas")).toBeNull();
+    expect(gerar.queryByText("1 de 5 etapas")).toBeNull();
+    expect(gerar.getByRole("progressbar", { name: "Progresso de Políticas" }).getAttribute("value")).toBe("1");
     expect(configurar.getAllByRole("heading").map(h => h.textContent)).toEqual([
-      "Configurar loja", "Contas e segurança", "Configuração da loja", "Aplicativos",
+      "Contas e segurança", "Configuração da loja", "Aplicativos",
       "Checkout e pagamentos", "Domínio e comunicação", "Traqueamento",
     ]);
-    expect(gerar.getAllByRole("heading").map(h => h.textContent)).toEqual(["Gerar loja", "Marca e catálogo", "Políticas"]);
+    expect(gerar.getAllByRole("heading").map(h => h.textContent)).toEqual(["Marca e catálogo", "Políticas"]);
     expandirFases();
     expect(configurar.queryByRole("checkbox", { name: "Políticas" })).toBeNull();
     expect(gerar.getByRole("checkbox", { name: "Políticas", checked: true })).toBeTruthy();
