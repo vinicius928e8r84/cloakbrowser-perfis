@@ -60,7 +60,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
   const [enviando, setEnviando] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const lote = useLote();
-  const [painelDoLote, setPainelDoLote] = useState(false);
+  const [painelDoLote, setPainelDoLote] = useState<boolean | string>(false);
 
   const { confirmar, dialogo } = useConfirmacao();
   const handleQuit = useCallback(async () => {
@@ -290,6 +290,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
         {painelDoLote && lote.visivel && (
           <PainelDoLote
             estado={lote.estado}
+            destacar={typeof painelDoLote === "string" ? painelDoLote : undefined}
             onFechar={() => setPainelDoLote(false)}
             onPararDepois={lote.pararDepois}
             onPararAgora={lote.pararAgora}
@@ -309,6 +310,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
           nativo={systemStatus?.host_os === "macos" && ["127.0.0.1", "localhost", "[::1]"].includes(window.location.hostname)}
           profiles={profiles}
           lote={lote.paraALista}
+          abrirLoteDoPerfil={setPainelDoLote}
           notification={notice || error || launchError?.message || null}
           onNew={handleNew}
           onSettings={() => setSettingsOpen(true)}

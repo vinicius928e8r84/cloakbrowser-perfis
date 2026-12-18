@@ -9,6 +9,16 @@ import { ModalDoPainel } from "./ModalDoPainel";
 
 const estados = { pendente: "Pendente", aguardando: "Aguardando", em_andamento: "Fazendo", concluido: "Concluído", erro: "Erro" };
 
+export function HistoricoDaEtapa({ registro }: { registro?: import("../lib/processosDoPerfil").RegistroEtapa }) {
+  return <div className="corpo-modal max-h-[60vh] overflow-auto" role="log">
+    {registro?.logs?.length ? [...registro.logs].reverse().map((evento, i) =>
+      <div key={evento.data + i} className="py-2 break-words">
+        <small>{new Date(evento.data).toLocaleString("pt-BR")} · {origemDoLog(evento.origem)} · <span className="status-etapa" data-estado={evento.estado}>{estados[evento.estado]}</span></small>
+        <p>{evento.mensagem}</p>
+      </div>) : <p>{registro ? `${new Date(registro.atualizado_em).toLocaleString("pt-BR")} · ${origemDoLog(registro.origem)} · ${estados[registro.estado]}` : "Nenhum registro nesta etapa."}</p>}
+  </div>;
+}
+
 function origemDoLog(origem: string) {
   return origem === "api" ? "API" : origem === "manual" ? "Manual" : origem === "agente" ? "Agente" : origem;
 }
@@ -86,13 +96,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
           <button type="button" className={tema.botaoIcone} aria-label={`Acompanhar ${nome}`} onClick={() => verLogs(chave)}><Info size={16} /></button>
         </div>)}
       {logs && <ModalDoPainel title={`Logs · ${etapasCheckoutInfo.find(([id]) => id === logs)?.[1]}`} onClose={() => verLogs(undefined)}>
-        <div className="corpo-modal max-h-[60vh] overflow-auto" role="log">
-          {registroAberto?.logs?.length ? [...registroAberto.logs].reverse().map((evento, i) =>
-            <div key={evento.data + i} className="py-2 break-words">
-              <small>{new Date(evento.data).toLocaleString("pt-BR")} · {origemDoLog(evento.origem)} · <span className="status-etapa" data-estado={evento.estado}>{estados[evento.estado]}</span></small>
-              <p>{evento.mensagem}</p>
-            </div>) : <p>{registroAberto ? `${new Date(registroAberto.atualizado_em).toLocaleString("pt-BR")} · ${origemDoLog(registroAberto.origem)} · ${estados[registroAberto.estado]}` : "Nenhum registro nesta etapa."}</p>}
-        </div>
+        <HistoricoDaEtapa registro={registroAberto} />
       </ModalDoPainel>}
       <SecaoDoProcesso nome="Usuário" concluidos={concluidos} total={total} unidade="documentos"
         rotulo="documentos do usuário" progresso="Documentos informados">

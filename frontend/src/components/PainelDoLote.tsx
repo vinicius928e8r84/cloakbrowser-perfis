@@ -1,10 +1,11 @@
 import { ModalDoPainel } from "./ModalDoPainel";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { porcentagemDoLote, type EstadoDoLote, type ItemDoLote } from "../lib/loteApi";
 import { EstadoNaLista } from "./EstadoNaLista";
 
 interface PainelDoLoteProps {
   estado: EstadoDoLote;
+  destacar?: string;
   onFechar: () => void;
   onPararDepois: () => Promise<void>;
   onPararAgora: () => Promise<void>;
@@ -24,7 +25,7 @@ function andamentoDe(item: ItemDoLote): string | null {
 }
 
 export function PainelDoLote({
-  estado,
+  estado, destacar,
   onFechar,
   onPararDepois,
   onPararAgora,
@@ -33,6 +34,8 @@ export function PainelDoLote({
   onDispensar,
 }: PainelDoLoteProps) {
   const [aviso, setAviso] = useState<string | null>(null);
+  const alvo = useRef<HTMLLIElement>(null);
+  useEffect(() => { alvo.current?.scrollIntoView?.({ block: "center" }); }, [destacar]);
   const total = estado.total ?? estado.itens.length;
   const semResultado = estado.itens.filter((i) => SEM_RESULTADO.includes(i.estado));
 
@@ -80,7 +83,8 @@ export function PainelDoLote({
         )}
         <ul className="min-w-0 divide-y divide-border">
           {estado.itens.map((item) => (
-            <li key={item.perfil_id} className="linha-de-resultado min-w-0 py-2">
+            <li key={item.perfil_id} ref={item.perfil_id === destacar ? alvo : undefined}
+              aria-current={item.perfil_id === destacar || undefined} className="linha-de-resultado min-w-0 py-2 aria-current:bg-blue-500/15">
               <div className="flex items-center gap-2">
                 <span className="min-w-0 truncate text-sm">{item.nome}</span>
                 <EstadoNaLista item={item} />

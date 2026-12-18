@@ -7,7 +7,7 @@ const titulos = { perfil: "Perfil", conexao: "Conexão", tag: "Tag", descricao: 
 type Campo = keyof typeof titulos;
 export const campos = Object.keys(titulos) as Campo[];
 const medidas = { perfil: "minmax(160px,1.55fr)", conexao: "minmax(150px,1.2fr)", tag: "minmax(110px,1fr)",
-  descricao: "minmax(120px,1.35fr)", processo: "minmax(110px,1fr)", fixar: "32px" };
+  descricao: "minmax(120px,1.35fr)", processo: "minmax(136px,1fr)", fixar: "32px" };
 const chave = "clocap:perfis:colunas";
 type Preferencias = { ordem: Campo[]; ocultos: Campo[] };
 

@@ -10,7 +10,7 @@ import { ConexaoNaLista } from "./ConexaoNaLista";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { Trash2, Share2, Pin, PinOff, ArchiveRestore, AlignLeft, ArrowLeftRight, ClipboardPlus, Copy, Flame, FolderInput, Pencil, Bot, Play, Power, RotateCcw, Tag } from "lucide-react";
-import { EstadoNaLista } from "./EstadoNaLista";
+import { ProcessoNaLista } from "./ProcessoNaLista";
 import type { ItemDoLote } from "../lib/loteApi";
 import { api, type Profile, type ProxyTestResult } from "../lib/api";
 import { ModalDoPainel } from "./ModalDoPainel";
@@ -38,6 +38,8 @@ interface Props {
   profile: Profile;
   directIp: string | null;
   itemDoLote?: ItemDoLote;
+  abrirLoja?: () => void;
+  abrirLote?: () => void;
   checked: boolean;
   onCheck: () => void;
   onEdit: () => void;
@@ -63,7 +65,7 @@ interface Props {
   onFixar?: () => void;
 }
 
-export function LinhaDaHome({ colunas = campos, profile, directIp, itemDoLote, checked, onCheck, onEdit, onDescription, onRename, onView, onToggleRun, onTags, onDuplicate, onNewTask, onReset, onArchive, onPurge, onRestore, onWarmup, onMove, pessoal, fixado = false, onFixar, podeEditar = true, podeUsar = true, podeMover = true, podeCriarTarefa = true }: Props) {
+export function LinhaDaHome({ colunas = campos, profile, directIp, itemDoLote, abrirLoja, abrirLote, checked, onCheck, onEdit, onDescription, onRename, onView, onToggleRun, onTags, onDuplicate, onNewTask, onReset, onArchive, onPurge, onRestore, onWarmup, onMove, pessoal, fixado = false, onFixar, podeEditar = true, podeUsar = true, podeMover = true, podeCriarTarefa = true }: Props) {
   const essencial = usePlano().plano === "essencial";
   const [compartilhando, compartilhar] = useState(false);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
@@ -189,8 +191,9 @@ export function LinhaDaHome({ colunas = campos, profile, directIp, itemDoLote, c
           <span className="line-clamp-2">{profile.notes?.trim() || "Adicionar descrição"}</span>
         </button>}
           </td>;
-          case "processo": return <td key={c}>{itemDoLote ? <EstadoNaLista item={itemDoLote} /> :
-            <span className="text-(--ui-auxiliar)">{exemplo || (automatico ? "Em automação" : running ? "Aberto" : locked ? "Em outro Mac" : "Fechado")}</span>}</td>;
+          case "processo": return <td key={c}><ProcessoNaLista id={profile.id} nome={profile.name} lote={itemDoLote}
+            automacao={!!automatico} loja={podeEditar && !essencial ? abrirLoja : undefined} abrirLote={abrirLote}
+            janela={podeUsar && !locked && !exemplo ? toggleRun : undefined} aquecer={podeEditar && !locked ? onWarmup : undefined} /></td>;
           case "fixar": return <td key={c}>
             <button type="button" className={`${tema.botaoIcone} pino-do-perfil`} aria-pressed={fixado}
               aria-label={`${fixado ? "Desafixar" : "Fixar"} ${profile.name}`} title={fixado ? "Desafixar perfil" : "Fixar perfil"}

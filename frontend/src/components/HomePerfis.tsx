@@ -44,6 +44,7 @@ export interface HomePerfisProps {
   onView: (id: string) => void;
   onToggleRun: (profile: Profile) => Promise<void>;
   onWarmup: (id: string) => Promise<void>;
+  abrirLoteDoPerfil?: (id: string) => void;
   onArchive: (id: string) => Promise<void>;
   onPurged?: () => Promise<void>;
   onRestore: (id: string) => Promise<void>;

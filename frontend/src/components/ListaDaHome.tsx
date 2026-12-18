@@ -10,7 +10,7 @@ import { LinhaDaHome } from "./LinhaDaHome";
 import { RodapeDaLista } from "./RodapeDaLista";
 import "../styles/listasPerfil.css";
 
-type Acoes = Pick<HomePerfisProps, "lote" | "onArchive" | "onEdit" | "onPurged" | "onReset" | "onRestore" | "onToggleRun" | "onView" | "onWarmup" | "update">;
+type Acoes = Pick<HomePerfisProps, "lote" | "abrirLoteDoPerfil" | "onArchive" | "onEdit" | "onPurged" | "onReset" | "onRestore" | "onToggleRun" | "onView" | "onWarmup" | "update">;
 
 interface Props {
   acoes: Acoes;
@@ -121,6 +121,8 @@ export function ListaDaHome({
           </thead>
           <tbody>
             {paginaVisivel.map((profile) => <LinhaDaHome key={profile.id} colunas={colunas} profile={profile} directIp={directIp} itemDoLote={props.lote?.itens[profile.id]}
+              abrirLoja={() => props.onEdit(profile.id, "Loja")}
+              abrirLote={props.abrirLoteDoPerfil && (() => props.abrirLoteDoPerfil?.(profile.id))}
               podeUsar={local.permissoesDosPerfis?.[profile.id]?.usar}
               podeEditar={podeEditarPerfil(profile.id)} podeMover={administra || !!gruposGerenciados?.includes(local.membership[profile.id] ?? "")}
               podeCriarTarefa={administra || !!gruposGerenciados?.includes(local.membership[profile.id] ?? "")}
