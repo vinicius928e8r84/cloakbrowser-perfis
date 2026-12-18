@@ -1,4 +1,5 @@
 import { SeletorComSeta } from "./SeletorComSeta";
+import { useLojaGerada } from "../lib/useLojaGerada";
 import { Segmentado } from "./Segmentado";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useId, useState } from "react";
@@ -62,7 +63,7 @@ interface Props {
 }
 
 export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId, perfil, valor, disabled: bloqueado, onChange: comunicarMudanca, onGerar, geracao, onAtualizarGeracao, imagensPendentes, onImagemPendente }: Props) {
-  const abas = ["Conta", "Marca", "Imagens", "Produtos", "Marketing", "Resultado"] as const;
+  const abas = ["Conta", "Marca", "Imagens", "Produtos", "Marketing"] as const;
   const [aba, setAba] = useState<typeof abas[number]>(abrirProdutos ? "Produtos" : "Conta");
   const [estilos, setEstilos] = useState<EstiloDeLoja[]>([]);
   const [original, setOriginal] = useState(() => assinatura(valor ?? padrao));
@@ -82,15 +83,21 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
   const config = valor ?? padrao;
   const comResumo = aba === "Conta" || aba === "Marca";
   const info = config.store_info;
-  const marca = info?.branding;
-  const paleta = [marca?.primary_color || "#103776", marca?.accent_color || "#387ef2",
-    marca?.secondary_colors?.[0] || "#aad8fc", marca?.background_color || "#f6f7fa"];
+  const gerada = useLojaGerada(profileId, geracao);
   const [fusos] = useState(opcoesFuso);
   const fluxoAtual = config.platform === "shopify" && config.category === "info" && config.format === "checkout";
 
   const seletorId = useId();
   const brandingManual = config.store_info?.branding_manual_fields
     ?? (config.store_info?.use_auto_branding === false ? camposGeraveisBranding : []);
+  const marca = gerada.marca ? { ...info?.branding, ...gerada.marca } : info?.branding;
+  if (marca && gerada.marca) {
+    for (const campo of brandingManual) {
+      Object.assign(marca, { [campo]: info?.branding?.[campo] ?? gerada.marca[campo] });
+    }
+  }
+  const paleta = [marca?.primary_color || "#103776", marca?.accent_color || "#387ef2",
+    marca?.secondary_colors?.[0] || "#aad8fc", marca?.background_color || "#f6f7fa"];
   const usarPadrao = config.store_info?.use_defaults ?? true;
   const usarPerfil = config.use_profile_info ?? true;
   const dadosConta = config.manual_info ?? Object.fromEntries(
@@ -132,7 +139,8 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
     <fieldset disabled={bloqueado} className="editor-loja min-w-0">
       <div className="acoes-editor-loja" role="group" aria-label="Ações da loja">
       <Segmentado rotulo="Seções da loja" className="abas-loja" itens={abas} valor={aba} alterar={setAba}
-        desativado={item => !fluxoAtual && item !== "Conta" && item !== "Resultado"} />
+        desativado={item => !fluxoAtual && item !== "Conta"} />
+      {gerada.aviso && <p role="status">{gerada.aviso}</p>}
       <AcaoDaLoja onConfigurarManual={onConfigurarManual} profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
         onAtualizarGeracao={onAtualizarGeracao} editou={assinatura(config) !== original} cadastradaAgora={cadastradoAgora} onGerar={onGerar} onEstiloCadastrado={aoCadastrarEstilo} />
       </div>
@@ -239,13 +247,14 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
               ] as const).map(([campo, modo, titulo, rotulo]) => {
                 const texto = config.store_info?.[campo] ?? "";
                 const aleatorio = config.store_info?.[modo] ?? !texto.trim();
+                const gerado = campo === "brand" ? gerada.marca?.generated_brand : gerada.marca?.generated_niche;
                 const mudarModo = (valor: boolean) => onChange({
                   ...config,
-                  store_info: { ...config.store_info, [modo]: valor },
+                  store_info: { ...config.store_info, [modo]: valor, ...(!valor && gerado ? { [campo]: gerado } : {}) },
                 });
                 return (
                   <PainelSeletorLoja key={campo} campo={titulo}
-                    resumo={aleatorio ? "Aleatório" : texto || "Personalizado"} bloqueado={disabled} pesquisavel={false}>
+                    resumo={aleatorio ? gerado || "Aleatório" : texto || "Personalizado"} bloqueado={disabled} pesquisavel={false}>
                     {() => (
                       <fieldset aria-label={titulo} className="space-y-2 p-2 text-sm text-slate-200">
                         <label className="flex items-center gap-2">
@@ -258,10 +267,10 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
                             checked={!aleatorio} onChange={() => mudarModo(false)} />
                           Personalizado
                         </label>
-                        {!aleatorio && (
+                        {(!aleatorio || gerado) && (
                           <label className="block">
                             <span className="label">{rotulo}</span>
-                            <input className="input" value={texto} onChange={(event) => onChange({
+                            <input className="input" readOnly={aleatorio} value={aleatorio ? gerado : texto} onChange={(event) => onChange({
                               ...config,
                               store_info: { ...config.store_info, [campo]: event.target.value },
                             })} />
@@ -277,7 +286,7 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
         )}
       </div>
       {fluxoAtual && aba === "Marca" && (
-        <BrandingDaLoja dados={config.store_info?.branding} disabled={disabled}
+        <BrandingDaLoja dados={marca} disabled={disabled}
           manuais={brandingManual}
           onModo={(branding_manual_fields) => onChange({
             ...config,
@@ -285,26 +294,22 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
           })}
           onChange={(branding) => onChange({
             ...config,
-            store_info: { ...config.store_info, branding },
+            store_info: { ...config.store_info, branding: {
+              ...info?.branding, ...Object.fromEntries(brandingManual.map(c => [c, branding[c]])),
+            } },
           })} />
       )}
       {fluxoAtual && aba === "Imagens" && (
-        <ImagensDeBranding profileId={profileId} pendentes={imagensPendentes} onPendente={onImagemPendente} modos={config.store_info?.branding_image_modes}
+        <ImagensDeBranding geradas={gerada.imagens} profileId={profileId} pendentes={imagensPendentes} onPendente={onImagemPendente} modos={config.store_info?.branding_image_modes}
           logoAnterior={config.store_info?.branding?.logo_url}
           identidade={{
             brand: (!config.store_info?.random_brand && config.store_info?.brand?.trim())
-              || config.store_info?.branding?.generated_brand || "",
+              || marca?.generated_brand || "",
             niche: (!config.store_info?.random_niche && config.store_info?.niche?.trim())
-              || config.store_info?.branding?.generated_niche || "",
-            subniche: config.store_info?.branding?.subniche,
-            categories: config.store_info?.branding?.product_categories,
-            audience: config.store_info?.branding?.audience,
-            logo_brief: config.store_info?.branding?.logo_brief,
-            primary: config.store_info?.branding?.primary_color,
-            secondary: config.store_info?.branding?.secondary_colors?.[0],
-            accent: config.store_info?.branding?.accent_color,
-            background: config.store_info?.branding?.background_color,
-            text: config.store_info?.branding?.text_color,
+              || marca?.generated_niche || "",
+            subniche: marca?.subniche, categories: marca?.product_categories, audience: marca?.audience,
+            logo_brief: marca?.logo_brief, primary: marca?.primary_color, secondary: marca?.secondary_colors?.[0],
+            accent: marca?.accent_color, background: marca?.background_color, text: marca?.text_color,
           }}
           onModo={(imagem, modo) => onChange({
             ...config,
@@ -316,7 +321,7 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
       )}
       {fluxoAtual && aba === "Produtos" && (
         <div className="produtos-editor-loja">
-          <ProdutosDaLoja dados={config.store_info} disabled={disabled}
+          <ProdutosDaLoja titulos={gerada.titulos} gerados={gerada.produtos} dados={config.store_info} disabled={disabled}
             moeda={usarPadrao ? padraoLoja.currency : config.store_info?.currency || padraoLoja.currency}
             onChange={(alteracao) => onChange({
               ...config,
@@ -325,17 +330,14 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
         </div>
       )}
       {fluxoAtual && aba === "Marketing" && (
-        <MarketingDaLoja dados={config.store_info} conta={usarPerfil ? perfil : (config.manual_info ?? {})} usarPerfil={usarPerfil}
+        <MarketingDaLoja posts={gerada.posts} dados={{ ...info, branding: marca }} conta={usarPerfil ? perfil : (config.manual_info ?? {})} usarPerfil={usarPerfil}
           onChange={(alteracao) => onChange({
             ...config,
             store_info: { ...config.store_info, ...alteracao },
           })} />
       )}
       {!fluxoAtual && <p className="text-sm text-slate-400">Combinação reservada para uma etapa futura.</p>}
-      {(aba === "Resultado" || geracao?.etapa === "error") &&
-        (profileId && geracao && geracao.etapa !== "idle"
-          ? <ResultadoDaLoja result={geracao} />
-          : <p className="texto-vazio">O resultado aparecerá aqui depois da geração da loja.</p>)}
+      {geracao?.etapa === "error" && <ResultadoDaLoja result={geracao} />}
         </div>
         {fluxoAtual && comResumo && <aside className="grid min-w-0 content-start gap-4">
           <VerificacaoDaLoja info={info} onChange={verification => onChange({
@@ -353,7 +355,7 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
           {aba === "Marca" && <section className="bloco-painel">
             <h3>Conteúdo</h3>
             <button type="button" className="linha-painel" aria-label="Ver catálogo de produtos" onClick={() => setAba("Produtos")}>
-              <span>Produtos<small>{info?.use_default_products === false ? (info.product_catalog?.length ?? 0) + " no catálogo" : "Padrão"}</small></span>
+              <span>Produtos<small>{info?.use_default_products === false ? (info.product_catalog?.length ?? 0) + " no catálogo" : gerada.produtos ? `${gerada.produtos.length} no catálogo` : "Padrão"}</small></span>
               <ChevronRight size={15} />
             </button>
             <button type="button" className="linha-painel" aria-label="Ver canais de contato" onClick={() => setAba("Marketing")}>

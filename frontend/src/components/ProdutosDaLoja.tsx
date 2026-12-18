@@ -20,20 +20,29 @@ const produtosPadrao: StoreProduct[] = [
 type DadosProdutos = Pick<StoreInfo, "use_default_products" | "product_catalog" | "product_types" | "products">;
 
 interface Props {
+  gerados?: StoreProduct[];
+  titulos?: string[];
   dados?: DadosProdutos | null;
   disabled: boolean;
   moeda: string;
   onChange: (alteracao: DadosProdutos) => void;
 }
 
-export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
+export function ProdutosDaLoja({ gerados, titulos, dados, disabled, moeda, onChange }: Props) {
   const [adicionar, setAdicionar] = useState<"menu" | "tipo" | null>(null);
   const [nomeTipo, setNomeTipo] = useState("");
   const [sync, setSync] = useState(false);
   const [edicao, editarProduto] = useState<StoreProduct>();
   const padrao = dados?.use_default_products ?? true;
   const catalogo = dados?.product_catalog;
-  const itens = padrao ? produtosPadrao : catalogo ?? produtosPadrao;
+  const itens = padrao ? gerados ?? produtosPadrao : catalogo ?? produtosPadrao;
+  const [editados, setEditados] = useState<Set<string>>(new Set());
+  let posicao = 0;
+  const nomes = itens.map(item => {
+    const inicio = posicao;
+    posicao += item.quantity ?? 0;
+    return titulos?.slice(inicio, posicao) ?? [];
+  });
   const tiposExtras = dados?.product_types ?? [];
   const formatar = /^[A-Z]{3}$/.test(moeda)
     ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: moeda, minimumFractionDigits: 0 })
@@ -68,7 +77,7 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
                 setAdicionar(null);
                 onChange({
                   use_default_products: event.target.checked,
-                  product_catalog: event.target.checked ? catalogo : catalogo ?? produtosPadrao,
+                  product_catalog: event.target.checked ? catalogo : catalogo ?? gerados ?? produtosPadrao,
                 });
               }} />
             Padrão
@@ -89,10 +98,17 @@ export function ProdutosDaLoja({ dados, disabled, moeda, onChange }: Props) {
               {itens.map((item, indice) => (
                 <tr key={item.id}>
                   <td className="px-2.5 py-1" data-campo="Nome">
-                    {padrao ? <span className="text-gray-400">A gerar</span> : (
+                    {padrao ? <span className="break-words">{item.name || nomes[indice]?.[0] || "A gerar"}</span> : (
                       <input className="input min-w-28" aria-label={`Nome do produto ${indice + 1}`}
-                        placeholder="A gerar" value={item.name} onChange={(event) => editar(item.id, { name: event.target.value })} />
+                        placeholder="A gerar" value={item.name || (!editados.has(item.id) && item.quantity === 1 ? nomes[indice]?.[0] ?? "" : "")}
+                        onChange={event => {
+                          setEditados(anteriores => new Set(anteriores).add(item.id));
+                          editar(item.id, { name: event.target.value });
+                        }} />
                     )}
+                    {!padrao && titulos && (item.quantity ?? 0) > 1 && <ul className="mt-1 text-xs">
+                      {nomes[indice]?.map(nome => <li key={nome}>{nome}</li>)}
+                    </ul>}
                   </td>
                   <td className="px-2.5 py-1" data-campo="Tipo" aria-label={padrao ? opcoesTipo.get(item.kind) : undefined}>
                     {padrao ? <>

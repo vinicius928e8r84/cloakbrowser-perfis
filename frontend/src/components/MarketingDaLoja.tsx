@@ -3,6 +3,7 @@ import { storeMarketingFields, type DadosUsuario, type StoreInfo } from "../lib/
 type DadosMarketing = Pick<StoreInfo, "brand" | "random_brand" | "branding" | "use_store_marketing" | "marketing_channels">;
 
 interface Props {
+  posts?: import("../lib/useLojaGerada").Post[];
   dados?: DadosMarketing | null;
   conta: DadosUsuario;
   usarPerfil: boolean;
@@ -11,7 +12,7 @@ interface Props {
 
 const variavel = "nomedamarca";
 
-export function MarketingDaLoja({ dados, conta, usarPerfil, onChange }: Props) {
+export function MarketingDaLoja({ posts, dados, conta, usarPerfil, onChange }: Props) {
   const numeroPerfil = conta.number?.trim() ?? "";
   const endereco = conta.address?.trim() ? [conta.address, conta.address_complement, conta.city,
     conta.address_region, conta.postal_code, conta.address_country].map(parte => parte?.trim()).filter(Boolean).join(", ") : "";
@@ -74,6 +75,15 @@ export function MarketingDaLoja({ dados, conta, usarPerfil, onChange }: Props) {
       {!usarDadosDaLoja && (
         <p className="mt-3 text-xs text-gray-400">Use <code>{variavel}</code> no domínio ou no e-mail para inserir o nome da marca.</p>
       )}
+      {!!posts?.length && <section className="mt-4 space-y-3 break-words">
+        <h3 className="font-semibold">Plano de redes sociais</h3>
+        {posts.map((post, i) => <details className="rounded-lg border border-border p-3" key={i}>
+          <summary className="cursor-pointer">{post.titulo}</summary>
+          <p className="my-2 whitespace-pre-line">{post.legenda}</p>
+          <p>{post.hashtags.join(" ")}</p>
+          <p className="mt-2 text-sm">Imagem: {post.imagem}</p>
+        </details>)}
+      </section>}
     </fieldset>
   );
 }

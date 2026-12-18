@@ -11,6 +11,7 @@ export type ImagemPendente = { rotulo: string } & (
 
 interface Props {
   profileId?: string;
+  geradas?: Partial<Record<ImagemBranding, string>>;
   pendentes: Partial<Record<ImagemBranding, ImagemPendente>>;
   onPendente: (imagem: ImagemBranding, tarefa?: ImagemPendente) => void;
   modos?: ModosImagemBranding;
@@ -22,7 +23,7 @@ interface Props {
 const limite = 12 * 1024 * 1024;
 const aceitos = "image/png,image/jpeg,image/webp";
 
-export function ImagensDeBranding({ profileId, modos, identidade, logoAnterior, onModo, pendentes, onPendente }: Props) {
+export function ImagensDeBranding({ geradas, profileId, modos, identidade, logoAnterior, onModo, pendentes, onPendente }: Props) {
   const [versoes, setVersoes] = useState<VersoesImagemBranding>({});
   const [ocupado, setOcupado] = useState<ImagemBranding | null>(null);
   const operacao = useRef(false);
@@ -81,7 +82,7 @@ export function ImagensDeBranding({ profileId, modos, identidade, logoAnterior, 
           const modo = modos?.[imagem] ?? (anterior ? "manual" : "auto");
           const versao = versoes[imagem]?.[modo];
           const pendente = pendentes[imagem];
-          const previa = versao && profileId ? `${urlImagemBranding(profileId, imagem, modo)}?v=${versao}` : modo === "manual" ? anterior : undefined;
+          const previa = versao && profileId ? `${urlImagemBranding(profileId, imagem, modo)}?v=${versao}` : modo === "manual" ? anterior : geradas?.[imagem];
           return (
             <div key={imagem} className="min-w-0 space-y-3 rounded-[15px] border border-border bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -8,6 +8,45 @@ import { ProfileForm } from "./ProfileForm";
 
 import { profile } from "./ProfileForm.fixture";
 
+it("preenche as cinco abas com o pacote da loja pronta sem salvar o formulário", async () => {
+  const status = vi.spyOn(api, "statusGeracaoLoja").mockResolvedValue({ etapa: "ready", pacote: true,
+    marca: "Aurora", nicho: "Jardins", produtos: [{ titulo: "Horta urbana", handle: "horta" }] });
+  const ler = vi.spyOn(api, "getUserInfo").mockResolvedValue({ store_generation: {
+    enabled: true, platform: "shopify", category: "info", format: "checkout", store_info: { random_brand: true, random_niche: true },
+  } });
+  const salvar = vi.spyOn(api, "saveUserInfo");
+  const imagens = vi.spyOn(api, "listarImagensBranding").mockResolvedValue({});
+  const arquivos = vi.spyOn(api, "arquivosDaLoja").mockResolvedValue([
+    ["Marca", "marca.json"], ["Marca", "hero.png"], ["Produtos", "produtos.json"], ["Redes Sociais", "plano.json"],
+  ].map(([grupo, nome]) => ({ pastas: ["Loja · Aurora · 12345678", grupo], id: nome, nome })));
+  const respostas: Record<string, unknown> = {
+    "marca.json": { slogan: "Plante hoje" },
+    "produtos.json": { produtos: [{ titulo: "Horta urbana", handle: "horta", kind: "guia", variantes: [{ preco: 25 }] }] },
+    "plano.json": [{ titulo: "Lançamento da horta", hashtags: ["#horta"] }],
+  };
+  vi.stubGlobal("fetch", async (url: string) => Response.json(respostas[url.split("/").pop()!] ?? []));
+  try {
+    render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" abrirLoja onSave={vi.fn()} onCancel={vi.fn()} />);
+    await waitFor(() => expect(screen.getAllByText("Aurora").length).toBeGreaterThan(1));
+    expect(screen.getAllByText("Jardins").length).toBeGreaterThan(1);
+    expect(screen.queryByRole("button", { name: "Resultado" })).toBeNull();
+    const abrir = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    abrir("Marca");
+    expect(await screen.findByDisplayValue("Plante hoje")).toBeInTheDocument();
+    abrir("Imagens");
+    expect(screen.getByAltText("Banner principal · desktop")).toHaveAttribute("src", expect.stringContaining("/arquivos/hero.png"));
+    abrir("Produtos");
+    expect(screen.getByText("Horta urbana")).toBeInTheDocument();
+    abrir("Marketing");
+    expect(screen.getByDisplayValue("contact@aurora.com")).toBeInTheDocument();
+    expect(screen.getByText("Lançamento da horta")).toBeInTheDocument();
+    expect(salvar).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    for (const mock of [status, ler, salvar, imagens, arquivos]) mock.mockRestore();
+  }
+});
+
 it("salva a contagem manual de verificações da loja e a exibe ao reabrir", async () => {
   let dados: UserInfo = { store_generation: {
     enabled: false, platform: "shopify", category: "info", format: "checkout",
@@ -319,8 +358,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     expect(gravacao).toHaveBeenCalledBefore(iniciar);
     expect(await screen.findByText("Em andamento")).toBeVisible();
     expect(screen.queryByText("Na fila")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Resultado" }));
-    expect(await screen.findByText("Na fila")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Resultado" })).toBeNull();
   } finally {
     leitura.mockRestore();
     status.mockRestore();
