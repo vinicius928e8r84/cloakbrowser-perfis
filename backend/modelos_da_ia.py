@@ -16,6 +16,7 @@ CATALOGO = {
     "gpt-image-2.6-flare": ("openai", "GPT Image 2.6 Flare"),
     "gpt-image-2.6-sunburst": ("openai", "GPT Image 2.6 Sunburst"),
 }
+PROVEDORES = {"venice": "Venice AI", "openai": "OpenAI", "deepseek": "DeepSeek", "claude": "Anthropic"}
 IMAGEM = ("gpt-image-2.6-flare", "gpt-image-2.6-sunburst")
 TEXTO = tuple(modelo for modelo in CATALOGO if modelo not in IMAGEM)
 
@@ -25,7 +26,7 @@ FUNCOES = {
     "respostas": ("Copys", TEXTO, "text"),
     "imagem": ("Imagem", IMAGEM, "image"),
     "video": ("Vídeo", (), "video"),
-    "arquivos": ("Arquivos", (), None),
+    "arquivos": ("Arquivos", TEXTO, "text"),
 }
 
 

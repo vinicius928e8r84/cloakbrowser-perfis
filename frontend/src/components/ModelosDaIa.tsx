@@ -52,7 +52,7 @@ export function ModelosDaIa() {
             </label>
             <PainelSeletorLoja campo={funcao.nome} rotuloExterno={`modelo-${funcao.id}`}
               resumo={funcao.opcoes.find(m => m.id === funcao.selecionado)?.nome ??
-                (funcao.opcoes.length ? "Escolher modelo" : "Nenhum modelo disponível")}
+                (!funcao.opcoes.length ? "Nenhum modelo disponível" : funcao.id === "arquivos" ? "Usar modelo de Copys" : "Escolher modelo")}
               bloqueado={salvando !== null || !funcao.opcoes.length} pesquisavel={false}>
               {(_, __, fechar) => <OpcoesDeModelo modelos={funcao.opcoes} selecionado={funcao.selecionado}
                 permiteLimpar={funcao.id !== "aquecimento"} escolher={id => {
@@ -64,6 +64,9 @@ export function ModelosDaIa() {
         })}
       </div>
       {funcoes?.some(f => f.id !== "aquecimento") && <p className="ui-contexto-ajuste">Configure a chave do provedor em APIs.</p>}
+      {funcoes?.some(f => f.id === "arquivos") && <p className="ui-contexto-ajuste">
+        Arquivos escreve os capítulos dos PDFs da loja. Sem seleção, usa o modelo de Copys.
+      </p>}
       {avisoCatalogo && <p role="status" className="ui-contexto-ajuste">{avisoCatalogo}</p>}
       {aviso && <p role="status" className="text-sm text-gray-300">{aviso}</p>}
       {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}

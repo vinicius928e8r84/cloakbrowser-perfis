@@ -25,7 +25,11 @@ def modelo_agente(j):
     for posicao, rotulo in enumerate(nomes):
         expect(seletores.nth(posicao)).to_have_attribute("aria-label", rotulo + ": " + seletores.nth(posicao).inner_text())
     expect(p.get_by_text("Interesses e cidade do perfil")).to_have_count(0)
-    expect(seletores.last).to_be_disabled()
+    expect(seletores.last).to_be_enabled()
+    seletores.last.click()
+    documentos = p.get_by_role("group", name="Opções de Arquivos")
+    expect(documentos.get_by_role("button", name="OpenAI", exact=True)).to_be_visible()
+    seletores.last.click()
     agente = seletores.first
     expect(agente).to_have_text("Escolher modelo")
     j.fotografar("agente-disponivel")
