@@ -357,7 +357,7 @@ def test_perfil_arquivado_entre_a_conferencia_e_o_inicio_sai_do_lote_sem_recusar
     db.create_profile("Loja 2", 102, profile_id=outro)
     for perfil in (PERFIL, outro):
         aquecimento_cronograma.gravar(perfil, "manter")
-    ambiente.mp.setattr(aquecimento_agenda, "_devidos", lambda: [PERFIL, outro, "sumiu"])
+    ambiente.mp.setattr(aquecimento_agenda, "_devidos", lambda _: [PERFIL, outro, "sumiu"])
     db.archive_profile(PERFIL)
 
     assert conferir(ambiente) == [PERFIL, outro, "sumiu"]
@@ -371,7 +371,7 @@ def test_perfil_arquivado_entre_a_conferencia_e_o_inicio_sai_do_lote_sem_recusar
 def test_se_todos_os_devidos_sairam_antes_do_inicio_nao_nasce_lote_e_nada_estoura(ambiente: Ambiente):
     ambiente.preparar("Mac A", SITES)
     aquecimento_cronograma.gravar(PERFIL, "manter")
-    ambiente.mp.setattr(aquecimento_agenda, "_devidos", lambda: [PERFIL])
+    ambiente.mp.setattr(aquecimento_agenda, "_devidos", lambda _: [PERFIL])
     db.archive_profile(PERFIL)
 
     conferir(ambiente)
