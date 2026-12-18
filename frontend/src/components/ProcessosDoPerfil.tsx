@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import type { UserInfo } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 import { SecaoDoProcesso } from "./SecaoDoProcesso";
-import { etapasCheckoutInfo, processosShopify, gruposDeEtapas, folhasDasEtapas, processoCheckoutInfo, usaCheckoutInfo } from "../lib/processosDoPerfil";
+import { etapasMarcadas, etapasCheckoutInfo, processosShopify, gruposDeEtapas, folhasDasEtapas, processoCheckoutInfo, usaCheckoutInfo } from "../lib/processosDoPerfil";
 import { useProcessosDoPerfil } from "../hooks/useProcessosDoPerfil";
 import { ModalDoPainel } from "./ModalDoPainel";
 
@@ -42,9 +42,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
   const [logs, verLogs] = useState<string>();
   const registroAberto = logs ? registros[logs] : undefined;
   const antigos = userInfo.processos_concluidos?.[processoCheckoutInfo] ?? {};
-  const marcados = Object.fromEntries(etapasCheckoutInfo.map(([chave]) => [chave,
-    registros[chave] ? registros[chave].estado === "concluido" : Boolean(antigos[chave] ?? (chave.startsWith("app_") ? antigos.app : ["dynadot", "cloudflare"].includes(chave) ? antigos.logins_externos : false)),
-  ]));
+  const marcados = etapasMarcadas(acompanhamento.dados, userInfo);
 
   function renderEtapa(chave: string) {
     const grupo = gruposDeEtapas[chave];

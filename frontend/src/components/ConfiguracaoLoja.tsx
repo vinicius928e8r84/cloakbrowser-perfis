@@ -1,11 +1,13 @@
 import { SeletorComSeta } from "./SeletorComSeta";
+import { useProcessosDoPerfil } from "../hooks/useProcessosDoPerfil";
+import { etapasConfiguracao, etapasMarcadas } from "../lib/processosDoPerfil";
 import { useLojaGerada } from "../lib/useLojaGerada";
 import { Dado, MarcaGerada } from "./DadosGerados";
 import { Segmentado } from "./Segmentado";
 import { ChevronRight } from "lucide-react";
 import { pendenciasLoja, type Pendencia } from "../lib/pendenciasLoja";
 import { useEffect, useId, useState, useRef } from "react";
-import { camposGeraveisBranding, storeInfoFields, userInfoFields, type DadosUsuario, type EstiloDeLoja, type GeracaoLoja, type ImagemBranding, type StoreGeneration } from "../lib/api";
+import { camposGeraveisBranding, storeInfoFields, userInfoFields, type DadosUsuario, type UserInfo, type EstiloDeLoja, type GeracaoLoja, type ImagemBranding, type StoreGeneration } from "../lib/api";
 import { idiomasLoja, moedasLoja, opcoesFuso } from "../lib/catalogoLoja";
 import { OpcoesSeletorLoja, PainelSeletorLoja } from "./SeletorLoja";
 import { BrandingDaLoja } from "./BrandingDaLoja";
@@ -57,7 +59,7 @@ interface Props {
   profileId?: string;
   imagensPendentes: Partial<Record<ImagemBranding, ImagemPendente>>;
   onImagemPendente: (imagem: ImagemBranding, tarefa?: ImagemPendente) => void;
-  perfil: DadosUsuario;
+  perfil: UserInfo;
   valor?: StoreGeneration | null;
   disabled: boolean;
   abrirProdutos?: boolean;
@@ -106,6 +108,9 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
   const [fusos] = useState(opcoesFuso);
   const fluxoAtual = config.platform === "shopify" && config.category === "info" && config.format === "checkout";
 
+  const processos = useProcessosDoPerfil(fluxoAtual && onConfigurarManual ? profileId : undefined);
+  const marcadas = etapasMarcadas(processos.dados, perfil);
+  const configurada = fluxoAtual && etapasConfiguracao.every(chave => marcadas[chave]);
   const seletorId = useId();
   const brandingManual = config.store_info?.branding_manual_fields
     ?? (config.store_info?.use_auto_branding === false ? camposGeraveisBranding : []);
@@ -177,7 +182,7 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
       <Segmentado rotulo="Seções da loja" className="abas-loja" itens={abas} valor={aba} alterar={setAba}
         desativado={item => !fluxoAtual && item !== "Conta"} />
       {gerada.aviso && <p role="status">{gerada.aviso}</p>}
-      <AcaoDaLoja onConfigurarManual={onConfigurarManual} profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
+      <AcaoDaLoja onConfigurarManual={configurada ? undefined : onConfigurarManual} profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
         onAtualizarGeracao={onAtualizarGeracao} editou={!!corrigirPrazo || assinatura(config) !== original} cadastradaAgora={cadastradoAgora} onGerar={atualizarLoja} onEstiloCadastrado={aoCadastrarEstilo} />
       </div>
       <fieldset disabled={disabled} className="min-w-0 contents">

@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EstiloDeLoja, GeracaoLoja, StoreGeneration } from "../lib/api";
 import * as servico from "../lib/api";
 import { apiEstilosDeLoja } from "../lib/estilosDeLojaApi";
+import * as progresso from "../hooks/useProcessosDoPerfil";
+import { etapasCheckoutInfo, processoCheckoutInfo, type EstadoProcessos } from "../lib/processosDoPerfil";
 import { ConfiguracaoLoja } from "./ConfiguracaoLoja";
 
 const inicio: StoreGeneration = {
@@ -49,6 +51,32 @@ afterEach(() => {
 });
 
 describe("Ação da loja gerada", () => {
+  it("mantém Configurar loja após publicar até concluir a configuração, inclusive subetapas", () => {
+    const etapas: EstadoProcessos[string] = {};
+    const consulta = vi.spyOn(progresso, "useProcessosDoPerfil").mockReturnValue({
+      dados: { [processoCheckoutInfo]: etapas }, erro: "", salvando: false, marcar: vi.fn(),
+    });
+    const tela = () => <ConfiguracaoLoja perfil={{}} profileId="p1" valor={inicio} disabled={false}
+      imagensPendentes={{}} onImagemPendente={vi.fn()} onChange={vi.fn()} onGerar={vi.fn()}
+      onConfigurarManual={vi.fn()} geracao={{ ...pronta, shopify: "publicado" }} />;
+    const botao = () => screen.queryByRole("button", { name: "Configurar loja" });
+    const { rerender } = render(tela());
+    expect(screen.getByText("Loja publicada")).toBeVisible();
+    expect(botao()).toBeEnabled();
+    const concluida = { estado: "concluido", origem: "manual", atualizado_em: "" } as const;
+    for (const [id] of etapasCheckoutInfo) {
+      if (!["marca", "tema", "produtos", "imagens", "politicas", "cloudflare"].includes(id)) etapas[id] = concluida;
+    }
+    rerender(tela());
+    expect(botao()).toBeEnabled();
+    etapas.cloudflare = concluida;
+    rerender(tela());
+    expect(botao()).toBeNull();
+    etapas.cloudflare = { ...concluida, estado: "pendente" };
+    rerender(tela());
+    expect(botao()).toBeEnabled();
+    consulta.mockRestore();
+  });
   it("leva ao prazo de entrega, mantém o erro até receber horas válidas e permite atualizar", async () => {
     const gerar = vi.fn();
     render(<Editor aoGerar={gerar} geracao={{ ...pronta, etapa: "error", publicando: true, pacote: true,

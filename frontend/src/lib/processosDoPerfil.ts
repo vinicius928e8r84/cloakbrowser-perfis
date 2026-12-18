@@ -1,4 +1,4 @@
-import type { StoreGeneration } from "./lojaApiTipos";
+import type { StoreGeneration, UserInfo } from "./lojaApiTipos";
 
 export const processoCheckoutInfo = "shopify_checkout_info";
 export const etapasCheckoutInfo = [
@@ -69,4 +69,15 @@ export const gruposDeEtapas: Record<string, { nome: string; chaves: string[] }> 
 
 export function folhasDasEtapas(chaves: readonly string[]): string[] {
   return chaves.flatMap(chave => gruposDeEtapas[chave]?.chaves ?? [chave]);
+}
+
+export const etapasConfiguracao = fasesConfiguracao.flatMap(([, chaves]) => folhasDasEtapas(chaves));
+
+export function etapasMarcadas(dados: EstadoProcessos, perfil: UserInfo) {
+  const registros = dados[processoCheckoutInfo] ?? {};
+  const antigos = perfil.processos_concluidos?.[processoCheckoutInfo] ?? {};
+  return Object.fromEntries(etapasCheckoutInfo.map(([chave]) => {
+    const legado = chave.startsWith("app_") ? antigos.app : ["dynadot", "cloudflare"].includes(chave) && antigos.logins_externos;
+    return [chave, registros[chave] ? registros[chave].estado === "concluido" : Boolean(antigos[chave] ?? legado)];
+  }));
 }

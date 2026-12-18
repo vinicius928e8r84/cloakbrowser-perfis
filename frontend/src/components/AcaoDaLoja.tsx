@@ -104,7 +104,7 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizar
     <>
       <div className="flex flex-wrap items-center gap-2">
       {dialogo}
-      {onConfigurarManual && profileId && !pronta && !criando && !publicando && (
+      {onConfigurarManual && profileId && (
         <button type="button" className="btn-secondary" disabled={!fluxoAtual} aria-haspopup="dialog"
           onClick={() => setConfigurando(true)}>
           <Settings size={16} aria-hidden="true" />Configurar loja
