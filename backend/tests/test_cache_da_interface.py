@@ -9,6 +9,14 @@ app_entry = importlib.util.module_from_spec(especificacao)
 especificacao.loader.exec_module(app_entry)
 
 
+def test_recompilar_mesma_versao_troca_url(tmp_path):
+    indice = tmp_path / 'index.html'
+    indice.write_text('<script src="antigo.js"></script>')
+    antes = app_entry._url_da_janela('1.0.2', indice)
+    indice.write_text('<script src="atual.js"></script>')
+    assert app_entry._url_da_janela('1.0.2', indice) != antes
+
+
 def test_url_da_janela_muda_com_a_versao():
     assert app_entry._url_da_janela("local-3ee130c") == "http://127.0.0.1:8080/?versao=local-3ee130c"
     assert app_entry._url_da_janela("local-abc") != app_entry._url_da_janela("local-3ee130c")

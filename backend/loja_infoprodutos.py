@@ -254,9 +254,10 @@ def planejar(pasta: Path, info: StoreInfo, pedidos: list[Especificacao], chave: 
             raise ValueError
     except ValueError:
         raise ErroLoja("Preencha as cores manuais do Branding no formato #RRGGBB.") from None
-    registro = pasta.parents[1] / "registro"
+    perfil = pasta.parents[1] if pasta.parent.name == 'Loja' else pasta.parent
+    registro = perfil.parent / "registro"
     for _ in range(3):
-        usados = _marcas_usadas(registro, pasta.parent.name)
+        usados = _marcas_usadas(registro, perfil.name)
         plano = _resposta(chave, modelo, Plano, (
             "Monte uma marca própria para uma loja de PDFs, seu catálogo, a FAQ e nove posts distintos de lançamento. "
             "Preserve a ordem dos produtos da entrada e os nomes manuais. Dê 8 a 12 títulos de capítulos aos guias. "
@@ -293,14 +294,14 @@ def planejar(pasta: Path, info: StoreInfo, pedidos: list[Especificacao], chave: 
             continue
         nome, tema = plano.marca.generated_brand, plano.marca.generated_niche
         with _RESERVA:
-            usados = _marcas_usadas(registro, pasta.parent.name)
+            usados = _marcas_usadas(registro, perfil.name)
             if any(slug(u["marca"]) == slug(nome) for u in usados.values()) or (
                 not nicho and any(u["nicho"].casefold() == tema.casefold() for u in usados.values())
             ):
                 if marca and any(slug(u["marca"]) == slug(nome) for u in usados.values()):
                     raise ErroLoja("Essa marca já pertence a outra loja gerada. Escolha outro nome.")
                 continue
-            gravar_json(registro / f"{pasta.parent.name}-{pasta.name}.json", {"marca": nome, "nicho": tema})
+            gravar_json(registro / f"{perfil.name}-{pasta.name}.json", {"marca": nome, "nicho": tema})
             gravar_json(arquivo, plano.model_dump(mode="json"))
         return plano
     raise ErroLoja("O modelo não retornou uma marca única e um catálogo válido. Tente novamente.")

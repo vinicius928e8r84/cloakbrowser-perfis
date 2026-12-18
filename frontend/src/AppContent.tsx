@@ -259,7 +259,7 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
   if (stopped) return <ManagerParado />;
 
   return (
-    <div className="h-dvh flex flex-col">
+    <div className="relative flex h-dvh flex-col overflow-clip">
       {dialogo}
       <PastaBloqueada />
       <EntradaNoCompartilhamento />

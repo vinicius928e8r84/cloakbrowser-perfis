@@ -20,7 +20,11 @@ router = APIRouter()
 
 def arquivos(perfil):
     raiz = database.DATA_DIR / 'infoprodutos' / perfil
-    for pasta in sorted(raiz.glob('*')):
+    loja_dir = raiz / 'Loja'
+    pastas = {p.name: p for p in raiz.glob('*')}
+    if not loja_dir.is_symlink():
+        pastas.update((p.name, p) for p in loja_dir.glob('*'))
+    for pasta in sorted(pastas.values(), key=lambda p: p.name):
         if not re.fullmatch('[0-9a-f]{24}', pasta.name) or pasta.is_symlink():
             continue
         pacote = pasta / 'loja-infoprodutos.zip'
@@ -42,7 +46,7 @@ def arquivos(perfil):
                 for parte in caminho.relative_to(loja).parts[:-1]:
                     partes.append(nomes.get(parte, {'PDFS': 'PDFs', 'POLITICAS': 'Políticas'}.get(parte, parte.title())))
                 nome = nomes.get(caminho.stem, caminho.stem) + caminho.suffix
-            chave = sha256(str(caminho.relative_to(raiz)).encode()).hexdigest()
+            chave = sha256(str(caminho.relative_to(pasta.parent)).encode()).hexdigest()
             yield caminho, {'id': chave, 'pastas': partes, 'nome': nome}
 
 

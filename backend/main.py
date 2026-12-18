@@ -1252,6 +1252,7 @@ if FRONTEND_DIR.exists():
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not found")
         file_path = FRONTEND_DIR / full_path
-        if full_path and file_path.exists() and file_path.is_file():
-            return FileResponse(file_path)
-        return FileResponse(FRONTEND_DIR / "index.html")
+        if not full_path or not file_path.is_file():
+            file_path = FRONTEND_DIR / 'index.html'
+        headers = {'Cache-Control': 'no-store'} if file_path.suffix == '.html' else None
+        return FileResponse(file_path, headers=headers)

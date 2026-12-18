@@ -97,6 +97,18 @@ class GeracaoDeLojaTest(TestCase):
             self.assertEqual(empresa['contact_phone'], '5550200')
             self.assertEqual(empresa['contact_email'], 'contact@nomedamarca.com')
 
+    def test_interrupcao_local_preserva_geracao_para_retomar(self):
+        app = FastAPI()
+        app.include_router(rotas.router)
+        with (TemporaryDirectory() as temp, patch.object(rotas.database, 'DATA_DIR', Path(temp)),
+              patch.object(rotas, 'conta_local'), patch.object(rotas, '_interromper_fila')):
+            raiz = rotas._raiz(PERFIL)
+            info.gravar_json(raiz / 'estado.json', {'etapa': 'running', 'referencia': 'a' * 24, 'publicando': False})
+            cliente = TestClient(app, base_url='http://localhost', client=('127.0.0.1', 50001))
+            resposta = cliente.get(f'/api/profiles/{PERFIL}/store-generation').json()
+            self.assertEqual(resposta['etapa'], 'paused')
+            self.assertTrue(resposta['versao'])
+
     def test_precos_e_especificacao(self):
         loja = StoreInfo()
         pedidos = info.especificar(loja)
@@ -205,15 +217,25 @@ class GeracaoDeLojaTest(TestCase):
                 self.assertEqual(imagens.call_count, 1)
                 self.assertEqual(cliente.post(rota).status_code, 409)
                 self.assertEqual(cliente.post(rota + '?retomar=antiga').status_code, 409)
+                raiz = rotas._raiz(PERFIL)
+                referencia = rotas._estado(raiz)['referencia']
+                (raiz / 'Loja' / referencia).rename(raiz / referencia)
                 self.assertEqual(cliente.post(rota + '?retomar=' + pausa['versao']).status_code, 202)
+                self.assertFalse((raiz / referencia).exists())
             estado = cliente.get(rota).json()
             self.assertEqual(estado["etapa"], "ready", estado)
             self.assertEqual(estado["shopify"], "pronto")
+            raiz = rotas._raiz(PERFIL)
+            referencia = rotas._estado(raiz)['referencia']
+            self.assertTrue((raiz / 'Loja' / referencia / 'loja-infoprodutos.zip').is_file())
             arquivos = cliente.get(rota + '/arquivos').json()
             pdfs = [a for a in arquivos if a['nome'].endswith('.pdf')]
             self.assertEqual(len(pdfs), 8)
             self.assertEqual(pdfs[0]['pastas'][-2:], ['Produtos', 'PDFs'])
             self.assertTrue(cliente.get(rota + '/arquivos/' + pdfs[0]['id']).content.startswith(b'%PDF'))
+            (raiz / 'Loja' / referencia).rename(raiz / referencia)
+            self.assertEqual(cliente.get(rota + '/arquivos').json(), arquivos)
+            self.assertEqual(cliente.get(rota + '/pacote').status_code, 200)
             self.assertEqual(cliente.get(rota + '/arquivos/desconhecido').status_code, 404)
             self.assertEqual(cliente.post(rota + '?publicar=antiga').status_code, 409)
             loja_shopify.return_value.tema.side_effect = info.ErroLoja('Envio recusado (HTTP 403).')
@@ -310,6 +332,7 @@ class GeracaoDeLojaTest(TestCase):
             redigir.assert_not_called()
             self.assertEqual(cliente.get(rota).json(), {'etapa': 'idle', 'pacote': False})
             self.assertFalse((raiz / anterior).exists())
+            self.assertFalse((raiz / 'Loja' / anterior).exists())
             self.assertTrue((raiz / 'anterior' / 'outro').exists())
             self.assertNotEqual(rotas._impressao(dados, raiz)[-1], anterior)
             registros = rotas.processos_perfil.ler(PERFIL)[rotas.processos_perfil.PROCESSO]

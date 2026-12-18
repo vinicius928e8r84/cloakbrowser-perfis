@@ -37,6 +37,7 @@ from .informacoes_usuario_routes import (
     carregar,
     conta_local,
 )
+from .loja_controle import pasta_geracao
 from .loja_shopify import CredencialLojaRecusada, LojaShopify, dominio_app
 
 router = APIRouter(prefix="/api/profiles/{profile_id}/store-generation")
@@ -79,7 +80,7 @@ def _publico(raiz: Path, estado: dict) -> dict:
     referencia = estado.get("referencia")
     if referencia:
         atual['versao'] = _versao(estado)
-    atual["pacote"] = bool(referencia and (raiz / referencia / "loja-infoprodutos.zip").is_file())
+    atual["pacote"] = bool(referencia and (pasta_geracao(raiz, referencia) / "loja-infoprodutos.zip").is_file())
     return atual
 
 
@@ -231,7 +232,7 @@ def _visuais(pasta: Path, plano, itens, arquivos, configuracao_imagem, limpar) -
 
 def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, configuracao_imagem, app, token,
            publicar=False) -> None:
-    pasta = raiz / referencia
+    pasta = pasta_geracao(raiz, referencia)
     estado = _estado(raiz)
     sinal = _ATIVOS[raiz.name]
     contexto = loja_controle.parada.set(sinal)
@@ -369,7 +370,8 @@ def consultar(profile_id: UUID, request: Request, response: Response):
     raiz = _raiz(perfil)
     with _TRAVA:
         estado = _estado(raiz)
-        if estado.get('controle') and perfil not in _ATIVOS:
+        interrompida = estado['etapa'] == 'running' and not estado.get('publicando') and estado.get('referencia')
+        if (estado.get('controle') or interrompida) and perfil not in _ATIVOS:
             estado['controle'] = 'pausar'
             _finalizar_controle(raiz, estado)
         if estado["etapa"] == "running" and perfil not in _ATIVOS:
@@ -455,7 +457,7 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, public
             raise HTTPException(409, 'A geração mudou. Atualize a loja.')
         if retomar is not None and (publicar is not None or anterior['etapa'] != 'paused' or not mesma or retomar != _versao(anterior)):
             raise HTTPException(409, 'A configuração mudou. Restaure os dados anteriores ou apague a geração.')
-        pacote = (raiz / referencia / 'loja-infoprodutos.zip').is_file()
+        pacote = (pasta_geracao(raiz, referencia) / 'loja-infoprodutos.zip').is_file()
         if publicar is not None and (not mesma or publicar != _versao(anterior) or not pacote or (
                 anterior['etapa'] != 'ready' and not anterior.get('publicando'))):
             raise HTTPException(409, 'A loja ou o destino mudou. Atualize a loja antes de publicar.')
@@ -481,6 +483,11 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, public
             copys = (chaves[origem_texto], texto)
             redacao = (chaves[origem_livro], livro)
             configuracao_imagem = (chaves[provedor], imagem, provedor)
+        pasta = pasta_geracao(raiz, referencia)
+        if pasta.parent == raiz and not pacote and not publicar:
+            destino_local = raiz / 'Loja' / referencia
+            destino_local.parent.mkdir(exist_ok=True)
+            pasta.rename(destino_local)
         estado = dict(anterior) if mesma and (pacote or retomar) else {}
         if anterior.get('ciclo'):
             estado['ciclo'] = anterior['ciclo']
@@ -505,7 +512,7 @@ def pacote(profile_id: UUID, request: Request):
     conta_local(perfil, request)
     raiz = _raiz(perfil)
     referencia = _estado(raiz).get("referencia")
-    caminho = raiz / referencia / "loja-infoprodutos.zip" if referencia else None
+    caminho = pasta_geracao(raiz, referencia) / "loja-infoprodutos.zip" if referencia else None
     if not caminho or not caminho.is_file():
         raise HTTPException(404, "O pacote ainda não está pronto.")
     return FileResponse(caminho, filename=caminho.name, media_type="application/zip", headers={"Cache-Control": "no-store"})
@@ -519,7 +526,7 @@ def pdf(profile_id: UUID, handle: str, request: Request):
     estado = _estado(raiz)
     if not any(p["handle"] == handle for p in estado.get("produtos", [])):
         raise HTTPException(404, "PDF não encontrado.")
-    caminho = raiz / estado["referencia"] / "LOJA" / "PRODUTOS" / "PDFS" / f"{handle}.pdf"
+    caminho = pasta_geracao(raiz, estado["referencia"]) / "LOJA" / "PRODUTOS" / "PDFS" / f"{handle}.pdf"
     if not caminho.is_file():
         raise HTTPException(404, "PDF não encontrado.")
     return FileResponse(caminho, filename=caminho.name, media_type="application/pdf", headers={"Cache-Control": "no-store"})

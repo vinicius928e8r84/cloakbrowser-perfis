@@ -24,6 +24,8 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from hashlib import sha256
+from pathlib import Path
 from urllib.parse import quote
 
 SERVER_URL = "http://127.0.0.1:8080"
@@ -32,8 +34,11 @@ PORT = 8080
 WINDOW_TITLE = "Clocap Browser"
 
 
-def _url_da_janela(versao: str) -> str:
-    return f"{SERVER_URL}/?versao={quote(versao, safe='')}"
+def _url_da_janela(versao: str, indice: Path | None = None) -> str:
+    url = f"{SERVER_URL}/?versao={quote(versao, safe='')}"
+    if indice is not None and indice.is_file():
+        url += '&ui=' + sha256(indice.read_bytes()).hexdigest()[:16]
+    return url
 
 
 def _port_available() -> bool:
@@ -265,8 +270,10 @@ def _run_webview(server) -> int:
         window_kwargs["x"] = geometry["x"]
         window_kwargs["y"] = geometry["y"]
     from backend.diagnostics import app_version
+    from backend.runtime import bundle_dir
 
-    window = webview.create_window(WINDOW_TITLE, _url_da_janela(app_version()), **window_kwargs)
+    indice = bundle_dir() / 'frontend' / 'dist' / 'index.html'
+    window = webview.create_window(WINDOW_TITLE, _url_da_janela(app_version(), indice), **window_kwargs)
 
     # Track live geometry so we can restore the window next launch. Saved once
     # on close (below) rather than on every resize/move tick.
