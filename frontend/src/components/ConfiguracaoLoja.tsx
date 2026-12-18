@@ -179,7 +179,7 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
       <Segmentado rotulo="Seções da loja" className="abas-loja" itens={abas} valor={aba} alterar={setAba}
         desativado={item => !fluxoAtual && item !== "Conta"} />
       {gerada.aviso && <p role="status">{gerada.aviso}</p>}
-      <AcaoDaLoja onConfigurarManual={configurada ? undefined : onConfigurarManual} profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
+      <AcaoDaLoja marcadas={marcadas} marcar={processos.marcar} onConfigurarManual={configurada ? undefined : onConfigurarManual} profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
         onAtualizarGeracao={onAtualizarGeracao} editou={!!corrigirPrazo || assinatura(config) !== original} cadastradaAgora={cadastradoAgora} onGerar={atualizarLoja} onEstiloCadastrado={aoCadastrarEstilo} />
       </div>
       <fieldset disabled={disabled} className="min-w-0 contents">

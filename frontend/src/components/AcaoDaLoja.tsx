@@ -6,6 +6,7 @@ import { publicarLoja } from "../lib/publicacaoLoja";
 import { request, urlGeracaoLoja, ApiError, type EstiloDeLoja, type GeracaoLoja, type StoreGeneration } from "../lib/api";
 import { apiEstilosDeLoja } from "../lib/estilosDeLojaApi";
 import { ModalDoPainel } from "./ModalDoPainel";
+import { GuiaShopify } from './GuiaShopify';
 
 interface Props {
   profileId?: string;
@@ -14,13 +15,15 @@ interface Props {
   geracao: GeracaoLoja | null;
   onAtualizarGeracao?: (status: GeracaoLoja) => void;
   editou: boolean;
+  marcadas?: Record<string, boolean>;
+  marcar?: (etapa: string, concluida: boolean) => Promise<boolean>;
   cadastradaAgora?: boolean;
   onConfigurarManual?: () => void;
   onGerar: (valor: StoreGeneration) => void;
   onEstiloCadastrado: (estilo: EstiloDeLoja) => void;
 }
 
-export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizarGeracao, editou, cadastradaAgora = false, onGerar, onEstiloCadastrado, onConfigurarManual }: Props) {
+export function AcaoDaLoja({ marcadas, marcar, profileId, config, fluxoAtual, geracao, onAtualizarGeracao, editou, cadastradaAgora = false, onGerar, onEstiloCadastrado, onConfigurarManual }: Props) {
   const [escolhendoPublicacao, escolherPublicacao] = useState(false);
   const [configurando, setConfigurando] = useState(false);
   const [modal, setModal] = useState(false);
@@ -105,16 +108,9 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizar
     <>
       <div className="flex flex-wrap items-center gap-2">
       {dialogo}
-      {configurando && onConfigurarManual && createPortal(
-        <ModalDoPainel title="Configurar loja" tamanho="compacto" onClose={() => setConfigurando(false)}>
-          <div className="corpo-modal">
-            <p>Como deseja configurar a loja?</p>
-          </div>
-          <footer className="rodape-modal">
-            <button type="button" className="btn-secondary" disabled>Com agente (em breve)</button>
-            <button type="button" className="btn-primary" onClick={onConfigurarManual}>Manual</button>
-          </footer>
-        </ModalDoPainel>, document.body,
+      {configurando && onConfigurarManual && profileId && createPortal(
+        <GuiaShopify perfil={profileId} marcadas={marcadas ?? {}} marcar={marcar} editou={editou}
+          fechar={() => setConfigurando(false)} manual={onConfigurarManual} />, document.body,
       )}
       {(podePublicar || publicando || (pronta && publicada && !desatualizada)) &&
         <button type="button" className="btn-primary" disabled={!fluxoAtual || !podePublicar || enviando || operando} aria-haspopup="dialog"

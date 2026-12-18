@@ -15,6 +15,10 @@ A person presses **New Profile**, types a name in the form (`Profile Name`, plac
 - `perfil-archive` **(no journey)** archiving and unarchiving (`ArchivedProfile`).
 - `perfil-tags-search` **(no journey)** tags, the tag filters next to Todos, `Search profiles…`, reordering by drag.
 
+### Configuração assistida da Shopify
+
+Perfil salvo → Loja → Configurar loja → Com agente. Sem verificação de e-mail e 2FA marcadas, confira o atalho Ver processos. Com os pré-requisitos marcados em um perfil fictício, confira a primeira das 20 etapas pendentes. Sem Cérebro selecionado, Abrir perfil e orientar deve informar a pendência sem abrir navegador. Com provedor simulado, confirme que só o nome da etapa segue para o modelo, e que somente Conferi e concluí registra progresso manual. Não há cliques automáticos no site.
+
 ## How to get to it (user POV)
 
 - Sidebar › **New Profile** (bottom). The form opens on the right with `Profile Name`, `Fingerprint Seed` (`Auto (random)`), Proxy, Timezone, Locale and more; only the name is needed.

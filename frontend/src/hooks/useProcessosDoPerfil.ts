@@ -27,7 +27,7 @@ export function useProcessosDoPerfil(perfil?: string) {
   }, [perfil]);
 
   async function marcar(etapa: string, concluida: boolean) {
-    if (!perfil || salvando) return;
+    if (!perfil || salvando) return false;
     versao.current++;
     setSalvando(true);
     try {
@@ -36,7 +36,8 @@ export function useProcessosDoPerfil(perfil?: string) {
       });
       setDados(atual);
       setErro("");
-    } catch { setErro("Não consegui salvar a etapa. Tente novamente."); }
+      return true;
+    } catch { setErro("Não consegui salvar a etapa. Tente novamente."); return false; }
     finally { versao.current++; setSalvando(false); }
   }
   return { dados, erro, salvando, marcar };

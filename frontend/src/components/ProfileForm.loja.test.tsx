@@ -170,7 +170,7 @@ it("abre Shopify em Processos ao escolher a configuração manual sem gerar a lo
     expect(configurar.nextElementSibling).toBeNull();
     fireEvent.click(configurar);
     const modal = screen.getByRole("dialog", { name: "Configurar loja" });
-    expect(within(modal).getByRole("button", { name: /Com agente/ })).toBeDisabled();
+    expect(within(modal).getByRole("button", { name: "Com agente" })).toBeEnabled();
     fireEvent.click(within(modal).getByRole("button", { name: "Manual" }));
     expect(modal).not.toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Recolher processos de Shopify" })).toHaveAttribute("aria-expanded", "true");

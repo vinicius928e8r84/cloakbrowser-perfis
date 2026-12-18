@@ -46,12 +46,13 @@ from .models import (
 
 logger = logging.getLogger("cloakbrowser.manager")
 
-from . import fila_laboratorio, processos_routes, sessao_agente
+from . import fila_laboratorio, guia_shopify, processos_routes, sessao_agente
 
 router = APIRouter()
 router.include_router(processos_routes.router)
 router.include_router(sessao_agente.router)
 router.include_router(fila_laboratorio.router)
+router.include_router(guia_shopify.router)
 router.include_router(saude_routes.router)
 router.include_router(extension_routes.router)
 router.include_router(pasta_de_dados_routes.router)
