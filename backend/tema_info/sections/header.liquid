@@ -1,0 +1,32 @@
+{% assign logo = section.settings.logo | default: shop.brand.logo %}
+{% assign brand = settings.brand | default: shop.name %}
+<div class="announce">{{ section.settings.notice | default: shop.brand.slogan | default: shop.name | escape }}</div><header class="site-header">
+  <div class="container header-grid">
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" data-nav-toggle><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h12"/></svg></button>
+    <a class="logo" href="{{ routes.root_url }}" aria-label="{{ brand | escape }}">{% if logo %}{{ logo | image_url: width: 480 | image_tag: class: 'store-logo', alt: brand }}{% else %}<img class="store-logo" src="{{ 'logo.png' | asset_url }}" alt="{{ brand | escape }}" width="480" height="480">{% endif %}</a>
+    <div class="header-actions">
+      <a href="{{ routes.search_url }}" aria-label="Search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
+      <a href="{{ routes.cart_url }}" aria-label="Cart"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>{% if cart.item_count > 0 %}<span class="count">{{ cart.item_count }}</span>{% endif %}</a>
+    </div>
+  </div>
+  <nav class="primary-nav" aria-label="Primary" data-nav>
+      <ul>{% render 'menu' %}</ul>
+    </nav>
+</header>
+{% schema %}
+{
+  "name": "Cabeçalho",
+  "settings": [
+    {
+      "type": "text",
+      "id": "notice",
+      "label": "Aviso"
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "Logo"
+    }
+  ]
+}
+{% endschema %}

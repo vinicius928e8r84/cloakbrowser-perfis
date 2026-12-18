@@ -14,22 +14,22 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from . import (
-    processos_perfil,
     branding_imagens,
     catalogo,
     crm_identidade,
     database,
     estilos_de_loja,
     gastos_de_api,
-    loja_controle,
-    loja_vitrine,
     loja_arquivos,
     loja_atualizacao,
+    loja_controle,
     loja_publicacao,
     loja_publicar_politicas,
+    loja_vitrine,
     modelos_da_ia,
     preparacao_shopify,
     preparacao_shopify_automatica,
+    processos_perfil,
 )
 from . import loja_infoprodutos as info
 from .branding_geracao import gerar_png
@@ -285,7 +285,7 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, c
                 etapa('Personalizando políticas da marca', 'politicas')
                 loja_vitrine.politicas(pasta, regional, contatos, plano, itens, *copys)
                 etapa('Montando o tema', 'tema')
-                loja_vitrine.pacote_vitrine(pasta, plano, itens, regional)
+                loja_vitrine.pacote_vitrine(pasta, plano, itens, contatos)
             loja_controle.verificar()
             if not estado.get('otimizado'):
                 etapa('Otimizando imagens do tema e organizando arquivos', 'tema')

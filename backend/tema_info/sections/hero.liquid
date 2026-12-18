@@ -1,0 +1,84 @@
+<section class="hero hero--left" style="min-height:{{ section.settings.height }}vh;--ov:{{ section.settings.shade | divided_by: 100.0 }}">
+<picture>
+{% if section.settings.mobile %}<source media="(max-width:749px)" srcset="{{ section.settings.mobile | image_url: width: 900 }}">
+{% elsif section.settings.image == blank %}<source media="(max-width:749px)" srcset="{{ 'hero-mobile.png' | asset_url }}">{% endif %}
+{% if section.settings.image %}{{ section.settings.image | image_url: width: 2000 | image_tag: class: 'hero-img', fetchpriority: 'high' }}
+{% else %}<img class="hero-img" src="{{ 'hero.png' | asset_url }}" width="1536" height="1024" alt="" fetchpriority="high">{% endif %}
+</picture>
+<div class="container hero-inner"><span class="eyebrow">{{ section.settings.tag | escape }}</span><h1>{{ section.settings.title | default: shop.brand.slogan | default: shop.name | escape }}</h1><p class="hero-copy">{{ section.settings.copy | default: shop.brand.short_description | default: shop.description | escape }}</p>
+<div class="hero-actions"><a class="btn btn--light" href="{{ section.settings.link | default: routes.all_products_collection_url }}">{{ section.settings.label | escape }}</a><a class="btn btn--ghost" href="{{ section.settings.story | default: pages['about-us'].url | default: '#about' }}">{{ section.settings.secondary | escape }}</a></div></div></section>
+{% schema %}
+{
+  "name": "Banner principal",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Imagem"
+    },
+    {
+      "type": "image_picker",
+      "id": "mobile",
+      "label": "Imagem móvel"
+    },
+    {
+      "type": "text",
+      "id": "tag",
+      "label": "Chamada"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título"
+    },
+    {
+      "type": "textarea",
+      "id": "copy",
+      "label": "Texto"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Botão"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "Destino"
+    },
+    {
+      "type": "text",
+      "id": "secondary",
+      "label": "Segundo botão"
+    },
+    {
+      "type": "url",
+      "id": "story",
+      "label": "Segundo destino"
+    },
+    {
+      "type": "range",
+      "id": "height",
+      "label": "Altura",
+      "default": 70,
+      "min": 35,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "type": "range",
+      "id": "shade",
+      "label": "Sombra",
+      "default": 70,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    }
+  ],
+  "presets": [
+    {
+      "name": "Banner principal"
+    }
+  ]
+}
+{% endschema %}

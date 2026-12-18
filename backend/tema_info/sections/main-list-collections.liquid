@@ -1,0 +1,7 @@
+<div class="container section"><h1>Collections</h1><div class="tiles">{% for group in collections %}<a class="tile" href="{{ group.url }}">{% if group.image %}{{ group.image | image_url: width: 720 | image_tag }}{% endif %}<h2 class="tile-title">{{ group.title | escape }}</h2></a>{% endfor %}</div></div>
+{% schema %}
+{
+  "name": "Coleções",
+  "settings": []
+}
+{% endschema %}

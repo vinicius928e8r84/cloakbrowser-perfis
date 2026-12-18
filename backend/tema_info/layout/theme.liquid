@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ page_title | escape }} – {{ settings.brand | default: shop.name | escape }}</title>
+<link rel="canonical" href="{{ canonical_url }}">
+<meta name="description" content="{{ page_description | escape }}">
+{% assign mark = shop.brand.square_logo | default: settings.favicon %}
+{% if mark %}<link rel="icon" href="{{ mark | image_url: width: 96 }}">{% else %}<link rel="icon" href="{{ 'logo.png' | asset_url }}">{% endif %}
+<style>
+{{ settings.heading_font | font_face: font_display: 'swap' }}
+{{ settings.body_font | font_face: font_display: 'swap' }}
+:root {
+      --c-bg: {{ settings.bg }};
+      --c-text: {{ settings.text }};
+      --c-primary: {{ shop.brand.colors.primary.first.background | default: settings.primary }};
+      --c-on-primary: {{ shop.brand.colors.primary.first.foreground | default: settings.on_primary }};
+      --c-surface: color-mix(in srgb, {{ shop.brand.colors.secondary.first.background | default: settings.surface }} 40%, var(--c-bg));
+      --c-accent: {{ settings.accent }};
+      --c-footer-bg: {{ settings.footer_bg }};
+      --c-footer-fg: {{ settings.footer_fg }};
+      --f-heading: {{ settings.heading_font.family }}, serif;
+      --f-body: {{ settings.body_font.family }}, sans-serif;
+      --w-page: 1180px;
+      --radius: 0px;
+      --card-ratio: 4/5;
+      --cols: 4;
+    }
+</style>
+{{ 'theme.css' | asset_url | stylesheet_tag }}
+{{ content_for_header }}
+</head><body class="template-{{ template.name }}">
+<a class="skip-link" href="#main">Skip to content</a>
+{% section 'header' %}
+<main id="main">{{ content_for_layout }}</main>
+{% section 'footer' %}
+<script src="{{ 'theme.js' | asset_url }}" defer></script>
+</body></html>

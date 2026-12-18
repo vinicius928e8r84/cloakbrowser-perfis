@@ -1,0 +1,9 @@
+{% for link in settings.menu.links %}
+  <li><a href="{{ link.url | escape }}">{{ link.title | escape }}</a></li>
+{% else %}
+  <li><a href="{{ routes.all_products_collection_url }}">Shop all</a></li>
+  {% for group in collections limit: 6 %}{% if group.products_count > 0 and group.handle != 'frontpage' %}<li><a href="{{ group.url }}">{{ group.title | escape }}</a></li>{% endif %}{% endfor %}
+  <li><a href="{{ pages['about-us'].url | default: routes.root_url }}{% if pages['about-us'] == blank %}#about{% endif %}">About us</a></li>
+  <li><a href="{{ routes.root_url }}#faq">FAQ</a></li>
+  <li><a href="#contact">Contact</a></li>
+{% endfor %}

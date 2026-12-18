@@ -1,0 +1,23 @@
+<footer class="site-footer"><div class="container">
+  <div class="footer-grid">
+    <div class="footer-brand"><span class="logo-text">{{ settings.brand | default: shop.name | escape }}</span>
+      <p>{{ shop.brand.short_description | default: section.settings.copy | default: shop.description | escape }}</p>
+    </div>
+    <div><h4>Shop</h4><ul>{% render 'menu' %}</ul></div>
+    <div><h4>Policies</h4><ul>
+      {% for link in settings.policies.links %}
+        <li><a href="{{ link.url | escape }}">{{ link.title | escape }}</a></li>
+      {% else %}
+        {% for policy in shop.policies %}{% if policy.body != blank %}<li><a href="{{ policy.url }}">{{ policy.title | escape }}</a></li>{% endif %}{% endfor %}
+        <li><a href="{{ routes.root_url }}#faq">FAQ</a></li>
+      {% endfor %}
+    </ul></div>
+    <div id="contact"><h4>Contact</h4>{% render 'support' %}</div>
+  </div>
+  <div class="footer-bottom"><span>© {{ 'now' | date: '%Y' }} {{ settings.brand | default: shop.name | escape }}</span>
+    <ul class="pay">{% for method in shop.enabled_payment_types %}<li>{{ method | payment_type_svg_tag }}</li>{% endfor %}</ul>
+  </div>
+</div></footer>
+{% schema %}
+{"name":"Rodapé","settings":[{"type":"textarea","id":"copy","label":"Descrição da loja"}]}
+{% endschema %}

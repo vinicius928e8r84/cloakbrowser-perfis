@@ -1,0 +1,10 @@
+<div class="container"><header class="page-head"><h1>{{ page.title | escape }}</h1></header><div class="prose">{% case page.handle %}
+{% when 'contact' %}{{ page.content }}{% unless page.content contains settings.hours %}{% render 'support' %}{% endunless %}
+{% when 'about-us' %}{% if page.content != blank %}{{ page.content }}{% else %}{{ shop.description | escape }}{% endif %}
+{% else %}{{ page.content }}{% endcase %}</div></div>
+{% schema %}
+{
+  "name": "Página",
+  "settings": []
+}
+{% endschema %}

@@ -1,0 +1,47 @@
+<section class="strip" style="--h:{{ section.settings.height }}vh">
+{% if section.settings.image %}{{ section.settings.image | image_url: width: 2000 | image_tag: loading: 'lazy' }}
+{% elsif section.settings.brand %}<img src="{{ 'faixa.png' | asset_url }}" width="1536" height="1024" loading="lazy" alt="">
+{% else %}<img src="{{ 'colecao.png' | asset_url }}" width="1536" height="1024" loading="lazy" alt="">{% endif %}
+<div class="container strip-inner"><h2>{{ section.settings.title | escape }}</h2><a class="btn btn--light" href="{{ section.settings.link | default: routes.all_products_collection_url }}">{{ section.settings.label | escape }}</a></div></section>
+{% schema %}
+{
+  "name": "Faixa de imagem",
+  "settings": [
+    {"type":"checkbox","id":"brand","label":"Faixa de marca","default":false},
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Imagem"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Botão"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "Destino"
+    },
+    {
+      "type": "range",
+      "id": "height",
+      "label": "Altura",
+      "default": 55,
+      "min": 25,
+      "max": 100,
+      "step": 5
+    }
+  ],
+  "presets": [
+    {
+      "name": "Faixa de imagem"
+    }
+  ]
+}
+{% endschema %}

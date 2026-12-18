@@ -1,0 +1,11 @@
+<div class="container"><header class="page-head"><h1>{{ collection.title | escape }}</h1>{{ collection.description }}</header>
+{% paginate collection.products by 24 %}{% assign sort = collection.sort_by | default: collection.default_sort_by %}
+<div class="toolbar"><span>{{ collection.products_count }} products</span><label><span class="sr-only">Sort</span><select data-sort>{% for option in collection.sort_options %}<option value="{{ option.value }}" {% if option.value == sort %}selected{% endif %}>{{ option.name | escape }}</option>{% endfor %}</select></label></div>
+{% if collection.products_count > 0 %}<div class="grid">{% for item in collection.products %}{% render 'card', item: item %}{% endfor %}</div>{% else %}<p class="empty">No products found.</p>{% endif %}
+{% if paginate.pages > 1 %}<nav class="pagination">{{ paginate | default_pagination }}</nav>{% endif %}{% endpaginate %}<div style="height:96px"></div></div>
+{% schema %}
+{
+  "name": "Coleção",
+  "settings": []
+}
+{% endschema %}

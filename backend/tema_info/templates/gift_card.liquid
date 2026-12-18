@@ -1,0 +1,1 @@
+<div class="container section"><h1>{{ shop.name | escape }}</h1><h2>{{ gift_card.balance | money_with_currency }}</h2>{% if gift_card.enabled %}<p>{{ gift_card.code | format_code }}</p>{% else %}<p>Inactive gift card</p>{% endif %}</div>

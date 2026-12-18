@@ -1,0 +1,30 @@
+<section class="values"><div class="container values-grid">{% for block in section.blocks %}<div class="value" {{ block.shopify_attributes }}><h3>{{ block.settings.title | escape }}</h3><p>{{ block.settings.copy | escape }}</p></div>{% endfor %}</div></section>
+{% schema %}
+{
+  "name": "Benefícios",
+  "settings": [],
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Benefício",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Título"
+        },
+        {
+          "type": "textarea",
+          "id": "copy",
+          "label": "Texto"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Benefícios"
+    }
+  ]
+}
+{% endschema %}

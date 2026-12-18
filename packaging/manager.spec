@@ -35,6 +35,7 @@ if not (frontend_dist / "index.html").exists():
         "frontend/dist/index.html missing — run `npm run build` in frontend/ first"
     )
 datas.append((str(frontend_dist), "frontend/dist"))
+datas.append((str(ROOT / "backend" / "tema_info"), "backend/tema_info"))
 
 # Baked build version (build_macos.sh / build_windows.ps1 write it) so the
 # frozen app can report its own version — there is no .git at runtime.

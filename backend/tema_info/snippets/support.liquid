@@ -1,0 +1,7 @@
+{% assign email = settings.email | default: shop.email %}
+{% assign phone = settings.phone | default: shop.phone %}
+<ul class="support">
+  {% if email != blank %}<li><a href="mailto:{{ email | escape }}">{{ email | escape }}</a></li>{% endif %}
+  {% if phone != blank %}<li>{{ phone | escape }}</li>{% endif %}
+  <li>{{ settings.hours | escape }}</li>
+</ul>

@@ -1,0 +1,58 @@
+<section class="section faq" id="faq"><div class="container faq-grid"><div class="faq-intro"><span class="eyebrow">{{ section.settings.tag | escape }}</span><h2>{{ section.settings.title | escape }}</h2><p>{{ section.settings.copy | escape }}</p>{% if section.settings.link != blank or pages.faq != blank %}<a class="link-arrow" href="{{ section.settings.link | default: pages.faq.url }}">{{ section.settings.label | escape }}</a>{% endif %}</div><div class="faq-list">
+{% for block in section.blocks %}<details class="acc" {{ block.shopify_attributes }}><summary>{{ block.settings.title | escape }}</summary><div class="acc-body">{{ block.settings.copy | escape }}{% if block.settings.support %} {% render 'support' %}{% endif %}</div></details>{% endfor %}</div></div></section>
+{% schema %}
+{
+  "name": "Perguntas frequentes",
+  "settings": [
+    {
+      "type": "text",
+      "id": "tag",
+      "label": "Chamada"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título"
+    },
+    {
+      "type": "textarea",
+      "id": "copy",
+      "label": "Texto"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Botão"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "Destino"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Pergunta",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Título"
+        },
+        {
+          "type": "textarea",
+          "id": "copy",
+          "label": "Texto"
+        },
+        {"type":"checkbox","id":"support","label":"Mostrar atendimento","default":false}
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Perguntas frequentes"
+    }
+  ]
+}
+{% endschema %}

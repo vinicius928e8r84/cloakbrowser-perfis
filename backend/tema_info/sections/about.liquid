@@ -1,0 +1,38 @@
+<section class="section band" id="about"><div class="container"><div class="rich"><span class="eyebrow">{{ section.settings.tag | escape }}</span><h2>{{ section.settings.title | default: shop.name | escape }}</h2><div><p>{{ section.settings.copy | default: shop.brand.short_description | default: shop.description | escape }}</p></div>{% if section.settings.link != blank or pages['about-us'] != blank %}<p><a class="btn" href="{{ section.settings.link | default: pages['about-us'].url }}">{{ section.settings.label | escape }}</a></p>{% endif %}</div></div></section>
+{% schema %}
+{
+  "name": "Sobre",
+  "settings": [
+    {
+      "type": "text",
+      "id": "tag",
+      "label": "Chamada"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título"
+    },
+    {
+      "type": "textarea",
+      "id": "copy",
+      "label": "Texto"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Botão"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "Destino"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Sobre"
+    }
+  ]
+}
+{% endschema %}

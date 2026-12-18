@@ -1,0 +1,7 @@
+<div class="container section"><h1>{{ blog.title | escape }}</h1>{% paginate blog.articles by 12 %}{% for post in blog.articles %}<h2><a href="{{ post.url }}">{{ post.title | escape }}</a></h2>{{ post.excerpt }}{% endfor %}{{ paginate | default_pagination }}{% endpaginate %}</div>
+{% schema %}
+{
+  "name": "Blog",
+  "settings": []
+}
+{% endschema %}

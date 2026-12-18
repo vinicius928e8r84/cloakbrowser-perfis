@@ -13,6 +13,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from . import loja_campos_politicas, loja_controle, loja_politicas
 from .loja_infoprodutos import ErroLoja, Plano, gravar, gravar_json
+from .loja_tema_info import pacote_vitrine
+
+__all__ = ['carregar_limpador', 'compactar', 'ferramenta', 'materiais', 'navegador', 'pacote_vitrine', 'pdfs', 'politicas']
 
 
 def ferramenta(nome: str) -> Path:
@@ -130,131 +133,6 @@ def pdfs(pasta: Path, plano: Plano, itens: list[dict], limpar, chrome: str) -> N
             if not saida.is_file() or saida.stat().st_size < 2000 or not limpar(str(saida)):
                 raise ErroLoja("O PDF ficou inválido ou a limpeza de metadados falhou.")
             gravar(destino, saida.read_bytes())
-
-
-CSS_LOJA = """
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--page);color:var(--ink);
-font:17px/1.65 system-ui,sans-serif}h1,h2,h3{font:500 2.4rem/1.1 Georgia,serif;margin:.5em 0}h1{font-size:clamp(2.7rem,7vw,6rem)}
-a{color:inherit;text-underline-offset:.22em}img{max-width:100%;height:auto;display:block}
-.wrap{width:min(90%,1180px);margin:auto}.section{padding:clamp(38px,8vw,110px) 0}
-.site{position:sticky;top:0;z-index:2;background:var(--page);border-bottom:1px solid currentColor}
-.site .wrap, nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 22px}
-.site .wrap{padding:12px 0}.brand{display:flex;gap:.65em;align-items:center;font:700 1.3rem Georgia,serif}.hero{background:var(--primary);color:var(--page);
-display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:56vh}
-.hero .copy{padding:clamp(28px,7vw,108px)}.hero img{width:100%;height:100%;object-fit:cover;max-height:680px}
-.btn,button{display:inline-block;background:var(--accent);color:#101010;padding:.75em 1.2em;border:0;
-text-decoration:none;font:inherit;font-weight:650;cursor:pointer}.band{border-block:1px solid currentColor;text-align:center;padding:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:24px 18px}
-.card img{width:100%;aspect-ratio:2/3;object-fit:cover}.card h3{font-size:1.5rem}.card p{margin:.5em 0}
-.split{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:48px}details{padding:12px 0;border-bottom:1px solid currentColor}
-summary{cursor:pointer}footer{border-top:1px solid currentColor;padding:26px 0}
-@media(max-width:650px){.hero,.split{grid-template-columns:1fr}.hero img{max-height:480px}.site nav{font-size:.85em}}
-"""
-
-
-def _inicio(plano: Plano, itens: list[dict], moeda: str, asset) -> str:
-    m, r = plano.marca, plano.rotulos
-    partes = [
-        f'<section class="hero"><div class="copy"><div>{_texto(m.generated_niche)}</div>'
-        f'<h1>{_texto(m.slogan)}</h1><p>{_texto(m.short_description)}</p><a class="btn" href="#guides">{_texto(r.catalogo)}</a>'
-        f'</div><picture><source media="(max-width:650px)" srcset="{asset("hero-mobile.png")}"><img src="{asset("hero.png")}" alt=""></picture></section>',
-        f'<div class="band">{_texto(r.entrega)}</div>',
-    ]
-    for kind, id_, titulo in (("guia", "guides", r.guias), ("combo", "bundles", r.combos)):
-        cards = []
-        for item in itens:
-            if item["kind"] != kind:
-                continue
-            handle = item["handle"]
-            preco = f'{item["variantes"][0]["preco"]:g} {_texto(moeda)}'
-            cards.append(
-                f'<article class="card"><a href="/products/{handle}"><img src="{asset(handle + ".png")}"'
-                f' alt="{_texto(item["titulo"])}" loading="lazy"><h3>{_texto(item["titulo"])}</h3></a>'
-                f'<p>{_texto(item["subtitulo"])}</p><strong>{preco}</strong></article>'
-            )
-        if cards:
-            partes.append(f'<section id="{id_}" class="wrap section"><h2>{_texto(titulo)}</h2><div class="grid">{"".join(cards)}</div></section>')
-    FAQ = "".join(f'<details><summary>{_texto(p.pergunta)}</summary><p>{_texto(p.resposta)}</p></details>' for p in plano.faq)
-    partes.append(
-        f'<div class="band"><img style="width:100%;max-height:120px;object-fit:cover" src="{asset("faixa.png")}" alt="" loading="lazy"></div>'
-        f'<section id="about" class="wrap section split"><img src="{asset("colecao.png")}" alt="" loading="lazy">'
-        f'<div><h2>{_texto(r.sobre)}</h2><p>{_texto(m.about)}</p></div></section>'
-        f'<section id="faq" class="wrap section"><h2>{_texto(r.perguntas)}</h2>{FAQ}</section>'
-    )
-    return "".join(partes)
-
-
-def pacote_vitrine(pasta: Path, plano: Plano, itens: list[dict], regional: dict) -> Path:
-    loja = pasta / "LOJA"
-    arquivo = loja / "TEMA" / "tema-shopify.zip"
-    if arquivo.is_file():
-        return arquivo
-    r, m = plano.rotulos, plano.marca
-    links = (
-        f'<a href="/#guides">{_texto(r.guias)}</a>'
-        + (f'<a href="/#bundles">{_texto(r.combos)}</a>' if any(p["inclui"] for p in itens) else "")
-        + f'<a href="/#about">{_texto(r.sobre)}</a><a href="/#faq">{_texto(r.perguntas)}</a>'
-    )
-    cabecalho = (
-        f'<header class="site"><div class="wrap"><a class="brand" href="/">{_texto(m.generated_brand)}</a>'
-        f'<nav>{links}<a href="/cart">{_texto(r.carrinho)}</a></nav></div></header>'
-    )
-    rodape = '<footer><div class="wrap"><nav>{% for policy in shop.policies %}<a href="{{ policy.url }}">{{ policy.title | escape }}</a>{% endfor %}</nav></div></footer>'
-    layout = (
-        '<!doctype html><html lang="{{ request.locale.iso_code }}"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ page_title | escape }}</title>'
-        '{% if page_description %}<meta name="description" content="{{ page_description | escape }}">{% endif %}'
-        '{{ content_for_header }}{{ "style.css" | asset_url | stylesheet_tag }}</head><body>'
-        + cabecalho + '<main id="MainContent">{{ content_for_layout }}</main>' + rodape + '</body></html>'
-    )
-    product = (
-        '<div class="wrap section split">{% if product.featured_image %}{{ product.featured_image | image_url: width: 960 | image_tag }}{% endif %}'
-        '<div><h1>{{ product.title | escape }}</h1>{{ product.description }}<p>{{ product.price | money_with_currency }}</p>'
-        '{% assign variant = product.selected_or_first_available_variant %}{% if variant.available %}{% form "product", product %}'
-        '<input type="hidden" name="id" value="{{ variant.id }}">'
-        f'<button type="submit">{_texto(r.comprar)}</button>{{% endform %}}{{% endif %}}</div></div>'
-    )
-    cart = (
-        f'<section class="wrap section"><h1>{_texto(r.carrinho)}</h1>'
-        '<form method="post" action="{{ routes.cart_url }}">{% for item in cart.items %}'
-        '<p><a href="{{ item.url }}">{{ item.title | escape }}</a> × {{ item.quantity }} · {{ item.final_line_price | money_with_currency }}</p>'
-        '{% endfor %}{% if cart.item_count > 0 %}<p>{{ cart.total_price | money_with_currency }}</p>'
-        f'<button name="checkout">{_texto(r.finalizar)}</button>{{% endif %}}</form></section>'
-    )
-    ativos = {}
-    for nome in ("logo", "hero", "colecao", "faixa", "hero-mobile"):
-        ativo = next(
-            p for p in (loja / "MARCA").glob(f"{nome}.*") if p.suffix in (".png", ".jpg", ".webp")
-        )
-        ativos[nome + ".png"] = ativo
-    def asset(nome):
-        arquivo = ativos[nome].name if nome in ativos else nome
-        return '{{ "' + arquivo + '" | asset_url }}'
-    inicio = _inicio(plano, itens, regional["currency"], asset)
-    layout = layout.replace(
-        'class="brand" href="/">',
-        'class="brand" href="/"><img width="40" height="40" src="' + asset("logo.png") + '" alt="">',
-        1,
-    )
-    with TemporaryDirectory() as tmp:
-        zip_tmp = Path(tmp) / arquivo.name
-        with ZipFile(zip_tmp, "w", ZIP_DEFLATED) as tema:
-            tema.writestr("layout/theme.liquid", layout)
-            tema.writestr("assets/style.css", _cores(plano) + CSS_LOJA)
-            tema.writestr("templates/index.liquid", inicio)
-            tema.writestr("templates/product.liquid", product)
-            tema.writestr("templates/cart.liquid", cart)
-            tema.writestr("templates/page.liquid", '<div class="wrap section"><h1>{{ page.title | escape }}</h1>{{ page.content }}</div>')
-            tema.writestr("templates/404.liquid", '<div class="wrap section"><h1>404</h1><a href="/">' + _texto(r.catalogo) + '</a></div>')
-            tema.writestr("config/settings_schema.json", "[]")
-            tema.writestr("config/settings_data.json", '{"current":{}}')
-            for ativo in ativos.values():
-                tema.write(ativo, f"assets/{ativo.name}")
-            for item in itens:
-                handle = item["handle"]
-                tema.write(loja / "PRODUTOS" / "IMAGENS" / handle / "capa.png", f"assets/{handle}.png")
-        gravar(arquivo, zip_tmp.read_bytes())
-    return arquivo
 
 
 def materiais(pasta: Path, plano: Plano, itens: list[dict], regional: dict) -> None:

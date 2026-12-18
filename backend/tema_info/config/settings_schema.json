@@ -1,0 +1,95 @@
+[
+  {
+    "name": "Cores",
+    "settings": [
+      {
+        "type": "color",
+        "id": "bg",
+        "label": "Bg",
+        "default": "#F9F7F2"
+      },
+      {
+        "type": "color",
+        "id": "text",
+        "label": "Text",
+        "default": "#1A1A1A"
+      },
+      {
+        "type": "color",
+        "id": "primary",
+        "label": "Primary",
+        "default": "#2E4057"
+      },
+      {
+        "type": "color",
+        "id": "on_primary",
+        "label": "On-Primary",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "color",
+        "id": "accent",
+        "label": "Accent",
+        "default": "#D98E04"
+      },
+      {
+        "type": "color",
+        "id": "footer_bg",
+        "label": "Footer-Bg",
+        "default": "#2E4057"
+      },
+      {
+        "type": "color",
+        "id": "footer_fg",
+        "label": "Footer-Fg",
+        "default": "#F9F7F2"
+      },
+      {
+        "type": "color",
+        "id": "surface",
+        "label": "Faixas",
+        "default": "#6B8F71"
+      }
+    ]
+  },
+  {
+    "name": "Loja",
+    "settings": [
+      {"type":"font_picker","id":"heading_font","label":"Títulos","default":"dm_serif_display_n4"},
+      {"type":"font_picker","id":"body_font","label":"Corpo","default":"inter_n4"},
+      {"type":"text","id":"brand","label":"Marca"},
+      {"type":"text","id":"buy_label","label":"Comprar"},
+      {"type":"text","id":"cart_label","label":"Carrinho"},
+      {"type":"text","id":"checkout_label","label":"Finalizar"},
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "Ícone"
+      },
+      {
+        "type":"text", "id":"email", "label":"E-mail público de atendimento"
+      },
+      {
+        "type": "text",
+        "id": "phone",
+        "label": "Telefone"
+      },
+      {
+        "type": "text",
+        "id": "hours",
+        "label": "Horário",
+        "default": "Monday – Friday: 8:30 AM – 5:00 PM"
+      },
+      {
+        "type": "link_list",
+        "id": "menu",
+        "label": "Menu", "default":"main-menu"
+      },
+      {
+        "type": "link_list",
+        "id": "policies",
+        "label": "Menu de políticas", "default":"footer"
+      }
+    ]
+  }
+]

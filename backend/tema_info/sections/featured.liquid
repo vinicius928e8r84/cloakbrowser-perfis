@@ -1,0 +1,27 @@
+{% assign group = section.settings.group %}
+{% assign products = section.settings.items %}
+{% assign destination = routes.all_products_collection_url %}
+{% if group.products_count > 0 %}
+  {% assign products = group.products %}
+  {% assign destination = group.url %}
+{% endif %}
+{% if products.size > 0 or request.design_mode %}
+<section class="section{% if section.settings.band %} band{% endif %}">
+  <div class="container"><div class="section-head">
+    <div><span class="eyebrow">Featured</span><h2>{{ group.title | default: section.settings.title | escape }}</h2></div>
+    <a class="link-arrow" href="{{ destination }}">View all</a>
+  </div><div class="grid">
+    {% for item in products limit: section.settings.limit %}{% render 'card', item: item %}
+    {% else %}{% if request.design_mode %}<p>{{ section.settings.title | escape }} · No published products</p>{% endif %}{% endfor %}
+  </div></div>
+</section>
+{% endif %}
+{% schema %}
+{"name":"Coleção em destaque","settings":[
+  {"type":"collection","id":"group","label":"Coleção"},
+  {"type":"text","id":"title","label":"Título alternativo"},
+  {"type":"product_list","id":"items","label":"Produtos sem coleção","limit":20},
+  {"type":"checkbox","id":"band","label":"Fundo alternado","default":false},
+  {"type":"range","id":"limit","label":"Produtos","min":1,"max":12,"step":1,"default":4}
+],"presets":[{"name":"Coleção em destaque"}]}
+{% endschema %}

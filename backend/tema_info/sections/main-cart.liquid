@@ -1,0 +1,10 @@
+<div class="container"><header class="page-head"><h1>{{ settings.cart_label | default: 'Your cart' | escape }}</h1></header>
+{% if cart.empty? %}<div class="empty"><p>Your cart is empty.</p><a class="btn" href="{{ routes.all_products_collection_url }}">Continue shopping</a></div>{% else %}
+<form action="{{ routes.cart_url }}" method="post">{% for line in cart.items %}<div class="cart-line"><a href="{{ line.url }}">{% if line.image %}{{ line.image | image_url: width: 192 | image_tag }}{% endif %}</a><div><h3><a href="{{ line.url }}">{{ line.title | escape }}</a></h3><small>{{ line.final_price | money }}</small>{% render 'qty', min: 0, field: 'updates[]', value: line.quantity %} <a href="{{ line.url_to_remove }}">Remove</a></div><strong>{{ line.final_line_price | money }}</strong></div>{% endfor %}
+<div class="cart-total"><span>Subtotal</span><span>{{ cart.total_price | money_with_currency }}</span></div><div class="cart-actions"><button class="btn" name="update" type="submit">Update cart</button><button class="btn" name="checkout" type="submit">{{ settings.checkout_label | default: 'Checkout' | escape }}</button></div></form><div style="height:96px"></div>{% endif %}</div>
+{% schema %}
+{
+  "name": "Carrinho",
+  "settings": []
+}
+{% endschema %}

@@ -1,0 +1,25 @@
+{
+  "sections": {
+    "hero": {"type":"hero","settings":{"label":"Browse ebooks","secondary":"Our story"}},
+    "values": {"type":"values","blocks":{
+      "digital":{"type":"item","settings":{"title":"Digital delivery","copy":"Check your order confirmation for access details."}},
+      "refund":{"type":"item","settings":{"title":"Refunds","copy":"See our refund policy for conditions."}},
+      "checkout":{"type":"item","settings":{"title":"Secure checkout","copy":"Payments are processed by Shopify."}}
+    },"block_order":["digital","refund","checkout"]},
+    "collection_banner":{"type":"strip","settings":{"label":"Shop now","height":55}},
+    "brand_banner":{"type":"strip","settings":{"label":"Shop now","height":45}},
+    "faq":{"type":"faq","settings":{"tag":"Help","title":"Frequently asked questions","copy":"Delivery, refunds and everything else you may want to know before buying.","label":"Full FAQ"},"blocks":{
+      "format":{"type":"item","settings":{"title":"What do you sell?","copy":"We sell digital products. Check each product page for formats and contents."}},
+      "choose":{"type":"item","settings":{"title":"How do I choose?","copy":"Compare the topics, included materials and requirements in each description."}},
+      "access":{"type":"item","settings":{"title":"How do I access my order?","copy":"Check the delivery instructions in your order confirmation."}},
+      "missing":{"type":"item","settings":{"title":"What if my confirmation is missing?","copy":"Check your spam folder. If you still need help, contact us with your order number."}},
+      "device":{"type":"item","settings":{"title":"Which devices can I use?","copy":"Choose a device or reader that supports the file format listed on the product page."}},
+      "delivery":{"type":"item","settings":{"title":"Will I get a physical shipment?","copy":"No. These products are delivered digitally."}},
+      "refund":{"type":"item","settings":{"title":"Can I get a refund?","copy":"Please review our refund policy for eligibility and deadlines."}},
+      "payment":{"type":"item","settings":{"title":"How can I pay?","copy":"Available methods are shown at checkout."}},
+      "support":{"type":"item","settings":{"title":"How do I contact you?","support":true}}
+    },"block_order":["format","choose","access","missing","device","delivery","refund","payment","support"]},
+    "about":{"type":"about","settings":{"tag":"About","label":"Read more"}}
+  },
+  "order":["hero","values","collection_banner","brand_banner","faq","about"]
+}
