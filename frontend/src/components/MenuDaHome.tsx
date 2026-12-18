@@ -55,6 +55,15 @@ export const itensMarketing = [
 
 export type SecaoDaHome = "Pixel" | "Lojas" | "Store Factory" | "Documentos" | (typeof itensSync)[number]["name"] | (typeof itensMarketing)[number]["name"] | "Guia visual" | "Componentes" | "Overview" | (typeof grupos)[number]["itens"][number]["name"];
 
+const secoes: readonly SecaoDaHome[] = [
+  "Overview", "Guia visual", "Componentes", "Pixel", "Lojas", "Store Factory", "Documentos",
+  ...grupos.flatMap(grupo => grupo.itens.map(item => item.name)),
+  ...itensSync.map(item => item.name), ...itensMarketing.map(item => item.name),
+];
+export function ehSecao(valor: unknown): valor is SecaoDaHome {
+  return secoes.some(nome => nome === valor);
+}
+
 interface Props {
   section: SecaoDaHome;
   onSelect: (section: SecaoDaHome) => void;

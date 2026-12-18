@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { PaginaDaSessao } from "./components/PaginaDaSessao";
 import { useConfirmacao } from "./components/useConfirmacao";
+import { usePaginaAtual } from "./hooks/usePaginaAtual";
 import { useProfiles } from "./hooks/useProfiles";
 import { useSalvarSoOQueMudou } from "./hooks/useSalvarSoOQueMudou";
 import { api, ApiError, type ProfileCreateData, type SystemStatus, type LaunchDenial } from "./lib/api";
@@ -41,14 +42,15 @@ interface AppContentProps {
 export function AppContent({ authRequired, onLogout }: AppContentProps) {
   const essencial = usePlano().plano === "essencial";
   const { profiles, loading, error, nameConflict, dismissNameConflict, refresh, create, update, archive, unarchive, launch, stop, reset, duplicate } = useProfiles();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [view, setView] = useState<View>("empty");
+  const [selectedId, setSelectedId] = usePaginaAtual<string | null>("perfil", null, v => typeof v === "string");
+  const [view, setView] = usePaginaAtual<View>("vista", "empty", (v): v is View =>
+    !!selectedId && (v === "edit" || v === "view"));
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [launchError, setLaunchError] = useState<LaunchDenial | null>(null);
   const [abaDoPerfil, setAbaDoPerfil] = useState<AbaDoPerfil>("Perfil");
   const demonstraSoftwareAdmin = import.meta.env.VITE_PREVIA_ATUALIZACAO === "1"
     && window.location.hash === "#software-admin";
-  const [settingsOpen, setSettingsOpen] = useState(demonstraSoftwareAdmin);
+  const [settingsOpen, setSettingsOpen] = usePaginaAtual("ajustes", demonstraSoftwareAdmin, v => typeof v === "boolean");
   const [salvandoPerfil, setSalvandoPerfil] = useState(false);
   const [warmupId, setWarmupId] = useState<string | null>(null);
   const [destinoNovo, setDestinoNovo] = useState<Destino>({ grupo: "", subdivisao: null });

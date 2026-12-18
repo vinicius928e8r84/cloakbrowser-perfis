@@ -20,7 +20,8 @@ import { useResumoDoPainel } from "../hooks/useResumoDoPainel";
 import { crmApi } from "../lib/crmApi";
 import { avisarTroca, caminhoDoLogin } from "./EntrarNaConta";
 import { SeletorDeOperacoesDaSecao } from "./SeletorDeOperacoes";
-import { acessivelNoEssencial, itensSync, itensMarketing, MenuDaHome, type SecaoDaHome } from "./MenuDaHome";
+import { usePaginaAtual } from "../hooks/usePaginaAtual";
+import { acessivelNoEssencial, ehSecao, itensSync, itensMarketing, MenuDaHome, type SecaoDaHome } from "./MenuDaHome";
 import { usePlano } from "../lib/planoDaConta";
 import { atualizarGrupos, general, groupsChanged, readGroups, saveGroups, type LocalGroups } from "../lib/localGroups";
 
@@ -52,10 +53,16 @@ export interface HomePerfisProps {
   editor?: EditorDePerfil;
 }
 
+function ehPasta(valor: unknown): valor is Destino {
+  return !!valor && typeof valor === "object" && "grupo" in valor && typeof valor.grupo === "string"
+    && "subdivisao" in valor && (valor.subdivisao === null || typeof valor.subdivisao === "string");
+}
+
 export function HomePerfis(props: HomePerfisProps) {
   const essencial = usePlano().plano === "essencial";
   const { confirmar, dialogo } = useConfirmacao();
-  const [section, setSection] = useState<SecaoDaHome>("Overview");
+  const [atual, setSection] = usePaginaAtual<SecaoDaHome>("secao", "Overview", ehSecao);
+  const section = essencial && !acessivelNoEssencial(atual) ? "Overview" : atual;
   const [local, setLocal] = useState(readGroups);
   useEffect(() => {
     const refresh = () => setLocal(readGroups());
@@ -67,9 +74,9 @@ export function HomePerfis(props: HomePerfisProps) {
   const grupoDasMetas = local.groups.includes(grupoMetas) ? grupoMetas : "";
   const [grupoTarefas, setGrupoTarefas] = useState("");
   const grupoDoQuadro = local.groups.includes(grupoTarefas) ? grupoTarefas : "";
-  const [gruposAtivos, setGruposAtivos] = useState(false);
-  const [pasta, setPasta] = useState<Destino>({ grupo: "", subdivisao: null });
-  const [pastaLixeira, setPastaLixeira] = useState<Destino | null>(null);
+  const [gruposAtivos, setGruposAtivos] = usePaginaAtual("grupos", false, v => typeof v === "boolean");
+  const [pasta, setPasta] = usePaginaAtual<Destino>("pasta", { grupo: "", subdivisao: null }, ehPasta);
+  const [pastaLixeira, setPastaLixeira] = usePaginaAtual<Destino | null>("lixeira", null, ehPasta);
   const trash = pastaLixeira !== null;
   const selecionada = pastaLixeira ?? pasta;
   const group = gruposAtivos || trash ? selecionada.grupo : "";

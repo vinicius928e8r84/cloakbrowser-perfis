@@ -11,7 +11,7 @@ const icones = {
 };
 
 export type SecaoDoPerfil = keyof typeof icones;
-const secoes = Object.keys(icones) as SecaoDoPerfil[];
+export const secoes = Object.keys(icones) as SecaoDoPerfil[];
 
 interface Props {
   atual: SecaoDoPerfil;

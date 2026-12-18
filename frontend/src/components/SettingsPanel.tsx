@@ -1,6 +1,7 @@
 import { Amigos } from "./Amigos";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useConfirmacao } from "./useConfirmacao";
+import { usePaginaAtual } from "../hooks/usePaginaAtual";
 import { useEffect, useState, type ReactNode } from "react";
 import { BrainCircuit, CreditCard, Flame, Folders, KeyRound, Loader2, LogOut, Package, UsersRound, UserRound } from "lucide-react";
 import { api, type ManagerSettings, type SystemStatus } from "../lib/api";
@@ -47,7 +48,8 @@ export function SettingsPanel({ onClose, onSaved, inline, grupos, status, onQuit
   const [novaChave, setNovaChave] = useState("");
   const [licenca, setLicenca] = useState(false);
   const [pasta, setPasta] = useState(false);
-  const [secaoSelecionada, setSection] = useState<Section>(demonstraSoftwareAdmin ? "software" : "usuario");
+  const [secaoSelecionada, setSection] = usePaginaAtual<Section>("configuracao", demonstraSoftwareAdmin ? "software" : "usuario",
+    (v): v is Section => SECTIONS.some(item => item.id === v));
   const { plano } = usePlano();
   const permitidas = plano === "essencial" ? ["usuario", "faturamento", "amigos", "software"] : ["usuario", "faturamento", "grupos", "amigos", "software"];
   const section = gerenciaSistema || permitidas.includes(secaoSelecionada) ? secaoSelecionada : "usuario";

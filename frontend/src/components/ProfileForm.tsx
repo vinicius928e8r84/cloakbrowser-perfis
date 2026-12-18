@@ -1,6 +1,7 @@
 import { aplicarRascunho, type RascunhoLoja } from "../lib/rascunhoLoja";
 import { usePlano } from "../lib/planoDaConta";
-import { SecoesDoPerfil, type SecaoDoPerfil } from "./SecoesDoPerfil";
+import { usePaginaAtual } from "../hooks/usePaginaAtual";
+import { secoes, SecoesDoPerfil, type SecaoDoPerfil } from "./SecoesDoPerfil";
 import { ResumoDoPerfil } from "./ResumoDoPerfil";
 import { TagsDoFormulario } from "./TagsDoFormulario";
 import { ProfileFormExtras } from "./ProfileFormExtras";
@@ -50,7 +51,9 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
   const isEdit = profile !== null;
   const [secao, setSecao] = useState("Geral");
   const essencial = usePlano().plano === "essencial";
-  const [secaoAtiva, setActiveSection] = useState<SecaoDoPerfil>(abrirLoja ? "Loja" : abrirArquivos ? "Arquivos" : "Perfil");
+  const [secaoAtiva, setActiveSection] = usePaginaAtual<SecaoDoPerfil>(`aba:${profile?.id}`,
+    abrirLoja ? "Loja" : abrirArquivos ? "Arquivos" : "Perfil",
+    (v): v is SecaoDoPerfil => !!profile && secoes.some(nome => nome === v));
   const activeSection = essencial && secaoAtiva !== "Logins" ? "Perfil" : secaoAtiva;
   const [avisoToken, setAvisoToken] = useState("");
   const [abrirLojaOnline, setAbrirLojaOnline] = useState(false);
