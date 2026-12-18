@@ -10,6 +10,7 @@ DONO = "dono@example.com"
 ROBO = "robo@example.com"
 COLEGA = "colega@example.com"
 COLEGA_REAL = "367934038+Kyph3rzer0@users.noreply.github.com"
+COLEGA_NOVO = "369580826+kyphrzer@users.noreply.github.com"
 LIMITES_DE_TESTE = {
     "autoria": {
         "emails_do_dono": ["Dono@Example.com"],
@@ -177,6 +178,18 @@ class TesteDeAutoria(unittest.TestCase):
         with self.com_ramo("qualquer/ramo", "Kyph3rzer0"):
             self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
 
+    def test_a_conta_nova_do_colaborador_so_vale_com_o_email_dela(self):
+        self.repo.git("config", "user.email", COLEGA_NOVO)
+        self.commitar("da conta nova", email=COLEGA_NOVO)
+        with self.com_ramo("qualquer/ramo", "kyphrzer"):
+            self.assertEqual(self.verificar_com_os_limites_reais(), [])
+        with self.com_ramo("qualquer/ramo", "Kyph3rzer0"):
+            self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
+        self.repo.git("reset", "-q", "--hard", "base")
+        self.commitar("com o email da antiga", email=COLEGA_REAL)
+        with self.com_ramo("qualquer/ramo", "kyphrzer"):
+            self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
+
     def test_login_parecido_com_o_do_colaborador_falha(self):
         self.repo.git("config", "user.email", COLEGA_REAL)
         self.commitar("do colaborador", email=COLEGA_REAL)
@@ -191,7 +204,7 @@ class TesteDeAutoria(unittest.TestCase):
 
     def test_limites_reais_listam_um_colaborador_com_um_so_email(self):
         config = montar_contexto(self.repo.raiz, "tudo", "base").limites["autoria"]
-        self.assertEqual(config["colaboradores"], [{"login": "Kyph3rzer0", "emails": [COLEGA_REAL]}])
+        self.assertEqual(config["colaboradores"], [{"login": "Kyph3rzer0", "emails": [COLEGA_REAL]}, {"login": "kyphrzer", "emails": [COLEGA_NOVO]}])
         self.assertEqual(config["emails_de_commit_aceitos"], ["noreply@github.com"])
 
 
