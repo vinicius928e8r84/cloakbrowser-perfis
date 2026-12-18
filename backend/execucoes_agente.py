@@ -1,4 +1,3 @@
-"""Diário local por execução. Nunca executa ou repete uma ação no site."""
 import json
 import os
 from datetime import datetime, timezone
@@ -20,6 +19,20 @@ def consultar(perfil, execucao):
         return json.loads(arquivo.read_text()) if arquivo.exists() else None
 
 
+def recentes(perfil):
+    pasta = database.DATA_DIR / 'execucoes' / str(UUID(str(perfil)))
+    with _trava:
+        arquivos = sorted(pasta.glob('*.json'), key=lambda p: p.stat().st_mtime_ns, reverse=True)
+        resumos = []
+        for arquivo in arquivos[:10]:
+            dados = consultar(perfil, arquivo.stem)
+            confirmadas = dados['confirmadas']
+            resumos.append(dict(execucao=arquivo.stem, versao=dados['versao'], estado=dados['estado'],
+                                atualizado_em=dados['atualizado_em'], progresso=dados['progresso'],
+                                ultima=confirmadas[-1] if confirmadas else None, proxima=dados['proxima']))
+        return resumos
+
+
 def registrar(perfil, execucao, versao, etapas, revisao, etapa=None, estado=None):
     if not etapas or len(set(etapas)) != len(etapas) or not set(etapas) <= processos_perfil.ETAPAS:
         raise ValueError('Etapas inválidas ou repetidas.')
@@ -34,13 +47,16 @@ def registrar(perfil, execucao, versao, etapas, revisao, etapa=None, estado=None
                 raise ValueError('Execução alterada. Releia o progresso e confira o contexto.')
             if not etapa or etapa != atual['proxima']:
                 raise ValueError('Etapa fora de ordem ou já confirmada.')
-            if estado not in {'em_andamento', 'aguardando', 'nao_confirmado', 'confirmado'}:
-                raise ValueError('Estado inválido.')
-            if estado == 'em_andamento' and atual['estado'] != 'pendente':
-                raise ValueError('Confira a operação anterior antes de prosseguir.')
+            permitidos = {
+                'pendente': {'em_andamento', 'aguardando'},
+                'em_andamento': {'aguardando', 'nao_confirmado', 'confirmado', 'reconferindo'},
+                'aguardando': {'reconferindo'},
+                'nao_confirmado': {'reconferindo'},
+                'reconferindo': {'aguardando', 'nao_confirmado', 'confirmado'},
+            }
+            if estado not in permitidos[atual['estado']]:
+                raise ValueError('Transição inválida. Releia o progresso e confira o contexto.')
             if estado == 'confirmado':
-                if atual['estado'] == 'pendente':
-                    raise ValueError('Inicie a etapa antes de confirmar.')
                 atual['confirmadas'].append(etapa)
                 indice = len(atual['confirmadas'])
                 atual['proxima'] = etapas[indice] if indice < len(etapas) else None

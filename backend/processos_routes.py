@@ -54,7 +54,13 @@ class RegistroExecucao(BaseModel):
     etapas: list[str] = Field(min_length=1, max_length=64)
     revisao: int = Field(ge=0)
     etapa: str | None = None
-    estado: Literal['em_andamento', 'aguardando', 'nao_confirmado', 'confirmado'] | None = None
+    estado: Literal['em_andamento', 'aguardando', 'nao_confirmado', 'reconferindo', 'confirmado'] | None = None
+
+
+@router.get('/api/profiles/{profile_id}/execucoes')
+def recentes(profile_id: UUID, request: Request):
+    _local(str(profile_id), request)
+    return execucoes_agente.recentes(profile_id)
 
 
 @router.get('/api/profiles/{profile_id}/execucoes/{execucao}')

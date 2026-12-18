@@ -79,7 +79,7 @@ export function PaginaDaSessao({ perfil, voltar, editar, acoes, children }: Prop
           <div className="linha-painel justify-between">Salvar prévia<span>{perfil.agente_interno ? 'Não nesta sessão' : perfil.capture_preview ? 'Sim' : 'Não'}</span></div>
           <div className="linha-painel justify-between">Restaurar sessão<span>{perfil.restore_session ? "Sim" : "Não"}</span></div>
         </section>}
-        {perfil.agente_interno && !travado && !lixeira && <ProgressoAgente id={perfil.id} />}
+        {perfil.agente_interno && !travado && !lixeira && <ProgressoAgente key={perfil.id} id={perfil.id} />}
       </aside>}
     </div>
   </div>;

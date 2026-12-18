@@ -104,7 +104,7 @@ async def acompanhar(profile_id: str, request: Request, entrada: Entrada | None 
             if not entrada.rotulo.strip() or c.modo != 'agente':
                 raise HTTPException(409, 'Informe o alvo com o agente ativo.')
             resultado = await conferir(c.abas[aba], entrada.site, entrada.rotulo, entrada.papel)
-            if resultado in ('ambiguo', 'origem_divergente'):
+            if resultado != 'visivel':
                 c.mudar('aguardando', pessoa)
             return {**metadados(sessao, pessoa, aba), 'resultado': resultado}
         if entrada.tipo == 'retomar':

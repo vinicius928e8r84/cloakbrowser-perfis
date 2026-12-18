@@ -20,6 +20,22 @@ it('pausa sem abrir janela e libera com a revisão atual', async () => {
   ]);
 });
 
+it('separa a tentativa do histórico e oculta dados da execução anterior ao trocar de perfil', async () => {
+  const tentativa = { execucao: '01234567-privado', versao: 2, estado: 'nao_confirmado', progresso: 50,
+    atualizado_em: '2026-10-01', ultima: 'moeda', proxima: 'idioma', mensagem: 'não exibir' };
+  vi.mocked(request).mockResolvedValueOnce({}).mockResolvedValueOnce([tentativa])
+    .mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('offline'));
+  const tela = render(<ProgressoAgente key="a" id="a" />);
+  expect(await screen.findByText('50%')).toBeTruthy();
+  expect(screen.getByText(/Última confirmada: Configurar moeda/)).toBeTruthy();
+  expect(screen.getByText(/Próxima: Configurar idioma/)).toBeTruthy();
+  expect(screen.getByText(/Confira o resultado/)).toBeTruthy();
+  expect(screen.queryByText(/privado|não exibir|Histórico da loja/)).toBeNull();
+  tela.rerender(<ProgressoAgente key="b" id="b" />);
+  expect(screen.queryByText('50%')).toBeNull();
+  expect(await screen.findByRole('alert')).toBeTruthy();
+});
+
 it('bloqueia controles de outro operador', async () => {
   vi.mocked(checkedResponse).mockResolvedValue(new Response('', { headers: { 'X-Sessao': JSON.stringify({ ...quadro, ocupado: true }) } }));
   render(<SessaoAgente id="p" />);

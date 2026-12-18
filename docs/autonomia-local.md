@@ -37,14 +37,14 @@ Cada entrega é um commit rastreável na branch de trabalho `agente/codex-autono
 
 ## 3. Conferência — primeira integração de leitura
 
-1. A ação `conferir` compara origem HTTPS, papel e rótulo exatos. Distingue visível, ausente, ambíguo, não confirmado e origem divergente. Ambiguidade ou origem divergente interrompe a automação e indica Aguardando você. Também existe a ação `aguardando`.
+1. A ação `conferir` compara origem HTTPS, papel e rótulo exatos. Distingue visível, ausente, ambíguo, não confirmado e origem divergente. Qualquer resultado diferente de `visivel` interrompe a automação e indica Aguardando você. Também existe a ação `aguardando`.
 2. Pendente: adotar o contrato nos roteiros. Confirmar autorização, conta, loja, campo e valor anterior. Não salvar se houver dúvidas ou se o valor já estiver certo. Autenticação fica com o titular na janela local.
 3. Vincular prova de resultado a cada roteiro, reler o estado salvo e impedir gravação duplicada. Um elemento visível não comprova identidade ou persistência.
 
 ## 4. Memória e retomada — histórico parcial
 
 1. O painel consulta etapas já persistidas da loja e mostra a última marcada como concluída. Não confundir com progresso da execução atual.
-2. O diário local separa perfil e execução (UUID), versão numérica, lista ordenada de etapas e revisão. Na rota `/api/profiles/{perfil}/execucoes/{execucao}`, GET lê o progresso e PUT registra transições para quem pode editar. Inicie com `versao`, `etapas` e `revisao: 0`. Depois repita a versão e a lista com a revisão retornada, `etapa` e `estado`. Os estados são `em_andamento`, `aguardando`, `nao_confirmado` e `confirmado`. Uma confirmação declarada pelo roteiro conta no percentual, mas não é prova independente. Revisões antigas não avançam. O diário não executa ações. Falta ligá-lo aos roteiros e ao painel de cada execução.
+2. O diário local separa perfil e execução (UUID), versão numérica, lista ordenada de etapas e revisão. Na rota `/api/profiles/{perfil}/execucoes/{execucao}`, GET lê o progresso e PUT registra transições para quem pode editar. Inicie com `versao`, `etapas` e `revisao: 0`. Depois repita a versão e a lista com a revisão retornada, `etapa` e `estado`. Os estados são `em_andamento`, `aguardando`, `nao_confirmado` e `confirmado`. Uma confirmação declarada pelo roteiro conta no percentual, mas não é prova independente. Revisões antigas não avançam. O diário não executa ações. O painel consulta `GET /api/profiles/{perfil}/execucoes` para mostrar as dez tentativas mais recentes. Após `aguardando` ou `nao_confirmado`, o roteiro deve registrar `reconferindo` antes de confirmar, sem repetir a gravação. Esta transição não prova que o roteiro releu o site. Falta integrar e validar cada roteiro.
 3. Após reconectar, conferir contexto e última etapa comprovada. Em resultado incerto, consultar antes de repetir. Testar reinício, falta de rede e edição manual concorrente.
 
 ## 5. Paralelismo e alertas — isolamento lógico implementado
@@ -59,6 +59,13 @@ Cada entrega é um commit rastreável na branch de trabalho `agente/codex-autono
 - Servidor: 180 testes aprovados nos conjuntos de sessão do agente, gerenciador do navegador, VNC, API e processos. O navegador foi simulado.
 - Diário pela interface HTTP simulada: iniciou em 0%, manteve 0% durante a execução, registrou 50% após uma de duas etapas confirmadas, recuperou a próxima etapa e recusou revisão repetida com 409. Não prova a execução em site real.
 - Verificação estática do TypeScript aprovada. O primeiro ensaio do Vitest não iniciou os processos a tempo. Não confundir com aceite visual.
+
+### Ensaio isolado no Mac — base ebc2098
+
+- Manager local com Chromium de teste, conta Teste-MacBook Pro, pasta vazia e chaveiro descartável. Perfil manual criado pela tela, iniciado pela API. Acompanhamento pela Central, resumo de 50% com resultado incerto, pausa, liberação e transferência confirmada pela tela. A consulta autenticada ao canal retornou 200 → 404 → 200 → 404. Sem prévia persistida no ensaio. Instância encerrada e pasta de dados removida.
+- A conexão independente do cliente Playwright recebeu 403. Não há prova de reconexão do agente externo, nem de ausência de comandos repetidos por ele. Não desabilitar a autenticação para testar.
+- Ensaio separado em Chromium offline com página fictícia, escala 2 e zoom CSS de 150%: foco, texto acentuado, rolagem, seleção entre abas do mesmo domínio e interrupção isolada. Com 2 e 5 perfis, apenas um visualizador, 20 segundos por cenário: 8,52 e 8,51 quadros/s; p95 de captura local de 17,7 e 17,8 ms; soma máxima amostrada de RSS dos navegadores e filhos de 560 e 1.333 MiB. RSS pode contar páginas compartilhadas mais de uma vez. Não mede tráfego HTTP, renderização do painel nem lojas reais. Manter fila desativada.
+- Reversão: encerrar apenas a instância de teste, descartar os perfis fictícios e voltar à base em outra cópia. Não copiar os diários experimentais para a instalação atual. Não publicar ou integrar sem aprovação.
 
 ### Critérios finais
 

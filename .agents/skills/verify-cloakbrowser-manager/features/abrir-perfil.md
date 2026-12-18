@@ -2,6 +2,10 @@
 
 A person selects a profile in the sidebar and presses **Launch**. The button reads `Launching...` (with `Cancelar`) while the browser starts, then the right side says **Opened in a native window**: the profile's browser runs in its own window on this computer, with a live preview image when one exists, and the button becomes **Stop**. The sidebar row gets a green dot and the header says `1 running`. **Stop** closes the browser and the button goes back to **Launch**.
 
+## Autonomia local — Central de agentes
+
+Na conta Pro de laboratório, crie um perfil manual descartável e abra pela API de automação. Registre duas tentativas fictícias pelo diário, com uma de duas etapas confirmadas e a seguinte `nao_confirmado`. Na Central de agentes escolha Acompanhar. Em Execuções recentes confira ID curto, versão, 50%, última etapa confirmada, próxima e aviso de conferência. O Histórico da loja é independente. Pausar agente deve indisponibilizar o canal do gerenciador; Liberar deve permitir reconexão. Abrir perfil exige confirmação de perda de alterações e mantém o canal bloqueado após reabrir. Não confundir disponibilidade do canal com prova de comportamento de um agente externo.
+
 ## Sub-features
 
 - `abrir-launch` Launch › `Opened in a native window` › Stop in the header; the status `running`; a real browser answering through the Manager's CDP address (`/api/profiles/<id>/cdp`); the browser writing to the profile's folder.
