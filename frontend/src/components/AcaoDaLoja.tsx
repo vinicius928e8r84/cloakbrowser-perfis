@@ -104,12 +104,6 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizar
     <>
       <div className="flex flex-wrap items-center gap-2">
       {dialogo}
-      {onConfigurarManual && profileId && (
-        <button type="button" className="btn-secondary" disabled={!fluxoAtual} aria-haspopup="dialog"
-          onClick={() => setConfigurando(true)}>
-          <Settings size={16} aria-hidden="true" />Configurar loja
-        </button>
-      )}
       {configurando && onConfigurarManual && createPortal(
         <ModalDoPainel title="Configurar loja" tamanho="compacto" onClose={() => setConfigurando(false)}>
           <div className="corpo-modal">
@@ -169,6 +163,12 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizar
         disabled={!fluxoAtual || gerando} onClick={() => onGerar({ ...config, enabled: true })}>
         <RefreshCw size={16} aria-hidden="true" />Atualizar loja
       </button>}
+      {onConfigurarManual && profileId && (
+        <button type="button" className="btn-secondary" disabled={!fluxoAtual} aria-haspopup="dialog"
+          onClick={() => setConfigurando(true)}>
+          <Settings size={16} aria-hidden="true" />Configurar loja
+        </button>
+      )}
       </div>
       {modal && createPortal(
         <ModalDoPainel title="Cadastrar estilo de loja" tamanho="compacto"

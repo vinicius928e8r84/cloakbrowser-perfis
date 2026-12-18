@@ -62,6 +62,8 @@ describe("Ação da loja gerada", () => {
     const botao = () => screen.queryByRole("button", { name: "Configurar loja" });
     const { rerender } = render(tela());
     expect(screen.getByText("Loja publicada")).toBeVisible();
+    expect(botao()?.previousElementSibling).toHaveTextContent("Cadastrar estilo de loja");
+    expect(botao()?.nextElementSibling).toBeNull();
     expect(botao()).toBeEnabled();
     const concluida = { estado: "concluido", origem: "manual", atualizado_em: "" } as const;
     for (const [id] of etapasCheckoutInfo) {

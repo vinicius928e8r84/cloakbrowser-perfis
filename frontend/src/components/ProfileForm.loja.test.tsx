@@ -166,7 +166,8 @@ it("abre Shopify em Processos ao escolher a configuração manual sem gerar a lo
     render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" onSave={vi.fn()} onCancel={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Loja" }));
     const configurar = await screen.findByRole("button", { name: "Configurar loja" });
-    expect(configurar.nextElementSibling).toHaveTextContent("Gerar loja");
+    expect(configurar.previousElementSibling).toHaveTextContent("Gerar loja");
+    expect(configurar.nextElementSibling).toBeNull();
     fireEvent.click(configurar);
     const modal = screen.getByRole("dialog", { name: "Configurar loja" });
     expect(within(modal).getByRole("button", { name: /Com agente/ })).toBeDisabled();
