@@ -9,6 +9,10 @@ import { ModalDoPainel } from "./ModalDoPainel";
 
 const estados = { pendente: "Pendente", aguardando: "Aguardando", em_andamento: "Fazendo", concluido: "Concluído", erro: "Erro" };
 
+function origemDoLog(origem: string) {
+  return origem === "api" ? "API" : origem === "manual" ? "Manual" : origem === "agente" ? "Agente" : origem;
+}
+
 const documentos = [
   { campo: "ssn", nome: "SSN", descricao: "Número de Seguro Social" },
   { campo: "ein", nome: "EIN", descricao: "Número de identificação do empregador" },
@@ -62,12 +66,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
                     ...userInfo.processos_concluidos,
                     [processoCheckoutInfo]: { ...antigos, [chave]: e.target.checked },
                   } })} />
-                <span className="flex-1">{nome}
-                  {registro && <small className="block instrucao-anexos" title={new Date(registro.atualizado_em).toLocaleString("pt-BR")}>
-                    {{ manual: "Manual", api: "API", agente: "Agente" }[registro.origem]}
-                    {" · "}{new Date(registro.atualizado_em).toLocaleString("pt-BR")}
-                  </small>}
-                </span>
+                <span className="flex-1">{nome}</span>
                 </label>
                 <span className="status-etapa" data-estado={estado}>{estados[estado]}</span>
                 <button type="button" className={tema.botaoIcone} aria-label={`Ver logs de ${nome}`} aria-haspopup="dialog" onClick={() => verLogs(chave)}><Info size={16} /></button>
@@ -92,9 +91,9 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
         <div className="corpo-modal max-h-[60vh] overflow-auto" role="log">
           {registroAberto?.logs?.length ? [...registroAberto.logs].reverse().map((evento, i) =>
             <div key={evento.data + i} className="py-2 break-words">
-              <small>{new Date(evento.data).toLocaleString("pt-BR")} · {evento.origem} · <span className="status-etapa" data-estado={evento.estado}>{estados[evento.estado]}</span></small>
+              <small>{new Date(evento.data).toLocaleString("pt-BR")} · {origemDoLog(evento.origem)} · <span className="status-etapa" data-estado={evento.estado}>{estados[evento.estado]}</span></small>
               <p>{evento.mensagem}</p>
-            </div>) : <p>{registroAberto ? `${new Date(registroAberto.atualizado_em).toLocaleString("pt-BR")} · ${estados[registroAberto.estado]}` : "Nenhum registro nesta etapa."}</p>}
+            </div>) : <p>{registroAberto ? `${new Date(registroAberto.atualizado_em).toLocaleString("pt-BR")} · ${origemDoLog(registroAberto.origem)} · ${estados[registroAberto.estado]}` : "Nenhum registro nesta etapa."}</p>}
         </div>
       </ModalDoPainel>}
       <SecaoDoProcesso nome="Usuário" concluidos={concluidos} total={total} unidade="documentos"

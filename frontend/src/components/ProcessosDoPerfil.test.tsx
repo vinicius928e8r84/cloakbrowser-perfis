@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import * as api from "../lib/api";
 import { processosShopify } from "../lib/processosDoPerfil";
 import { ProcessosDoPerfil } from "./ProcessosDoPerfil";
 
@@ -98,6 +99,24 @@ function expandirFases() {
 
 describe("Shopify Checkout Info", () => {
   const loja = { enabled: false, platform: "shopify", category: "info", format: "checkout" } as const;
+  it("mostra a origem e o horário apenas nos logs da etapa", async () => {
+    const data = "2026-12-18T01:52:07Z";
+    const evento = { data, origem: "api", estado: "concluido", mensagem: "Concluído" };
+    const pedido = vi.spyOn(api, "request").mockResolvedValue({ shopify_checkout_info: {
+      marca: { ...evento, atualizado_em: data, logs: [evento] },
+    } });
+    try {
+      render(<ProcessosDoPerfil abrirShopify profileId="p1" userInfo={{ store_generation: loja }} onChange={vi.fn()} />);
+      expandirFases();
+      await screen.findByRole("checkbox", { name: "Marca", checked: true });
+      expect(screen.queryByText(/API|18\/12\/2026/)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Ver logs de Marca" }));
+      const log = screen.getByRole("log");
+      expect(log.textContent).toContain("API");
+      expect(log.textContent).toContain(new Date(data).toLocaleString("pt-BR"));
+    } finally { pedido.mockRestore(); }
+  });
+
   it("separa configuração e geração, mantendo as políticas salvas só na geração", () => {
     const dados = { store_generation: loja, processos_concluidos: { shopify_checkout_info: { politicas: true } } };
     render(<ProcessosDoPerfil abrirShopify userInfo={dados} onChange={vi.fn()} />);
