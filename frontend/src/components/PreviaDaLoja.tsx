@@ -3,6 +3,7 @@ import { useState } from "react";
 import { EntradaComAcoes } from "./CampoComAcoes";
 import type { GeracaoLoja, StoreBranding, StoreGeneration } from "../lib/api";
 import type { useLojaGerada } from "../lib/useLojaGerada";
+import { EditorLocalDaLoja } from "./EditorLocalDaLoja";
 import { VerificacaoDaLoja } from "./VerificacaoDaLoja";
 
 type Props = {
@@ -24,30 +25,19 @@ function linkDaLoja(geracao: GeracaoLoja | null) {
 
 function SenhaDaLoja() {
   const [senha, definir] = useState("");
-  const [erro, avisar] = useState(false);
-  async function colar() {
-    try {
-      definir((await navigator.clipboard.readText()).replace(/[\r\n]/g, ""));
-      avisar(false);
-    } catch {
-      avisar(true);
-    }
-  }
   return (
     <div className="relative mb-4">
       <EntradaComAcoes rotulo="Senha da loja" className="input" type="password" value={senha}
         placeholder="Opcional · não será salva" autoComplete="new-password" spellCheck={false}
-        onChange={event => { definir(event.target.value); avisar(false); }} onKeyDown={event => {
+        onChange={event => definir(event.target.value)} onKeyDown={event => {
           if (event.key === "Enter") event.preventDefault();
         }} />
-      <button type="button" className="absolute right-0 top-0 text-xs font-medium hover:underline"
-        aria-label="Colar senha da loja" onClick={colar}>Colar</button>
-      {erro && <p role="status" className="mt-1 text-xs">Clique no campo e cole com ⌘ V ou Ctrl V.</p>}
     </div>
   );
 }
 
 export function PreviaDaLoja({ geracao, gerada, config, marca, conteudo, setAba, onChange }: Props) {
+  const [editar, abrir] = useState(false);
   const info = config.store_info;
   const { imagens } = gerada;
   const nome = (!info?.random_brand && info?.brand?.trim()) || marca?.generated_brand || geracao?.marca || "Nome a definir";
@@ -69,7 +59,8 @@ export function PreviaDaLoja({ geracao, gerada, config, marca, conteudo, setAba,
           src={banner || "/lojas/paisagem-0.svg"} onError={event => { event.currentTarget.hidden = true; }} />
       </div>
       <div className="mb-4 grid grid-cols-2 gap-2">
-        <button type="button" className="btn-secondary inline-flex items-center justify-center gap-2" disabled>
+        <button type="button" className="btn-secondary inline-flex items-center justify-center gap-2"
+          disabled={!gerada.chaveLocal || !gerada.vitrine?.length} onClick={() => abrir(true)}>
           <Pencil size={16} aria-hidden="true" /> Editar loja
         </button>
         {link ? <a href={link} target="_blank" rel="noopener noreferrer" title="Abrir loja em nova aba"
@@ -77,6 +68,9 @@ export function PreviaDaLoja({ geracao, gerada, config, marca, conteudo, setAba,
           <ExternalLink size={16} aria-hidden="true" /> Ver loja
         </a> : <button type="button" className="btn-primary" disabled>Ver loja</button>}
       </div>
+      {editar && gerada.chaveLocal && gerada.vitrine && <EditorLocalDaLoja key={gerada.chaveLocal}
+        chave={gerada.chaveLocal} produtos={gerada.vitrine} nome={nome} marca={marca} banner={banner}
+        moeda={info?.use_defaults === false ? info.currency : undefined} fechar={() => abrir(false)} />}
       <SenhaDaLoja key={geracao?.tema_url} />
       <strong>{nome}</strong>
       <p className="mt-1 text-[13px] text-[#717885]">{nicho}</p>

@@ -25,15 +25,14 @@ it("mostra o banner gerado e abre a vitrine do tema, não o editor", () => {
 
 it("copia a senha digitada sem incluí-la no perfil nem levá-la para outra loja", async () => {
   const copiar = vi.fn().mockResolvedValue(undefined);
-  vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText: copiar, readText: async () => "colada" } }));
+  vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText: copiar } }));
   try {
     const { rerender } = render(<PreviaDaLoja {...props} geracao={pronta} />);
     const senha = screen.getByLabelText("Senha da loja");
     const botao = screen.getByRole("button", { name: "Copiar Senha da loja" });
     expect(botao).toBeDisabled();
     expect(senha).toHaveAttribute("type", "password");
-    fireEvent.click(screen.getByRole("button", { name: "Colar senha da loja" }));
-    expect(await screen.findByDisplayValue("colada")).toBe(senha);
+    expect(screen.queryByText("Colar")).toBeNull();
     fireEvent.change(senha, { target: { value: "exemplo" } });
     fireEvent.click(botao);
     expect(copiar).toHaveBeenCalledWith("exemplo");
@@ -43,6 +42,31 @@ it("copia a senha digitada sem incluí-la no perfil nem levá-la para outra loja
     expect(screen.getByLabelText("Senha da loja")).toHaveValue("");
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+it("edita o pacote sem Shopify, simula a compra e reabre o rascunho local", () => {
+  const gerada = { chaveLocal: "teste-local", vitrine: [{ id: "p1", nome: "Mapa", descricao: "Guia", preco: "10" }] };
+  const chave = "vitrine-local:1:teste-local";
+  const clicar = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  try {
+    render(<PreviaDaLoja {...props} gerada={gerada} geracao={{ ...pronta, tema_url: undefined }} />);
+    clicar("Editar loja");
+    clicar("Ver catálogo");
+    fireEvent.click(screen.getByRole("button", { name: /^Mapa/ }));
+    fireEvent.change(screen.getByLabelText("Nome do produto"), { target: { value: "Mapa novo" } });
+    clicar("Salvar rascunho");
+    clicar("Adicionar ao carrinho");
+    clicar("Aumentar Mapa novo");
+    expect(screen.getByText(/Total: .*20,00/)).toBeVisible();
+    clicar("Revisar pedido");
+    expect(screen.getByText(/Simulação local/)).toBeVisible();
+    clicar("Fechar");
+    clicar("Editar loja");
+    expect(screen.getByText("Mapa novo")).toBeVisible();
+    expect(props.onChange).not.toHaveBeenCalled();
+  } finally {
+    localStorage.removeItem(chave);
   }
 });
 
