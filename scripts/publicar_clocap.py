@@ -16,8 +16,8 @@ def preparar(versao: str, origem: Path, pasta: Path, notas: str, obrigatoria: bo
     if not notas.strip() or notas.strip().startswith("[obrigatoria]"):
         raise ValueError("Informe as novidades sem marcador de obrigatoriedade.")
     tag = f"v{versao}"
-    nomes = [f"CloakBrowser-Manager-{tag}-universal.dmg", f"CloakBrowser-Manager-{versao}-setup.exe",
-             f"Clocap-{versao}-linux.tar.gz"]
+    nomes = [f"CloakBrowser-Manager-{tag}-{arq}.dmg" for arq in ("universal", "arm64", "x86_64")]
+    nomes.extend([f"CloakBrowser-Manager-{versao}-setup.exe", f"Clocap-{versao}-linux.tar.gz"])
     arquivos = [origem / nome for nome in nomes if (origem / nome).is_file()]
     if not arquivos or any(p.is_symlink() or not p.stat().st_size for p in arquivos):
         raise ValueError("Falta um pacote válido com o nome e a versão esperados.")

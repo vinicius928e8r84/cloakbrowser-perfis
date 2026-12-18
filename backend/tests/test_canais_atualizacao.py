@@ -38,6 +38,17 @@ def test_pacote_manual(sistema, nome):
         assert canais.consultar(cliente, False, sistema).url.endswith("/v1.2.3/" + nome)
 
 
+def test_mac_so_recebe_pacote_compativel(monkeypatch):
+    nome = "CloakBrowser-Manager-v1.0.3-arm64.dmg"
+    dados = [pacote("1.0.3", assets=[{"name": nome}, {"name": "SHA256SUMS"}])]
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, json=dados))) as cliente:
+        monkeypatch.setattr(release.platform, "machine", lambda: "x86_64")
+        assert canais.consultar(cliente, False, "darwin") is None
+        monkeypatch.setattr(release.platform, "machine", lambda: "arm64")
+        assert canais.consultar(cliente, False, "darwin").url.endswith(nome)
+        assert release.nome_mac("1.0.3", {nome}) == nome
+
+
 def test_vinicius_apenas_consulta(monkeypatch):
     def responder(cliente, url):
         assert release.VINICIUS in url and "/commits?" in url

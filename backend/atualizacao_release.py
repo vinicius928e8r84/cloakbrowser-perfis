@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import platform
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -63,9 +64,17 @@ def _sem_prefixo(soma: str | None) -> str | None:
     return soma.removeprefix("sha256:").lower() if soma else None
 
 
+def nome_mac(versao: str, arquivos) -> str:
+    prefixo = f"CloakBrowser-Manager-v{versao}"
+    nativo = f"{prefixo}-{platform.machine()}.dmg"
+    if platform.machine() in {"arm64", "x86_64"} and nativo in arquivos:
+        return nativo
+    return f"{prefixo}-universal.dmg"
+
+
 def _lancamento(dados: dict, versao: str) -> Lancamento:
-    nome = f"CloakBrowser-Manager-v{versao}-universal.dmg"
     ativos = {str(a.get("name")): a for a in dados.get("assets") or [] if isinstance(a, dict)}
+    nome = nome_mac(versao, ativos)
     dmg, somas = ativos.get(nome), ativos.get("SHA256SUMS")
     if not dmg or not somas or not dmg.get("browser_download_url") or not somas.get("browser_download_url"):
         raise AtualizacaoRecusada(

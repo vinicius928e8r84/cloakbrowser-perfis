@@ -51,12 +51,12 @@ def consultar(cliente: httpx.Client, aceitar_beta: bool, plataforma: str) -> Ofe
             continue
         if teste != bool(item.get("prerelease")) or (teste and not aceitar_beta):
             continue
+        arquivos = {a.get("name") for a in item.get("assets") or []}
         nome = {
-            "darwin": f"CloakBrowser-Manager-{tag}-universal.dmg",
+            "darwin": release.nome_mac(versao, arquivos),
             "win32": f"CloakBrowser-Manager-{versao}-setup.exe",
             "linux": f"Clocap-{versao}-linux.tar.gz",
         }.get(plataforma)
-        arquivos = {a.get("name") for a in item.get("assets") or []}
         if not nome or not {nome, "SHA256SUMS"} <= arquivos:
             continue
         notas = str(item.get("body") or "").strip()
