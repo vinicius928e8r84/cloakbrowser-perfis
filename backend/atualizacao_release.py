@@ -7,7 +7,8 @@ from pathlib import Path
 
 import httpx
 
-REPOSITORIO = "vinicius928e8r84/cloakbrowser-perfis"
+VINICIUS = "vinicius928e8r84/cloakbrowser-perfis"
+REPOSITORIO = "aquilesneri/clocap-atualizacoes"
 API = f"https://api.github.com/repos/{REPOSITORIO}/releases"
 CABECALHOS = {"Accept": "application/vnd.github+json"}
 VERSAO_DO_MANAGER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-teste\.(\d+))?$")
@@ -84,7 +85,10 @@ def _lancamento(dados: dict, versao: str) -> Lancamento:
 def lancamento_da_versao(versao: str, cliente: httpx.Client) -> Lancamento:
     if not versao_valida(versao):
         raise AtualizacaoRecusada(f"A versão {versao} não é uma versão do Manager.", definitiva=True)
-    return _lancamento(_pedir(cliente, f"{API}/tags/v{versao}").json(), versao)
+    dados = _pedir(cliente, f"{API}/tags/v{versao}").json()
+    if dados.get("tag_name") != f"v{versao}" or dados.get("draft"):
+        raise AtualizacaoRecusada("A publicação não corresponde à versão solicitada.", True)
+    return _lancamento(dados, versao)
 
 
 def ultimo_lancamento(cliente: httpx.Client) -> Lancamento | None:

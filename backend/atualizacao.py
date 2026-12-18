@@ -13,6 +13,7 @@ from fastapi import HTTPException
 
 from . import atualizacao_mac as mac
 from . import atualizacao_release as release
+from . import canais_atualizacao as canais
 from . import database as db
 from . import lote, servidor_routes, versao_combinada
 from .atualizacao_release import AtualizacaoRecusada
@@ -42,6 +43,8 @@ _pronta: str | None = None
 _aplicando = False
 _repetindo = False
 _tarefa: asyncio.Task | None = None
+_oferta: canais.Oferta | None = None
+_autorizada: str | None = None
 
 
 def _parte(fase: str = "em_dia", versao: str | None = None, mensagem: str = "", progresso: float | None = None) -> dict:
@@ -64,6 +67,8 @@ def automatica(guardado: dict | None = None) -> bool:
 
 
 def _ativa() -> bool:
+    if canais.distribuido():
+        return automatica() or bool(_oferta and (_oferta.obrigatoria or _autorizada == _oferta.versao))
     return versao_combinada.ligado() and automatica()
 
 
@@ -78,7 +83,7 @@ def definir_automatica(valor: bool) -> bool:
     guardado = load_settings()
     guardado[CHAVE] = bool(valor)
     save_settings(guardado)
-    if not valor:
+    if not valor and not _ativa():
         _zerar()
     return automatica(guardado)
 
@@ -86,6 +91,11 @@ def definir_automatica(valor: bool) -> bool:
 def estado() -> dict:
     return {
         "ligado": versao_combinada.ligado(),
+        "distribuido": canais.distribuido(),
+        "beta": canais.beta(),
+        "oferta": _oferta.dados() if _oferta else None,
+        "instalavel": mac.app_instalado() is not None,
+        "conferindo": _tranca.locked() or bool(_tarefa and not _tarefa.done()),
         "automatica": automatica(),
         "aplicando": _aplicando,
         "manager": dict(_estado["manager"]),
@@ -150,11 +160,7 @@ def _preparar(alvo: str, app, progresso) -> None:
             definitiva=True,
         )
     if novo.is_dir():
-        try:
-            mac.conferir_app(novo, alvo)
-            return
-        except AtualizacaoRecusada:
-            shutil.rmtree(novo.parent, ignore_errors=True)
+        shutil.rmtree(novo.parent)
     dmg = mac.pasta_de_trabalho(app) / "baixado" / f"{alvo}.dmg"
     try:
         with httpx.Client() as cliente:
@@ -275,7 +281,7 @@ def _recombinar(combinada) -> bool:
     local_navegador = versao_combinada.navegador_local()
     if combinada is None or not local_navegador or versao_combinada.tier_da_licenca() == "none":
         return False
-    if not release.mais_nova(local_manager, combinada.manager):
+    if "-teste." in local_manager or not release.mais_nova(local_manager, combinada.manager):
         return False
     if local_navegador != combinada.navegador:
         return False
@@ -309,6 +315,7 @@ async def _cuidar_do_navegador(combinada, forcar: bool) -> None:
     try:
         await asyncio.to_thread(lambda: versao_combinada.baixar_combinado(servidor_routes.criar_pasta_servidor()))
     except Exception as erro:
+        logger.warning("Não foi possível baixar a versão combinada", exc_info=True)
         detalhe = erro.detail if isinstance(erro, HTTPException) else str(erro)
         _tentar_depois[chave] = time.monotonic() + ESPERA_DE_ERRO
         _marcar("navegador", "erro", combinada.navegador, f"Não consegui baixar o navegador {combinada.navegador}: {detalhe}")
@@ -323,10 +330,71 @@ def _vigiar_atraso(combinada) -> None:
     versao_combinada.atraso_do_navegador(combinada, ultimo, versao_combinada.navegador_local())
 
 
+def mudar_beta(valor: bool) -> dict:
+    global _oferta, _autorizada
+    if _tranca.locked() or _aplicando or (_tarefa and not _tarefa.done()):
+        raise HTTPException(409, "Aguarde a conferência ou instalação terminar.")
+    canais.guardar_beta(valor)
+    _oferta = _autorizada = None
+    _zerar_manager()
+    return pedir_conferencia()
+
+
+def instalar(versao: str) -> dict:
+    global _autorizada
+    if not canais.distribuido() or not _oferta or versao != _oferta.versao or not mac.app_instalado():
+        raise HTTPException(409, "Versão indisponível. Confira novamente.")
+    if _tranca.locked() or _aplicando or _pronta or (_tarefa and not _tarefa.done()):
+        raise HTTPException(409, "Já existe uma conferência ou instalação em andamento.")
+    _autorizada = versao
+    return pedir_conferencia()
+
+
+def _consultar() -> canais.Oferta | None:
+    with httpx.Client() as cliente:
+        return canais.consultar(cliente, canais.beta(), sys.platform)
+
+
+async def _ciclo_distribuido(forcar: bool) -> None:
+    global _oferta, _autorizada
+    if _pronta:
+        await tentar_aplicar()
+        return
+    local = versao_combinada.versao_do_manager()
+    if not release.versao_valida(local):
+        _marcar("manager", "indisponivel", mensagem="Esta instalação não tem versão identificável.")
+        return
+    try:
+        nova = await asyncio.to_thread(_consultar)
+    except (AtualizacaoRecusada, ValueError, TypeError, AttributeError):
+        _marcar("manager", "erro", mensagem="Não consegui conferir o canal Clocap. Tente novamente.")
+        return
+    _oferta = nova if nova and release.mais_nova(nova.versao, local) else None
+    if not _oferta or _oferta.versao != _autorizada:
+        _autorizada = None
+    if _oferta and _oferta.versao != _estado["manager"]["versao"]:
+        _zerar_manager()
+    if not _oferta:
+        _zerar_manager()
+        if not nova:
+            _marcar("manager", "indisponivel", mensagem="Nenhuma publicação para este sistema.")
+        return
+    alvo = _oferta.versao
+    if not _ativa() or not mac.app_instalado():
+        _marcar("manager", "indisponivel", alvo, f"Clocap {alvo} disponível.")
+        return
+    if await _preparar_manager(alvo, forcar):
+        await tentar_aplicar()
+
+
 async def ciclo(forcar: bool = False) -> None:
-    if _tranca.locked():
+    if _tranca.locked() or _aplicando:
         return
     async with _tranca:
+        distribuido = canais.distribuido()
+        if distribuido and (forcar or not versao_combinada.ligado() or not automatica()):
+            await _ciclo_distribuido(forcar)
+            return
         if not versao_combinada.ligado() or not automatica():
             _zerar()
             return
@@ -341,7 +409,8 @@ async def ciclo(forcar: bool = False) -> None:
         if _parar_se_desligada():
             return
         await asyncio.to_thread(_vigiar_atraso, combinada)
-        if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        if distribuido:
+            await _ciclo_distribuido(forcar)
             return
         local = versao_combinada.versao_do_manager()
         ultimo = await asyncio.to_thread(_ultimo_lancamento)
@@ -382,8 +451,9 @@ async def repetir(intervalo: float = INTERVALO, primeira: float = PRIMEIRA, pass
             if agora >= proximo:
                 proximo = agora + intervalo
                 await ciclo()
-            elif _pronta and automatica() and versao_combinada.ligado():
-                await tentar_aplicar()
+            elif _pronta and _ativa() and not _tranca.locked():
+                async with _tranca:
+                    await tentar_aplicar()
         except Exception:
             logger.exception("Atualização automática: o passo falhou")
         await asyncio.sleep(passo)

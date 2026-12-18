@@ -13,7 +13,7 @@ from .atualizacao_release import AtualizacaoRecusada, versao_valida
 NOME_DO_APP = "CloakBrowser Manager.app"
 IDENTIFICADOR = "dev.cloakbrowser.manager"
 PORTA = 8080
-PASTA_DE_TRABALHO = ".atualizacao-do-manager"
+PASTA_DE_TRABALHO = ".atualizacao-clocap"
 
 TROCAR = r"""#!/bin/bash
 PID="$1"; APP="$2"; NOVA="$3"; ANTIGA="$4"; PORTA="$5"; SAUDE="${6:-60}"; ESPERA="${7:-40}"

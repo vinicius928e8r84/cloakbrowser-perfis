@@ -16,7 +16,18 @@ export interface ParteDaAtualizacao {
   progresso: number | null;
 }
 
+export interface Novidade {
+  versao: string;
+  notas: string;
+  url: string;
+}
+
 export interface EstadoDaAtualizacao {
+  distribuido?: boolean;
+  beta?: boolean;
+  conferindo?: boolean;
+  instalavel?: boolean;
+  oferta?: (Novidade & { obrigatoria: boolean; beta: boolean }) | null;
   ligado: boolean;
   automatica: boolean;
   aplicando: boolean;
@@ -33,13 +44,20 @@ export const atualizacaoApi = {
       body: JSON.stringify({ automatica }),
     }),
 
+  vinicius: () => request<Novidade>("/api/atualizacao/vinicius"),
+  beta: (ligado: boolean) => request<EstadoDaAtualizacao>("/api/atualizacao/beta", {
+    method: "PUT", body: JSON.stringify({ ligado }),
+  }),
+  instalar: (versao: string) => request<EstadoDaAtualizacao>(`/api/atualizacao/instalar/${encodeURIComponent(versao)}`, { method: "POST" }),
   conferir: () => request<EstadoDaAtualizacao>("/api/atualizacao/conferir", { method: "POST" }),
 };
 
 const FASES_ATIVAS: FaseDaAtualizacao[] = ["baixando", "pronta", "aplicando"];
 
 export function emAndamento(estado: EstadoDaAtualizacao | null): boolean {
-  if (!estado || !estado.ligado || !estado.automatica) return false;
+  if (!estado) return false;
+  if (estado.distribuido && FASES_ATIVAS.includes(estado.manager.fase)) return true;
+  if (!estado.ligado || !estado.automatica) return false;
   return FASES_ATIVAS.includes(estado.manager.fase) || estado.navegador.fase === "baixando";
 }
 
