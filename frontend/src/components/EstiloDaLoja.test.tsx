@@ -53,7 +53,10 @@ describe("Ação da loja gerada", () => {
     const gerar = vi.fn();
     render(<Editor aoGerar={gerar} geracao={{ ...pronta, etapa: "error", publicando: true, pacote: true,
       erro: "Dados necessários para publicar: prazo de entrega. Confira Conta e Marketing." }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Contato" }));
+    for (const name of ["Conta", "Marca", "Imagens", "Produtos", "Redes Sociais", "Contato"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(screen.queryByRole("region", { name: "Geração da loja" })).toBeNull();
+    }
     const prazo = await screen.findByLabelText("Prazo de entrega digital (horas)");
     expect(prazo).toHaveValue("1");
     expect(screen.getByRole("button", { name: "Atualizar loja" })).toBeEnabled();
@@ -64,7 +67,7 @@ describe("Ação da loja gerada", () => {
     expect(prazo).toHaveFocus();
     fireEvent.change(prazo, { target: { value: "24" } });
     expect(prazo).not.toHaveAttribute("aria-invalid", "true");
-    expect(screen.queryByText("Preencher prazo de entrega")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Geração da loja" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Atualizar loja" }));
     expect(gerar.mock.calls[0]?.[0].store_info.marketing_channels.delivery_hours).toBe("24");
   });
