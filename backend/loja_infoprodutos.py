@@ -3,11 +3,11 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import copy_context
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from threading import Lock
+from threading import Event, Lock
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
@@ -338,12 +338,13 @@ def catalogo(plano: Plano, info: StoreInfo, pedidos: list[Especificacao], serie:
 
 
 def redigir(pasta: Path, plano: Plano, itens: list[dict], regional: dict, chave: str, modelo: str) -> None:
-    def escrever(item: dict) -> None:
-        destino = pasta / "LOJA" / "PRODUTOS" / "CONTEUDO" / f"{item['handle']}.json"
-        if not item["capitulos"]:
-            return
-        capitulos = json.loads(destino.read_text(encoding="utf-8"))["capitulos"] if destino.is_file() else []
+    interromper = Event()
+
+    def escrever(item, destino, capitulos):
         for posicao in range(len(capitulos), len(item["capitulos"]), 2):
+            if interromper.is_set():
+                return
+            loja_controle.verificar()
             titulos = item["capitulos"][posicao:posicao + 2]
             resposta = _resposta(chave, modelo, TextoDeCapitulos, (
                 "Desenvolva exatamente os capítulos indicados, na ordem, em texto simples. Cada capítulo traz "
@@ -364,7 +365,19 @@ def redigir(pasta: Path, plano: Plano, itens: list[dict], regional: dict, chave:
             )
             gravar_json(destino, {"capitulos": capitulos})
 
+    fila = []
+    for item in itens:
+        destino = pasta / 'LOJA' / 'PRODUTOS' / 'CONTEUDO' / f"{item['handle']}.json"
+        feitos = json.loads(destino.read_text(encoding='utf-8'))['capitulos'] if destino.is_file() else []
+        faltam = len(item['capitulos']) - len(feitos)
+        if faltam > 0:
+            fila.append(((faltam + 1) // 2, item, destino, feitos))
+    fila.sort(key=lambda tarefa: tarefa[0], reverse=True)
     with ThreadPoolExecutor(max_workers=3) as trabalhadores:
-        tarefas = [trabalhadores.submit(copy_context().run, escrever, item) for item in itens]
-        for tarefa in tarefas:
+        tarefas = [trabalhadores.submit(copy_context().run, escrever, *dados) for _, *dados in fila]
+        for tarefa in as_completed(tarefas):
+            if tarefa.exception() is not None:
+                interromper.set()
+                for outra in tarefas:
+                    outra.cancel()
             tarefa.result()

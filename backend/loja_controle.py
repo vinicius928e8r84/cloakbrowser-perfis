@@ -13,11 +13,13 @@ class Interrompida(Exception):
 
 
 parada: ContextVar[Event | None] = ContextVar('parada_loja', default=None)
+falha: ContextVar[Event | None] = ContextVar('falha_loja', default=None)
 
 
 def verificar():
     sinal = parada.get()
-    if sinal and sinal.is_set():
+    erro = falha.get()
+    if (sinal and sinal.is_set()) or (erro and erro.is_set()):
         raise Interrompida
 
 
