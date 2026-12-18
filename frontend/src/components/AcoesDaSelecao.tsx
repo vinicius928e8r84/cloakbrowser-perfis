@@ -1,4 +1,5 @@
-import { ArchiveRestore, FolderInput, Trash2 } from "lucide-react";
+import { MenuDeAcoes } from "./MenuDeAcoes";
+import { ArchiveRestore, Flame, FolderInput, Tag, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { Profile } from "../lib/api";
 import { readGroups, saveGroups } from "../lib/localGroups";
@@ -12,7 +13,9 @@ export type AcoesDePerfis = {
   onRestore: (id: string) => Promise<void>;
 };
 
-export function AcoesDaSelecao({ perfis, acoes, concluir, lixeira, podeMover = true }: {
+export function AcoesDaSelecao({ perfis, acoes, concluir, lixeira, podeMover = true, aquecer, aplicarTags }: {
+  aquecer?: () => void;
+  aplicarTags: () => void;
   perfis: Profile[];
   acoes: AcoesDePerfis;
   concluir: () => void;
@@ -68,14 +71,12 @@ export function AcoesDaSelecao({ perfis, acoes, concluir, lixeira, podeMover = t
       <button className={tema.botaoSecundario} disabled={acoes.apagando} onClick={() => void acoes.apagarSelecao()}>
         <Trash2 size={16} className="text-red-600" /> {acoes.apagando ? "Apagando…" : "Apagar permanentemente"}
       </button>
-    </> : <>
-      {podeMover && <button className={tema.botaoSecundario} onClick={() => setAcao("Mover")}>
-        <FolderInput size={16} /> Mover
-      </button>}
-      <button className={tema.botaoIcone} aria-label="Mover para a lixeira" onClick={() => setAcao("Arquivar")}>
-        <Trash2 size={16} className="text-red-400" />
-      </button>
-    </>}
+    </> : <MenuDeAcoes rotulo="Ações dos perfis selecionados" itens={[
+      ...(aquecer ? [{ title: "Aquecer", icon: Flame, action: aquecer }] : []),
+      ...(podeMover ? [{ title: "Mover", icon: FolderInput, action: () => setAcao("Mover") }] : []),
+      { title: "Aplicar tags", icon: Tag, action: aplicarTags },
+      { title: "Excluir", icon: Trash2, perigo: true, separador: true, action: () => setAcao("Arquivar") },
+    ]} />}
     {acao && <ModalDoPainel title={acao + " perfis"} tamanho={acao === "Mover" ? "padrao" : "compacto"} onClose={() => { if (!ocupado) fechar(); }}>
       <div className="corpo-modal campos-modal">
         <p>{perfis.map(p => p.name).join(", ")}</p>

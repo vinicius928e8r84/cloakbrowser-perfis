@@ -39,6 +39,7 @@ export function BarraDaLista({
   iniciarLote, onLoteIniciado, podeEditarSelecao = true, podeMoverSelecao = true,
 }: Props) {
   const [aberto, abrir] = useState(true);
+  const [editarTags, setEditarTags] = useState(false);
   const id = useId();
   const botao = useRef<HTMLButtonElement>(null);
   function trocarAba(valor: "todos" | "abertos" | "fechados") {
@@ -77,8 +78,10 @@ export function BarraDaLista({
               <button type="button" aria-label="Limpar seleção" className="p-1" onClick={onLoteIniciado}><X size={15} /></button>
               <span>{selecionados} {selecionados === 1 ? "selecionado" : "selecionados"}</span>
               {podeEditarSelecao && <>
-                <AcoesDaSelecao perfis={selectedProfiles} acoes={acoes} lixeira={trash} concluir={onLoteIniciado} podeMover={podeMoverSelecao} />
-                {!trash && <TagsEmLote perfis={selectedProfiles} tags={tags} salvar={salvarTags} concluir={onLoteIniciado} />}
+                <AcoesDaSelecao perfis={selectedProfiles} acoes={acoes} lixeira={trash} concluir={onLoteIniciado} podeMover={podeMoverSelecao}
+                  aquecer={iniciarLote ? () => setBatch(true) : undefined} aplicarTags={() => setEditarTags(true)} />
+                {!trash && editarTags && <TagsEmLote perfis={selectedProfiles} tags={tags} salvar={salvarTags}
+                  fechar={() => setEditarTags(false)} concluir={onLoteIniciado} />}
                 <ProfileWarmupDialog batch={batch} setBatch={setBatch} hidden={trash} selectedProfiles={selectedProfiles} iniciar={iniciarLote}
                   onStarted={onLoteIniciado} />
               </>}

@@ -1,5 +1,5 @@
 import { Segmentado } from "./Segmentado";
-import { ChevronDown, Flame, Minus, Play, Plus, Timer } from "lucide-react";
+import { ChevronDown, Minus, Play, Plus, Timer } from "lucide-react";
 import { loteApi } from "../lib/loteApi";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Profile } from "../lib/api";
@@ -81,6 +81,7 @@ export function ProfileWarmupDialog({ batch, setBatch, hidden, selectedProfiles,
   const usarEmail = consulta?.selecao === selecao && consulta.usarEmail;
   const consultando = consulta?.selecao !== selecao;
   useEffect(() => {
+    setBatchError("");
     definirConsulta(null);
     if (!selecao) return;
     const controlador = new AbortController();
@@ -119,12 +120,6 @@ export function ProfileWarmupDialog({ batch, setBatch, hidden, selectedProfiles,
   }
 
   return <>
-          {!hidden && iniciar && (
-            <button type="button" className="btn-secondary flex h-10 items-center gap-2 rounded-lg"
-              aria-haspopup="dialog" disabled={!selectedProfiles.length} onClick={() => { setBatchError(""); setBatch(true); }}>
-              <Flame size={16} /> Aquecer
-            </button>
-          )}
       {!hidden && batch && selectedProfiles.length > 0 && (
         <ModalDoPainel title="Aquecimento de sessão" onClose={() => { if (!startingBatch) setBatch(false); }} tamanho="amplo">
           <div className="corpo-modal grid">
