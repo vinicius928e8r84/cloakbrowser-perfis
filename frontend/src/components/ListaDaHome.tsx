@@ -3,6 +3,7 @@ import type { useListaDePerfis } from "../hooks/useListaDePerfis";
 import { api, type Profile } from "../lib/api";
 import type { LocalGroups } from "../lib/localGroups";
 import { tema } from "../lib/temaClocap";
+import { useColunasDosPerfis } from "./ColunasDosPerfis";
 import { BarraDaLista } from "./BarraDaLista";
 import type { HomePerfisProps } from "./HomePerfis";
 import { LinhaDaHome } from "./LinhaDaHome";
@@ -46,10 +47,11 @@ export function ListaDaHome({
   onNew, onCriarGrupo, onVoltar, onNovaTag, onTag, onDescricao, onDuplicar, onMover, onTarefa,
 }: Props) {
   const {
-    fixados, alternarFixado, ordem, setOrdem, aba, setAba, setPagina, grade, setGrade, query, setQuery, filtrosDeTag, alternarTag,
+    fixados, alternarFixado, ordem, setOrdem, aba, setAba, setPagina, query, setQuery, filtrosDeTag, alternarTag,
     batch, setBatch, checked, setChecked, tags, search, porAba, porPagina,
     totalDePaginas, paginaAtual, paginaVisivel, visibleIds, selectedProfiles, allChecked,
   } = lista;
+  const { colunas, menu, larguras } = useColunasDosPerfis(trash, () => setChecked([]), setMessage);
   return (
     <div className="pagina-perfis">
       <div className="titulo-painel">
@@ -73,14 +75,12 @@ export function ListaDaHome({
 
       {trash && <p className="text-sm text-[#697282]">Perfis na lixeira há mais de 60 dias são apagados permanentemente.</p>}
       <BarraDaLista
-        emGrupo={!!group}
         acoes={{ ...props, apagando, apagarSelecao }}
         aba={aba}
         onAba={setAba}
         query={query}
         onQuery={setQuery}
         onPagina={setPagina}
-        grade={grade && !group && !trash} setGrade={setGrade}
         salvarTags={props.update}
         tags={tags}
         filtrosDeTag={filtrosDeTag}
@@ -99,29 +99,30 @@ export function ListaDaHome({
       />
 
 
-      <div className={grade && !trash && !group ? "grade-perfis" : `lista-perfis overflow-hidden ${tema.cartao}`}>
-        <table className="tabela-de-perfis w-full text-left" aria-label={trash ? "Perfis na lixeira" : "Perfis"}>
+      <div className={`lista-perfis overflow-x-auto ${tema.cartao}`}>
+        <table style={{ "--colunas-perfis": larguras.join(" ") } as React.CSSProperties} className="tabela-de-perfis w-full text-left" aria-label={trash ? "Perfis na lixeira" : "Perfis"}>
           <thead>
             <tr>
-              <th scope="col">
+              {colunas.selecionar && <th scope="col">
                 <input type="checkbox" aria-label="Selecionar todos os perfis visíveis" checked={allChecked} disabled={!porAba.length}
                   ref={campo => { if (campo) campo.indeterminate = !allChecked && selectedProfiles.length > 0; }}
                   className="size-4 rounded-[5px] border-[#d3d8e0]"
                   onChange={() => setChecked(allChecked ? [] : visibleIds)} />
-              </th>
-              <th scope="col" aria-sort={!ordem ? "none" : ordem === 1 ? "ascending" : "descending"}>
+              </th>}
+              {colunas.perfil ? <th scope="col" aria-sort={!ordem ? "none" : ordem === 1 ? "ascending" : "descending"}>
                 <button type="button" className="flex items-center gap-1" onClick={() => setOrdem(ordem === 1 ? -1 : 1)}>
                   Perfil <ArrowUpDown size={13} />
                 </button>
-              </th>
-              <th scope="col">Conexão</th>
-              <th scope="col">Tags</th>
-              <th scope="col">{trash ? "Arquivado em" : "Descrição"}</th>
-              <th scope="col" className="text-right">Ações</th>
+              </th> : colunas.ligar && <th scope="col" aria-label="Ligar e desligar" />}
+              {colunas.conexao && <th scope="col">Conexão</th>}
+              {colunas.tag && <th scope="col">Tags</th>}
+              {colunas.descricao && <th scope="col">{trash ? "Arquivado em" : "Descrição"}</th>}
+              {colunas.processo && <th scope="col">Processo</th>}
+              <th scope="col" className="text-right"><div className="flex justify-end">{menu}</div></th>
             </tr>
           </thead>
           <tbody>
-            {paginaVisivel.map((profile) => <LinhaDaHome key={profile.id} profile={profile} directIp={directIp} itemDoLote={props.lote?.itens[profile.id]}
+            {paginaVisivel.map((profile) => <LinhaDaHome key={profile.id} colunas={colunas} profile={profile} directIp={directIp} itemDoLote={props.lote?.itens[profile.id]}
               podeUsar={local.permissoesDosPerfis?.[profile.id]?.usar}
               podeEditar={podeEditarPerfil(profile.id)} podeMover={administra || !!gruposGerenciados?.includes(local.membership[profile.id] ?? "")}
               podeCriarTarefa={administra || !!gruposGerenciados?.includes(local.membership[profile.id] ?? "")}
@@ -154,7 +155,7 @@ export function ListaDaHome({
             />)}
             {!porAba.length && (
               <tr>
-                <td colSpan={6} className="px-6 py-16 text-center text-sm text-[#717885]">
+                <td colSpan={larguras.length} className="px-6 py-16 text-center text-sm text-[#717885]">
                   {search || filtrosDeTag.length || aba !== "todos" ? "Nenhum perfil corresponde aos filtros." : trash ? "Nenhum perfil na lixeira." : "Nenhum perfil neste grupo."}
                 </td>
               </tr>

@@ -4,16 +4,13 @@ import { useId, useRef, useState } from "react";
 import { AcoesDaSelecao, type AcoesDePerfis } from "./AcoesDaSelecao";
 import { BotaoTags, FiltrosDaLista, type Filtros } from "./FiltrosDaLista";
 import { TagsEmLote } from "./TagsEmLote";
-import { LayoutGrid, List as ListIcon, X } from "lucide-react";
+import { X } from "lucide-react";
 import { ProfileWarmupDialog } from "./ProfileWarmupDialog";
 import type { Profile } from "../lib/api";
 
 
 interface Props extends Filtros {
   acoes: AcoesDePerfis;
-  grade: boolean;
-  emGrupo: boolean;
-  setGrade: (valor: boolean) => void;
   salvarTags: React.ComponentProps<typeof TagsEmLote>["salvar"];
   aba: "todos" | "abertos" | "fechados";
   onAba: (aba: "todos" | "abertos" | "fechados") => void;
@@ -34,7 +31,7 @@ interface Props extends Filtros {
 }
 
 export function BarraDaLista({
-  acoes, aba, onAba, query, onQuery, onPagina, emGrupo, grade, setGrade, salvarTags, tags, filtrosDeTag, onAlternarTag,
+  acoes, aba, onAba, query, onQuery, onPagina, salvarTags, tags, filtrosDeTag, onAlternarTag,
   onNovaTag, trash, mensagem, selecionados, batch, setBatch, selectedProfiles,
   iniciarLote, onLoteIniciado, podeEditarSelecao = true, podeMoverSelecao = true,
 }: Props) {
@@ -64,9 +61,6 @@ export function BarraDaLista({
             <BotaoTags id={id} ref={botao} aberto={aberto} alternar={() => abrir(!aberto)}
               filtrando={filtrosDeTag.length > 0} />
 
-            {!emGrupo && !trash && <Segmentado rotulo="Visualização de perfis" className="modo-perfis"
-              itens={[false, true]} valor={grade} alterar={setGrade} icone={emGrade => emGrade ? LayoutGrid : ListIcon}
-              texto={emGrade => emGrade ? "Visualização em grade" : "Visualização em lista"} />}
           </div>
 
           <FiltrosDaLista id={id} aberto={aberto} tags={tags} filtrosDeTag={filtrosDeTag}

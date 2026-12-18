@@ -81,9 +81,8 @@ it("filtra por tag, combina com a busca e não marca perfis para o lote", () => 
   expect(screen.queryByText("Beta")).toBeNull();
 });
 
-it("permite combinar e desmarcar tags em grade, inclusive a partir da segunda página", () => {
+it("permite combinar e desmarcar tags na lista, inclusive a partir da segunda página", () => {
   painel([...perfis, ...Array.from({ length: 6 }, (_, i) => perfil(String(i), "Loja " + i, "pt-BR", "Social"))]);
-  clicar("Visualização em grade");
   clicar("Próxima página");
   clicar("Social");
   expect(botao("Gama")).toBeVisible();
@@ -178,8 +177,29 @@ it("restringe o lote à página visível e desmarca ao mudar a página ou a aba"
   fireEvent.click(screen.getByLabelText("Selecionar Loja 7"));
   fireEvent.click(screen.getByRole("tab", { name: "Abertos" }));
   expect(screen.queryByText("Limpar seleção")).toBeNull();
-  clicar("Visualização em grade");
-  expect(botao("Visualização em grade")).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("button", { name: /Visualização em/ })).toBeNull();
+});
+
+it("alterna as colunas sem fechar o menu e mantém as ações", () => {
+  painel();
+  clicar("Personalizar colunas");
+  const alternar = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name }));
+  alternar("Perfil");
+  expect(screen.queryByText("Alpha")).toBeNull();
+  expect(botao("Abrir Alpha")).toBeVisible();
+  alternar("Ligar e desligar");
+  alternar("Marcar e desmarcar");
+  alternar("Conexão");
+  alternar("Tag");
+  alternar("Descrição");
+  alternar("Processo");
+  alternar("Fixar");
+  expect(screen.getAllByRole("columnheader")).toHaveLength(1);
+  expect(botao("Opções de Alpha")).toBeVisible();
+  alternar("Perfil");
+  expect(botao("Alpha")).toBeVisible();
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(botao("Personalizar colunas")).toHaveAttribute("aria-expanded", "false");
 });
 
 it("move só os perfis marcados para a pasta escolhida", async () => {
