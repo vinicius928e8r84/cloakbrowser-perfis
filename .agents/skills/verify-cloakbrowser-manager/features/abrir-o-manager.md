@@ -42,7 +42,7 @@ Na instância isolada, entre com a conta Pro de teste do sistema e confira a pat
 
 ## Hierarquia e menus do painel
 
-Em Perfis, selecione dois perfis e abra os três pontos à direita da contagem. Confira Aquecer, Mover, Aplicar tags e Excluir conforme as permissões. Excluir pede confirmação para enviar à lixeira; cancelar mantém a seleção.
+Em Perfis, selecione dois perfis e abra os três pontos à direita da contagem. Confira Aquecer, Gerar loja, Publicar loja, Mover, Aplicar tags e Excluir conforme as permissões. Nas ações de loja, confira os domínios e as pendências por perfil. Cancele antes de gerar ou publicar em lojas reais. Com respostas simuladas, confirme o lote e verifique os resultados individuais. Excluir pede confirmação para enviar à lixeira; cancelar mantém a seleção.
 
 - Em Perfis, abra o seletor de grupos e pastas. Expanda um grupo e selecione uma pasta para acessar seus perfis. Confira o ícone de pastas empilhadas no grupo, o ícone de pasta simples no destino, o botão Nova pasta e o campo Nome da primeira pasta ao criar um grupo.
 - Crie uma tag na lista Perfis, outra em uma pasta e outra pelo editor de tags de um perfil. Confirme que as duas primeiras aparecem apenas nos filtros das respectivas listas, que a terceira fica no perfil e que uma pasta vizinha tem seu próprio conjunto de tags após recarregar.

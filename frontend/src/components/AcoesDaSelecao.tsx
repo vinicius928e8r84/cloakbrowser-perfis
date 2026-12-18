@@ -1,5 +1,6 @@
 import { MenuDeAcoes } from "./MenuDeAcoes";
-import { ArchiveRestore, Flame, FolderInput, Tag, Trash2 } from "lucide-react";
+import { LojasEmLote, type OperacaoLoja } from "./LojasEmLote";
+import { ArchiveRestore, Flame, FolderInput, Store, Tag, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import type { Profile } from "../lib/api";
 import { readGroups, saveGroups } from "../lib/localGroups";
@@ -22,6 +23,7 @@ export function AcoesDaSelecao({ perfis, acoes, concluir, lixeira, podeMover = t
   lixeira: boolean;
   podeMover?: boolean;
 }) {
+  const [lojas, setLojas] = useState<OperacaoLoja | null>(null);
   const [acao, setAcao] = useState<"Mover" | "Arquivar" | "Restaurar" | null>(null);
   const [grupo, setGrupo] = useState(() => readGroups().groups[0] ?? "");
   const [subdivisao, setSubdivisao] = useState("");
@@ -73,10 +75,13 @@ export function AcoesDaSelecao({ perfis, acoes, concluir, lixeira, podeMover = t
       </button>
     </> : <MenuDeAcoes rotulo="Ações dos perfis selecionados" itens={[
       ...(aquecer ? [{ title: "Aquecer", icon: Flame, action: aquecer }] : []),
+      { title: "Gerar loja", icon: Store, action: () => setLojas("Gerar loja") },
+      { title: "Publicar loja", icon: Upload, action: () => setLojas("Publicar loja") },
       ...(podeMover ? [{ title: "Mover", icon: FolderInput, action: () => setAcao("Mover") }] : []),
       { title: "Aplicar tags", icon: Tag, action: aplicarTags },
       { title: "Excluir", icon: Trash2, perigo: true, separador: true, action: () => setAcao("Arquivar") },
     ]} />}
+    {lojas && !lixeira && <LojasEmLote perfis={perfis} operacao={lojas} fechar={() => setLojas(null)} />}
     {acao && <ModalDoPainel title={acao + " perfis"} tamanho={acao === "Mover" ? "padrao" : "compacto"} onClose={() => { if (!ocupado) fechar(); }}>
       <div className="corpo-modal campos-modal">
         <p>{perfis.map(p => p.name).join(", ")}</p>

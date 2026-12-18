@@ -182,14 +182,14 @@ it("restringe o lote à página visível e desmarca ao mudar a página ou a aba"
   expect(botao("Visualização em grade")).toHaveAttribute("aria-pressed", "true");
 });
 
-it("agrupa as quatro ações sem excluir antes da confirmação", () => {
+it("agrupa as seis ações sem excluir antes da confirmação", () => {
   painel();
   for (const nome of ["Alpha", "Beta"]) fireEvent.click(screen.getByLabelText(`Selecionar ${nome}`));
   const menu = "Ações dos perfis selecionados";
   expect(screen.queryByRole("button", { name: "Mover" })).toBeNull();
   clicar(menu);
   const grupo = within(screen.getByRole("group", { name: menu }));
-  expect(grupo.getAllByRole("button").map(b => b.textContent)).toEqual(["Aquecer", "Mover", "Aplicar tags", "Excluir"]);
+  expect(grupo.getAllByRole("button").map(b => b.textContent)).toEqual(["Aquecer", "Gerar loja", "Publicar loja", "Mover", "Aplicar tags", "Excluir"]);
   clicar("Aplicar tags");
   expect(screen.getByRole("dialog")).toHaveTextContent("Alpha, Beta");
   clicar("Cancelar");
