@@ -88,8 +88,10 @@ class GeracaoDeLojaTest(TestCase):
         comandos = []
 
         def responder(_chave, _modelo, provedor, _sistema, mensagens, **_opcoes):
-            self.assertEqual(provedor, "openai")
             pedido = json.loads(mensagens[0]["content"])
+            esperado = ("venice", "llm") if "escrever" in pedido else ("openai", "gpt-5.4-mini")
+            self.assertEqual((provedor, _modelo), esperado)
+            self.assertEqual(_chave, f"chave-{provedor}")
             comandos.append(pedido)
             return json.dumps(capitulos_teste(len(pedido["escrever"])) if "escrever" in pedido else plano_teste())
 
@@ -105,7 +107,9 @@ class GeracaoDeLojaTest(TestCase):
             patch.object(rotas, "carregar", return_value=dados),
             patch.object(rotas, "LojaShopify") as loja_shopify,
             patch.object(rotas.modelos_da_ia, "chave_do_provedor", side_effect=lambda origem: f"chave-{origem}"),
-            patch.object(rotas.modelos_da_ia, "escolhas", return_value={"imagem": "venice:gpt-image-2-5-flare"}),
+            patch.object(rotas.modelos_da_ia, "escolhas", return_value={
+                "imagem": "venice:gpt-image-2-5-flare", "arquivos": "venice:llm",
+            }),
             patch.object(info.gostos_ia, "responder", side_effect=responder),
             patch.object(rotas, "gerar_png", return_value=(PNG, "modelo-ficticio")) as imagens,
             patch.object(loja_vitrine, "carregar_limpador", return_value=lambda _: True),

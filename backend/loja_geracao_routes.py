@@ -26,7 +26,6 @@ from . import (
     modelos_da_ia,
     preparacao_shopify,
     preparacao_shopify_automatica,
-    venice,
 )
 from . import loja_infoprodutos as info
 from .branding_geracao import gerar_png
@@ -199,7 +198,7 @@ def _visuais(pasta: Path, plano, itens, arquivos, configuracao_imagem, limpar) -
         )
 
 
-def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave_texto, texto, configuracao_imagem, app, token,
+def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, configuracao_imagem, app, token,
            publicar=False) -> None:
     pasta = raiz / referencia
     estado = _estado(raiz)
@@ -227,11 +226,11 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, chave_texto, text
                 etapa('Planejando marca e catálogo', 'marca')
                 limpar = loja_vitrine.carregar_limpador()
                 chrome = loja_vitrine.navegador()
-                plano = info.planejar(pasta, loja, pedidos, chave_texto, texto)
+                plano = info.planejar(pasta, loja, pedidos, *copys)
                 marca = plano.marca.generated_brand
                 itens = info.catalogo(plano, loja, pedidos, sha256(f"{raiz.name}:{referencia}".encode()).hexdigest()[:10])
                 etapa('Escrevendo guias e combos', 'produtos', marca=marca, nicho=plano.marca.generated_niche)
-                info.redigir(pasta, plano, itens, regional, chave_texto, texto)
+                info.redigir(pasta, plano, itens, regional, *redacao)
                 etapa('Gerando capas, logo e banners', 'imagens')
                 _visuais(pasta, plano, itens, arquivos, configuracao_imagem, limpar)
                 etapa('Montando PDFs dos produtos', 'produtos')
@@ -363,21 +362,23 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, public
             resposta = _publico(raiz, anterior)
             resposta.update(_situacao(anterior, dados, loja, referencia))
             return resposta
-        chave_imagem = chave_texto = texto = imagem = provedor = None
+        copys = redacao = configuracao_imagem = None
         if not pacote:
             escolhas = modelos_da_ia.escolhas()
             texto = escolhas.get("respostas") or "gpt-5.4-mini"
-            provedor_texto = "venice" if venice.modelo_da_api(texto) else "openai"
-            if provedor_texto == "openai" and texto not in ("gpt-5.4", "gpt-5.4-mini"):
-                texto = "gpt-5.4-mini"
+            livro = escolhas.get("arquivos") or texto
+            origem_texto, _ = modelos_da_ia.destino(texto)
+            origem_livro, _ = modelos_da_ia.destino(livro)
             provedor, imagem = modelos_da_ia.destino(escolhas.get("imagem") or "gpt-image-2.6-flare")
-            chave_imagem = modelos_da_ia.chave_do_provedor(provedor)
-            chave_texto = chave_imagem if provedor_texto == provedor else modelos_da_ia.chave_do_provedor(provedor_texto)
-            for chave, origem in ((chave_imagem, provedor), (chave_texto, provedor_texto)):
-                if not chave:
-                    nome = "Venice" if origem == "venice" else "OpenAI"
+            chaves = {}
+            for origem in dict.fromkeys((provedor, origem_texto, origem_livro)):
+                chaves[origem] = modelos_da_ia.chave_do_provedor(origem)
+                if not chaves[origem]:
+                    nome = modelos_da_ia.PROVEDORES[origem]
                     raise HTTPException(409, f"Cadastre a chave da {nome} em Configurações → APIs.")
-        configuracao_imagem = (chave_imagem, imagem, provedor)
+            copys = (chaves[origem_texto], texto)
+            redacao = (chaves[origem_livro], livro)
+            configuracao_imagem = (chaves[provedor], imagem, provedor)
         estado = dict(anterior) if mesma and pacote else {}
         estado.pop('erro', None)
         estado.update(referencia=referencia, destino=destino, etapa='running', fase='Na fila', publicando=bool(publicar))
@@ -388,7 +389,7 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, public
         _ATIVOS.add(perfil)
         with gastos_de_api.da_conta(crm_identidade.pessoa_atual(request)["id"]):
             tarefas.add_task(copy_context().run, _gerar, raiz, referencia, loja, pedidos,
-                             empresa, arquivos, chave_texto, texto, configuracao_imagem, app, token, bool(publicar))
+                             empresa, arquivos, copys, redacao, configuracao_imagem, app, token, bool(publicar))
         return _publico(raiz, estado)
 
 

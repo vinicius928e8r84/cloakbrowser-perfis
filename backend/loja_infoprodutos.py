@@ -197,14 +197,14 @@ def configuracao(dados: InformacoesUsuario) -> tuple[StoreInfo, list[Especificac
 def _resposta(chave: str, modelo: str, classe: type[BaseModel], instrucao: str, dados: dict, max_tokens: int):
     sistema = f"{HONESTIDADE}\n{instrucao}\nRetorne somente um objeto JSON no formato deste schema: {json.dumps(classe.model_json_schema())}"
     provedor, id_modelo = modelos_da_ia.destino(modelo)
-    nome = "Venice AI" if provedor == "venice" else "OpenAI"
+    nome = modelos_da_ia.PROVEDORES[provedor]
     for _ in range(2):
         try:
             texto = gostos_ia.responder(
                 chave, id_modelo, provedor, sistema, [{"role": "user", "content": json.dumps(dados, ensure_ascii=False)}],
                 json_output=True, max_tokens=max_tokens, timeout=150,
             )
-            if provedor == "venice":
+            if provedor in ("venice", "claude"):
                 try:
                     return classe.model_validate(gostos_ia.objeto_json(texto))
                 except gostos_ia.ErroDaIA:

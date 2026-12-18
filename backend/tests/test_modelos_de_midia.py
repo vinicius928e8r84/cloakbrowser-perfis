@@ -29,7 +29,13 @@ def test_modelos_por_funcao(app_client, monkeypatch):
     assert por_id["respostas"]["selecionado"] == "gpt-5.4-mini"
     assert [m["id"] for m in por_id["imagem"]["opcoes"] if m["provedor"] == "venice"] == ["venice:gpt-image-2-5-flare"]
     assert [m["id"] for m in por_id["video"]["opcoes"]] == ["venice:veo"]
-    assert por_id["arquivos"]["opcoes"] == []
+    assert {m["id"] for m in por_id["arquivos"]["opcoes"]} == {*modelos_da_ia.TEXTO, "venice:llm"}
+    rota = "/api/modelos/arquivos"
+    assert app_client.put(rota, json={"modelo": "venice:veo"}).status_code == 400
+    for modelo in ("deepseek-flash", "venice:llm", None):
+        assert app_client.put(rota, json={"modelo": modelo}).json() == {"selecionado": modelo}
+        assert modelos_da_ia.escolhas(dados)["arquivos"] == modelo
+        assert dados["modelos_ia"]["respostas"] == "gpt-5.4-mini"
     assert app_client.put("/api/modelos/video", json={"modelo": "venice:gpt-image-2-5-flare"}).status_code == 400
     for funcao, modelo in (("video", "venice:veo"), ("imagem", "venice:gpt-image-2-5-flare")):
         assert app_client.put(f"/api/modelos/{funcao}", json={"modelo": modelo}).json() == {"selecionado": modelo}
