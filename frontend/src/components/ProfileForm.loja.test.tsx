@@ -8,9 +8,9 @@ import { ProfileForm } from "./ProfileForm";
 
 import { profile } from "./ProfileForm.fixture";
 
-it("preenche as cinco abas com o pacote da loja pronta sem salvar o formulário", async () => {
+it("preenche as seis abas com o pacote da loja pronta sem salvar o formulário", async () => {
   const status = vi.spyOn(api, "statusGeracaoLoja").mockResolvedValue({ etapa: "ready", pacote: true,
-    marca: "Aurora", nicho: "Jardins", produtos: [{ titulo: "Horta urbana", handle: "horta" }] });
+    versao: "v1", marca: "Aurora", nicho: "Jardins", produtos: [{ titulo: "Horta urbana", handle: "horta" }] });
   const ler = vi.spyOn(api, "getUserInfo").mockResolvedValue({ store_generation: {
     enabled: true, platform: "shopify", category: "info", format: "checkout", store_info: { random_brand: true, random_niche: true },
   } });
@@ -24,7 +24,8 @@ it("preenche as cinco abas com o pacote da loja pronta sem salvar o formulário"
   const respostas: Record<string, unknown> = {
     "marca.json": { slogan: "Plante hoje" },
     "produtos.json": { produtos: [{ titulo: "Horta urbana", handle: "horta", kind: "guia", variantes: [{ preco: 25 }] }] },
-    "plano.json": [{ titulo: "Lançamento da horta", hashtags: ["#horta"] }],
+    "plano.json": [{ titulo: "Lançamento da horta", hashtags: ["#horta"], imagem: "Jardim" }],
+    imagem: { nome: "publicacao-01.png", id: "figura" },
   };
   vi.stubGlobal("fetch", async (url: string) => Response.json(respostas[url.split("/").pop()!] ?? []));
   try {
@@ -52,9 +53,17 @@ it("preenche as cinco abas com o pacote da loja pronta sem salvar o formulário"
     abrir("Produtos");
     expect(screen.getByDisplayValue("Horta urbana")).toBeEnabled();
     alterar("Nome do produto 1", "Minha horta");
-    abrir("Marketing");
-    expect(screen.getByDisplayValue("contact@aurora.com")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("Lançamento da horta")).toBeEnabled();
+    abrir("Redes Sociais");
+    expect(screen.queryByLabelText("Domínio")).toBeNull();
+    expect(screen.getByRole("button", { name: "Plano de redes sociais" })).toHaveAttribute("aria-expanded", "false");
+    abrir("Plano de redes sociais");
+    expect(screen.getByDisplayValue("Lançamento da horta")).toBeVisible();
+    abrir("Gerar imagens");
+    const modal = await screen.findByRole("dialog", { name: "Gerar imagens do plano?" });
+    fireEvent.click(within(modal).getByRole("button", { name: "Gerar imagens" }));
+    expect(await screen.findByText("Baixar imagem 1")).toBeVisible();
+    abrir("Contato");
+    expect(screen.getByDisplayValue("contact@aurora.com")).toBeEnabled();
     alterar("Domínio", "horta.test");
     expect(salvar).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Atualizar loja" })).toBeEnabled();
@@ -195,7 +204,9 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     expect(usarPerfil).toBeChecked();
     expect(screen.queryByLabelText("First Name")).toBeNull();
     expect(screen.queryByLabelText("Address")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Contato" }));
+    expect(screen.getByLabelText("Prazo de entrega digital (horas)")).toHaveValue(1);
+    expect(screen.queryByLabelText("Instagram")).toBeNull();
     expect(screen.getByLabelText("Endereço comercial público completo")).toHaveValue(atual.address);
     expect(screen.getByLabelText("Telefone público de suporte")).toHaveValue(atual.number);
     fireEvent.click(screen.getByRole("button", { name: "Conta" }));
@@ -240,12 +251,15 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
       fireEvent.click(digitar);
       expect(grupo.getByLabelText(rotulo)).toHaveValue(valor);
     }
-    fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Redes Sociais" }));
     for (const [campo, valor] of Object.entries({
       Instagram: "@marca",
     })) {
       fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } });
     }
+    expect(screen.getByLabelText("WhatsApp")).toBeEnabled();
+    expect(screen.getByLabelText("Instagram")).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Contato" }));
     const dadosDaLoja = screen.getByRole("switch", { name: "Dados da loja" });
     const dominio = screen.getByLabelText("Domínio");
     const email = screen.getByLabelText("E-mail");
@@ -254,8 +268,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     expect(dominio).toHaveValue("example.com");
     expect(email).toHaveValue("contact@example.com");
     expect(screen.getByLabelText("SMS")).toHaveValue(atual.number);
-    expect(screen.getByLabelText("WhatsApp")).toBeDisabled();
-    expect(screen.getByLabelText("Instagram")).toBeEnabled();
+    expect(screen.queryByLabelText("WhatsApp")).toBeNull();
     fireEvent.click(dadosDaLoja);
     expect(dominio).toHaveValue("nomedamarca.com");
     expect(screen.getByLabelText("SMS")).toBeEnabled();
@@ -270,7 +283,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     fireEvent.click(padrao);
     expect(moeda).toHaveTextContent("USD");
     expect(screen.getByRole("button", { name: /^Fuso horário: America\/New_York/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Marketing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Redes Sociais" }));
     expect(screen.getByLabelText("Instagram")).toHaveValue("@marca");
     fireEvent.click(screen.getByRole("button", { name: "Conta" }));
     expect(onSave).not.toHaveBeenCalled();
@@ -373,7 +386,7 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
             secondary_colors: ["#136F63"],
           },
           use_store_marketing: false,
-          marketing_channels: { instagram: "@marca", domain: "nomedamarca.net", email: "nomedamarca@example.net" },
+          marketing_channels: { delivery_hours: "1", instagram: "@marca", domain: "nomedamarca.net", email: "nomedamarca@example.net" },
         },
       },
     }));

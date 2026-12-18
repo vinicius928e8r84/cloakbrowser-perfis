@@ -70,6 +70,31 @@ class GeracaoDeLojaTest(TestCase):
             plano = info.planejar(Path(temp) / 'perfil' / 'pacote', loja, info.especificar(loja), '', '')
             self.assertEqual(plano.redes[0].legenda, 'Legenda editada')
 
+    def test_imagem_social_salva_baixa_e_reutiliza_sem_cobrar_de_novo(self):
+        app = FastAPI()
+        app.include_router(rotas.router)
+        with (TemporaryDirectory() as temp, patch.object(rotas.database, 'DATA_DIR', Path(temp)),
+              patch.object(rotas, 'conta_local'), patch.object(rotas.loja_arquivos, 'conta_local'),
+              patch.object(rotas, '_editavel'), patch.object(rotas, 'gerar_png', return_value=(PNG, 'teste')) as gerar):
+            raiz = rotas._raiz(PERFIL)
+            estado = {'referencia': 'a' * 24, 'marca': 'Jardim', 'etapa': 'ready'}
+            pasta = rotas.pasta_geracao(raiz, estado['referencia'])
+            info.gravar_json(raiz / 'estado.json', estado)
+            info.gravar_json(pasta / 'LOJA/MARCA/marca.json', plano_teste()['marca'])
+            info.gravar_json(pasta / 'LOJA/REDES SOCIAIS/plano.json', plano_teste()['redes'])
+            info.gravar_json(pasta / 'LOJA/PRODUTOS/produtos.json', {'marca': 'Jardim', 'produtos': []})
+            info.gravar(pasta / 'loja-infoprodutos.zip', b'zip')
+            cliente = TestClient(app)
+            url = f'/api/profiles/{PERFIL}/store-generation'
+            pedido = {'versao': rotas._versao(estado), 'numero': 1, 'imagem': 'Jardim ao sol'}
+            for _ in range(2):
+                resposta = cliente.post(url + '/redes/imagem', json=pedido)
+                self.assertEqual(resposta.status_code, 200)
+                self.assertEqual(cliente.get(url + '/arquivos/' + resposta.json()['id']).content, PNG)
+            gerar.assert_called_once()
+            pedido['versao'] = 'antiga'
+            self.assertEqual(cliente.post(url + '/redes/imagem', json=pedido).status_code, 409)
+
     def test_politicas_herdam_apenas_dados_publicos_da_conta_selecionada(self):
         dados = InformacoesUsuario(
             company_name='Editora', address=' Rua A, 123 ', address_complement='Sala 4', city='Cidade',
@@ -104,6 +129,9 @@ class GeracaoDeLojaTest(TestCase):
             self.assertEqual(empresa['public_address'], 'Endereço comercial')
             self.assertEqual(empresa['contact_phone'], '5550200')
             self.assertEqual(empresa['contact_email'], 'contact@nomedamarca.com')
+            self.assertEqual(empresa['delivery_hours'], '1')
+            dados.store_generation.store_info.marketing_channels.delivery_hours = '24'
+            self.assertEqual(calcular()[2]['delivery_hours'], '24')
 
     def test_interrupcao_local_preserva_geracao_para_retomar(self):
         app = FastAPI()

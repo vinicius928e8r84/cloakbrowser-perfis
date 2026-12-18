@@ -4,12 +4,14 @@ import { api, camposGeraveisBranding, imagensDeBranding, request, urlGeracaoLoja
 
 type Produto = { handle: string; titulo: string; kind: string; variantes: [{ preco: number }] };
 export type Post = { titulo: string; legenda: string; hashtags: string[]; imagem: string };
+export type ImagemSocial = { nome: string; id: string };
 type Loja = {
   marca?: StoreBranding;
   imagens?: Partial<Record<ImagemBranding, string>>;
   produtos?: StoreProduct[];
   titulos?: string[];
   posts?: Post[];
+  sociais?: ImagemSocial[];
   aviso?: string;
 };
 
@@ -39,7 +41,8 @@ async function carregar(id: string, nome: string, handles: string, signal: Abort
     }
     const produtos = catalogo?.produtos.map(p => ({ id: p.handle, name: p.titulo, quantity: 1,
       kind: p.kind === "guia" ? "guide" : p.kind, price: String(p.variantes[0].preco) }));
-    return { marca, posts, imagens, produtos, aviso: !marca || !posts || !produtos ? "Alguns arquivos da loja não estão disponíveis." : undefined };
+    const sociais = itens.filter(a => a.pastas[1] === "Redes Sociais" && /^publicacao-\d{2}-[a-f0-9]+\.png$/.test(a.nome));
+    return { marca, posts, sociais, imagens, produtos, aviso: !marca || !posts || !produtos ? "Alguns arquivos da loja não estão disponíveis." : undefined };
   }
   throw new Error("Pacote não identificado");
 }

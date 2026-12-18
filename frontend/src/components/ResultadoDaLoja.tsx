@@ -13,7 +13,7 @@ export function ResultadoDaLoja({ result, pendencias, corrigir }: {
       {result.fase} {result.marca && <span>· {result.marca}</span>}
     </div>
     {pendencias ? pendencias.length ? <div role="alert" className="space-y-2">
-      <p className="text-red-400">Para publicar, preencha em Marketing: {pendencias.map(p => p.nome).join(", ")}.</p>
+      <p className="text-red-400">Para publicar, preencha em Contato: {pendencias.map(p => p.nome).join(", ")}.</p>
       <div className="flex flex-wrap gap-2">
         {pendencias.map(p => <button key={p.campo} type="button" className="btn-secondary" onClick={() => corrigir?.(p)}>
           Preencher {p.nome}

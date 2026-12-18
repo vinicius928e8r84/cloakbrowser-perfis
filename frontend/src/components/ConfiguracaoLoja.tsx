@@ -69,7 +69,7 @@ interface Props {
 }
 
 export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId, perfil, valor, disabled: bloqueado, onChange: comunicarMudanca, onGerar, geracao, onAtualizarGeracao, imagensPendentes, onImagemPendente }: Props) {
-  const abas = ["Conta", "Marca", "Imagens", "Produtos", "Marketing"] as const;
+  const abas = ["Conta", "Marca", "Imagens", "Produtos", "Contato", "Redes Sociais"] as const;
   const [aba, setAba] = useState<typeof abas[number]>(abrirProdutos ? "Produtos" : "Conta");
   const [estilos, setEstilos] = useState<EstiloDeLoja[]>([]);
   const [original, setOriginal] = useState(() => assinatura(valor ?? padrao));
@@ -89,10 +89,14 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
   const info = config.store_info;
   const gerada = useLojaGerada(profileId, geracao);
   const editor = useRef<HTMLFieldSetElement>(null);
-  const pendencias = pendenciasLoja(geracao?.erro, info);
+  const prazoPadrao = config.category === "info" && !info?.marketing_channels?.delivery_hours;
+  const corrigirPrazo = prazoPadrao && geracao?.erro?.includes("prazo de entrega");
+  const pendencias = pendenciasLoja(geracao?.erro, prazoPadrao ? {
+    ...info, marketing_channels: { ...info?.marketing_channels, delivery_hours: "1" },
+  } : info);
   const [destino, irPara] = useState<Pendencia>();
   useEffect(() => {
-    if (!destino || aba !== "Marketing") return;
+    if (!destino || aba !== "Contato") return;
     const campo = editor.current?.querySelector<HTMLInputElement>(`[data-pendencia="${destino.campo}"]`);
     campo?.focus({ preventScroll: true });
     campo?.scrollIntoView?.({ block: "center" });
@@ -150,9 +154,14 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
 
   function atualizarLoja(novo: StoreGeneration) {
     if (fluxoAtual && pendencias?.[0]) {
-      setAba("Marketing");
+      setAba("Contato");
       irPara(pendencias[0]);
       return;
+    }
+    if (novo.category === "info" && !novo.store_info?.marketing_channels?.delivery_hours) {
+      novo = { ...novo, store_info: { ...novo.store_info, marketing_channels: {
+        ...novo.store_info?.marketing_channels, delivery_hours: "1",
+      } } };
     }
     if (!pronta || !gerada.marca || !fluxoAtual) return onGerar(novo);
     const dados = { ...novo.store_info };
@@ -179,13 +188,13 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
         desativado={item => !fluxoAtual && item !== "Conta"} />
       {gerada.aviso && <p role="status">{gerada.aviso}</p>}
       <AcaoDaLoja onConfigurarManual={onConfigurarManual} profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
-        onAtualizarGeracao={onAtualizarGeracao} editou={assinatura(config) !== original} cadastradaAgora={cadastradoAgora} onGerar={atualizarLoja} onEstiloCadastrado={aoCadastrarEstilo} />
+        onAtualizarGeracao={onAtualizarGeracao} editou={!!corrigirPrazo || assinatura(config) !== original} cadastradaAgora={cadastradoAgora} onGerar={atualizarLoja} onEstiloCadastrado={aoCadastrarEstilo} />
       </div>
       <fieldset disabled={disabled} className="min-w-0 contents">
       <div className={fluxoAtual && comResumo ? "divisao-painel" : ""}>
         <div className="conteudo-editor-loja min-w-0">
       {geracao?.etapa === "error" && pendencias && fluxoAtual && <ResultadoDaLoja result={geracao} pendencias={pendencias}
-        corrigir={item => { setAba("Marketing"); irPara(item); }} />}
+        corrigir={item => { setAba("Contato"); irPara(item); }} />}
       <div hidden={aba !== "Conta" && fluxoAtual} className="conta-editor-loja">
           <fieldset className={fluxoAtual ? "bloco-painel space-y-3" : ""}>
             {fluxoAtual && <legend className="px-1 text-sm font-semibold text-slate-200">Informações de conta</legend>}
@@ -356,8 +365,8 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
             })} />
         </div>
       )}
-      {fluxoAtual && aba === "Marketing" && (
-        <MarketingDaLoja pendencias={pendencias} pronta={pronta} posts={gerada.posts} dados={{ ...info, branding: marca }} conta={usarPerfil ? perfil : (config.manual_info ?? {})} usarPerfil={usarPerfil}
+      {fluxoAtual && (aba === "Contato" || aba === "Redes Sociais") && (
+        <MarketingDaLoja imagens={gerada.sociais} perfilId={profileId} versao={geracao?.versao} sociais={aba === "Redes Sociais"} pendencias={pendencias} pronta={pronta} posts={gerada.posts} dados={{ ...info, branding: marca }} conta={usarPerfil ? perfil : (config.manual_info ?? {})} usarPerfil={usarPerfil}
           onChange={(alteracao) => onChange({
             ...config,
             store_info: { ...config.store_info, ...alteracao },
@@ -385,8 +394,8 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
               <span>Produtos<small>{info?.use_default_products === false ? (info.product_catalog?.length ?? 0) + " no catálogo" : gerada.produtos ? `${gerada.produtos.length} no catálogo` : "Padrão"}</small></span>
               <ChevronRight size={15} />
             </button>
-            <button type="button" className="linha-painel" aria-label="Ver canais de contato" onClick={() => setAba("Marketing")}>
-              <span>Marketing<small>Canais de contato</small></span><ChevronRight size={15} />
+            <button type="button" className="linha-painel" aria-label="Ver canais de contato" onClick={() => setAba("Contato")}>
+              <span>Contato<small>Canais de contato</small></span><ChevronRight size={15} />
             </button>
           </section>}
         </aside>}

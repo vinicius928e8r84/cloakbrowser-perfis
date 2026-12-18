@@ -11,6 +11,7 @@ from uuid import UUID
 import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 
 from . import (
     processos_perfil,
@@ -137,7 +138,7 @@ def _empresa(dados: InformacoesUsuario, configuracao: StoreInfo) -> dict:
         'domain': 'nomedamarca.com' if automatico else ((marketing.domain or '').strip() if marketing else ''),
         'public_address': (marketing.public_address.strip() if marketing else '') or endereco,
         'business_type': marketing.business_type.strip() if marketing else '',
-        'delivery_hours': marketing.delivery_hours if marketing else '',
+        'delivery_hours': (marketing.delivery_hours if marketing else '') or '1',
     }
 
 
@@ -393,6 +394,50 @@ def _editavel(perfil):
     atual = database.get_profile(perfil)
     if not atual or atual.get('archived_at') or catalogo.extras_de([atual])[perfil].get('trava'):
         raise HTTPException(409, 'O perfil está arquivado ou em uso por outro Mac.')
+
+
+class ImagemSocial(BaseModel):
+    versao: str
+    numero: int = Field(ge=1, le=9)
+    imagem: str = Field(min_length=1, max_length=5000)
+
+
+_REDES = Lock()
+
+
+@router.post('/redes/imagem')
+def imagem_social(profile_id: UUID, pedido: ImagemSocial, request: Request):
+    perfil = str(profile_id)
+    conta_local(perfil, request)
+    _editavel(perfil)
+    raiz = _raiz(perfil)
+    if not _REDES.acquire(blocking=False):
+        raise HTTPException(409, 'Já há uma imagem em geração. Aguarde e tente novamente.')
+    try:
+        estado = _estado(raiz)
+        if (estado['etapa'] not in ('ready', 'error') or pedido.versao != _versao(estado)
+                or not _publico(raiz, estado)['pacote'] or perfil in _ATIVOS):
+            raise HTTPException(409, 'A loja mudou ou está em geração. Reabra o perfil.')
+        pasta = pasta_geracao(raiz, estado['referencia'])
+        redes = pasta / 'LOJA' / 'REDES SOCIAIS'
+        if not redes.is_dir() or not redes.resolve().is_relative_to(pasta.resolve()):
+            raise HTTPException(404, 'Plano de redes sociais indisponível.')
+        marca = json.loads((pasta / 'LOJA' / 'MARCA' / 'marca.json').read_text(encoding='utf-8'))
+        prompt = (f"Square social media artwork for {estado['marca']}. "
+                  f"Palette: {marca.get('primary_color')}, {marca.get('accent_color')}. "
+                  f"No text, borders or watermarks. Art direction: {pedido.imagem.strip()}")
+        chave = sha256(prompt.encode()).hexdigest()[:16]
+        nome = f'publicacao-{pedido.numero:02}-{chave}.png'
+        arquivo = redes / nome
+        if not arquivo.exists():
+            png, _ = gerar_png(prompt, qualidade='medium')
+            with _TRAVA:
+                if perfil in _ATIVOS or _estado(raiz) != estado or not redes.is_dir():
+                    raise HTTPException(409, 'A loja mudou durante a geração.')
+                info.gravar(arquivo, png)
+        return {'nome': nome, 'id': sha256(str(arquivo.relative_to(pasta.parent)).encode()).hexdigest()}
+    finally:
+        _REDES.release()
 
 
 @router.post('/controle')

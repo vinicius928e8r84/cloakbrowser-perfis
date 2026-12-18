@@ -70,7 +70,7 @@ def publicar(shop, pasta, regional, empresa, catalogo, progresso):
                     'telefone': dados['contact_phone'], 'e-mail': dados['contact_email']}
     faltam = [nome for nome, valor in obrigatorios.items() if not valor]
     if faltam:
-        raise ErroLoja('Dados necessários para publicar: ' + ', '.join(faltam) + '. Confira Conta e Marketing.')
+        raise ErroLoja('Dados necessários para publicar: ' + ', '.join(faltam) + '. Confira Conta e Contato.')
     base = pasta / 'LOJA' / 'POLITICAS' / codigo
     pendencias = base / '_PENDENCIAS.txt'
     if pendencias.is_file() and 'ERRO:' in pendencias.read_text(encoding='utf-8'):

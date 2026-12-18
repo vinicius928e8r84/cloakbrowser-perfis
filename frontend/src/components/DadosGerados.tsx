@@ -1,10 +1,11 @@
 import { storeBrandingColors, storeBrandingGroups, type CampoGeravelBranding, type StoreBranding, type StoreProduct } from "../lib/api";
-import type { Post } from "../lib/useLojaGerada";
+import type { ImagemSocial, Post } from "../lib/useLojaGerada";
+import { ImagensSociais } from "./ImagensSociais";
 import { CampoComAcoes, EntradaComAcoes } from "./CampoComAcoes";
 
 export function Dado({ rotulo, valor, mudar, longo, ...props }: {
   rotulo: string; valor: string; mudar: (valor: string) => void; longo?: boolean;
-  pattern?: string; required?: boolean; type?: string; maxLength?: number; placeholder?: string;
+  onBlur?: () => void; pattern?: string; required?: boolean; type?: string; maxLength?: number; placeholder?: string;
 }) {
   return longo ? <CampoComAcoes rotulo={rotulo} valor={valor}>{id =>
     <textarea id={id} className="input" rows={3} value={valor} required={props.required} onChange={e => mudar(e.target.value)} />}
@@ -57,7 +58,10 @@ export function CatalogoGerado({ itens, moeda, alterar }: {
 }
 
 const prefixo = "plano-redes-v1:";
-export function PlanoGerado({ posts, salvo, alterar }: { posts: Post[]; salvo?: string; alterar: (v: string) => void }) {
+export function PlanoGerado({ posts, salvo, alterar, perfilId, versao, imagens }: {
+  posts: Post[]; salvo?: string; alterar: (v: string) => void;
+  perfilId?: string; versao?: string; imagens?: ImagemSocial[];
+}) {
   let plano = posts;
   if (salvo?.startsWith(prefixo)) {
     try {
@@ -65,7 +69,7 @@ export function PlanoGerado({ posts, salvo, alterar }: { posts: Post[]; salvo?: 
       if (Array.isArray(lista) && lista.length === posts.length && lista.every(p => Array.isArray(p?.hashtags))) plano = lista;
     } catch { /* Mantém o plano original. */ }
   }
-  return <section className="mt-4 space-y-3"><h3>Plano de redes sociais</h3>
+  return <ImagensSociais perfilId={perfilId} versao={versao} plano={plano} imagens={imagens}>
     {plano.map((post, i) => {
       const mudar = (novo: Partial<Post>) => alterar(prefixo + JSON.stringify(plano.map((p, n) => n === i ? { ...p, ...novo } : p)));
       return <section className="space-y-2 rounded-lg border border-border p-3" key={i}>
@@ -75,5 +79,5 @@ export function PlanoGerado({ posts, salvo, alterar }: { posts: Post[]; salvo?: 
         <Dado rotulo={`Imagem ${i + 1}`} valor={post.imagem ?? ""} longo mudar={imagem => mudar({ imagem })} />
       </section>;
     })}
-  </section>;
+  </ImagensSociais>;
 }

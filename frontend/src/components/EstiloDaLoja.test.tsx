@@ -53,11 +53,10 @@ describe("Ação da loja gerada", () => {
     const gerar = vi.fn();
     render(<Editor aoGerar={gerar} geracao={{ ...pronta, etapa: "error", publicando: true, pacote: true,
       erro: "Dados necessários para publicar: prazo de entrega. Confira Conta e Marketing." }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Preencher prazo de entrega" }));
+    fireEvent.click(screen.getByRole("button", { name: "Contato" }));
     const prazo = await screen.findByLabelText("Prazo de entrega digital (horas)");
-    expect(prazo).toHaveFocus();
-    expect(prazo).toHaveAttribute("aria-invalid", "true");
-    expect(prazo).toHaveAccessibleDescription(/1 a 9999/);
+    expect(prazo).toHaveValue("1");
+    expect(screen.getByRole("button", { name: "Atualizar loja" })).toBeEnabled();
     fireEvent.change(prazo, { target: { value: "0" } });
     expect(prazo).toHaveAttribute("aria-invalid", "true");
     fireEvent.click(screen.getByRole("button", { name: "Atualizar loja" }));
