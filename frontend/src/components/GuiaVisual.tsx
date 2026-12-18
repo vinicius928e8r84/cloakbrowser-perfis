@@ -133,6 +133,10 @@ function Amostras() {
   const [aviso, informar] = useState("");
   return <div className="grid items-start gap-[18px] lg:grid-cols-2" aria-label="Exemplos interativos sem efeito nos dados">
     <div className="grid gap-[18px]">
+      <section className="bloco-painel space-y-4"><h2>Estados em Processos</h2>
+        <div className="acoes-painel">{Object.entries({ pendente: "Pendente", aguardando: "Aguardando", em_andamento: "Fazendo", concluido: "Concluído", erro: "Erro" }).map(([id, nome]) =>
+          <span key={id} className="status-etapa" data-estado={id}>{nome}</span>)}</div>
+      </section>
       <section className="bloco-painel space-y-4"><h2>Ações</h2>
         <div className="acoes-painel">
           <button className={tema.botaoPrimario} onClick={() => { alterar(""); informar("O campo de exemplo foi limpo."); }}><Plus size={16} />Novo perfil</button>

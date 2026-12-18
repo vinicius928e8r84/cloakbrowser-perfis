@@ -58,22 +58,24 @@ class LojaShopify:
         except (ValueError, KeyError, TypeError):
             raise CredencialLojaRecusada("A Shopify não devolveu um token válido para o app API online.") from None
 
-    def _post(self, url: str, **opcoes) -> httpx.Response:
+    def _post(self, url: str, operacao="Autenticação", **opcoes) -> httpx.Response:
         try:
             resposta = self.cliente.post(url, **opcoes)
             resposta.raise_for_status()
             return resposta
         except httpx.HTTPStatusError as erro:
-            if erro.response.status_code in (400, 401, 403, 404):
-                raise CredencialLojaRecusada("A Shopify recusou as credenciais ou o acesso à loja.") from None
-            raise ErroLoja(f"A Shopify recusou a operação (HTTP {erro.response.status_code}).") from None
+            status = erro.response.status_code
+            motivo = {400: "Requisição inválida", 401: "Autenticação recusada", 403: "Acesso negado",
+                      404: "Destino não encontrado", 413: "Arquivo grande demais", 429: "Limite de chamadas"}
+            tipo = CredencialLojaRecusada if status == 401 or operacao == "Autenticação" and status in (400, 403) else ErroLoja
+            raise tipo(f"{operacao}: {motivo.get(status, 'Falha na solicitação')} (HTTP {status}).") from None
         except httpx.HTTPError:
-            raise ErroLoja("Não foi possível concluir a conexão com a Shopify.") from None
+            raise ErroLoja(f"{operacao}: falha de conexão com a Shopify.") from None
 
     def consulta(self, query: str, campo: str, variaveis: dict | None = None):
         resposta = self._post(
             self.host + f"/admin/api/{VERSAO}/graphql.json",
-            headers={"X-Shopify-Access-Token": self.token},
+            operacao=campo, headers={"X-Shopify-Access-Token": self.token},
             json={"query": query, "variables": variaveis or {}},
         )
         try:
@@ -81,11 +83,14 @@ class LojaShopify:
             if json_.get("errors"):
                 codigo = json_["errors"][0].get("extensions", {}).get("code")
                 motivo = "Confira as permissões do app API online." if codigo == "ACCESS_DENIED" else "A operação GraphQL falhou."
-                raise ErroLoja(f"Shopify: {motivo}")
+                if campo in ('themeCreate', 'themePublish') and codigo == 'ACCESS_DENIED':
+                    motivo = 'Verifique write_themes e a autorização especial da Shopify para alterar temas.'
+                raise ErroLoja(f"Shopify · {campo}: {motivo} ({codigo or 'GraphQL'})")
             dados = json_["data"][campo]
             if isinstance(dados, dict) and dados.get("userErrors"):
                 erros = "; ".join(str(x.get("message", "")) for x in dados["userErrors"])
-                raise ErroLoja(f"Shopify: {erros[:400]}")
+                seguro = re.sub(r'https?://\S+|\b[\w-]{32,}\b', '[omitido]', erros.replace(self.token, '[omitido]'))
+                raise ErroLoja(f"Shopify · {campo}: {seguro[:340]}")
             return dados
         except (ValueError, KeyError, TypeError, AttributeError):
             raise ErroLoja("A Shopify devolveu uma resposta inesperada.") from None
@@ -107,7 +112,7 @@ class LojaShopify:
             raise ErroLoja("A Shopify não retornou um destino HTTPS para o arquivo.")
         campos = [(p["name"], (None, p["value"])) for p in destino["parameters"]]
         with arquivo.open("rb") as fonte:
-            self._post(destino["url"], files=[*campos, ("file", (arquivo.name, fonte, mime))])
+            self._post(destino["url"], operacao=f"Envio de {arquivo.name}", files=[*campos, ("file", (arquivo.name, fonte, mime))])
         return destino["resourceUrl"]
 
     def produto(self, item: dict, marca: str, capa: Path) -> None:
@@ -144,15 +149,25 @@ class LojaShopify:
         if produto.get("status") != "DRAFT" or len(variantes) != 1 or variantes[0]["inventoryItem"]["requiresShipping"]:
             raise ErroLoja("A Shopify não confirmou o produto em rascunho com uma variante sem frete.")
 
+    def permissoes(self):
+        app = self.consulta("{currentAppInstallation{accessScopes{handle}}}", "currentAppInstallation")
+        faltam = {"write_products", "write_themes", "write_files", "write_publications"} - {
+            item["handle"] for item in app["accessScopes"]
+        }
+        if faltam:
+            raise ErroLoja("Permissões ausentes na Shopify: " + ", ".join(sorted(faltam)))
+
     def _confirmar_tema(self, tema: str) -> str:
         for tentativa in range(20):
             if tentativa:
                 time.sleep(2)
             estado = self.consulta(
                 """query($id:ID!){theme(id:$id){
-                  id role processing files(first:10){nodes{filename}}
+                  id role processing processingFailed files(first:10){nodes{filename}}
                 }}""", "theme", {"id": tema},
             )
+            if estado and estado.get('processingFailed'):
+                raise ErroLoja('A Shopify não conseguiu importar o ZIP. Confira o tema na biblioteca de temas.')
             if estado and not estado["processing"]:
                 if not estado["files"]["nodes"]:
                     raise ErroLoja("A Shopify terminou a importação do tema sem arquivos. Consulte a página Temas.")

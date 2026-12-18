@@ -55,11 +55,12 @@ interface Props {
   disabled: boolean;
   abrirProdutos?: boolean;
   geracao: GeracaoLoja | null;
+  onAtualizarGeracao?: (status: GeracaoLoja) => void;
   onChange: (valor: StoreGeneration) => void;
   onGerar: (valor: StoreGeneration) => void;
 }
 
-export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disabled: bloqueado, onChange: comunicarMudanca, onGerar, geracao, imagensPendentes, onImagemPendente }: Props) {
+export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disabled: bloqueado, onChange: comunicarMudanca, onGerar, geracao, onAtualizarGeracao, imagensPendentes, onImagemPendente }: Props) {
   const abas = ["Conta", "Marca", "Imagens", "Produtos", "Marketing", "Resultado"] as const;
   const [aba, setAba] = useState<typeof abas[number]>(abrirProdutos ? "Produtos" : "Conta");
   const [estilos, setEstilos] = useState<EstiloDeLoja[]>([]);
@@ -132,7 +133,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
       <Segmentado rotulo="Seções da loja" className="abas-loja" itens={abas} valor={aba} alterar={setAba}
         desativado={item => !fluxoAtual && item !== "Conta" && item !== "Resultado"} />
       <AcaoDaLoja profileId={profileId} config={config} fluxoAtual={fluxoAtual} geracao={geracao}
-        editou={assinatura(config) !== original} cadastradaAgora={cadastradoAgora} onGerar={onGerar} onEstiloCadastrado={aoCadastrarEstilo} />
+        onAtualizarGeracao={onAtualizarGeracao} editou={assinatura(config) !== original} cadastradaAgora={cadastradoAgora} onGerar={onGerar} onEstiloCadastrado={aoCadastrarEstilo} />
       </div>
       <div className={fluxoAtual && comResumo ? "divisao-painel" : ""}>
         <div className="conteudo-editor-loja min-w-0">
@@ -331,7 +332,7 @@ export function ConfiguracaoLoja({ abrirProdutos, profileId, perfil, valor, disa
       {!fluxoAtual && <p className="text-sm text-slate-400">Combinação reservada para uma etapa futura.</p>}
       {(aba === "Resultado" || geracao?.etapa === "running" || geracao?.etapa === "error") &&
         (profileId && geracao && geracao.etapa !== "idle"
-          ? <ResultadoDaLoja profileId={profileId} result={geracao} />
+          ? <ResultadoDaLoja result={geracao} />
           : <p className="texto-vazio">O resultado aparecerá aqui depois da geração da loja.</p>)}
         </div>
         {fluxoAtual && comResumo && <aside className="grid min-w-0 content-start gap-4">

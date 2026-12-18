@@ -1,3 +1,4 @@
+import { ArquivosDaLoja } from "./ArquivosDaLoja";
 import { RenomearAnexo } from "./RenomearAnexo";
 import { ModalDoPainel } from "./ModalDoPainel";
 import { useConfirmacao } from "./useConfirmacao";
@@ -166,7 +167,8 @@ function attachmentName(file: ProfileFile) {
     : file.name;
 }
 
-export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
+export function ProfileFilesSection({ profileId, profileName, nativePicker, gerando }: {
+  gerando?: boolean;
   profileId: string; profileName: string; nativePicker: boolean;
 }) {
   const { files, loaded, transfers, uploading, error, uploadFiles, rename, remove, pickNative } = useProfileFiles(profileId, true);
@@ -287,9 +289,7 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker }: {
         </p>
       ))}
       {!loaded && <p role="status" className="aviso-anexo">Carregando arquivos…</p>}
-      {loaded && !error && files.length === 0 && (
-        <p className="aviso-anexo">Nenhum arquivo salvo neste perfil.</p>
-      )}
+      <ArquivosDaLoja perfil={profileId} gerando={gerando} vazio={loaded && !error && files.length === 0} />
       {files.length > 0 && (
         <ul className="ui-lista arvore-anexos">
           {files.map(file => {

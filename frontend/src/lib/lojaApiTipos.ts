@@ -233,7 +233,9 @@ export type GeracaoLoja = {
   marca?: string;
   nicho?: string;
   produtos?: { titulo: string; handle: string }[];
-  shopify?: "sem_conexao" | "rascunhos" | "pronto";
+  shopify?: "sem_conexao" | "rascunhos" | "pronto" | "publicado";
+  versao?: string;
+  publicando?: boolean;
   tema_url?: string;
   desatualizada?: boolean;
   estilo_cadastrado?: boolean;

@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Info } from "lucide-react";
 import { useId, useState } from "react";
 import type { UserInfo } from "../lib/api";
 import { tema } from "../lib/temaClocap";
@@ -6,6 +6,8 @@ import { SecaoDoProcesso } from "./SecaoDoProcesso";
 import { etapasCheckoutInfo, fasesCheckoutInfo, gruposDeEtapas, folhasDasEtapas, processoCheckoutInfo, usaCheckoutInfo } from "../lib/processosDoPerfil";
 import { useProcessosDoPerfil } from "../hooks/useProcessosDoPerfil";
 import { ModalDoPainel } from "./ModalDoPainel";
+
+const estados = { pendente: "Pendente", aguardando: "Aguardando", em_andamento: "Fazendo", concluido: "Concluído", erro: "Erro" };
 
 const documentos = [
   { campo: "ssn", nome: "SSN", descricao: "Número de Seguro Social" },
@@ -32,6 +34,8 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId }: {
   const checkoutInfo = usaCheckoutInfo(userInfo.store_generation);
   const acompanhamento = useProcessosDoPerfil(profileId);
   const registros = acompanhamento.dados[processoCheckoutInfo] ?? {};
+  const [logs, verLogs] = useState<string>();
+  const registroAberto = logs ? registros[logs] : undefined;
   const antigos = userInfo.processos_concluidos?.[processoCheckoutInfo] ?? {};
   const marcados = Object.fromEntries(etapasCheckoutInfo.map(([chave]) => [chave,
     registros[chave] ? registros[chave].estado === "concluido" : Boolean(antigos[chave] ?? (chave.startsWith("app_") ? antigos.app : ["dynadot", "cloudflare"].includes(chave) ? antigos.logins_externos : false)),
@@ -47,9 +51,12 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId }: {
     </li>;
     const nome = etapasCheckoutInfo.find(([id]) => id === chave)![1];
     const registro = registros[chave];
+    const estado = registro?.estado ?? (marcados[chave] ? "concluido" : "pendente");
+    const mensagem = registro?.logs?.at(-1)?.mensagem;
     return <li key={chave}>
-              <label className="ui-linha flex items-center gap-3 px-4">
-                <input type="checkbox" checked={Boolean(marcados[chave])} disabled={disabled || acompanhamento.salvando}
+              <div className="ui-linha flex items-center gap-2 px-4">
+                <label className="flex min-w-0 flex-1 items-center gap-3">
+                <input type="checkbox" aria-label={nome} checked={Boolean(marcados[chave])} disabled={disabled || acompanhamento.salvando || estado === "em_andamento" || estado === "aguardando"}
                   onChange={e => profileId ? void acompanhamento.marcar(chave, e.target.checked) : onChange({ processos_concluidos: {
                     ...userInfo.processos_concluidos,
                     [processoCheckoutInfo]: { ...antigos, [chave]: e.target.checked },
@@ -60,10 +67,11 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId }: {
                     {" · "}{new Date(registro.atualizado_em).toLocaleString("pt-BR")}
                   </small>}
                 </span>
-                <span className="estado-documento" data-informado={Boolean(marcados[chave])}>
-                  {marcados[chave] ? "Concluído" : registro?.estado === "em_andamento" ? "Em andamento" : registro?.estado === "erro" ? "Erro" : "Pendente"}
-                </span>
-              </label>
+                </label>
+                <span className="status-etapa" data-estado={estado}>{estados[estado]}</span>
+                <button type="button" className={tema.botaoIcone} aria-label={`Ver logs de ${nome}`} aria-haspopup="dialog" onClick={() => verLogs(chave)}><Info size={16} /></button>
+              </div>
+              {mensagem && mensagem !== estados[estado] && <p className="instrucao-anexos px-4 pb-2 break-words">{mensagem}</p>}
               {["dynadot", "cloudflare"].includes(chave) && <div className="px-4 pb-3">
                 <a href={chave === "dynadot" ? "https://www.dynadot.com/" : "https://dash.cloudflare.com/"}
                   target="_blank" rel="noreferrer">Abrir {nome}</a>
@@ -73,6 +81,21 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId }: {
 
   return (
     <section aria-label="Processos" className="processos-perfil">
+      {etapasCheckoutInfo.filter(([chave]) => checkoutInfo && registros[chave]?.estado === "em_andamento").map(([chave, nome]) =>
+        <div key={chave} role="status" className="flex items-center gap-2">
+          <span className="flex-1">{nome} · {registros[chave]?.logs?.at(-1)?.mensagem || "Em execução"}</span>
+          <span className="status-etapa" data-estado="em_andamento">Fazendo</span>
+          <button type="button" className={tema.botaoIcone} aria-label={`Acompanhar ${nome}`} onClick={() => verLogs(chave)}><Info size={16} /></button>
+        </div>)}
+      {logs && <ModalDoPainel title={`Logs · ${etapasCheckoutInfo.find(([id]) => id === logs)?.[1]}`} onClose={() => verLogs(undefined)}>
+        <div className="corpo-modal max-h-[60vh] overflow-auto" role="log">
+          {registroAberto?.logs?.length ? [...registroAberto.logs].reverse().map((evento, i) =>
+            <div key={evento.data + i} className="py-2 break-words">
+              <small>{new Date(evento.data).toLocaleString("pt-BR")} · {evento.origem} · <span className="status-etapa" data-estado={evento.estado}>{estados[evento.estado]}</span></small>
+              <p>{evento.mensagem}</p>
+            </div>) : <p>{registroAberto ? `${new Date(registroAberto.atualizado_em).toLocaleString("pt-BR")} · ${estados[registroAberto.estado]}` : "Nenhum registro nesta etapa."}</p>}
+        </div>
+      </ModalDoPainel>}
       <SecaoDoProcesso nome="Usuário" concluidos={concluidos} total={total} unidade="documentos"
         rotulo="documentos do usuário" progresso="Documentos informados">
       <ul className="ui-lista" aria-label="Documentos do usuário">

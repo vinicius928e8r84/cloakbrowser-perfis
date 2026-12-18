@@ -277,6 +277,17 @@
 
 .arvore-anexos button.nome-anexo:is(:hover, :focus-visible) { color: var(--ui-link); }
 
+.status-etapa { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.status-etapa[data-estado=pendente] { color: #64748b; }
+.status-etapa[data-estado=aguardando] { color: #975300; }
+.status-etapa[data-estado=em_andamento] { color: #1661c3; }
+.status-etapa[data-estado=concluido] { color: #087649; }
+.status-etapa[data-estado=erro] { color: #bd2948; }
+:root[data-tema=dark] .status-etapa[data-estado=pendente] { color: #adb9ca; }
+:root[data-tema=dark] .status-etapa[data-estado=aguardando] { color: #fbbf24; }
+:root[data-tema=dark] .status-etapa[data-estado=em_andamento] { color: #71baff; }
+:root[data-tema=dark] .status-etapa[data-estado=concluido] { color: #54dba4; }
+:root[data-tema=dark] .status-etapa[data-estado=erro] { color: #ff8698; }
 .processos-fases { padding-inline-start: 24px; }
 .processos-subitens { margin-inline-start: 24px; }
 

@@ -59,7 +59,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
   const consultaGeracao = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (!profile || activeSection !== "Loja" || (geracao && geracao.etapa !== "running")) return;
+    if (!profile || (activeSection !== "Loja" && geracao?.etapa !== "running") || (geracao && geracao.etapa !== "running")) return;
     const controlador = new AbortController();
     consultaGeracao.current = controlador;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -430,6 +430,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
                 setUserInfoDirty(true);
               }}
               geracao={geracao}
+              onAtualizarGeracao={setGeracao}
               onGerar={submit} />
           )}
         </section>
@@ -451,7 +452,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
 
       {activeSection === "Arquivos" && (
         <div className="profile-edit-sections grid min-w-0 gap-3">
-          {profile ? <ProfileFilesSection key={profile.id} profileId={profile.id} profileName={profile.name}
+          {profile ? <ProfileFilesSection key={profile.id} gerando={geracao?.etapa === "running"} profileId={profile.id} profileName={profile.name}
             nativePicker={hostOs === "macos" && ["127.0.0.1", "localhost", "[::1]"].includes(window.location.hostname)} />
             : <ProfileFilesDraft profileName={form.name} attachments={attachments} onChange={setAttachments}
                 preparing={preparingAttachments} onPreparing={setPreparingAttachments} disabled={saving} />}

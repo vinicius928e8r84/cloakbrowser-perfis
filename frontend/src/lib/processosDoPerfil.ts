@@ -46,7 +46,8 @@ export const fasesCheckoutInfo = [
 ] as const;
 
 export type RegistroEtapa = {
-  estado: "pendente" | "em_andamento" | "concluido" | "erro";
+  estado: "pendente" | "aguardando" | "em_andamento" | "concluido" | "erro";
+  logs?: { data: string; mensagem: string; origem: string; estado: RegistroEtapa["estado"] }[];
   origem: "manual" | "api" | "agente";
   atualizado_em: string;
 };

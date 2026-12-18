@@ -48,7 +48,19 @@ afterEach(() => {
 });
 
 describe("Ação da loja gerada", () => {
-  it("troca Gerar loja por Cadastrar estilo de loja e depois por Estilo cadastrado", async () => {
+  it("exige confirmação para publicar e permite retomar o tema sem gerar outra loja", async () => {
+    const gerar = vi.fn();
+    render(<Editor aoGerar={gerar} geracao={{ ...pronta, versao: "v1", pacote: true, etapa: "error", shopify: "rascunhos" }} />);
+    expect(screen.queryByText("Baixar pacote da loja")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Publicar loja" }));
+    const dialogo = screen.getByRole("dialog", { name: "Publicar loja?" });
+    fireEvent.click(within(dialogo).getByText("Cancelar"));
+    expect(gerar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Retomar tema" }));
+    expect(gerar).toHaveBeenCalledOnce();
+  });
+
+  it("oferece cadastro de estilo separado da publicação", async () => {
     const cadastrar = vi.spyOn(apiEstilosDeLoja, "cadastrar").mockResolvedValue(estilo);
     render(<Editor geracao={pronta} />);
 

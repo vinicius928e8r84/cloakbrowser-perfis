@@ -22,16 +22,25 @@ def ler(perfil):
         return json.loads(arquivo.read_text()) if arquivo.exists() else {}
 
 
-def atualizar(perfil, etapa, estado="concluido", origem="api", autor=None):
-    if etapa not in ETAPAS or estado not in {"pendente", "em_andamento", "concluido", "erro"}:
+ROTULOS = {"pendente": "Pendente", "aguardando": "Aguardando", "em_andamento": "Fazendo",
+           "concluido": "Concluído", "erro": "Erro"}
+
+
+def atualizar(perfil, etapa, estado="concluido", origem="api", autor=None, *, mensagem=""):
+    if etapa not in ETAPAS or estado not in ROTULOS:
         raise ValueError("Etapa ou estado inválido.")
     if origem not in {"manual", "api", "agente"}:
         raise ValueError("Origem inválida.")
     with _TRAVA:
         dados = ler(perfil)
-        dados.setdefault(PROCESSO, {})[etapa] = {
+        registros = dados.setdefault(PROCESSO, {})
+        historico = registros.get(etapa, {}).get("logs", [])[-59:]
+        agora = datetime.now(timezone.utc).isoformat()
+        historico.append({"data": agora, "estado": estado, "origem": origem,
+                          "mensagem": mensagem[:400] or ROTULOS[estado]})
+        registros[etapa] = {
             "estado": estado, "origem": origem, "autor": autor,
-            "atualizado_em": datetime.now(timezone.utc).isoformat(),
+            "atualizado_em": agora, "logs": historico,
         }
         arquivo = _arquivo(perfil)
         arquivo.parent.mkdir(parents=True, exist_ok=True)

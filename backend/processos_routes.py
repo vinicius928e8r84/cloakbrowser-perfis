@@ -13,7 +13,7 @@ router = APIRouter()
 class Atualizacao(BaseModel):
     model_config = ConfigDict(extra="forbid")
     etapa: str
-    estado: Literal["pendente", "em_andamento", "concluido", "erro"]
+    estado: Literal["pendente", "aguardando", "em_andamento", "concluido", "erro"]
     origem: Literal["manual", "api", "agente"] = "api"
 
 

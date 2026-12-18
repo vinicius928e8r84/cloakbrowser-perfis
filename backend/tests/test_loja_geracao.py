@@ -146,6 +146,29 @@ class GeracaoDeLojaTest(TestCase):
             estado = cliente.get(rota).json()
             self.assertEqual(estado["etapa"], "ready", estado)
             self.assertEqual(estado["shopify"], "pronto")
+            arquivos = cliente.get(rota + '/arquivos').json()
+            pdfs = [a for a in arquivos if a['nome'].endswith('.pdf')]
+            self.assertEqual(len(pdfs), 8)
+            self.assertEqual(pdfs[0]['pastas'][-2:], ['Produtos', 'PDFs'])
+            self.assertTrue(cliente.get(rota + '/arquivos/' + pdfs[0]['id']).content.startswith(b'%PDF'))
+            self.assertEqual(cliente.get(rota + '/arquivos/desconhecido').status_code, 404)
+            self.assertEqual(cliente.post(rota + '?publicar=antiga').status_code, 409)
+            loja_shopify.return_value.tema.side_effect = info.ErroLoja('Envio recusado (HTTP 403).')
+            publicar = rota + '?publicar=' + estado['versao']
+            self.assertEqual(cliente.post(publicar).status_code, 202)
+            self.assertEqual(cliente.get(rota).json()['shopify'], 'rascunhos')
+            logs = rotas.processos_perfil.ler(PERFIL)['shopify_checkout_info']['tema']['logs']
+            self.assertEqual(logs[-1]['estado'], 'erro')
+            self.assertIn('403', logs[-1]['mensagem'])
+            loja_shopify.return_value.tema.side_effect = None
+            with (patch.object(rotas.loja_publicacao, 'publicar_produtos') as produtos,
+                  patch.object(rotas.loja_publicacao, 'publicar_tema') as tema):
+                self.assertEqual(cliente.post(publicar).status_code, 202)
+                self.assertEqual(cliente.get(rota).json()['shopify'], 'publicado')
+                self.assertEqual(cliente.post(publicar).json()['shopify'], 'publicado')
+                produtos.assert_called_once()
+                tema.assert_called_once()
+            self.assertEqual(loja_shopify.return_value.produto.call_count, 8)
             self.assertEqual(len(estado["produtos"]), 8)
             self.assertEqual(imagens.call_count, 17)
             self.assertEqual({c.kwargs["configuracao"] for c in imagens.call_args_list}, {

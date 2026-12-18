@@ -153,6 +153,7 @@ describe("panel steadiness", () => {
 });
 
 it("anexa dois arquivos e duas pastas numa única soltura em Arquivos", async () => {
+  const loja = vi.spyOn(api, "arquivosDaLoja").mockResolvedValue([]);
   const listar = vi.spyOn(api, "listProfileFiles").mockResolvedValue([]);
   const consultarPasta = vi.spyOn(api, "getProfileFileFolder").mockResolvedValue({ name: "Perfil" });
   const enviar = vi.spyOn(api, "uploadProfileFile").mockImplementation(async (_id, anexo, kind) => file({
@@ -176,6 +177,7 @@ it("anexa dois arquivos e duas pastas numa única soltura em Arquivos", async ()
       ["A.zip", "folder"], ["B.zip", "folder"], ["c.txt", undefined], ["d.txt", undefined],
     ]);
   } finally {
+    loja.mockRestore();
     listar.mockRestore();
     consultarPasta.mockRestore();
     enviar.mockRestore();
