@@ -4,6 +4,7 @@ WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm install
 COPY frontend/ ./
+ARG CB_VERSION
 RUN npm run build
 
 # Stage 2: Production image
@@ -50,6 +51,8 @@ RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 
 # Backend code
 COPY backend/ /app/backend/
+ARG CB_VERSION
+RUN if [ -n "$CB_VERSION" ]; then printf '%s' "$CB_VERSION" > /app/backend/version.txt; fi
 
 # Frontend build from stage 1
 COPY --from=frontend-builder /build/dist /app/frontend/dist

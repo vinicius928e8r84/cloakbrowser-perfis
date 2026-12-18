@@ -60,6 +60,25 @@ describe("AtualizacaoAutomatica", () => {
 });
 
 describe("AvisoDeAtualizacao", () => {
+  it("oferece instalação manual sem Tailscale e envia a versão exibida", async () => {
+    const oferta = { versao: "2.0.1", notas: "Novo painel", url: "", obrigatoria: false, beta: false };
+    vi.spyOn(atualizacaoApi, "estado").mockResolvedValue({ ...parado, ligado: false, automatica: false, distribuido: true, instalavel: true, oferta });
+    const instalar = vi.spyOn(atualizacaoApi, "instalar").mockResolvedValue(parado);
+    render(<AvisoDeAtualizacao />);
+    fireEvent.click(await screen.findByRole("button", { name: "Atualizar agora" }));
+    expect(instalar).toHaveBeenCalledWith("2.0.1");
+  });
+
+  it("consulta o Vinicius sem disparar instalação", async () => {
+    vi.spyOn(atualizacaoApi, "estado").mockResolvedValue(parado);
+    vi.spyOn(atualizacaoApi, "vinicius").mockResolvedValue({ versao: "aaa", notas: "Correção externa", url: "/commits" });
+    const instalar = vi.spyOn(atualizacaoApi, "instalar");
+    render(<AtualizacaoAutomatica />);
+    fireEvent.click(await screen.findByText("Consultar novidades do Vinicius"));
+    expect(await screen.findByText("Correção externa")).toBeTruthy();
+    expect(instalar).not.toHaveBeenCalled();
+  });
+
   it("avisa quando há atualização baixada esperando ou em andamento", async () => {
     vi.spyOn(atualizacaoApi, "estado").mockResolvedValue(esperando);
     render(<AvisoDeAtualizacao />);

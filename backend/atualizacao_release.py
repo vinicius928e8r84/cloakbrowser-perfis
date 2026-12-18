@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import hashlib
+import platform
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
 
-REPOSITORIO = "vinicius928e8r84/cloakbrowser-perfis"
+VINICIUS = "vinicius928e8r84/cloakbrowser-perfis"
+REPOSITORIO = "aquilesneri/clocap-atualizacoes"
 API = f"https://api.github.com/repos/{REPOSITORIO}/releases"
 CABECALHOS = {"Accept": "application/vnd.github+json"}
 VERSAO_DO_MANAGER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-teste\.(\d+))?$")
@@ -62,9 +64,17 @@ def _sem_prefixo(soma: str | None) -> str | None:
     return soma.removeprefix("sha256:").lower() if soma else None
 
 
+def nome_mac(versao: str, arquivos) -> str:
+    prefixo = f"CloakBrowser-Manager-v{versao}"
+    nativo = f"{prefixo}-{platform.machine()}.dmg"
+    if platform.machine() in {"arm64", "x86_64"} and nativo in arquivos:
+        return nativo
+    return f"{prefixo}-universal.dmg"
+
+
 def _lancamento(dados: dict, versao: str) -> Lancamento:
-    nome = f"CloakBrowser-Manager-v{versao}-universal.dmg"
     ativos = {str(a.get("name")): a for a in dados.get("assets") or [] if isinstance(a, dict)}
+    nome = nome_mac(versao, ativos)
     dmg, somas = ativos.get(nome), ativos.get("SHA256SUMS")
     if not dmg or not somas or not dmg.get("browser_download_url") or not somas.get("browser_download_url"):
         raise AtualizacaoRecusada(
@@ -84,7 +94,10 @@ def _lancamento(dados: dict, versao: str) -> Lancamento:
 def lancamento_da_versao(versao: str, cliente: httpx.Client) -> Lancamento:
     if not versao_valida(versao):
         raise AtualizacaoRecusada(f"A versão {versao} não é uma versão do Manager.", definitiva=True)
-    return _lancamento(_pedir(cliente, f"{API}/tags/v{versao}").json(), versao)
+    dados = _pedir(cliente, f"{API}/tags/v{versao}").json()
+    if dados.get("tag_name") != f"v{versao}" or dados.get("draft"):
+        raise AtualizacaoRecusada("A publicação não corresponde à versão solicitada.", True)
+    return _lancamento(dados, versao)
 
 
 def ultimo_lancamento(cliente: httpx.Client) -> Lancamento | None:

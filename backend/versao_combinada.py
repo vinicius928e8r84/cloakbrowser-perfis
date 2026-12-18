@@ -6,7 +6,7 @@ import logging
 import os
 import re
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
 
@@ -243,12 +243,12 @@ def texto_da_recusa(estado: dict) -> str:
 
 
 async def exigir_versao_combinada(*, perfil_id: str | None = None, aquecimento: bool = False) -> None:
-    if not ligado():
-        return
     from . import atualizacao, pasta_pessoal
 
     if atualizacao.reiniciando():
         raise VersaoDiferente(atualizacao.RECUSA_DO_NOVO)
+    if not ligado():
+        return
     if perfil_id is not None and pasta_pessoal.privado(perfil_id):
         return
     estado = await asyncio.to_thread(conferir)
@@ -301,7 +301,7 @@ def baixar_combinado(pasta) -> dict:
     if navegador_local() != combinada.navegador:
         try:
             baixar_navegador_oficial(combinada.navegador)
-        except Exception as erro:  # noqa: BLE001
+        except Exception as erro:
             logger.warning("Download da versão combinada falhou: %s", erro)
             raise HTTPException(
                 502, "Não consegui baixar a versão combinada do navegador agora. Tente de novo em instantes."

@@ -34,9 +34,9 @@ export function Compartilhamento({ permiteTailscale, ...secoes }: Compartilhamen
 }
 
 function TopicosSoftware({
-  esteMac, armazenamento, online, onQuit, atualizacao, tailscale, demonstracao,
+  esteMac, armazenamento, online, onQuit, tailscale, demonstracao,
   simularAtualizacao = import.meta.env.VITE_PREVIA_ATUALIZACAO === "1",
-}: SecoesDoSoftware & { atualizacao?: ReactNode; tailscale?: ReactNode }) {
+}: SecoesDoSoftware & { tailscale?: ReactNode }) {
   const [versao, definirVersao] = useState(VERSAO_DO_MANAGER);
   return <div className="grid gap-(--ui-espaco-secao)">
     {esteMac}
@@ -54,7 +54,7 @@ function TopicosSoftware({
             <button type="button" onClick={onQuit} disabled={demonstracao} className={tema.botaoSecundario}>Encerrar</button>
           </div>}
         </div>
-        {demonstracao || simularAtualizacao ? <AtualizacaoDeTeste aoInstalar={definirVersao} /> : atualizacao}
+        {demonstracao || simularAtualizacao ? <AtualizacaoDeTeste aoInstalar={definirVersao} /> : <AtualizacaoAutomatica />}
       </div>
     </section>
     {armazenamento}
@@ -155,11 +155,7 @@ function Tailscale({ demonstracao, ...secoes }: SecoesDoSoftware) {
 
   const faltaPreencher = !endereco.trim() || !conta.trim();
 
-  return <TopicosSoftware {...secoes} demonstracao={demonstracao} atualizacao={ligado ? <AtualizacaoAutomatica /> : (
-    <div className="ui-lista">
-      <p className="ui-linha">Ative o compartilhamento via Tailscale para usar a atualização automática neste Mac.</p>
-    </div>
-  )} tailscale={<div className="space-y-4">
+  return <TopicosSoftware {...secoes} demonstracao={demonstracao} tailscale={<div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="ui-subtitulo-ajuste">Tailscale</h3>
       {ligado && podeEntrar && <button className={tema.botaoPrimario}

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from . import atualizacao, servidor_routes, versao_combinada
+from . import atualizacao, canais_atualizacao, servidor_routes, versao_combinada
 from .servidor_routes import _na_pasta_do_servidor
 
 router = APIRouter()
@@ -69,3 +69,21 @@ async def gravar_atualizacao(pedido: OpcaoDaAtualizacao):
 @router.post("/api/atualizacao/conferir")
 async def conferir_atualizacao():
     return atualizacao.pedir_conferencia()
+
+
+@router.put("/api/atualizacao/beta")
+async def escolher_beta(pedido: Opcao):
+    return atualizacao.mudar_beta(pedido.ligado)
+
+
+@router.post("/api/atualizacao/instalar/{versao}")
+async def instalar(versao: str):
+    return atualizacao.instalar(versao)
+
+
+@router.get("/api/atualizacao/vinicius")
+def conferir_vinicius():
+    try:
+        return canais_atualizacao.vinicius()
+    except (atualizacao.AtualizacaoRecusada, ValueError, AttributeError) as erro:
+        raise HTTPException(502, "Não consegui consultar as novidades do Vinicius.") from erro
