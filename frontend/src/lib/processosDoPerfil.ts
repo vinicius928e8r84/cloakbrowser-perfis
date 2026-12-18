@@ -33,7 +33,6 @@ const etapasLogin = [
   ["outlook_acesso", "Conferir cadastro e acesso ao Outlook"],
   ["outlook_recuperacao", "Confirmar e-mail de recuperação"],
   ["outlook_senha", "Trocar a senha no Outlook"],
-  ["outlook_caixa", "Manter a caixa de entrada aberta em uma aba"],
   ["shopify_acesso", "Conferir acesso à Shopify"],
   ["verificar_email", "Verificar email"],
   ["2fa", "2FA"],
@@ -48,14 +47,14 @@ export function gruposLogin(perfil: UserInfo, abrirShopify: boolean) {
   if (outlook?.email?.trim()) {
     const chaves = ["outlook_acesso"];
     if (outlook.recovery_email?.trim()) chaves.push("outlook_recuperacao");
-    grupos.push({ nome: "Outlook", chaves: [...chaves, "outlook_senha", "outlook_caixa"],
+    grupos.push({ nome: "Outlook", chaves: [...chaves, "outlook_senha"],
       aviso: "Confira as etapas no Outlook. Use uma senha exclusiva gerada pelo seu gerenciador de senhas." });
   }
   if (abrirShopify || perfil.store_generation?.platform === "shopify" || shopify?.email?.trim()) {
     const acesso = shopify?.email?.trim() && shopify.password?.trim();
     grupos.push({ nome: "Login Shopify", chaves: ["shopify_acesso", "verificar_email", "2fa"],
-      aviso: acesso ? "Confira a conta cadastrada. Após a compra, confirme o e-mail e configure o 2FA na Shopify."
-        : "Acesso incompleto. Confira se a conta já existe antes de cadastrar uma nova. Após a compra, confirme o e-mail e configure o 2FA na Shopify." });
+      aviso: acesso ? "Confira a conta cadastrada."
+        : "Acesso incompleto. Confira se a conta já existe antes de cadastrar uma nova." });
   }
   return grupos;
 }

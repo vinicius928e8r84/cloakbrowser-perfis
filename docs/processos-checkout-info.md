@@ -2,6 +2,8 @@
 
 Em Processos → Login, Outlook aparece quando há e-mail cadastrado, com recuperação opcional. Login Shopify aparece para loja Shopify, abertura da configuração ou e-mail Shopify cadastrado. Verificar email e 2FA continuam com os identificadores originais e são pré-requisitos de configuração, mas contam apenas em Login. Os novos itens são marcações de acompanhamento, não comandos de autenticação.
 
+Instrução de encerramento para o agente, sem item no checklist: manter o perfil aberto com a caixa de entrada do Outlook em uma aba e a página inicial da Shopify na aba ativa após o login autorizado. Encerrar a tarefa de login nesse ponto, sem escolher plano, comprar, configurar ou gerar a loja. Se a página inicial exigir um plano ou outra intervenção, parar e avisar o titular.
+
 As 25 etapas da loja ficam agrupadas em dois processos, com contagens separadas:
 
 - **Configurar loja** (20 etapas): Contas e segurança, Configuração da loja, Aplicativos, Checkout e pagamentos, Domínio e comunicação e Traqueamento (Pixel e Webhook).

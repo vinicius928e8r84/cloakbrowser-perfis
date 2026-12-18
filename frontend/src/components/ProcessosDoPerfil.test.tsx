@@ -151,6 +151,7 @@ describe("Shopify Checkout Info", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mostrar processos de Login Shopify" }));
     expect(screen.getByRole("checkbox", { name: "2FA" })).toBeTruthy();
     expect(screen.getAllByRole("checkbox")).toHaveLength(28);
+    expect(screen.queryByText(/após a compra/i)).toBeNull();
     expect(screen.getByRole("link", { name: "Abrir Dynadot" }).getAttribute("href")).toBe("https://www.dynadot.com/");
     expect(screen.getByRole("link", { name: "Abrir Cloudflare" }).getAttribute("href")).toBe("https://dash.cloudflare.com/");
     fireEvent.click(screen.getByRole("checkbox", { name: /Verificar email/ }));
@@ -172,10 +173,11 @@ describe("Shopify Checkout Info", () => {
     expect(screen.queryByText('Outlook')).toBeNull();
     rerender(tela('teste@example.test'));
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar processos de Outlook' }));
-    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.queryByText(/caixa de entrada/i)).toBeNull();
     expect(screen.queryByText('Login Shopify')).toBeNull();
     rerender(tela('teste@example.test', 'reserva@example.test'));
-    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
     expect(screen.getByRole('checkbox', { name: 'Confirmar e-mail de recuperação' })).toBeTruthy();
     expect(screen.queryByText(/example.test/)).toBeNull();
   });
