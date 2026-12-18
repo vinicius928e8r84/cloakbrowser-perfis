@@ -5,7 +5,9 @@ import json
 import logging
 import os
 import time
+from contextvars import ContextVar
 from pathlib import Path
+from threading import Event
 
 from fastapi import HTTPException
 
@@ -78,7 +80,17 @@ def _ler_no_servidor(pasta, perfil_id: str, versao: str, nome: str) -> str | Non
         return None
 
 
+cancelamento_consulta: ContextVar[Event | None] = ContextVar('cancelamento_consulta', default=None)
+
+
+def _verificar_cancelamento():
+    parar = cancelamento_consulta.get()
+    if parar and parar.is_set():
+        raise asyncio.CancelledError
+
+
 def _consultar_servidor(perfil_id: str) -> dict | None:
+    _verificar_cancelamento()
     try:
         pasta = servidor_routes.criar_pasta_servidor()
         versoes = pasta.versoes_normais(perfil_id)
@@ -88,9 +100,14 @@ def _consultar_servidor(perfil_id: str) -> dict | None:
     if not versoes:
         return None
     versao = versoes[-1]["versao"]
+    _verificar_cancelamento()
+    tipo_remoto = _tipo_de(_ler_no_servidor(pasta, perfil_id, versao, ARQUIVO))
+    _verificar_cancelamento()
+    dias = _dias_de(_ler_no_servidor(pasta, perfil_id, versao, aquecimento_marca.ARQUIVO))
+    _verificar_cancelamento()
     return {
-        "tipo": _tipo_de(_ler_no_servidor(pasta, perfil_id, versao, ARQUIVO)),
-        "dias": _dias_de(_ler_no_servidor(pasta, perfil_id, versao, aquecimento_marca.ARQUIVO)),
+        "tipo": tipo_remoto,
+        "dias": dias,
         "tentativa": aquecimento_tentativas.dia_no_servidor(pasta, perfil_id),
     }
 
@@ -100,6 +117,7 @@ def _no_servidor(perfil_id: str, fresco: bool) -> dict | None:
     if guardado is not None and not fresco and time.monotonic() - guardado[0] < VALIDADE_DO_SERVIDOR:
         return guardado[1]
     dados = _consultar_servidor(perfil_id)
+    _verificar_cancelamento()
     _do_servidor[perfil_id] = (time.monotonic(), dados)
     return dados
 

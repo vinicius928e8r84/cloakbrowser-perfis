@@ -27,10 +27,12 @@ def _devidos(parar: Event) -> list[str]:
 
 async def conferir() -> list[str]:
     parar = Event()
+    contexto = aquecimento_cronograma.cancelamento_consulta.set(parar)
     try:
         ids = await asyncio.to_thread(_devidos, parar)
     finally:
         parar.set()
+        aquecimento_cronograma.cancelamento_consulta.reset(contexto)
     if ids:
         lote.iniciar(ids, agendado=True)
     await asyncio.to_thread(aquecimento_tentativas.enviar_pendentes)
