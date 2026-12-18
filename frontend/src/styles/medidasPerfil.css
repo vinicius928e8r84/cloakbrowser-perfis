@@ -149,10 +149,20 @@
 }
 
 .profile-edit-form .acoes-editor-loja {
-  gap: var(--ui-espaco-campo);
+  gap: 10px;
   margin-bottom: var(--ui-espaco-secao);
 }
-.profile-edit-form .acoes-editor-loja > .flex { margin-left: auto; }
+.profile-edit-form .acoes-editor-loja > .flex { margin-left: auto; gap: 6px; }
+.editor-perfil .profile-edit-form .acoes-editor-loja > .flex > :is(.btn-primary, .btn-secondary) {
+  height: 34px;
+  min-height: 34px;
+  min-width: 0;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.profile-edit-form .acoes-editor-loja > .flex > button > svg { width: 14px; height: 14px; }
 
 .editor-perfil .profile-edit-form :is(.alternar-login, .abas-loja).ui-segmentado > button {
   height: auto;

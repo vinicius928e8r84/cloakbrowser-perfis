@@ -20,6 +20,7 @@ interface Props {
 }
 
 export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizarGeracao, editou, cadastradaAgora = false, onGerar, onEstiloCadastrado, onConfigurarManual }: Props) {
+  const [escolhendoPublicacao, escolherPublicacao] = useState(false);
   const [configurando, setConfigurando] = useState(false);
   const [modal, setModal] = useState(false);
   const [nome, setNome] = useState("");
@@ -121,9 +122,23 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizar
         </ModalDoPainel>, document.body,
       )}
       {(podePublicar || publicando || (pronta && publicada && !desatualizada)) &&
-        <button type="button" className="btn-primary" disabled={!fluxoAtual || !podePublicar || enviando || operando} onClick={publicar}>
+        <button type="button" className="btn-primary" disabled={!fluxoAtual || !podePublicar || enviando || operando} aria-haspopup="dialog"
+          onClick={() => falhaPublicacao ? publicar() : escolherPublicacao(true)}>
           <Store size={16} aria-hidden="true" />{publicada ? "Loja publicada" : gerando || enviando ? "Publicando loja…" : falhaPublicacao ? "Retomar publicação" : "Publicar loja"}
         </button>}
+      {escolhendoPublicacao && podePublicar && createPortal(
+        <ModalDoPainel title="Como deseja publicar a loja?" tamanho="compacto" onClose={() => escolherPublicacao(false)}>
+          <div className="corpo-modal">
+            <p>A API usa o app Loja Online. A publicação pelo agente ainda não está disponível.</p>
+          </div>
+          <footer className="rodape-modal">
+            <button type="button" className="btn-secondary" onClick={() => escolherPublicacao(false)}>Cancelar</button>
+            <button type="button" className="btn-secondary" disabled>Pelo agente</button>
+            <button type="button" className="btn-primary" disabled={!fluxoAtual || enviando || operando}
+              onClick={() => { escolherPublicacao(false); void publicar(); }}>Pela API</button>
+          </footer>
+        </ModalDoPainel>, document.body,
+      )}
       {falha && <p role="alert">{falha}</p>}
       {!gerando && !pausada && (!falhaPublicacao || desatualizada) && <button type="button" className="btn-secondary" disabled={!fluxoAtual || cadastrada || enviando || operando}
         title={comErro ? "Tentar novamente" : undefined}

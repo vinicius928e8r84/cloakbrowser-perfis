@@ -69,6 +69,10 @@ describe("Ação da loja gerada", () => {
     rerender(<Editor geracao={loja} />);
     expect(screen.queryByText("Criando loja")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Publicar loja" }));
+    const escolha = screen.getByRole("dialog", { name: "Como deseja publicar a loja?" });
+    expect(escolha).toHaveTextContent("Loja Online");
+    expect(within(escolha).getByText("Pelo agente")).toBeDisabled();
+    fireEvent.click(within(escolha).getByText("Pela API"));
     const dialogo = screen.getByRole("dialog", { name: "Publicar loja?" });
     fireEvent.click(within(dialogo).getByText("Cancelar"));
     expect(gerar).toHaveBeenCalledOnce();
