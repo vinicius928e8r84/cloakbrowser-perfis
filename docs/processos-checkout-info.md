@@ -1,6 +1,6 @@
 # Acompanhamento de Shopify Checkout Info na prévia web
 
-Em Processos → Login, Outlook aparece quando há e-mail cadastrado, com recuperação opcional. Login Shopify aparece para loja Shopify, abertura da configuração ou e-mail Shopify cadastrado. Verificar email e 2FA continuam com os identificadores originais e são pré-requisitos de configuração, mas contam apenas em Login. Os novos itens são marcações de acompanhamento, não comandos de autenticação.
+Em Processos → Login, Outlook aparece quando há e-mail cadastrado. A etapa “Cadastrar e-mail de recuperação no Outlook” só aparece e conta no progresso se o campo E-mail de recuperação em Logins → Outlook do perfil aberto estiver preenchido. Informar o endereço no perfil não conclui a etapa: o titular deve cadastrá-lo no Outlook. Login Shopify aparece para loja Shopify, abertura da configuração ou e-mail Shopify cadastrado. Verificar email e 2FA continuam com os identificadores originais e são pré-requisitos de configuração, mas contam apenas em Login. Os novos itens são marcações de acompanhamento, não comandos de autenticação.
 
 Instrução de encerramento para o agente, sem item no checklist: manter o perfil aberto com a caixa de entrada do Outlook em uma aba e a página inicial da Shopify na aba ativa após o login autorizado. Encerrar a tarefa de login nesse ponto, sem escolher plano, comprar, configurar ou gerar a loja. Se a página inicial exigir um plano ou outra intervenção, parar e avisar o titular.
 

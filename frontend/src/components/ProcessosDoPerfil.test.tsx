@@ -178,8 +178,12 @@ describe("Shopify Checkout Info", () => {
     expect(screen.queryByText('Login Shopify')).toBeNull();
     rerender(tela('teste@example.test', 'reserva@example.test'));
     expect(screen.getAllByRole('checkbox')).toHaveLength(3);
-    expect(screen.getByRole('checkbox', { name: 'Confirmar e-mail de recuperação' })).toBeTruthy();
+    const cadastro = { name: 'Cadastrar e-mail de recuperação no Outlook' };
+    expect(screen.getByRole('checkbox', { ...cadastro, checked: false })).toBeTruthy();
     expect(screen.queryByText(/example.test/)).toBeNull();
+    rerender(tela('outro@example.test', '   '));
+    expect(screen.queryByRole('checkbox', cadastro)).toBeNull();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
   });
 
   it("só oferece o checklist na combinação de loja correspondente", () => {

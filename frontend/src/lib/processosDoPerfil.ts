@@ -31,7 +31,7 @@ export const etapasCheckoutInfo = [
 
 const etapasLogin = [
   ["outlook_acesso", "Conferir cadastro e acesso ao Outlook"],
-  ["outlook_recuperacao", "Confirmar e-mail de recuperação"],
+  ["outlook_recuperacao", "Cadastrar e-mail de recuperação no Outlook"],
   ["outlook_senha", "Trocar a senha no Outlook"],
   ["shopify_acesso", "Conferir acesso à Shopify"],
   ["verificar_email", "Verificar email"],
