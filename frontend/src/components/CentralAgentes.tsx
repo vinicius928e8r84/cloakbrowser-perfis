@@ -1,13 +1,15 @@
 import type { Profile } from '../lib/api';
 import { tema } from '../lib/temaClocap';
+import { FilaLaboratorio } from './FilaLaboratorio';
 
 const estados = { aguardando: 'Aguardando você', manual: 'Controle temporário', transferindo: 'Transferindo', agente: 'Sessão do agente' };
 
 export function CentralAgentes({ perfis, observar }: { perfis: Profile[]; observar: (id: string) => void }) {
   const ativos = perfis.filter(p => p.agente_interno && p.status === 'running' && !p.trava && !p.archived_at);
-  if (!ativos.length) return null;
+  const laboratorio = import.meta.env.VITE_LAB_FILA === '1' ? <FilaLaboratorio /> : null;
+  if (!ativos.length) return laboratorio;
   const aguardando = ativos.filter(p => p.modo_agente === 'aguardando').length;
-  return <details className="bloco-painel mb-3">
+  return <>{laboratorio}<details className="bloco-painel mb-3">
     <summary className="cursor-pointer text-sm font-medium">
       Central de agentes · {ativos.length} {ativos.length === 1 ? 'sessão' : 'sessões'}
       <span role="status">{aguardando ? ` · ${aguardando} aguardando você` : ''}</span>
@@ -23,5 +25,5 @@ export function CentralAgentes({ perfis, observar }: { perfis: Profile[]; observ
         </div>)}
       </section>;
     })}
-  </details>;
+  </details></>;
 }

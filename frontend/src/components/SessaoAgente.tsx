@@ -55,7 +55,7 @@ export function SessaoAgente({ id }: { id: string }) {
   }, [url]);
 
   function enviar(tipo: string, campos: Record<string, string | number> = {}) {
-    if (!quadro || quadro.ocupado) return;
+    if (!quadro || quadro.ocupado || (quadro.modo === 'aguardando' && tipo !== 'pausar')) return;
     const sinal = cancelar.current?.signal;
     const aba = quadro.aba;
     const revisao = quadro.revisao;
@@ -82,15 +82,16 @@ export function SessaoAgente({ id }: { id: string }) {
   }
   if (!quadro) return <div className="estado-janela" role="status">{falha || 'Aguardando imagem do agente…'}</div>;
   const ativo = quadro.modo === 'agente';
+  const revisar = quadro.modo === 'aguardando';
   return <div className="flex h-full flex-col gap-2 p-2">
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <span role="status">{quadro.ocupado ? 'Outro operador no controle' : ativo && !quadro.conectado ? 'Aguardando conexão do agente' : nomes[quadro.modo]}</span>
-      <button className={tema.botaoSecundario} disabled={quadro.ocupado} onClick={() => enviar(ativo ? 'pausar' : 'retomar')}>
-        {ativo ? 'Pausar agente' : 'Liberar para o agente'}
+      <button className={tema.botaoSecundario} disabled={quadro.ocupado} onClick={() => enviar(ativo || revisar ? 'pausar' : 'retomar')}>
+        {revisar ? 'Assumir para conferir' : ativo ? 'Pausar agente' : 'Liberar para o agente'}
       </button>
       {([['voltar', 'Voltar na página', ArrowLeft], ['avancar', 'Avançar', ArrowRight], ['recarregar', 'Recarregar', RotateCw]] as const).map(([acao, nome, Icon]) =>
-        <button key={acao} aria-label={nome} className={tema.botaoIcone} disabled={!quadro.aba || quadro.ocupado} onClick={() => enviar(acao)}><Icon size={15} /></button>)}
-      <select className="min-w-0 max-w-full flex-1 bg-transparent" aria-label="Aba do perfil" value={quadro.aba} disabled={quadro.ocupado}
+        <button key={acao} aria-label={nome} className={tema.botaoIcone} disabled={!quadro.aba || quadro.ocupado || revisar} onClick={() => enviar(acao)}><Icon size={15} /></button>)}
+      <select className="min-w-0 max-w-full flex-1 bg-transparent" aria-label="Aba do perfil" value={quadro.aba} disabled={quadro.ocupado || revisar}
         onChange={e => enviar('selecionar', { destino: e.target.value })}>
         {!quadro.aba && <option value="">Escolha uma aba</option>}
         {quadro.abas.map((a, i) => <option key={a.id} value={a.id}>{i+1} · {a.dominio}</option>)}

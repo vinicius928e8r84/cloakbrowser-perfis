@@ -107,6 +107,7 @@ async def acompanhar(profile_id: str, request: Request, entrada: Entrada | None 
     async with c.trava:
         if browser_mgr.running.get(profile_id) is not sessao or c.modo == 'transferindo':
             raise HTTPException(409, 'Sessão encerrada ou em transferência.')
+        c.verificar_presenca(pessoa if entrada is None else None)
         aba = await aba_atual(c, [p for p in sessao.context.pages if not p.is_closed()])
         c.observar(aba)
         if entrada is None:
@@ -118,6 +119,8 @@ async def acompanhar(profile_id: str, request: Request, entrada: Entrada | None 
         if entrada.revisao != c.revisao or (entrada.tipo not in ('selecionar', 'retomar', 'pausar', 'aguardando')
                                           and (not aba or entrada.aba != aba)):
             raise HTTPException(409, 'A tela mudou. Confira a aba antes de continuar.')
+        if c.modo == 'aguardando' and entrada.tipo != 'pausar':
+            raise HTTPException(409, 'Assuma o controle e confira a tela antes de liberar.')
         if entrada.tipo == 'conferir':
             if not entrada.rotulo.strip() or c.modo != 'agente':
                 raise HTTPException(409, 'Informe o alvo com o agente ativo.')

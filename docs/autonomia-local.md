@@ -69,6 +69,14 @@ Cada entrega é um commit rastreável na branch de trabalho `agente/codex-autono
 - Regressão: 216 testes selecionados do servidor e 555 do frontend. Shopify simulada: produto, canal e tema são relidos; políticas idênticas são preservadas e uma política divergente interrompe a tentativa. Validar esquema, permissões de leitura, normalização HTML e consistência eventual numa loja de desenvolvimento autorizada antes de liberar. Não houve publicação real.
 - Reversão: encerrar apenas a instância de teste, descartar os perfis fictícios e voltar à base em outra cópia. Não copiar os diários experimentais para a instalação atual. Não publicar ou integrar sem aprovação.
 
+### Laboratório de fila e controle abandonado
+
+- Na compilação experimental, `VITE_LAB_FILA=1` mostra o laboratório em Perfis. O servidor exige `CLOCAP_LAB_FILA=1`, dados sob `.test-data` da cópia e a conta de teste do Mac. Não use esses indicadores no aplicativo instalado. O rascunho é versionado por usuário e contém objetivo, critério de resultado e condição de parada. Salvá-lo não inicia uma tarefa. Não escreva credenciais ou dados pessoais. O rascunho é descartado ao limpar o laboratório.
+- A fila SQLite é um simulador local, sem execução de texto livre, sem serviços externos e sem abrir perfis reais. Cada tarefa tem dez passos, revisão e identificador único. São até dois trabalhos em paralelo, um por perfil fictício. Pausa e revisão bloqueiam os trabalhos seguintes do mesmo perfil. A retomada verifica o histórico. Na reabertura, tarefas em execução passam para revisão e não retomam sozinhas. Cancelamento não desfaz etapas anteriores. A fila não substitui o limite da API real.
+- Teste rápido: `python -m scripts.resistencia_autonomia`. Use `--duas-horas` para o teste de duração. 100 trabalhos, 10 perfis lógicos, reenvios com o mesmo ID, 20 pausas e três reconstruções da fila no mesmo processo. Não mede consumo de dez navegadores, queda de rede real ou reinício do Mac.
+- No visualizador, após 60 segundos sem consulta do operador ao quadro nem interação manual, o controle passa para Aguardando você. É necessário assumir para conferir antes de liberar. A sessão não volta ao agente por tempo decorrido. Uma aba visível que continua consultando conta como presença; não há detecção de ausência física.
+- Validação no Mac: painel com conta Pro de teste, rascunho salvo e relido após recarga, nenhuma tarefa criada pelo formulário; três demonstrações, pausa, ocupação da vaga, cancelamento, retomada e conclusão. A aprovação de um processo real exige definir o roteiro, suas permissões, a prova do resultado e o agente autorizado.
+
 ### Critérios finais
 
 1. Repetir testes de API, navegador e interface. Na conta de teste Pro, usar páginas de demonstração e dados fictícios. Confirmar que ponteiro, foco e teclado do Mac ficam livres.

@@ -1,6 +1,6 @@
-"""Um controle por execução. Não armazena imagens nem conteúdo digitado."""
 import asyncio
 from dataclasses import dataclass, field
+from time import monotonic
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -17,6 +17,28 @@ class Controle:
     abas: dict = field(default_factory=dict)
     selecionada: str | None = None
     documento: tuple | None = None
+
+    ultima_presenca: float = 0
+    expiracao: asyncio.TimerHandle | None = None
+
+    def verificar_abandono(self):
+        self.expiracao = None
+        if self.modo != 'manual':
+            return
+        if not self.trava.locked():
+            self.verificar_presenca()
+        if self.modo == 'manual':
+            restante = max(1, self.ultima_presenca + 60 - monotonic())
+            self.expiracao = asyncio.get_running_loop().call_later(restante, self.verificar_abandono)
+
+    def verificar_presenca(self, pessoa=None):
+        if self.modo != 'manual':
+            return
+        agora = monotonic()
+        if agora - self.ultima_presenca >= 60:
+            self.mudar('aguardando', self.operador)
+        elif pessoa == self.operador:
+            self.ultima_presenca = agora
 
     def observar(self, aba):
         atual = (aba, self.abas[aba].url) if aba else None
@@ -35,10 +57,21 @@ class Controle:
         if modo != self.modo:
             self.revisao = uuid4().hex
         self.modo = modo
+        if modo == 'manual':
+            self.ultima_presenca = monotonic()
+            if self.expiracao is None:
+                try:
+                    loop = asyncio.get_running_loop()
+                except RuntimeError:
+                    loop = None
+                if loop:
+                    self.expiracao = loop.call_later(60, self.verificar_abandono)
+        elif self.expiracao:
+            self.expiracao.cancel()
+            self.expiracao = None
         self.operador = pessoa if modo in ('manual', 'transferindo') else None
         if modo == 'agente':
             self.selecionada = None
-            # Os clientes antigos continuam interrompidos, mesmo após a retomada.
             self.interromper = asyncio.Event()
         else:
             self.interromper.set()

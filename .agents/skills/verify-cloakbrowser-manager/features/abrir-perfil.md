@@ -6,6 +6,8 @@ A person selects a profile in the sidebar and presses **Launch**. The button rea
 
 Na conta Pro de laboratório, crie um perfil manual descartável e abra pela API de automação. Registre duas tentativas fictícias pelo diário, com uma de duas etapas confirmadas e a seguinte `nao_confirmado`. Na Central de agentes escolha Acompanhar. Em Execuções recentes confira ID curto, versão, 50%, última etapa confirmada, próxima e aviso de conferência. O Histórico da loja é independente. Pausar agente deve indisponibilizar o canal do gerenciador; Liberar deve permitir reconexão. Abrir perfil exige confirmação de perda de alterações e mantém o canal bloqueado após reabrir. Não confundir disponibilidade do canal com prova de comportamento de um agente externo.
 
+Na compilação de laboratório descrita em `docs/autonomia-local.md`, abra Perfis → Laboratório de autonomia. Salve um objetivo fictício, recarregue e verifique que o texto voltou sem enfileirar tarefas. Inicie três demonstrações de perfis distintos, pause uma, confira o uso da vaga pela terceira, cancele uma e retome a pausada. Na sessão de teste real, pause o agente, saia do visualizador por mais de 60 segundos e confira Aguardando você → Assumir para conferir → Liberar para o agente. O simulador não executa o rascunho.
+
 ## Sub-features
 
 - `abrir-launch` Launch › `Opened in a native window` › Stop in the header; the status `running`; a real browser answering through the Manager's CDP address (`/api/profiles/<id>/cdp`); the browser writing to the profile's folder.

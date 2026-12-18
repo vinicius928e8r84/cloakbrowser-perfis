@@ -36,6 +36,20 @@ it('separa a tentativa do histórico e oculta dados da execução anterior ao tr
   expect(await screen.findByRole('alert')).toBeTruthy();
 });
 
+it('exige assumir e conferir antes de liberar uma sessão abandonada', async () => {
+  const espera = { ...quadro, modo: 'aguardando' };
+  vi.mocked(checkedResponse).mockResolvedValue(new Response('', { headers: { 'X-Sessao': JSON.stringify(espera) } }));
+  vi.mocked(request).mockResolvedValueOnce({ ...quadro, modo: 'manual', revisao: '2' });
+  render(<SessaoAgente id="p" />);
+  const assumir = await screen.findByText('Assumir para conferir');
+  expect(screen.queryByText('Liberar para o agente')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Recarregar'));
+  expect(request).not.toHaveBeenCalled();
+  fireEvent.click(assumir);
+  await screen.findByText('Liberar para o agente');
+  expect(JSON.parse(String(vi.mocked(request).mock.calls[0][1]?.body)).tipo).toBe('pausar');
+});
+
 it('bloqueia controles de outro operador', async () => {
   vi.mocked(checkedResponse).mockResolvedValue(new Response('', { headers: { 'X-Sessao': JSON.stringify({ ...quadro, ocupado: true }) } }));
   render(<SessaoAgente id="p" />);

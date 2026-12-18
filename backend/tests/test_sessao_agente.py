@@ -103,6 +103,28 @@ async def test_abas_operadores_e_retomada(sessao):
 
 
 @pytest.mark.asyncio
+async def test_perda_de_presenca_nao_libera_agente(sessao, monkeypatch):
+    instante = 100
+    monkeypatch.setattr('backend.controle_agente.monotonic', lambda: instante)
+    manual = await enviar(await quadro(), 'pausar')
+    instante += 50
+    await quadro()
+    instante += 50
+    assert (await quadro())['modo'] == 'manual'
+    instante += 60
+    with pytest.raises(HTTPException):
+        await enviar(manual, 'retomar')
+    espera = await quadro()
+    assert espera['modo'] == 'aguardando' and espera['revisao'] != manual['revisao']
+    assert sessao.controle.interromper.is_set() and main._sessao_cdp('p') is None
+    with pytest.raises(HTTPException):
+        await enviar(espera, 'retomar')
+    assumido = await enviar(espera, 'pausar', 'outra pessoa')
+    assert assumido['modo'] == 'manual'
+    assert (await enviar(assumido, 'retomar', 'outra pessoa'))['modo'] == 'agente'
+
+
+@pytest.mark.asyncio
 async def test_pausa_desconecta_sem_repetir_comandos(sessao, monkeypatch):
     import websockets
     conexao = MagicMock()
