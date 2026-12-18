@@ -2,6 +2,7 @@ import { Check, Pause, Play, RefreshCw, Settings, Store, Trash2 } from "lucide-r
 import { useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { useConfirmacao } from "./useConfirmacao";
+import { publicarLoja } from "../lib/publicacaoLoja";
 import { request, urlGeracaoLoja, ApiError, type EstiloDeLoja, type GeracaoLoja, type StoreGeneration } from "../lib/api";
 import { apiEstilosDeLoja } from "../lib/estilosDeLojaApi";
 import { ModalDoPainel } from "./ModalDoPainel";
@@ -63,7 +64,7 @@ export function AcaoDaLoja({ profileId, config, fluxoAtual, geracao, onAtualizar
     avisar("");
     enviar(true);
     try {
-      const status = await request<GeracaoLoja>(urlGeracaoLoja(profileId, `?publicar=${encodeURIComponent(geracao.versao)}`), { method: "POST" });
+      const status = await publicarLoja(profileId, geracao.versao);
       onAtualizarGeracao?.(status);
     } catch (e) {
       avisar(e instanceof Error ? e.message : "Não foi possível publicar a loja.");
