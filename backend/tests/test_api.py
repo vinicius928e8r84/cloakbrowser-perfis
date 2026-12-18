@@ -1109,7 +1109,7 @@ async def test_duplicate_state_holds_the_source_for_the_whole_copy(
     try:
         assert await _status_of(pr.reset_profile(src["id"])) == 409
         assert await _status_of(pr.archive_profile(src["id"])) == 409
-        assert await _status_of(pr.launch_profile(src["id"])) == 409
+        assert await _status_of(pr.launch_profile(src["id"], _fake_request({}))) == 409
         assert await _status_of(pr.duplicate_profile(src["id"], _fake_request({}), _WITH_STATE)) == 409
         # ...while a config-only duplicate never touches the directory and is fine
         assert (await pr.duplicate_profile(src["id"], _fake_request({}), None)).name == "Src (copy)"

@@ -1015,10 +1015,19 @@ async def vnc_proxy(websocket: WebSocket, profile_id: str):
 # no protocol translation needed (unlike VNC which requires RFB filtering).
 
 
+def _sessao_cdp(profile_id):
+    running = browser_mgr.running.get(profile_id)
+    if getattr(running, 'controle_manual', False) is True:
+        return None
+    if getattr(running, 'agente_interno', False) is True and running.controle.modo != 'agente':
+        return None
+    return running
+
+
 @app.get("/api/profiles/{profile_id}/cdp")
 async def cdp_info(profile_id: str):
     """Return CDP connection info. Prevents SPA catch-all from serving index.html."""
-    running = browser_mgr.running.get(profile_id)
+    running = _sessao_cdp(profile_id)
     if not running:
         raise HTTPException(status_code=404, detail="Profile not running")
     return {
@@ -1046,7 +1055,7 @@ async def profile_screenshot(profile_id: str):
 @app.get("/api/profiles/{profile_id}/cdp/json/version")
 async def cdp_json_version(profile_id: str, request: Request):
     """Proxy Chrome's /json/version, rewriting WS URLs to go through our proxy."""
-    running = browser_mgr.running.get(profile_id)
+    running = _sessao_cdp(profile_id)
     if not running:
         raise HTTPException(status_code=404, detail="Profile not running")
 
@@ -1073,7 +1082,7 @@ async def cdp_json_version(profile_id: str, request: Request):
 @app.get("/api/profiles/{profile_id}/cdp/json")
 async def cdp_json_list(profile_id: str, request: Request):
     """Proxy Chrome's /json/list, rewriting WS URLs."""
-    running = browser_mgr.running.get(profile_id)
+    running = _sessao_cdp(profile_id)
     if not running:
         raise HTTPException(status_code=404, detail="Profile not running")
 
@@ -1132,10 +1141,16 @@ async def _proxy_cdp_websocket(
 
     touched_downloads = False
     conectado = False
+    controle = running.controle if getattr(running, 'agente_interno', False) is True else None
+    pausa = controle.interromper if controle else None
     try:
         async with websockets.connect(
             target_url, max_size=None, ping_interval=None, ping_timeout=None
         ) as cdp_ws:
+            if controle and (pausa.is_set() or _sessao_cdp(running.profile_id) is not running):
+                return False
+            if controle:
+                controle.desconectado.clear()
             running.clientes_cdp += 1
             conectado = True
             logger.info("%s: connected to %s", label, target_url)
@@ -1145,6 +1160,8 @@ async def _proxy_cdp_websocket(
                 try:
                     while True:
                         msg = await websocket.receive()
+                        if pausa and pausa.is_set():
+                            break
                         if msg.get("type") == "websocket.disconnect":
                             break
                         if "text" in msg and msg["text"]:
@@ -1172,11 +1189,15 @@ async def _proxy_cdp_websocket(
 
             c2d = asyncio.create_task(client_to_cdp(), name="c2d")
             d2c = asyncio.create_task(cdp_to_client(), name="d2c")
-            done, pending = await asyncio.wait(
-                [c2d, d2c], return_when=asyncio.FIRST_COMPLETED
-            )
-            for task in pending:
-                task.cancel()
+            tarefas = [c2d, d2c]
+            if pausa:
+                tarefas.append(asyncio.create_task(pausa.wait()))
+            try:
+                await asyncio.wait(tarefas, return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                for tarefa in tarefas:
+                    tarefa.cancel()
+                await asyncio.gather(*tarefas, return_exceptions=True)
             logger.info("%s: disconnected", label)
 
     except Exception as exc:
@@ -1184,6 +1205,8 @@ async def _proxy_cdp_websocket(
     finally:
         if conectado:
             running.clientes_cdp -= 1
+            if controle and not running.clientes_cdp:
+                controle.desconectado.set()
         try:
             await websocket.close()
         except Exception as exc:
@@ -1197,7 +1220,7 @@ async def cdp_proxy(websocket: WebSocket, profile_id: str):
     if not await _check_websocket_origin(websocket):
         return
 
-    running = browser_mgr.running.get(profile_id)
+    running = _sessao_cdp(profile_id)
     if not running:
         await websocket.close(code=4004, reason="Profile not running")
         return
@@ -1228,7 +1251,7 @@ async def cdp_page_proxy(websocket: WebSocket, profile_id: str, path: str):
     if not await _check_websocket_origin(websocket):
         return
 
-    running = browser_mgr.running.get(profile_id)
+    running = _sessao_cdp(profile_id)
     if not running:
         await websocket.close(code=4004, reason="Profile not running")
         return

@@ -263,7 +263,8 @@ def _launch_profile(tmp_path: Path) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_db: Path):
+@pytest.mark.parametrize('agente', [False, True])
+async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_db: Path, agente):
     from backend import browser_manager as module
 
     context = MagicMock()
@@ -276,7 +277,14 @@ async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_db: Path):
     launch = AsyncMock(return_value=context)
     monkeypatch.setattr(module, "launch_persistent_context_async", launch)
 
-    running = await manager.launch(_launch_profile(tmp_db))
+    running = await manager.launch(_launch_profile(tmp_db), agente=agente)
+    assert manager.get_status(running.profile_id)['agente_interno'] is agente
+    if agente:
+        assert not running.capture_preview
+        running.controle.mudar('manual', 'operador')
+        assert manager.get_status(running.profile_id)['cdp_url'] is None
+        running.controle.mudar('agente', 'operador')
+        assert manager.get_status(running.profile_id)['cdp_url']
 
     assert running.display is None
     assert running.ws_port is None
@@ -288,7 +296,7 @@ async def test_native_launch_skips_vnc_and_display(monkeypatch, tmp_db: Path):
     assert "viewport" not in options
     assert "--use-angle=swiftshader" not in options["args"]
     assert "--remote-debugging-address=127.0.0.1" in options["args"]
-    assert options["headless"] is False
+    assert options["headless"] is agente
     assert options["extension_paths"] == []
 
 

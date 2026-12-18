@@ -23,6 +23,7 @@ from cloakbrowser.license import (
 
 from . import abrir_sozinho, database as db, downloads, emprestimo, extensions, rotinas
 from .dock_perfil import abrir_no_mac
+from .controle_agente import Controle
 from .navegador_parado import CANAL, CHAVE_FIXA, desligar_atualizacao
 from .perfil_padrao import init_profile_defaults as _init_profile_defaults
 from .profile_os import fingerprint_platform, pode_abrir
@@ -155,6 +156,9 @@ class RunningProfile:
     # license denial apart from a real crash or a user-initiated close.
     denial_path: str | None = None
     aberta_por_automacao: bool = False
+    controle_manual: bool = False
+    agente_interno: bool = False
+    controle: Controle = field(default_factory=Controle, repr=False)
     clientes_cdp: int = 0
     saude: Monitor = field(default_factory=Monitor, repr=False)
 
@@ -181,6 +185,7 @@ class BrowserManager:
         # denied ~1s later, and self-closes, so there's no HTTP response to carry
         # the reason. get_status() returns this so the frontend can show it.
         self._last_errors: dict[str, dict[str, str]] = {}
+        self._transferindo: set[str] = set()
         self._launching: set[str] = set()  # profile IDs currently being launched
         # Reservations held while a context is closing (stop(), a self-exit, a
         # failed launch's cleanup). Counted per reservation so one operation's
@@ -246,7 +251,7 @@ class BrowserManager:
         except Exception as exc:
             logger.error("Binary pre-download failed: %s", exc, exc_info=True)
 
-    async def launch(self, profile: dict[str, Any]) -> RunningProfile:
+    async def launch(self, profile: dict[str, Any], *, agente=False, manual=False) -> RunningProfile:
         """Launch a browser instance using the configured host runtime."""
         await pode_abrir(profile, self.runtime.host_os)
         profile_id = profile["id"]
@@ -270,6 +275,8 @@ class BrowserManager:
                 raise ProfileBusyError(
                     f"Profile {profile_id} is busy: its browser state is being copied or reset"
                 )
+            if not manual and profile_id in self._transferindo:
+                raise ProfileBusyError('Transferência para o computador em andamento.')
             if profile_id in self._stopping:
                 # The previous browser is still closing. Starting another Chrome
                 # on the same directory now would fight it for the profile — and
@@ -339,7 +346,7 @@ class BrowserManager:
 
             launch_options: dict[str, Any] = {
                 "user_data_dir": profile["user_data_dir"],
-                "headless": False,
+                "headless": agente and display is None,
                 "proxy": proxy,
                 "args": extra_args,
                 "ignore_default_args": [*IGNORE_DEFAULT_ARGS, "about:blank"],
@@ -370,7 +377,7 @@ class BrowserManager:
                     f"--remote-debugging-port={cdp_port}",
                 ]
                 try:
-                    if self.runtime.host_os == "macos" and attempt == 1:
+                    if self.runtime.host_os == "macos" and not agente and attempt == 1:
                         context = await abrir_no_mac(launch_persistent_context_async, profile, launch_options)
                     else:
                         context = await launch_persistent_context_async(**launch_options)
@@ -447,6 +454,9 @@ class BrowserManager:
                         logger.debug("Clipboard init failed on existing page: %s", exc)
 
             running = RunningProfile(
+                aberta_por_automacao=agente,
+                controle_manual=manual,
+                agente_interno=agente and display is None,
                 saude=Monitor(proxy),
                 profile_id=profile_id,
                 context=context,
@@ -454,7 +464,7 @@ class BrowserManager:
                 display=display,
                 ws_port=ws_port,
                 user_data_dir=user_data_dir,
-                capture_preview=bool(profile.get("capture_preview", True)),
+                capture_preview=not (agente and display is None) and bool(profile.get("capture_preview", True)),
                 denial_path=getattr(context, "_cloak_denial_path", None),
             )
             context.on(
@@ -466,7 +476,7 @@ class BrowserManager:
             async with self._lock:
                 self.running[profile_id] = running
                 self._launching.discard(profile_id)
-            if self.runtime.host_os == "macos":
+            if self.runtime.host_os == "macos" and not agente:
                 acompanhar(context, lambda: self._on_browser_closed(running))
 
             # Periodically snapshot the page so the edit view (and the native
@@ -649,12 +659,14 @@ class BrowserManager:
         self._last_errors[profile_id] = license_error_detail(lic)
         logger.warning("Profile %s closed on a license denial: %s", profile_id, lic)
 
-    async def stop(self, profile_id: str):
+    async def stop(self, profile_id: str, *, expected=None):
         """Stop a running browser instance and release all owned resources."""
         # Pop before close so the close event observes an already-clean state.
         # _stopping keeps the profile "active" for is_active() until the context
         # is really closed: Chrome is still flushing its profile dir in between.
         async with self._lock:
+            if expected is not None and self.running.get(profile_id) is not expected:
+                raise ProfileBusyError("A sessão mudou. Atualize o perfil.")
             running = self.running.pop(profile_id, None)
             if running:
                 self._reserve_stopping(profile_id)
@@ -733,9 +745,13 @@ class BrowserManager:
         """Get running status and viewer capabilities for a profile."""
         running = self.running.get(profile_id)
         state = "running" if running else "stopped"
+        modo = running.controle.modo if running and running.agente_interno is True else None
+        permite_agente = running and running.controle_manual is not True and modo in (None, 'agente')
         status = {
             "status": state,
             "em_automacao": bool(running and (running.aberta_por_automacao or running.clientes_cdp)),
+            "agente_interno": bool(running and running.agente_interno),
+            **({'modo_agente': modo} if modo else {}),
             "runtime_mode": self.runtime.runtime_mode,
             "viewer_mode": self.runtime.viewer_mode,
             "vnc_ws_port": running.ws_port if running else None,
@@ -744,7 +760,7 @@ class BrowserManager:
                 if running and running.display is not None
                 else None
             ),
-            "cdp_url": f"/api/profiles/{profile_id}/cdp" if running else None,
+            "cdp_url": f"/api/profiles/{profile_id}/cdp" if permite_agente else None,
             # Set when the last launch closed on a license denial (post-handshake
             # out-of-seats / bad key). Only meaningful while stopped; cleared on
             # the next launch. {message, reason, upgrade_url?} or None.

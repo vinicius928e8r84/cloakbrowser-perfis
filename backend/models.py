@@ -162,6 +162,8 @@ class ProfileResponse(BaseModel):
     tags: list[TagResponse] = Field(default_factory=list)
     status: str = "stopped"
     em_automacao: bool = False
+    agente_interno: bool = False
+    modo_agente: str | None = None
     runtime_mode: RuntimeMode = "docker"
     viewer_mode: ViewerMode = "vnc"
     vnc_ws_port: int | None = None
@@ -219,6 +221,8 @@ class SettingsUpdate(BaseModel):
 
 class ProfileStatusResponse(BaseModel):
     status: str
+    agente_interno: bool = False
+    modo_agente: str | None = None
     runtime_mode: RuntimeMode
     viewer_mode: ViewerMode
     vnc_ws_port: int | None = None

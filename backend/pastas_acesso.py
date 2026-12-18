@@ -64,7 +64,7 @@ def conferir_rota(conexao: HTTPConnection):
             conferir_perfis(conexao, [pid], "usar")
             return
         if leitura or operacao in {
-            "/launch", "/stop", "/clipboard", "/files/{artifact_id}/open", "/aquecimento/mostrar", "/abertura/cancelar",
+            "/agente", "/launch", "/stop", "/clipboard", "/files/{artifact_id}/open", "/aquecimento/mostrar", "/abertura/cancelar",
         }:
             conferir_perfis(conexao, [pid], "ver" if leitura else "usar")
             return

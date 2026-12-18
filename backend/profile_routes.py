@@ -46,10 +46,11 @@ from .models import (
 
 logger = logging.getLogger("cloakbrowser.manager")
 
-from . import processos_routes
+from . import processos_routes, sessao_agente
 
 router = APIRouter()
 router.include_router(processos_routes.router)
+router.include_router(sessao_agente.router)
 router.include_router(saude_routes.router)
 router.include_router(extension_routes.router)
 router.include_router(pasta_de_dados_routes.router)
@@ -407,17 +408,34 @@ async def duplicate_profile(profile_id: str, request: Request, req: ProfileDupli
 
 
 @router.post("/api/profiles/{profile_id}/launch", response_model=LaunchResponse)
-async def launch_profile(profile_id: str, origem: Literal["painel", "api"] = "api"):
+async def launch_profile(profile_id: str, request: Request, origem: Literal["painel", "api", "assumir"] = "api"):
     profile = db.get_profile(profile_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
     _not_archived(profile)
-    if profile_id in browser_mgr.running:
+    assumir = origem == 'assumir'
+    if not assumir and profile_id in browser_mgr.running:
         raise HTTPException(status_code=409, detail="Profile is already running")
 
     try:
-        running = await browser_mgr.launch(profile)
-        running.aberta_por_automacao = origem == "api"
+        if assumir:
+            anterior, pessoa = sessao_agente.obter(profile_id, request)
+            async with anterior.controle.trava:
+                anterior.controle.mudar('transferindo', pessoa)
+                browser_mgr._transferindo.add(profile_id)
+                try:
+                    await browser_mgr.stop(profile_id, expected=anterior)
+                    if anterior.context.pages:
+                        raise HTTPException(409, 'O navegador do agente ainda não fechou.')
+                    profile = db.get_profile(profile_id)
+                    if not profile:
+                        raise HTTPException(404, 'Perfil não encontrado.')
+                    _not_archived(profile)
+                    running = await browser_mgr.launch(profile, agente=False, manual=True)
+                finally:
+                    browser_mgr._transferindo.discard(profile_id)
+        else:
+            running = await browser_mgr.launch(profile, agente=origem == 'api')
     except HTTPException:
         raise
     except CloakBrowserLicenseError as exc:
@@ -441,7 +459,7 @@ async def launch_profile(profile_id: str, origem: Literal["painel", "api"] = "ap
         viewer_mode=browser_mgr.runtime.viewer_mode,
         vnc_ws_port=running.ws_port,
         display=f":{running.display}" if running.display is not None else None,
-        cdp_url=f"/api/profiles/{profile_id}/cdp",
+        cdp_url=None if assumir else f"/api/profiles/{profile_id}/cdp",
     )
 
 
