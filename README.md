@@ -158,6 +158,10 @@ CloakBrowser Manager runs on your own machine, and every profile inherits the Cl
 - **Database**: SQLite
 - **Browser engine**: [CloakBrowser](https://github.com/CloakHQ/CloakBrowser) (stealth Chromium binary)
 
+## Estado — laboratório local de autonomia
+
+Cópia experimental sem distribuição. A visualização e o controle de perfis iniciados por API estão em validação com dados simulados. Não usar para atualizar o aplicativo. Consulte [fases, limites e critérios de aceitação](docs/autonomia-local.md).
+
 ## Development
 
 ### Native backend
