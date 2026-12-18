@@ -1,8 +1,10 @@
 # Acompanhamento de Shopify Checkout Info na prévia web
 
-As 27 etapas ficam agrupadas em dois processos, com contagens separadas:
+Em Processos → Login, Outlook aparece quando há e-mail cadastrado, com recuperação opcional. Login Shopify aparece para loja Shopify, abertura da configuração ou e-mail Shopify cadastrado. Verificar email e 2FA continuam com os identificadores originais e são pré-requisitos de configuração, mas contam apenas em Login. Os novos itens são marcações de acompanhamento, não comandos de autenticação.
 
-- **Configurar loja** (22 etapas): Contas e segurança, Configuração da loja, Aplicativos, Checkout e pagamentos, Domínio e comunicação e Traqueamento (Pixel e Webhook).
+As 25 etapas da loja ficam agrupadas em dois processos, com contagens separadas:
+
+- **Configurar loja** (20 etapas): Contas e segurança, Configuração da loja, Aplicativos, Checkout e pagamentos, Domínio e comunicação e Traqueamento (Pixel e Webhook).
 - **Gerar loja** (5 etapas): Marca e catálogo (Marca, Imagens, Tema e Produtos) e Políticas.
 
 Cada etapa aceita os estados `pendente`, `aguardando`, `em_andamento`, `concluido` e `erro`. O total e os contadores das fases contam somente as concluídas.

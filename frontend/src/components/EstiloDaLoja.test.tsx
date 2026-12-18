@@ -66,6 +66,7 @@ describe("Ação da loja gerada", () => {
     expect(botao()?.nextElementSibling).toBeNull();
     expect(botao()).toBeEnabled();
     const concluida = { estado: "concluido", origem: "manual", atualizado_em: "" } as const;
+    etapas.verificar_email = etapas['2fa'] = concluida;
     for (const [id] of etapasCheckoutInfo) {
       if (!["marca", "tema", "produtos", "imagens", "politicas", "cloudflare"].includes(id)) etapas[id] = concluida;
     }

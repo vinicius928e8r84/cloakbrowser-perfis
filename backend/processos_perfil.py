@@ -9,6 +9,7 @@ from . import database
 
 PROCESSO = "shopify_checkout_info"
 ETAPAS = set("app_online app_clocap dynadot cloudflare criar_loja verificar_email 2fa dados moeda idioma mercado app disputas aftersell digital_product marca imagens tema produtos checkout dominio email_pedido politicas payments paypal pixel webhook email_marketing logins_externos".split())
+ETAPAS.update({'outlook_acesso', 'outlook_recuperacao', 'outlook_senha', 'outlook_caixa', 'shopify_acesso'})
 _TRAVA = RLock()
 
 

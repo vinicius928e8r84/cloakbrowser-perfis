@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import type { UserInfo } from "../lib/api";
 import { tema } from "../lib/temaClocap";
 import { SecaoDoProcesso } from "./SecaoDoProcesso";
-import { etapasMarcadas, etapasCheckoutInfo, processosShopify, gruposDeEtapas, folhasDasEtapas, processoCheckoutInfo, usaCheckoutInfo } from "../lib/processosDoPerfil";
+import { etapasMarcadas, etapasCheckoutInfo, gruposLogin, todasEtapas, processosShopify, gruposDeEtapas, folhasDasEtapas, processoCheckoutInfo, usaCheckoutInfo } from "../lib/processosDoPerfil";
 import { useProcessosDoPerfil } from "../hooks/useProcessosDoPerfil";
 import { ModalDoPainel } from "./ModalDoPainel";
 
@@ -37,6 +37,9 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
   const concluidos = documentos.filter(({ campo }) => situacao(userInfo, campo) === "encontrado").length;
   const total = documentos.length;
   const checkoutInfo = abrirShopify || usaCheckoutInfo(userInfo.store_generation);
+  const logins = gruposLogin(userInfo, abrirShopify);
+  const chavesLogin = logins.flatMap(grupo => grupo.chaves);
+  const visiveis = new Set([...chavesLogin, ...(checkoutInfo ? etapasCheckoutInfo.map(([id]) => id) : [])]);
   const acompanhamento = useProcessosDoPerfil(profileId);
   const registros = acompanhamento.dados[processoCheckoutInfo] ?? {};
   const [logs, verLogs] = useState<string>();
@@ -52,7 +55,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
         <ul className="ui-lista processos-subitens">{grupo.chaves.map(renderEtapa)}</ul>
       </SecaoDoProcesso>
     </li>;
-    const nome = etapasCheckoutInfo.find(([id]) => id === chave)![1];
+    const nome = todasEtapas.find(([id]) => id === chave)![1];
     const registro = registros[chave];
     const estado = registro?.estado ?? (marcados[chave] ? "concluido" : "pendente");
     const mensagem = registro?.logs?.at(-1)?.mensagem;
@@ -79,13 +82,14 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
 
   return (
     <section aria-label="Processos" className="processos-perfil">
-      {etapasCheckoutInfo.filter(([chave]) => checkoutInfo && registros[chave]?.estado === "em_andamento").map(([chave, nome]) =>
+      {acompanhamento.erro && <p role="alert">{acompanhamento.erro}</p>}
+      {todasEtapas.filter(([chave]) => visiveis.has(chave) && registros[chave]?.estado === "em_andamento").map(([chave, nome]) =>
         <div key={chave} role="status" className="flex items-center gap-2">
           <span className="flex-1">{nome} · {registros[chave]?.logs?.at(-1)?.mensagem || "Em execução"}</span>
           <span className="status-etapa" data-estado="em_andamento">Fazendo</span>
           <button type="button" className={tema.botaoIcone} aria-label={`Acompanhar ${nome}`} onClick={() => verLogs(chave)}><Info size={16} /></button>
         </div>)}
-      {logs && <ModalDoPainel title={`Logs · ${etapasCheckoutInfo.find(([id]) => id === logs)?.[1]}`} onClose={() => verLogs(undefined)}>
+      {logs && <ModalDoPainel title={`Logs · ${todasEtapas.find(([id]) => id === logs)?.[1]}`} onClose={() => verLogs(undefined)}>
         <div className="corpo-modal max-h-[60vh] overflow-auto" role="log">
           {registroAberto?.logs?.length ? [...registroAberto.logs].reverse().map((evento, i) =>
             <div key={evento.data + i} className="py-2 break-words">
@@ -117,13 +121,19 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
         })}
       </ul>
       </SecaoDoProcesso>
-      <SecaoDoProcesso nome="Login" concluidos={0} total={0}>
-        <p className="instrucao-anexos">Nenhum processo de Login cadastrado.</p>
+      <SecaoDoProcesso nome="Login" concluidos={chavesLogin.filter(chave => marcados[chave]).length} total={chavesLogin.length}>
+        {!logins.length ? <p className="instrucao-anexos">Nenhum processo de Login cadastrado.</p> :
+          <div className="processos-fases grid gap-5">
+            {logins.map(({ nome, chaves, aviso }) => <SecaoDoProcesso key={nome} nome={nome} total={chaves.length}
+              concluidos={chaves.filter(chave => marcados[chave]).length}>
+              <p className="instrucao-anexos">{aviso}</p>
+              <ul className="ui-lista processos-subitens">{chaves.map(renderEtapa)}</ul>
+            </SecaoDoProcesso>)}
+          </div>}
       </SecaoDoProcesso>
       <SecaoDoProcesso nome="Shopify" abertaInicialmente={abrirShopify} total={checkoutInfo ? etapasCheckoutInfo.length : 0}
         concluidos={checkoutInfo ? etapasCheckoutInfo.filter(([chave]) => marcados[chave]).length : 0}>
         {checkoutInfo ? <>
-          {acompanhamento.erro && <p role="alert">{acompanhamento.erro}</p>}
           <div aria-label="Etapas de Shopify Checkout Info" className="grid gap-5">
             {processosShopify.map(([nome, fases]) => {
               return <section key={nome} aria-label={nome} className="processos-fases grid gap-5">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { request } from '../lib/api';
-import { etapasCheckoutInfo, processoCheckoutInfo, type EstadoProcessos } from '../lib/processosDoPerfil';
+import { todasEtapas, processoCheckoutInfo, type EstadoProcessos } from '../lib/processosDoPerfil';
 
 const nomes = { pendente: 'Pendente', aguardando: 'Aguardando você', em_andamento: 'Em andamento', concluido: 'Concluída', erro: 'Revisar' };
 
@@ -9,7 +9,7 @@ type Execucao = {
   execucao: string; versao: number; estado: keyof typeof estados; progresso: number;
   atualizado_em: string; ultima: string | null; proxima: string | null;
 };
-const titulo = (id: string) => etapasCheckoutInfo.find(([chave]) => chave === id)?.[1] ?? 'Outra etapa';
+const titulo = (id: string) => todasEtapas.find(([chave]) => chave === id)?.[1] ?? 'Outra etapa';
 
 export function ProgressoAgente({ id }: { id: string }) {
   const [execucoes, listar] = useState<Execucao[]>([]);
@@ -39,7 +39,7 @@ export function ProgressoAgente({ id }: { id: string }) {
     return () => { controle.abort(); clearTimeout(timer); };
   }, [id]);
   const registros = dados?.[processoCheckoutInfo] ?? {};
-  const etapas = etapasCheckoutInfo.flatMap(([k, nome]) => {
+  const etapas = todasEtapas.flatMap(([k, nome]) => {
     const registro = registros[k];
     return registro ? [{ k, nome, registro }] : [];
   }).sort((a,b) => b.registro.atualizado_em.localeCompare(a.registro.atualizado_em));

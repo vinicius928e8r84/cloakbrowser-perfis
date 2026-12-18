@@ -3,8 +3,6 @@ import type { StoreGeneration, UserInfo } from "./lojaApiTipos";
 export const processoCheckoutInfo = "shopify_checkout_info";
 export const etapasCheckoutInfo = [
   ["criar_loja", "Criar loja"],
-  ["verificar_email", "Verificar email"],
-  ["2fa", "2FA"],
   ["dados", "Configurar dados pessoais e empresariais"],
   ["moeda", "Configurar moeda"],
   ["idioma", "Configurar idioma"],
@@ -31,12 +29,43 @@ export const etapasCheckoutInfo = [
   ["cloudflare", "Cloudflare"],
 ] as const;
 
+const etapasLogin = [
+  ["outlook_acesso", "Conferir cadastro e acesso ao Outlook"],
+  ["outlook_recuperacao", "Confirmar e-mail de recuperação"],
+  ["outlook_senha", "Trocar a senha no Outlook"],
+  ["outlook_caixa", "Manter a caixa de entrada aberta em uma aba"],
+  ["shopify_acesso", "Conferir acesso à Shopify"],
+  ["verificar_email", "Verificar email"],
+  ["2fa", "2FA"],
+] as const;
+
+export const todasEtapas = [...etapasCheckoutInfo, ...etapasLogin] as const;
+
+export function gruposLogin(perfil: UserInfo, abrirShopify: boolean) {
+  const outlook = perfil.logins?.outlook;
+  const shopify = perfil.logins?.shopify;
+  const grupos = [];
+  if (outlook?.email?.trim()) {
+    const chaves = ["outlook_acesso"];
+    if (outlook.recovery_email?.trim()) chaves.push("outlook_recuperacao");
+    grupos.push({ nome: "Outlook", chaves: [...chaves, "outlook_senha", "outlook_caixa"],
+      aviso: "Confira as etapas no Outlook. Use uma senha exclusiva gerada pelo seu gerenciador de senhas." });
+  }
+  if (abrirShopify || perfil.store_generation?.platform === "shopify" || shopify?.email?.trim()) {
+    const acesso = shopify?.email?.trim() && shopify.password?.trim();
+    grupos.push({ nome: "Login Shopify", chaves: ["shopify_acesso", "verificar_email", "2fa"],
+      aviso: acesso ? "Confira a conta cadastrada. Após a compra, confirme o e-mail e configure o 2FA na Shopify."
+        : "Acesso incompleto. Confira se a conta já existe antes de cadastrar uma nova. Após a compra, confirme o e-mail e configure o 2FA na Shopify." });
+  }
+  return grupos;
+}
+
 export function usaCheckoutInfo(loja?: StoreGeneration | null) {
   return loja?.platform === "shopify" && loja.category === "info" && loja.format === "checkout";
 }
 
 const fasesConfiguracao = [
-  ["Contas e segurança", ["criar_loja", "verificar_email", "2fa", "dados"]],
+  ["Contas e segurança", ["criar_loja", "dados"]],
   ["Configuração da loja", ["moeda", "idioma", "mercado"]],
   ["Aplicativos", ["app_desenvolvedor", "disputas", "aftersell", "digital_product"]],
   ["Checkout e pagamentos", ["checkout", "payments", "paypal"]],
@@ -71,12 +100,12 @@ export function folhasDasEtapas(chaves: readonly string[]): string[] {
   return chaves.flatMap(chave => gruposDeEtapas[chave]?.chaves ?? [chave]);
 }
 
-export const etapasConfiguracao = fasesConfiguracao.flatMap(([, chaves]) => folhasDasEtapas(chaves));
+export const etapasConfiguracao = ["verificar_email", "2fa", ...fasesConfiguracao.flatMap(([, chaves]) => folhasDasEtapas(chaves))];
 
 export function etapasMarcadas(dados: EstadoProcessos, perfil: UserInfo) {
   const registros = dados[processoCheckoutInfo] ?? {};
   const antigos = perfil.processos_concluidos?.[processoCheckoutInfo] ?? {};
-  return Object.fromEntries(etapasCheckoutInfo.map(([chave]) => {
+  return Object.fromEntries(todasEtapas.map(([chave]) => {
     const legado = chave.startsWith("app_") ? antigos.app : ["dynadot", "cloudflare"].includes(chave) && antigos.logins_externos;
     return [chave, registros[chave] ? registros[chave].estado === "concluido" : Boolean(antigos[chave] ?? legado)];
   }));

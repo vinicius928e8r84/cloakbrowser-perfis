@@ -140,23 +140,44 @@ describe("Shopify Checkout Info", () => {
     const dados = { store_generation: loja, processos_concluidos: { outro: { etapa: true }, shopify_checkout_info: { criar_loja: true } } };
     const { rerender } = render(<ProcessosDoPerfil userInfo={dados} onChange={alterar} />);
     expect(screen.getByRole("progressbar", { name: "Progresso de Shopify" }).getAttribute("value")).toBe("1");
-    expect(screen.getByText("1 de 27 etapas")).toBeTruthy();
+    expect(screen.getByText("1 de 25 etapas")).toBeTruthy();
     expect(screen.getByRole("progressbar", { name: "Progresso de Login" }).getAttribute("value")).toBe("0");
     expect(screen.queryByRole("checkbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Mostrar processos de Shopify" }));
     expandirFases();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(27);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(25);
+    expect(screen.queryByRole("checkbox", { name: "2FA" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar processos de Login" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar processos de Login Shopify" }));
+    expect(screen.getByRole("checkbox", { name: "2FA" })).toBeTruthy();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(28);
     expect(screen.getByRole("link", { name: "Abrir Dynadot" }).getAttribute("href")).toBe("https://www.dynadot.com/");
     expect(screen.getByRole("link", { name: "Abrir Cloudflare" }).getAttribute("href")).toBe("https://dash.cloudflare.com/");
     fireEvent.click(screen.getByRole("checkbox", { name: /Verificar email/ }));
     const novos = { ...dados.processos_concluidos, shopify_checkout_info: { criar_loja: true, verificar_email: true } };
     expect(alterar).toHaveBeenCalledWith({ processos_concluidos: novos });
     rerender(<ProcessosDoPerfil userInfo={{ ...dados, processos_concluidos: novos }} onChange={alterar} />);
-    expect(screen.getByText("2 de 27 etapas")).toBeTruthy();
+    expect(screen.getByText("1 de 25 etapas")).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Progresso de Login" }).getAttribute("value")).toBe("1");
     fireEvent.click(screen.getByRole("checkbox", { name: /Criar loja/ }));
     expect(alterar).toHaveBeenLastCalledWith({ processos_concluidos: { ...novos, shopify_checkout_info: { criar_loja: false, verificar_email: true } } });
     rerender(<ProcessosDoPerfil userInfo={dados} onChange={alterar} disabled />);
     expect(screen.getAllByRole("checkbox").every(c => c.hasAttribute("disabled"))).toBe(true);
+  });
+
+  it("mostra Outlook só com e-mail e inclui recuperação apenas se informada", () => {
+    const tela = (email: string, recovery_email = '') => <ProcessosDoPerfil userInfo={{ logins: { outlook: { email, recovery_email } } }} onChange={vi.fn()} />;
+    const { rerender } = render(tela(' '));
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar processos de Login' }));
+    expect(screen.queryByText('Outlook')).toBeNull();
+    rerender(tela('teste@example.test'));
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar processos de Outlook' }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    expect(screen.queryByText('Login Shopify')).toBeNull();
+    rerender(tela('teste@example.test', 'reserva@example.test'));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    expect(screen.getByRole('checkbox', { name: 'Confirmar e-mail de recuperação' })).toBeTruthy();
+    expect(screen.queryByText(/example.test/)).toBeNull();
   });
 
   it("só oferece o checklist na combinação de loja correspondente", () => {
@@ -169,7 +190,7 @@ describe("Shopify Checkout Info", () => {
     }
     rerender(<ProcessosDoPerfil userInfo={{ store_generation: loja }} onChange={vi.fn()} />);
     expandirFases();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(27);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(25);
   });
 });
 
