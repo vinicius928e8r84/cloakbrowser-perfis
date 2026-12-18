@@ -14,16 +14,16 @@ const acoes = {
   onArchive: vi.fn(), onRestore: vi.fn(), onWarmup: vi.fn(), onMove: vi.fn(),
 };
 
-it("mostra a abertura abaixo do nome, a descrição na quinta célula e a falha real da proxy", async () => {
+it("mostra a abertura abaixo do nome, a descrição na sexta célula e a falha real da proxy", async () => {
   vi.spyOn(api, "testProxy").mockResolvedValue({ ok: false });
   const perfil = { ...profile("stopped"), proxy: "http://proxy.test:8080", notes: "Descrição de teste", last_opened_at: "2026-12-10T12:00:00Z" };
   render(<table><tbody><LinhaDaHome {...acoes} profile={perfil} /></tbody></table>);
   await screen.findByRole("img", { name: "Conexão indisponível" });
   const cells = screen.getAllByRole("cell");
-  expect(cells).toHaveLength(6);
-  expect(cells[1].querySelector("time")).toHaveAttribute("datetime", perfil.last_opened_at);
-  expect(within(cells[1]).queryByText(perfil.notes)).toBeNull();
-  expect(within(cells[4]).getByText(perfil.notes)).toBeVisible();
+  expect(cells).toHaveLength(9);
+  expect(cells[2].querySelector("time")).toHaveAttribute("datetime", perfil.last_opened_at);
+  expect(within(cells[2]).queryByText(perfil.notes)).toBeNull();
+  expect(within(cells[5]).getByText(perfil.notes)).toBeVisible();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

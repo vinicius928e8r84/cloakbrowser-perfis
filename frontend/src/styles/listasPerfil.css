@@ -115,7 +115,24 @@
   background: var(--ui-painel);
   justify-self: end;
 }
-.pagina-perfis .lista-perfis .tabela-de-perfis thead th:last-child { background: var(--ui-fundo); }
+.pagina-perfis .lista-perfis .tabela-de-perfis thead tr > th:last-child:not([colspan]),
+.pagina-perfis .tabela-de-perfis button.menu-colunas:is(:enabled, :hover, :active, :focus) {
+  background: transparent;
+  box-shadow: none;
+}
+.ui-menu .opcao-coluna { display: flex; align-items: center; border-radius: var(--ui-raio-icone); }
+.ui-menu .opcao-coluna:is(:hover, [data-movendo]) { background: var(--ui-neutro); }
+.ui-menu .opcao-coluna button { display: flex; align-items: center; min-height: 34px; gap: 11px; }
+.ui-menu .opcao-coluna svg { color: var(--ui-auxiliar); }
+.ui-menu .opcao-coluna button:first-child {
+  width: 32px;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ui-menu .opcao-coluna[data-movendo] button:first-child { cursor: grabbing; }
+.ui-menu .opcao-coluna button[role=checkbox] { flex: 1; padding-left: 3px; }
 
 .ui-documentos .documentos {
   margin-top: var(--ui-espaco-secao);

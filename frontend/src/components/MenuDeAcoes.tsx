@@ -11,15 +11,14 @@ type Item = {
   disabled?: boolean;
   perigo?: boolean;
   separador?: boolean;
-  marcado?: boolean;
 };
 
 function opcoes(painel: HTMLElement) {
   return Array.from(painel.querySelectorAll<HTMLButtonElement>("button:enabled"));
 }
 
-export function MenuDeAcoes({ rotulo, itens, classe = "", desativado, icone: Icone = MoreHorizontal }: {
-  rotulo: string; itens: Item[]; classe?: string; desativado?: boolean; icone?: LucideIcon;
+export function MenuDeAcoes({ rotulo, itens, classe = "", desativado }: {
+  rotulo: string; itens: Item[]; classe?: string; desativado?: boolean;
 }) {
   const [aberto, abrir] = useState(false);
   const gatilho = useRef<HTMLButtonElement>(null);
@@ -58,7 +57,7 @@ export function MenuDeAcoes({ rotulo, itens, classe = "", desativado, icone: Ico
         ultima.current = e.key === "ArrowUp";
         abrir(true);
       }}
-      onClick={() => { ultima.current = false; abrir(!aberto); }}><Icone size={18} aria-hidden="true" /></button>
+      onClick={() => { ultima.current = false; abrir(!aberto); }}><MoreHorizontal size={18} aria-hidden="true" /></button>
     {aberto && createPortal(<div ref={lista} id={id} role="group" aria-label={rotulo}
       className="ui-menu" tabIndex={-1} onClick={e => e.stopPropagation()}
       onKeyDown={e => {
@@ -77,10 +76,9 @@ export function MenuDeAcoes({ rotulo, itens, classe = "", desativado, icone: Ico
           if (alvo) revelarNoPainel(e.currentTarget, alvo);
         }
       }}>
-      {itens.map(({ title, icon: Icon, action, disabled, perigo, separador, marcado }) => <button key={title} type="button"
-        role={marcado === undefined ? undefined : "checkbox"} aria-checked={marcado}
+      {itens.map(({ title, icon: Icon, action, disabled, perigo, separador }) => <button key={title} type="button"
         data-perigo={perigo || undefined} data-separador={separador || undefined}
-        disabled={disabled || !action} onClick={() => { if (marcado === undefined) fechar(); void action?.(); }}>
+        disabled={disabled || !action} onClick={() => { fechar(); void action?.(); }}>
         {Icon && <Icon size={16} aria-hidden="true" />}<span>{title}</span>
       </button>)}
     </div>, gatilho.current?.closest(".seletor-do-topo, dialog, [role=dialog]") ?? document.body)}

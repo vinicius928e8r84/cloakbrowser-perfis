@@ -1,3 +1,4 @@
+import { campos } from "./ColunasDosPerfis";
 import { exemploDeAbertura } from "../lib/exemploDeAbertura";
 import { CompartilharPerfil } from "./CompartilharPerfil";
 import { usePlano } from "../lib/planoDaConta";
@@ -33,7 +34,7 @@ export function Etiqueta({ tag, color = null, insideChip = false }: { tag: strin
 }
 
 interface Props {
-  colunas?: import("./ColunasDosPerfis").ColunasDosPerfis;
+  colunas?: typeof campos;
   profile: Profile;
   directIp: string | null;
   itemDoLote?: ItemDoLote;
@@ -62,7 +63,7 @@ interface Props {
   onFixar?: () => void;
 }
 
-export function LinhaDaHome({ colunas, profile, directIp, itemDoLote, checked, onCheck, onEdit, onDescription, onRename, onView, onToggleRun, onTags, onDuplicate, onNewTask, onReset, onArchive, onPurge, onRestore, onWarmup, onMove, pessoal, fixado = false, onFixar, podeEditar = true, podeUsar = true, podeMover = true, podeCriarTarefa = true }: Props) {
+export function LinhaDaHome({ colunas = campos, profile, directIp, itemDoLote, checked, onCheck, onEdit, onDescription, onRename, onView, onToggleRun, onTags, onDuplicate, onNewTask, onReset, onArchive, onPurge, onRestore, onWarmup, onMove, pessoal, fixado = false, onFixar, podeEditar = true, podeUsar = true, podeMover = true, podeCriarTarefa = true }: Props) {
   const essencial = usePlano().plano === "essencial";
   const [compartilhando, compartilhar] = useState(false);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
@@ -135,13 +136,11 @@ export function LinhaDaHome({ colunas, profile, directIp, itemDoLote, checked, o
 
   return (
     <tr data-arquivado={archived || undefined} className="border-t border-(--ui-borda) align-middle">
-      {colunas?.selecionar !== false && <td>
+      <td>
         <input type="checkbox" aria-label={`Selecionar ${profile.name}`} checked={checked} onChange={onCheck}
           className="size-4 rounded-[5px] border-[#d3d8e0] text-[#0672ea]" />
-      </td>}
-      {(!colunas || colunas.perfil || colunas.ligar) && <td className="identidade-perfil">
-        <div className="flex items-center gap-3">
-          {!archived && colunas?.ligar !== false && (
+      </td>
+      {!archived && <td>
             <button
               type="button"
               disabled={!podeUsar || locked || runningAction || Boolean(exemplo)}
@@ -152,8 +151,11 @@ export function LinhaDaHome({ colunas, profile, directIp, itemDoLote, checked, o
             >
               {automatico ? <Bot size={19} aria-hidden="true" /> : running ? <Power size={17} aria-hidden="true" /> : <Play fill="currentColor" size={15} aria-hidden="true" />}
             </button>
-          )}
-          {colunas?.perfil !== false && <div className="min-w-0">
+      </td>}
+      {colunas.map(c => {
+        switch (c) {
+          case "perfil": return <td key={c} className="identidade-perfil">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <button type="button" disabled={renaming} onClick={archived || !podeEditar ? onView : onEdit}
                 title={profile.name} className="block max-w-full truncate text-left text-sm font-semibold text-[#191d26] enabled:hover:text-[#0672ea]">
@@ -165,34 +167,42 @@ export function LinhaDaHome({ colunas, profile, directIp, itemDoLote, checked, o
               {profile.last_opened_at ? new Date(profile.last_opened_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "Sem abertura registrada"}
               {locked ? " · Em uso em outro Mac" : ""}
             </time>}
-          </div>}
-        </div>
-      </td>}
-      {colunas?.conexao !== false && <td>
+          </div>
+          </td>;
+          case "conexao": return <td key={c}>
         <ConexaoNaLista perfil={profile} pais={result?.country} ip={ip} testando={testing}
           ok={amostra ? Boolean(amostra.ip) : result?.ok} alerta={alerta} abrir={() => void testProxy()} />
-      </td>}
-      {conexao && createPortal(<SaudeDaConexao nome={profile.name} tipo={config ? config.scheme || "Proxy" : "Direta"}
-          monitor={monitor} resultado={result} testando={testing} testar={() => void testProxy()}
-          editar={podeEditar} fechar={() => setConexao(false)} />, document.body)}
-      {colunas?.tag !== false && <td>
+          </td>;
+          case "tag": return <td key={c}>
         <button type="button" disabled={locked || archived || !podeEditar} className="flex flex-wrap items-center gap-1.5 text-left disabled:opacity-60"
           onClick={onTags} aria-label={`Editar tags de ${profile.name}`}>
           {profile.tags.length ? profile.tags.slice(0, 2).map((tag) => <Etiqueta key={tag.tag} {...tag} />) : (
             <span className="inline-flex items-center gap-1 text-[12px] text-[#818895]"><Tag size={13} aria-hidden="true" /> Adicionar tags</span>
           )}
         </button>
-      </td>}
-      {colunas?.descricao !== false && <td>
+          </td>;
+          case "descricao": return <td key={c}>
         {profile.archived_at ? <time dateTime={profile.archived_at}>
           {new Date(profile.archived_at).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
         </time> : <button type="button" disabled={!podeEditar} aria-label={`Abrir descrição de ${profile.name}`} onClick={onDescription}
           data-vazia={!profile.notes?.trim() || undefined} className="descricao-na-lista w-full text-left text-[13px]" title={profile.notes || undefined}>
           <span className="line-clamp-2">{profile.notes?.trim() || "Adicionar descrição"}</span>
         </button>}
-      </td>}
-      {colunas?.processo && <td>{itemDoLote ? <EstadoNaLista item={itemDoLote} /> :
-        <span className="text-(--ui-auxiliar)">{exemplo || (automatico ? "Em automação" : running ? "Aberto" : locked ? "Em outro Mac" : "Fechado")}</span>}</td>}
+          </td>;
+          case "processo": return <td key={c}>{itemDoLote ? <EstadoNaLista item={itemDoLote} /> :
+            <span className="text-(--ui-auxiliar)">{exemplo || (automatico ? "Em automação" : running ? "Aberto" : locked ? "Em outro Mac" : "Fechado")}</span>}</td>;
+          case "fixar": return <td key={c}>
+            <button type="button" className={`${tema.botaoIcone} pino-do-perfil`} aria-pressed={fixado}
+              aria-label={`${fixado ? "Desafixar" : "Fixar"} ${profile.name}`} title={fixado ? "Desafixar perfil" : "Fixar perfil"}
+              onClick={onFixar}>
+              {fixado ? <PinOff size={16} /> : <Pin size={16} />}
+            </button>
+          </td>;
+        }
+      })}
+      {conexao && createPortal(<SaudeDaConexao nome={profile.name} tipo={config ? config.scheme || "Proxy" : "Direta"}
+          monitor={monitor} resultado={result} testando={testing} testar={() => void testProxy()}
+          editar={podeEditar} fechar={() => setConexao(false)} />, document.body)}
       <td className="acoes-do-perfil">
         {archived ? podeEditar && <div className="flex items-center justify-end gap-1">
           <button type="button" className={tema.botaoIcone} onClick={() => void onRestore()} aria-label="Restaurar perfil" title="Restaurar perfil">
@@ -202,11 +212,6 @@ export function LinhaDaHome({ colunas, profile, directIp, itemDoLote, checked, o
             title="Apagar permanentemente" onClick={() => void onPurge?.()}><Trash2 size={16} aria-hidden="true" /></button>
         </div> : (
           <div className="relative flex items-center justify-end gap-1">
-            {colunas?.fixar !== false && <button type="button" className={`${tema.botaoIcone} pino-do-perfil`} aria-pressed={fixado}
-              aria-label={`${fixado ? "Desafixar" : "Fixar"} ${profile.name}`} title={fixado ? "Desafixar perfil" : "Fixar perfil"}
-              onClick={onFixar}>
-              {fixado ? <PinOff size={16} /> : <Pin size={16} />}
-            </button>}
             <MenuDeAcoes rotulo={`Opções de ${profile.name}`} itens={[
               { title: "Editar perfil", icon: Pencil, action: onEdit, disabled: !podeEditar },
               { title: "Descrição", icon: AlignLeft, action: onDescription, disabled: !podeEditar },

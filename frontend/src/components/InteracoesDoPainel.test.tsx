@@ -187,18 +187,17 @@ it("alterna as colunas sem fechar o menu e mantém as ações", () => {
   alternar("Perfil");
   expect(screen.queryByText("Alpha")).toBeNull();
   expect(botao("Abrir Alpha")).toBeVisible();
-  alternar("Ligar e desligar");
-  alternar("Marcar e desmarcar");
+  expect(screen.getByLabelText("Selecionar Alpha")).toBeVisible();
   alternar("Conexão");
   alternar("Tag");
   alternar("Descrição");
   alternar("Processo");
   alternar("Fixar");
-  expect(screen.getAllByRole("columnheader")).toHaveLength(1);
+  expect(screen.getAllByRole("columnheader")).toHaveLength(3);
   expect(botao("Opções de Alpha")).toBeVisible();
   alternar("Perfil");
   expect(botao("Alpha")).toBeVisible();
-  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  fireEvent.keyDown(botao("Mover Perfil"), { key: "Escape" });
   expect(botao("Personalizar colunas")).toHaveAttribute("aria-expanded", "false");
 });
 

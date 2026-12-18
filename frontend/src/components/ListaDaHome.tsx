@@ -51,7 +51,7 @@ export function ListaDaHome({
     batch, setBatch, checked, setChecked, tags, search, porAba, porPagina,
     totalDePaginas, paginaAtual, paginaVisivel, visibleIds, selectedProfiles, allChecked,
   } = lista;
-  const { colunas, menu, larguras } = useColunasDosPerfis(trash, () => setChecked([]), setMessage);
+  const { colunas, menu, larguras } = useColunasDosPerfis(trash, setMessage);
   return (
     <div className="pagina-perfis">
       <div className="titulo-painel">
@@ -103,21 +103,19 @@ export function ListaDaHome({
         <table style={{ "--colunas-perfis": larguras.join(" ") } as React.CSSProperties} className="tabela-de-perfis w-full text-left" aria-label={trash ? "Perfis na lixeira" : "Perfis"}>
           <thead>
             <tr>
-              {colunas.selecionar && <th scope="col">
+              <th scope="col">
                 <input type="checkbox" aria-label="Selecionar todos os perfis visíveis" checked={allChecked} disabled={!porAba.length}
                   ref={campo => { if (campo) campo.indeterminate = !allChecked && selectedProfiles.length > 0; }}
                   className="size-4 rounded-[5px] border-[#d3d8e0]"
                   onChange={() => setChecked(allChecked ? [] : visibleIds)} />
-              </th>}
-              {colunas.perfil ? <th scope="col" aria-sort={!ordem ? "none" : ordem === 1 ? "ascending" : "descending"}>
-                <button type="button" className="flex items-center gap-1" onClick={() => setOrdem(ordem === 1 ? -1 : 1)}>
+              </th>
+              {!trash && <th scope="col" aria-label="Ligar e desligar" />}
+              {colunas.map(c => <th key={c} scope="col" aria-label={c === "fixar" ? "Fixar" : undefined}
+                aria-sort={c !== "perfil" ? undefined : !ordem ? "none" : ordem === 1 ? "ascending" : "descending"}>
+                {{ perfil: <button type="button" className="flex items-center gap-1" onClick={() => setOrdem(ordem === 1 ? -1 : 1)}>
                   Perfil <ArrowUpDown size={13} />
-                </button>
-              </th> : colunas.ligar && <th scope="col" aria-label="Ligar e desligar" />}
-              {colunas.conexao && <th scope="col">Conexão</th>}
-              {colunas.tag && <th scope="col">Tags</th>}
-              {colunas.descricao && <th scope="col">{trash ? "Arquivado em" : "Descrição"}</th>}
-              {colunas.processo && <th scope="col">Processo</th>}
+                </button>, conexao: "Conexão", tag: "Tags", descricao: trash ? "Arquivado em" : "Descrição", processo: "Processo", fixar: null }[c]}
+              </th>)}
               <th scope="col" className="text-right"><div className="flex justify-end">{menu}</div></th>
             </tr>
           </thead>
