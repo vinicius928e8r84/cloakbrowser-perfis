@@ -1,4 +1,6 @@
-import { ChevronRight, Eye } from "lucide-react";
+import { ChevronRight, ExternalLink, Pencil } from "lucide-react";
+import { useState } from "react";
+import { EntradaComAcoes } from "./CampoComAcoes";
 import type { GeracaoLoja, StoreBranding, StoreGeneration } from "../lib/api";
 import type { useLojaGerada } from "../lib/useLojaGerada";
 import { VerificacaoDaLoja } from "./VerificacaoDaLoja";
@@ -18,6 +20,31 @@ function linkDaLoja(geracao: GeracaoLoja | null) {
   if (!tema) return;
   if (geracao?.shopify === "publicado") return `${tema[1]}/`;
   if (geracao?.shopify === "pronto") return `${tema[1]}/?preview_theme_id=${tema[2]}`;
+}
+
+function SenhaDaLoja() {
+  const [senha, definir] = useState("");
+  const [erro, avisar] = useState(false);
+  async function colar() {
+    try {
+      definir((await navigator.clipboard.readText()).replace(/[\r\n]/g, ""));
+      avisar(false);
+    } catch {
+      avisar(true);
+    }
+  }
+  return (
+    <div className="relative mb-4">
+      <EntradaComAcoes rotulo="Senha da loja" className="input" type="password" value={senha}
+        placeholder="Opcional · não será salva" autoComplete="new-password" spellCheck={false}
+        onChange={event => { definir(event.target.value); avisar(false); }} onKeyDown={event => {
+          if (event.key === "Enter") event.preventDefault();
+        }} />
+      <button type="button" className="absolute right-0 top-0 text-xs font-medium hover:underline"
+        aria-label="Colar senha da loja" onClick={colar}>Colar</button>
+      {erro && <p role="status" className="mt-1 text-xs">Clique no campo e cole com ⌘ V ou Ctrl V.</p>}
+    </div>
+  );
 }
 
 export function PreviaDaLoja({ geracao, gerada, config, marca, conteudo, setAba, onChange }: Props) {
@@ -40,13 +67,17 @@ export function PreviaDaLoja({ geracao, gerada, config, marca, conteudo, setAba,
       <div className="relative my-4 h-[120px] w-full overflow-hidden rounded-xl bg-surface-2">
         <img key={banner} className="size-full object-cover" alt={banner ? `Banner da loja ${nome}` : ""}
           src={banner || "/lojas/paisagem-0.svg"} onError={event => { event.currentTarget.hidden = true; }} />
-        {link && <a href={link} target="_blank" rel="noopener noreferrer" aria-label="Abrir loja em nova aba"
-          title="Abrir loja em nova aba" className="group absolute inset-0 grid place-items-center rounded-xl focus-visible:outline-offset-[-3px]">
-          <span className="grid size-11 place-items-center rounded-full bg-black/65 text-white shadow-md ring-1 ring-white/40 group-hover:bg-black/85">
-            <Eye size={22} aria-hidden="true" />
-          </span>
-        </a>}
       </div>
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <button type="button" className="btn-secondary inline-flex items-center justify-center gap-2" disabled>
+          <Pencil size={16} aria-hidden="true" /> Editar loja
+        </button>
+        {link ? <a href={link} target="_blank" rel="noopener noreferrer" title="Abrir loja em nova aba"
+          className="btn-primary inline-flex items-center justify-center gap-2">
+          <ExternalLink size={16} aria-hidden="true" /> Ver loja
+        </a> : <button type="button" className="btn-primary" disabled>Ver loja</button>}
+      </div>
+      <SenhaDaLoja key={geracao?.tema_url} />
       <strong>{nome}</strong>
       <p className="mt-1 text-[13px] text-[#717885]">{nicho}</p>
       <div className="mt-4 flex gap-3" aria-label="Paleta de cores">{paleta.map((cor, i) =>

@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { PreviaDaLoja } from "./PreviaDaLoja";
 
@@ -15,16 +15,41 @@ it("mostra o banner gerado e abre a vitrine do tema, não o editor", () => {
   const { rerender } = render(<PreviaDaLoja {...props} geracao={pronta} />);
   expect(screen.getByRole("heading", { name: "Prévia da loja" })).toBeVisible();
   expect(screen.getByAltText("Banner da loja Aurora")).toHaveAttribute("src", "/arquivos/hero.png");
-  const link = screen.getByRole("link", { name: "Abrir loja em nova aba" });
+  expect(screen.getByRole("button", { name: "Editar loja" })).toBeDisabled();
+  const link = screen.getByRole("link", { name: "Ver loja" });
   expect(link).toHaveAttribute("href", "https://aurora.myshopify.com/?preview_theme_id=123");
   expect(link).toHaveAttribute("target", "_blank");
   rerender(<PreviaDaLoja {...props} geracao={{ ...pronta, shopify: "publicado" }} />);
   expect(link).toHaveAttribute("href", "https://aurora.myshopify.com/");
 });
 
+it("copia a senha digitada sem incluí-la no perfil nem levá-la para outra loja", async () => {
+  const copiar = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText: copiar, readText: async () => "colada" } }));
+  try {
+    const { rerender } = render(<PreviaDaLoja {...props} geracao={pronta} />);
+    const senha = screen.getByLabelText("Senha da loja");
+    const botao = screen.getByRole("button", { name: "Copiar Senha da loja" });
+    expect(botao).toBeDisabled();
+    expect(senha).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "Colar senha da loja" }));
+    expect(await screen.findByDisplayValue("colada")).toBe(senha);
+    fireEvent.change(senha, { target: { value: "exemplo" } });
+    fireEvent.click(botao);
+    expect(copiar).toHaveBeenCalledWith("exemplo");
+    expect(await screen.findByText("Copiado.")).toBeInTheDocument();
+    expect(props.onChange).not.toHaveBeenCalled();
+    rerender(<PreviaDaLoja {...props} geracao={null} />);
+    expect(screen.getByLabelText("Senha da loja")).toHaveValue("");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("não oferece um link antes da geração ou sem tema válido", () => {
   const { rerender } = render(<PreviaDaLoja {...props} gerada={{}} geracao={null} />);
   expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.getByRole("button", { name: "Ver loja" })).toBeDisabled();
   rerender(<PreviaDaLoja {...props} geracao={{ ...pronta, tema_url: "https://example.org" }} />);
   expect(screen.queryByRole("link")).toBeNull();
 });
