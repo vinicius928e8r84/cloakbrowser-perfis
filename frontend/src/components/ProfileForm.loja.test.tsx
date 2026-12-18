@@ -45,6 +45,10 @@ it("preenche as cinco abas com o pacote da loja pronta sem salvar o formulário"
     alterar("Slogan principal", "Novo slogan");
     abrir("Imagens");
     expect(screen.getByAltText("Banner principal · desktop")).toHaveAttribute("src", expect.stringContaining("/arquivos/hero.png"));
+    const baixar = screen.getByRole("link", { name: "Baixar imagem: Banner principal · desktop" });
+    expect(baixar).toHaveAttribute("download");
+    expect(baixar).toHaveAttribute("href", screen.getByAltText("Banner principal · desktop").getAttribute("src"));
+    expect(screen.queryByRole("button", { name: "Gerar Banner principal · desktop" })).toBeNull();
     abrir("Produtos");
     expect(screen.getByDisplayValue("Horta urbana")).toBeEnabled();
     alterar("Nome do produto 1", "Minha horta");

@@ -104,7 +104,7 @@ function FolderContents({ profileId, fileId, path = "", nativePicker, children }
               nome={entry.name} resumo={entry.report ? "Relatório" : undefined}
               previa={!entry.directory && !entry.report && <NomeDoAnexo profileId={profileId} fileId={fileId} path={entry.path} name={entry.name} />}
               acoes={entry.report ? (
-                <a className={tema.botaoIcone} href={api.profileReportUrl(profileId, fileId)}
+                <a className={tema.botaoIcone} href={api.profileReportUrl(profileId, fileId)} download={entry.name}
                   title="Baixar relatório" aria-label={`Baixar relatório ${entry.name}`}>
                   <Download size={16} aria-hidden="true" />
                 </a>
@@ -279,7 +279,7 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker, gera
           {contagem && <span>{contagem}</span>}
         </div>
         <div className="acoes-arquivos">
-          <a className={tema.botaoSecundario} href={api.profileFileFolderUrl(profileId)}>
+          <a className={tema.botaoSecundario} href={api.profileFileFolderUrl(profileId)} download={`${folderName || profileName}.zip`}>
             <Download size={16} aria-hidden="true" /> Baixar ZIP
           </a>
           <button type="button" className={tema.botaoPrimario} disabled={busy || uploading}
@@ -329,7 +329,7 @@ export function ProfileFilesSection({ profileId, profileName, nativePicker, gera
                 resumo={file === pastaLoja && loja.quantidade ? `${gerados}${file.size ? ` · ${resumo} em anexos` : ""}` : resumo}
                 previa={pronta && !pasta && <NomeDoAnexo profileId={profileId} fileId={file.id} name={nome} />}
                 acoes={pronta && (file.default_folder ? (
-                  <a className={tema.botaoIcone} href={api.profileFileUrl(profileId, file.id)}
+                  <a className={tema.botaoIcone} href={api.profileFileUrl(profileId, file.id)} download={`${nome}.zip`}
                     title="Baixar ZIP" aria-label={`Baixar ${nome}`}>
                     <Download size={16} aria-hidden="true" />
                   </a>

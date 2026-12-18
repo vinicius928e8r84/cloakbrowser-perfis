@@ -118,7 +118,7 @@ def imagem_salva(profile_id: UUID, imagem: Imagens, modo: Modo, request: Request
         raise HTTPException(404, "Imagem ainda não cadastrada.")
     with arquivo.open("rb") as fonte:
         extensao = _extensao(fonte.read(16))
-    return FileResponse(arquivo, media_type=TIPOS[extensao], headers={
+    return FileResponse(arquivo, media_type=TIPOS[extensao], filename=f'{imagem}.{extensao}', content_disposition_type='inline', headers={
         "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
     })
 

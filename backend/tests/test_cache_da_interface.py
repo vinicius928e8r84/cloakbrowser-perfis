@@ -9,6 +9,23 @@ app_entry = importlib.util.module_from_spec(especificacao)
 especificacao.loader.exec_module(app_entry)
 
 
+def test_janela_permite_baixar_arquivos(monkeypatch):
+    import sys
+    from unittest.mock import Mock
+
+    webview = Mock(settings={'ALLOW_DOWNLOADS': False})
+    monkeypatch.setitem(sys.modules, 'webview', webview)
+    monkeypatch.setattr(app_entry, '_wait_until_ready', lambda: True)
+    monkeypatch.setattr(app_entry, '_load_window_geometry', lambda: {})
+    webview.create_window.side_effect = SystemExit
+    try:
+        app_entry._run_webview(Mock())
+    except SystemExit:
+        pass
+    webview.create_window.assert_called_once()
+    assert webview.settings['ALLOW_DOWNLOADS'] is True
+
+
 def test_recompilar_mesma_versao_troca_url(tmp_path):
     indice = tmp_path / 'index.html'
     indice.write_text('<script src="antigo.js"></script>')

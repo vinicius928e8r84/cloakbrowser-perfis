@@ -252,7 +252,7 @@ export function ProfileFilesButton({
                   </div>
                   {file.state === "ready" && (
                     <a
-                      href={api.profileFileUrl(profileId, file.id)}
+                      href={api.profileFileUrl(profileId, file.id)} download={file.name}
                       className={tema.botaoIcone + " p-1"}
                       title="Download to this computer"
                     >

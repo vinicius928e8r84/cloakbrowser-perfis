@@ -221,13 +221,23 @@ it("mantém o download direto e abre a prévia quando o Mac não pode abrir o ar
   );
   try {
     render(<ProfileFilesSection profileId="p1" profileName="Perfil" nativePicker />);
-    expect(await screen.findByRole("link", { name: "Baixar Contestação" })).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "Baixar Contestação" })).getAttribute("download")).toBe("Contestação.zip");
+    expect(screen.getByRole("link", { name: "Baixar ZIP" }).getAttribute("download")).toBe("Perfil.zip");
     expect(screen.queryByRole("button", { name: "Ações de Contestação" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ações de exemplo.txt" }));
     const menu = screen.getByRole("group", { name: "Ações de exemplo.txt" });
     const opcoes = within(menu).getAllByRole("button");
     expect(opcoes.map((opcao) => opcao.textContent)).toEqual(["Abrir no Mac", "Editar nome", "Baixar", "Excluir"]);
-    fireEvent.click(opcoes[0]);
+    const clique = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe("exemplo.txt");
+      expect(this.getAttribute("href")).toBe(api.profileFileUrl("p1", "a1"));
+    });
+    try {
+      fireEvent.click(opcoes[2]);
+      expect(clique).toHaveBeenCalledOnce();
+    } finally { clique.mockRestore(); }
+    fireEvent.click(screen.getByRole("button", { name: "Ações de exemplo.txt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir no Mac" }));
     expect(await screen.findByText("Conteúdo do anexo")).toBeTruthy();
     expect(abrir).toHaveBeenCalledWith("p1", "a1", undefined);
   } finally {
@@ -261,6 +271,7 @@ it("abre subpastas sob demanda e preserva relatórios e a prévia na pasta certa
     const resumo = await screen.findByText("Resumo");
     expect(entradas).toHaveBeenCalledWith("p1", "a1", "");
     const relatorio = screen.getByRole("link", { name: "Baixar relatório Notas" });
+    expect(relatorio.hasAttribute("download")).toBe(true);
     expect(relatorio.getAttribute("href")).toBe(api.profileReportUrl("p1", "a1"));
     fireEvent.click(resumo);
     fireEvent.click(await screen.findByRole("button", { name: "Ações de texto.txt" }));

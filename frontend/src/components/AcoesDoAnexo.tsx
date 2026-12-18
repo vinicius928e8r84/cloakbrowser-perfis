@@ -68,7 +68,14 @@ export function AcoesDoAnexo({ profileId, fileId, path, name, pasta, nativePicke
 }) {
   const [previa, setPrevia] = useState(false);
   const [abrindo, setAbrindo] = useState(false);
-  const download = path === undefined ? api.profileFileUrl(profileId, fileId) : api.attachmentEntryUrl(profileId, fileId, path);
+  function baixar() {
+    const link = document.createElement("a");
+    link.href = path === undefined ? api.profileFileUrl(profileId, fileId) : api.attachmentEntryUrl(profileId, fileId, path);
+    link.download = pasta && !/\.zip$/i.test(name) ? `${name}.zip` : name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
 
   async function abrir() {
     setAbrindo(true);
@@ -87,7 +94,7 @@ export function AcoesDoAnexo({ profileId, fileId, path, name, pasta, nativePicke
       <MenuDeAcoes rotulo={`Ações de ${name}`} desativado={abrindo} itens={[
         ...(!pasta ? [{ title: nativePicker ? "Abrir no Mac" : "Abrir arquivo", icon: Eye, action: abrir }] : []),
         { title: "Editar nome", icon: Pencil, action: onEdit, disabled },
-        { title: pasta ? "Baixar ZIP" : "Baixar", icon: Download, action: () => window.location.assign(download) },
+        { title: pasta ? "Baixar ZIP" : "Baixar", icon: Download, action: baixar },
         { title: "Excluir", icon: Trash2, action: onTrash, disabled, perigo: true, separador: true },
       ]} />
       {previa && <PreviaDoAnexo profileId={profileId} fileId={fileId} path={path} name={name} onClose={() => setPrevia(false)} />}

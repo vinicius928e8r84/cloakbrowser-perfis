@@ -1,3 +1,4 @@
+import { Download } from "lucide-react";
 import { BotaoDeCopia } from "./AcoesDoCampo";
 import { useAvisoDeCopia } from "../hooks/useAvisoDeCopia";
 import { useEffect, useRef, useState } from "react";
@@ -105,7 +106,7 @@ export function ImagensDeBranding({ pronta, geradas, profileId, modos, identidad
           const modo = modos?.[imagem] ?? (anterior ? "manual" : "auto");
           const versao = versoes[imagem]?.[modo];
           const pendente = pendentes[imagem];
-          const previa = versao && profileId ? `${urlImagemBranding(profileId, imagem, modo)}?v=${versao}` : modo === "manual" ? anterior : geradas?.[imagem];
+          const previa = versao && profileId ? `${urlImagemBranding(profileId, imagem, modo)}?v=${versao}` : geradas?.[imagem] ?? (modo === "manual" ? anterior : undefined);
           return (
             <div key={imagem} className="min-w-0 space-y-3 rounded-[15px] border border-border bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -137,10 +138,14 @@ export function ImagensDeBranding({ pronta, geradas, profileId, modos, identidad
                     if (arquivo) void atualizar(imagem, "manual", rotulo, arquivo);
                   }} />
               )}
-              {(pronta || modo === "auto") && (
+              {previa && <a href={previa} download aria-label={`Baixar imagem: ${rotulo}`}
+                className="btn-secondary mt-auto inline-flex items-center gap-2 self-end" referrerPolicy="no-referrer">
+                <Download size={16} aria-hidden="true" />Baixar imagem
+              </a>}
+              {!pronta && modo === "auto" && (
                 <button type="button" className="btn-secondary" aria-label={`Gerar ${rotulo}`}
                   disabled={!podeGerar || ocupado !== null} onClick={() => void atualizar(imagem, "auto", rotulo)}>
-                  {ocupado === imagem ? "Gerando…" : "Gerar imagem"}
+                  {ocupado === imagem ? "Gerando…" : previa ? "Gerar outra imagem" : "Gerar imagem"}
                 </button>
               )}
             </div>

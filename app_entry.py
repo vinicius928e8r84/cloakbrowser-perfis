@@ -273,6 +273,7 @@ def _run_webview(server) -> int:
     from backend.runtime import bundle_dir
 
     indice = bundle_dir() / 'frontend' / 'dist' / 'index.html'
+    webview.settings['ALLOW_DOWNLOADS'] = True
     window = webview.create_window(WINDOW_TITLE, _url_da_janela(app_version(), indice), **window_kwargs)
 
     # Track live geometry so we can restore the window next launch. Saved once
