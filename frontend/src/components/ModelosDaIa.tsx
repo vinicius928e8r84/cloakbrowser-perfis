@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { request } from "../lib/api";
+import { PainelSeletorLoja } from "./SeletorLoja";
+import { OpcoesDeModelo, type Modelo } from "./OpcoesDeModelo";
 
 interface Funcao {
   id: string;
   nome: string;
   selecionado: string | null;
   aviso?: string;
-  opcoes: { id: string; nome: string; provedor: string }[];
+  opcoes: Modelo[];
 }
-
-const provedores: Record<string, string> = { openai: "OpenAI", deepseek: "DeepSeek", claude: "Anthropic", venice: "Venice AI" };
 
 export function ModelosDaIa() {
   const [funcoes, setFuncoes] = useState<Funcao[] | null>(null);
@@ -50,18 +50,16 @@ export function ModelosDaIa() {
             <label className="min-w-0 flex-1" htmlFor={"modelo-" + funcao.id}>
               {funcao.nome}
             </label>
-            <select id={`modelo-${funcao.id}`} className="input" value={funcao.selecionado ?? ""}
-              disabled={salvando !== null || funcao.opcoes.length === 0} onChange={(e) => void escolher(funcao, e.target.value)}>
-              {funcao.id !== "aquecimento" && <option value="">{funcao.opcoes.length ? "Escolher modelo" : "Nenhum modelo disponível"}</option>}
-              {Object.entries(provedores).map(([id, nome]) => {
-                const opcoes = funcao.opcoes.filter((opcao) => opcao.provedor === id);
-                return opcoes.length > 0 && (
-                  <optgroup label={nome} key={id}>
-                    {opcoes.map((opcao) => <option value={opcao.id} key={opcao.id}>{opcao.nome}</option>)}
-                  </optgroup>
-                );
-              })}
-            </select>
+            <PainelSeletorLoja campo={funcao.nome} rotuloExterno={`modelo-${funcao.id}`}
+              resumo={funcao.opcoes.find(m => m.id === funcao.selecionado)?.nome ??
+                (funcao.opcoes.length ? "Escolher modelo" : "Nenhum modelo disponível")}
+              bloqueado={salvando !== null || !funcao.opcoes.length} pesquisavel={false}>
+              {(_, __, fechar) => <OpcoesDeModelo modelos={funcao.opcoes} selecionado={funcao.selecionado}
+                permiteLimpar={funcao.id !== "aquecimento"} escolher={id => {
+                  fechar();
+                  if (id !== (funcao.selecionado ?? "")) void escolher(funcao, id);
+                }} />}
+            </PainelSeletorLoja>
           </div>;
         })}
       </div>

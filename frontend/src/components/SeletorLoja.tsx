@@ -14,6 +14,7 @@ export type CoincideBusca = (...valores: string[]) => boolean;
 
 interface PainelProps {
   campo: string;
+  rotuloExterno?: string;
   expandido?: boolean;
   resumo: string;
   bloqueado: boolean;
@@ -23,7 +24,7 @@ interface PainelProps {
   children: (coincide: CoincideBusca, filtrando: boolean, fechar: () => void, busca: string) => ReactNode;
 }
 
-export function PainelSeletorLoja({ expandido, campo, resumo, bloqueado, dica, pesquisavel = true, rolagem = true, children }: PainelProps) {
+export function PainelSeletorLoja({ expandido, campo, rotuloExterno, resumo, bloqueado, dica, pesquisavel = true, rolagem = true, children }: PainelProps) {
   const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const gatilho = useRef<HTMLButtonElement>(null);
@@ -109,8 +110,8 @@ export function PainelSeletorLoja({ expandido, campo, resumo, bloqueado, dica, p
 
   return (
     <div className="relative min-w-0" onKeyDownCapture={navegar}>
-      <span className="label">{campo}</span>
-      <button ref={gatilho} type="button" aria-label={`${campo}: ${resumo}`} aria-expanded={visivel}
+      {!rotuloExterno && <span className="label">{campo}</span>}
+      <button id={rotuloExterno} ref={gatilho} type="button" aria-label={`${campo}: ${resumo}`} aria-expanded={visivel}
         aria-controls={visivel ? painelId : undefined} disabled={bloqueado}
         onClick={() => { if (visivel) fechar(); else setAberto(true); }}
         className="input gatilho-seletor">
