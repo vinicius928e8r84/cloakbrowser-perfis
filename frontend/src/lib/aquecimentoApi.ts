@@ -25,7 +25,7 @@ export interface EstadoDoAquecimento {
 }
 
 export const aquecimentoApi = {
-  ler: (id: string) => request<EstadoDoAquecimento>(`/api/profiles/${id}/aquecimento`),
+  ler: (id: string, signal?: AbortSignal) => request<EstadoDoAquecimento>(`/api/profiles/${id}/aquecimento`, { signal, cache: "no-store" }),
 
   aquecer: (id: string) => request<EstadoDoAquecimento>(`/api/profiles/${id}/aquecer`, { method: "POST" }),
 

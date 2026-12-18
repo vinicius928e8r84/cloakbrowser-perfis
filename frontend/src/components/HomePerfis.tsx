@@ -45,6 +45,7 @@ export interface HomePerfisProps {
   onView: (id: string) => void;
   onToggleRun: (profile: Profile) => Promise<void>;
   onWarmup: (id: string) => Promise<void>;
+  abrirLoteDoPerfil?: (id: string) => void;
   onArchive: (id: string) => Promise<void>;
   onPurged?: () => Promise<void>;
   onRestore: (id: string) => Promise<void>;
@@ -118,7 +119,7 @@ export function HomePerfis(props: HomePerfisProps) {
       await props.onPurged?.();
     } catch { setMessage("Não foi possível salvar os perfis fixados da conta."); }
   } : undefined);
-  const { setGrade, setChecked, active, visible, selectedProfiles, atualizarTag, limpar } = lista;
+  const { setChecked, active, visible, selectedProfiles, atualizarTag, limpar } = lista;
   const perfil = props.editor?.profile;
   const destino = perfil ? {
     grupo: local.membership[perfil.id] ?? "",
@@ -192,7 +193,6 @@ export function HomePerfis(props: HomePerfisProps) {
     props.editor?.onFechar();
     if (props.detalhe) props.fecharDetalhe?.();
     setPastaLixeira(lixeira ? pastaLixeira ?? { grupo: "", subdivisao: null } : null);
-    if (lixeira) setGrade(false);
     setSection(secao);
     setMenuAberto(false);
     setMessage("");
@@ -206,7 +206,6 @@ export function HomePerfis(props: HomePerfisProps) {
       setPasta({ grupo: target, subdivisao: section });
       setGruposAtivos(true);
     }
-    if (target) setGrade(false);
   }
 
   function novoPerfil() {

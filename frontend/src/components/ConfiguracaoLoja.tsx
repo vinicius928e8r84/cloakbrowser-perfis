@@ -2,9 +2,9 @@ import { SeletorComSeta } from "./SeletorComSeta";
 import { useProcessosDoPerfil } from "../hooks/useProcessosDoPerfil";
 import { etapasConfiguracao, etapasMarcadas } from "../lib/processosDoPerfil";
 import { useLojaGerada } from "../lib/useLojaGerada";
+import { PreviaDaLoja } from "./PreviaDaLoja";
 import { Dado, MarcaGerada } from "./DadosGerados";
 import { Segmentado } from "./Segmentado";
-import { ChevronRight } from "lucide-react";
 import { pendenciasLoja, type Pendencia } from "../lib/pendenciasLoja";
 import { useEffect, useId, useState, useRef } from "react";
 import { camposGeraveisBranding, storeInfoFields, userInfoFields, type DadosUsuario, type UserInfo, type EstiloDeLoja, type GeracaoLoja, type ImagemBranding, type StoreGeneration } from "../lib/api";
@@ -17,7 +17,6 @@ import { ProdutosDaLoja } from "./ProdutosDaLoja";
 import { MercadoLoja } from "./MercadoLoja";
 import { CamposInformacoes } from "./CamposInformacoes";
 import { ResultadoDaLoja } from "./ResultadoDaLoja";
-import { VerificacaoDaLoja } from "./VerificacaoDaLoja";
 import { CampoTemaDaLoja } from "./TemaDaLoja";
 import { temaAleatorio, temaPadrao, temasDaCombinacao } from "../lib/temasDaLoja";
 import { AcaoDaLoja } from "./AcaoDaLoja";
@@ -123,8 +122,6 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
   const definir = (campos: Partial<NonNullable<StoreGeneration["store_info"]>>) => onChange({
     ...config, store_info: { ...info, ...campos },
   });
-  const paleta = [marca?.primary_color || "#103776", marca?.accent_color || "#387ef2",
-    marca?.secondary_colors?.[0] || "#aad8fc", marca?.background_color || "#f6f7fa"];
   const usarPadrao = config.store_info?.use_defaults ?? true;
   const usarPerfil = config.use_profile_info ?? true;
   const dadosConta = config.manual_info ?? Object.fromEntries(
@@ -370,30 +367,8 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
       {!fluxoAtual && <p className="text-sm text-slate-400">Combinação reservada para uma etapa futura.</p>}
       {geracao?.etapa === "error" && (!pendencias || !fluxoAtual) && <ResultadoDaLoja result={geracao} />}
         </div>
-        {fluxoAtual && comResumo && <aside className="grid min-w-0 content-start gap-4">
-          <VerificacaoDaLoja info={info} onChange={verification => onChange({
-            ...config,
-            store_info: { ...info, verification, verification_count: verification.verified.count },
-          })} />
-          <section className="bloco-painel">
-            <h3>Prévia da marca</h3>
-            <img className="my-4 h-[120px] w-full rounded-xl" alt="" src="/lojas/paisagem-0.svg" />
-            <strong>{(!info?.random_brand && info?.brand?.trim()) || marca?.generated_brand || geracao?.marca || "Nome a definir"}</strong>
-            <p className="mt-1 text-[13px] text-[#717885]">{(!info?.random_niche && info?.niche) || marca?.generated_niche || geracao?.nicho}</p>
-            <div className="mt-4 flex gap-3" aria-label="Paleta de cores">{paleta.map((cor, i) =>
-              <span key={i} className="size-7 rounded-full border border-border" style={{ backgroundColor: cor }} title={cor} />)}</div>
-          </section>
-          {aba === "Marca" && <section className="bloco-painel">
-            <h3>Conteúdo</h3>
-            <button type="button" className="linha-painel" aria-label="Ver catálogo de produtos" onClick={() => setAba("Produtos")}>
-              <span>Produtos<small>{info?.use_default_products === false ? (info.product_catalog?.length ?? 0) + " no catálogo" : gerada.produtos ? `${gerada.produtos.length} no catálogo` : "Padrão"}</small></span>
-              <ChevronRight size={15} />
-            </button>
-            <button type="button" className="linha-painel" aria-label="Ver canais de contato" onClick={() => setAba("Contato")}>
-              <span>Contato<small>Canais de contato</small></span><ChevronRight size={15} />
-            </button>
-          </section>}
-        </aside>}
+        {fluxoAtual && comResumo && <PreviaDaLoja config={config} onChange={onChange} geracao={geracao}
+          gerada={gerada} marca={marca} conteudo={aba === "Marca"} setAba={setAba} />}
       </div>
       </fieldset>
     </fieldset>

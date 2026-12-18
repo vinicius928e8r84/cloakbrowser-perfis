@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { api, camposGeraveisBranding, imagensDeBranding, request, urlGeracaoLoja,
   type GeracaoLoja, type ImagemBranding, type StoreBranding, type StoreProduct } from "./api";
 
-type Produto = { handle: string; titulo: string; kind: string; variantes: [{ preco: number }] };
+type Produto = { handle: string; titulo: string; descricao?: string[]; kind: string; variantes: [{ preco: number }] };
 export type Post = { titulo: string; legenda: string; hashtags: string[]; imagem: string };
 export type ImagemSocial = { nome: string; id: string };
 type Loja = {
   marca?: StoreBranding;
   imagens?: Partial<Record<ImagemBranding, string>>;
   produtos?: StoreProduct[];
+  vitrine?: { id: string; nome: string; preco: string; capa?: string; descricao: string }[];
+  chaveLocal?: string;
   titulos?: string[];
   posts?: Post[];
   sociais?: ImagemSocial[];
@@ -39,10 +41,16 @@ async function carregar(id: string, nome: string, handles: string, signal: Abort
       const base = chave === "hero-desktop" ? "hero" : chave;
       imagens[chave] = url("Marca", new RegExp(`^${base}\\.(png|jpe?g|webp)$`, "i"));
     }
+    const capas = arquivos.filter(a => a.pastas[0] === pasta && a.pastas[1] === "Produtos" && a.pastas[2] === "Imagens" && a.nome === "capa.png");
+    const vitrine = catalogo?.produtos.map((p, i) => {
+      const capa = capas.find(a => a.pastas[3]?.startsWith(`${String(i + 1).padStart(2, "0")} - `));
+      return { id: p.handle, nome: p.titulo, preco: String(p.variantes[0].preco),
+        descricao: p.descricao?.join("\n\n") ?? "", capa: capa && urlGeracaoLoja(id, `/arquivos/${encodeURIComponent(capa.id)}`) };
+    });
     const produtos = catalogo?.produtos.map(p => ({ id: p.handle, name: p.titulo, quantity: 1,
       kind: p.kind === "guia" ? "guide" : p.kind, price: String(p.variantes[0].preco) }));
     const sociais = itens.filter(a => a.pastas[1] === "Redes Sociais" && /^publicacao-\d{2}-[a-f0-9]+\.png$/.test(a.nome));
-    return { marca, posts, sociais, imagens, produtos, aviso: !marca || !posts || !produtos ? "Alguns arquivos da loja não estão disponíveis." : undefined };
+    return { vitrine, chaveLocal: url("Produtos", "produtos.json"), marca, posts, sociais, imagens, produtos, aviso: !marca || !posts || !produtos ? "Alguns arquivos da loja não estão disponíveis." : undefined };
   }
   throw new Error("Pacote não identificado");
 }

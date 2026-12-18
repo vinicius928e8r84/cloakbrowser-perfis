@@ -6,7 +6,9 @@
 
 .pagina-perfis .lista-perfis .tabela-de-perfis tr:not(:has(td[colspan])) {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1.55fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.35fr) var(--largura-acoes, 68px);
+  grid-template-columns: var(--colunas-perfis);
+  grid-template-areas: none;
+  justify-content: space-between;
   align-items: center;
   gap: 8px 16px;
   padding: 6px 16px;
@@ -14,6 +16,8 @@
   min-height: 80px;
   font-size: var(--ui-texto-tabela);
 }
+
+.pagina-perfis .lista-perfis .tabela-de-perfis tr:has(> :only-child:not([colspan])) { justify-content: end; }
 
 .pagina-perfis .lista-perfis .tabela-de-perfis thead tr:not(:has(td[colspan])) {
   min-height: var(--ui-altura-coluna);
@@ -26,6 +30,8 @@
 }
 
 .pagina-perfis .lista-perfis .tabela-de-perfis tr > :is(td, th):not([colspan]) {
+  display: block;
+  grid-area: auto;
   width: auto;
   height: auto;
   min-width: 0;
@@ -49,7 +55,7 @@
   background: var(--ui-fundo);
 }
 
-.pagina-perfis .tabela-de-perfis td:nth-child(2) button.truncate {
+.pagina-perfis .tabela-de-perfis .identidade-perfil button.truncate {
   font-size: 15px;
   line-height: 20px;
 }
@@ -101,34 +107,32 @@
   }
 }
 
-@container tabela-perfis (min-width: 740px) {
-  .lista-perfis .tabela-de-perfis tr > :is(th,td):nth-child(3) { display: block; }
+.pagina-perfis .lista-perfis { overflow-x: auto; }
+.pagina-perfis .lista-perfis .tabela-de-perfis { min-width: min-content; }
+.pagina-perfis .lista-perfis .tabela-de-perfis tr > :last-child:not([colspan]) {
+  position: sticky;
+  right: 0;
+  background: var(--ui-painel);
+  justify-self: end;
 }
-
-@container tabela-perfis (595px < width < 740px) {
-  .pagina-perfis .lista-perfis .tabela-de-perfis tr:not(:has(td[colspan])) {
-    grid-template-columns: 16px minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1.1fr) 68px;
-    column-gap: 12px;
-  }
-  .lista-perfis .tabela-de-perfis tr > :is(th,td):nth-child(3) { display: none; }
-  .lista-perfis .tabela-de-perfis tr > :is(th,td):nth-child(4) { display: block; }
+.pagina-perfis .lista-perfis .tabela-de-perfis thead tr > th:last-child:not([colspan]),
+.pagina-perfis .tabela-de-perfis button.menu-colunas:is(:enabled, :hover, :active, :focus) {
+  background: transparent;
+  box-shadow: none;
 }
-
-@container tabela-perfis (max-width: 595px) {
-  .pagina-perfis .lista-perfis .tabela-de-perfis tr:not(:has(td[colspan])) {
-    grid-template-columns: 16px minmax(0,1fr) 68px;
-    padding-inline: 12px;
-    gap: 4px 10px;
-  }
-  .lista-perfis .tabela-de-perfis td:nth-child(2) > div { gap: 8px; }
-  .clocap .lista-perfis .tabela-de-perfis td:nth-child(2) button.truncate {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .pagina-perfis .lista-perfis .tabela-de-perfis tr td:nth-child(5) span {
-    font-size: var(--ui-texto-tabela);
-  }
+.ui-menu .opcao-coluna { display: flex; align-items: center; border-radius: var(--ui-raio-icone); }
+.ui-menu .opcao-coluna:is(:hover, [data-movendo]) { background: var(--ui-neutro); }
+.ui-menu .opcao-coluna button { display: flex; align-items: center; min-height: 34px; gap: 11px; }
+.ui-menu .opcao-coluna svg { color: var(--ui-auxiliar); }
+.ui-menu .opcao-coluna button:first-child {
+  width: 32px;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
+.ui-menu .opcao-coluna[data-movendo] button:first-child { cursor: grabbing; }
+.ui-menu .opcao-coluna button[role=checkbox] { flex: 1; padding-left: 3px; }
 
 .ui-documentos .documentos {
   margin-top: var(--ui-espaco-secao);

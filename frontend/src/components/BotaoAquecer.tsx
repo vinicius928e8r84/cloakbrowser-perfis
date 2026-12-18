@@ -119,6 +119,7 @@ export function BotaoAquecer({ profileId, rodando, naBarra = false, erro, onErro
       {pararAgente}
       <div className={naBarra ? "contents" : "corpo-modal campos-modal"}>
         {marcaNaTela}
+        {!naBarra && estado?.ultimo?.contou === false && <p role="status">{estado.ultimo.mensagem}</p>}
         <CronogramaDoPerfil
           profileId={profileId}
           valor={estado?.cronograma ?? null}

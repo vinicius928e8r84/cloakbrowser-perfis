@@ -30,7 +30,6 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
   const [aba, setAba] = useState<"todos" | "abertos" | "fechados">("todos");
   const [ordem, setOrdem] = useState(0);
   const [pagina, setPagina] = useState(1);
-  const [grade, setGrade] = useState(false);
   const [query, setQuery] = useState("");
   const [escolhidas, setEscolhidas] = useState<string[]>([]);
   const [batch, setBatch] = useState(false);
@@ -54,7 +53,7 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
   const porAba = visible.filter(p => aba === "todos" || (aba === "abertos") === (p.status === "running" || exemploDeAbertura(p) === "Perfil aberto"));
   if (ordem) porAba.sort((a, b) => ordem * a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
   if (!trash) porAba.sort((a, b) => Number(fixados.includes(b.id)) - Number(fixados.includes(a.id)));
-  const porPagina = grade ? 6 : 7;
+  const porPagina = 7;
   const totalDePaginas = Math.max(1, Math.ceil(porAba.length / porPagina));
   const paginaAtual = Math.min(pagina, totalDePaginas);
   const paginaVisivel = porAba.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
@@ -64,11 +63,11 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
 
   useEffect(() => {
     setPagina(1);
-  }, [query, escolhidas, aba, group, subdivision, trash, ordem, grade]);
+  }, [query, escolhidas, aba, group, subdivision, trash, ordem]);
   useEffect(() => {
     setChecked([]);
     setBatch(false);
-  }, [paginaAtual, query, escolhidas, aba, group, subdivision, trash, ordem, grade]);
+  }, [paginaAtual, query, escolhidas, aba, group, subdivision, trash, ordem]);
   useEffect(() => {
     if (selectedProfiles.length !== checked.length) setChecked(selectedProfiles.map(p => p.id));
     if (!selectedProfiles.length) setBatch(false);
@@ -107,7 +106,7 @@ export function useListaDePerfis(profiles: Profile[], local: LocalGroups, group:
     setBatch(false);
   }
   return {
-    fixados, alternarFixado, ordem, setOrdem, aba, setAba, setPagina, grade, setGrade, query, setQuery, filtrosDeTag, alternarTag, atualizarTag,
+    fixados, alternarFixado, ordem, setOrdem, aba, setAba, setPagina, query, setQuery, filtrosDeTag, alternarTag, atualizarTag,
     batch, setBatch, checked, setChecked, active, archived, tags, search, visible, porAba, porPagina,
     totalDePaginas, paginaAtual, paginaVisivel, visibleIds, selectedProfiles, allChecked, limpar,
   };
