@@ -24,6 +24,7 @@ from . import (
     loja_controle,
     loja_vitrine,
     loja_arquivos,
+    loja_atualizacao,
     loja_publicacao,
     loja_publicar_politicas,
     modelos_da_ia,
@@ -73,11 +74,14 @@ def _estado(raiz: Path) -> dict:
 
 
 def _versao(estado: dict) -> str:
-    return sha256(f"{estado.get('referencia')}:{estado.get('destino')}".encode()).hexdigest()
+    base = f"{estado.get('referencia')}:{estado.get('destino')}"
+    if estado.get('revisao'):
+        base += ':' + estado['revisao']
+    return sha256(base.encode()).hexdigest()
 
 
 def _publico(raiz: Path, estado: dict) -> dict:
-    atual = {k: v for k, v in estado.items() if k not in {"referencia", "destino", "ciclo"}}
+    atual = {k: v for k, v in estado.items() if k not in {"referencia", "destino", "ciclo", "revisao", "estrutura", "contatos"}}
     referencia = estado.get("referencia")
     if referencia:
         atual['versao'] = _versao(estado)
@@ -184,7 +188,7 @@ def _situacao(estado: dict, dados: InformacoesUsuario, loja: StoreInfo, referenc
     app = _aplicativo(dados)
     destino = dominio_app(app.domain) if app and app.domain else None
     return {
-        "desatualizada": estado.get("referencia") != referencia or (destino is not None and estado.get('destino') != destino),
+        "desatualizada": estado.get('revisao', estado.get('referencia')) != referencia or (destino is not None and estado.get('destino') != destino),
         "estilo_cadastrado": estilos_de_loja.cadastrado(
             configuracao.platform, configuracao.category, configuracao.format, loja,
         ),
@@ -301,6 +305,8 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, c
                         f"A moeda da Shopify é {conta['currencyCode']}, mas o catálogo usa {regional['currency']}. "
                         "Ajuste a moeda antes de enviar os rascunhos."
                     )
+                if publicar and estado.get('shopify') not in ('rascunhos', 'pronto'):
+                    raise info.ErroLoja('Confira os produtos originais antes de publicar. Nenhum rascunho foi criado.')
                 if estado.get('shopify') not in ('rascunhos', 'pronto'):
                     for n, p in enumerate(catalogo['produtos'], 1):
                         etapa(f"Preparando rascunho {n} de {len(catalogo['produtos'])}", 'produtos')
@@ -308,7 +314,7 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, c
                         shop.produto(p, catalogo['marca'], capa)
                 etapa('Conferindo e enviando a prévia do tema', 'tema', shopify='rascunhos')
                 nome_tema = f"{catalogo['marca'][:35]} · {referencia[:8]}"
-                tema_id = shop.tema(nome_tema, tema)
+                tema_id = shop.tema(nome_tema, tema, somente_existente=bool(publicar))
                 estado.update(shopify='pronto', tema_url=f"{shop.host}/admin/themes/{tema_id.rsplit('/', 1)[-1]}/editor")
                 if publicar:
                     etapa('Verificando políticas da loja', 'politicas')
@@ -467,6 +473,49 @@ def controlar(profile_id: UUID, request: Request, acao: str, versao: str):
         return _publico(raiz, _estado(raiz))
 
 
+def _atualizar(raiz, estado, dados, app, versao):
+    perfil = raiz.name
+    if (not estado.get('referencia') or estado['etapa'] not in ('ready', 'error') or versao != _versao(estado)
+            or estado.get('shopify') not in ('pronto', 'publicado') or not app):
+        raise HTTPException(409, 'Não encontrei a versão original pronta. Reabra a loja. Nada foi criado.')
+    try:
+        if dominio_app(app.domain) != estado.get('destino'):
+            raise HTTPException(409, 'A conta Shopify mudou. Reconecte a loja original.')
+        loja, pedidos, empresa, arquivos, revisao = _impressao(dados, raiz)
+        pasta = pasta_geracao(raiz, estado['referencia'])
+        with _TRAVA:
+            if perfil in _ATIVOS or _estado(raiz) != estado:
+                raise HTTPException(409, 'A loja mudou. Reabra o perfil.')
+            _ATIVOS[perfil] = Event()
+        try:
+            if revisao != estado.get('revisao', estado['referencia']):
+                loja_atualizacao.aplicar(pasta, estado, loja, pedidos, arquivos, empresa)
+                estado.update(revisao=revisao, estrutura=loja_atualizacao.estrutura(loja, arquivos),
+                              contatos=loja_atualizacao.assinatura(empresa), etapa='ready', publicando=False,
+                              fase='Pacote atualizado sem recriar a loja')
+                estado.pop('erro', None)
+                if estado['shopify'] == 'publicado':
+                    estado['shopify'] = 'pronto'
+                info.gravar_json(raiz / 'estado.json', estado)
+            return _publico(raiz, estado)
+        finally:
+            with _TRAVA:
+                _ATIVOS.pop(perfil, None)
+    except info.ErroLoja as erro:
+        raise HTTPException(409, str(erro)) from None
+    except (OSError, ValueError, KeyError):
+        raise HTTPException(409, 'Não consegui atualizar o pacote original. Nenhuma loja foi criada.') from None
+
+
+@router.post('/atualizar')
+def atualizar_loja(profile_id: UUID, request: Request, versao: str):
+    perfil = str(profile_id)
+    dados = carregar(perfil, request)
+    _editavel(perfil)
+    raiz = _raiz(perfil)
+    return _atualizar(raiz, _estado(raiz), dados, _aplicativo(dados), versao)
+
+
 @router.post("", status_code=202)
 def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, publicar: str | None = None, retomar: str | None = None):
     perfil = str(profile_id)
@@ -497,7 +546,13 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, public
         except info.ErroLoja as erro:
             raise HTTPException(400, str(erro)) from None
         destino = dominio_app(app.domain)
-        mesma = anterior.get('referencia') == referencia and anterior.get('destino') == destino
+        mesma = anterior.get('revisao', anterior.get('referencia')) == referencia and anterior.get('destino') == destino
+        if anterior.get('referencia') and not mesma:
+            raise HTTPException(409, 'Já existe uma geração deste perfil. Use Atualizar loja, sem criar outra.')
+        if mesma:
+            referencia = anterior['referencia']
+            if (anterior.get('shopify') or anterior.get('revisao')) and not _publico(raiz, anterior)['pacote']:
+                raise HTTPException(409, 'Pacote original indisponível. Nenhuma loja foi criada.')
         if anterior != inicial:
             raise HTTPException(409, 'A geração mudou. Atualize a loja.')
         if retomar is not None and (publicar is not None or anterior['etapa'] != 'paused' or not mesma or retomar != _versao(anterior)):
@@ -509,7 +564,7 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, public
         if mesma and (anterior.get('shopify') == 'publicado' or (
                 publicar is None and anterior['etapa'] == 'ready' and anterior.get('shopify') == 'pronto')):
             resposta = _publico(raiz, anterior)
-            resposta.update(_situacao(anterior, dados, loja, referencia))
+            resposta.update(_situacao(anterior, dados, loja, anterior.get('revisao', referencia)))
             return resposta
         copys = redacao = configuracao_imagem = None
         if not pacote:
@@ -537,6 +592,8 @@ def iniciar(profile_id: UUID, request: Request, tarefas: BackgroundTasks, public
         if anterior.get('ciclo'):
             estado['ciclo'] = anterior['ciclo']
         estado.pop('erro', None)
+        estado.setdefault('estrutura', loja_atualizacao.estrutura(loja, arquivos))
+        estado.setdefault('contatos', loja_atualizacao.assinatura(empresa))
         estado.update(referencia=referencia, destino=destino, etapa='running', fase='Na fila', publicando=bool(publicar))
         fila = ['tema'] if pacote else ['marca', 'imagens', 'produtos', 'politicas', 'tema']
         if publicar:

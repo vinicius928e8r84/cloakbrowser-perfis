@@ -83,7 +83,7 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
     }).catch(() => {});
     return () => controle.abort();
   }, []);
-  useEffect(() => { setOriginal(assinatura(valor ?? padrao)); setCadastradoAgora(false); }, [profileId, geracao?.etapa]);
+  useEffect(() => { setOriginal(assinatura(valor ?? padrao)); setCadastradoAgora(false); }, [profileId, geracao?.etapa, geracao?.versao]);
   const config = valor ?? padrao;
   const comResumo = aba === "Conta" || aba === "Marca";
   const info = config.store_info;
@@ -163,17 +163,7 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
         ...novo.store_info?.marketing_channels, delivery_hours: "1",
       } } };
     }
-    if (!pronta || !gerada.marca || !fluxoAtual) return onGerar(novo);
-    const dados = { ...novo.store_info };
-    if ((dados.random_brand ?? !dados.brand?.trim()) && gerada.marca.generated_brand) {
-      dados.brand = gerada.marca.generated_brand;
-      dados.random_brand = false;
-    }
-    if ((dados.random_niche ?? !dados.niche?.trim()) && gerada.marca.generated_niche) {
-      dados.niche = gerada.marca.generated_niche;
-      dados.random_niche = false;
-    }
-    onGerar({ ...novo, store_info: dados });
+    onGerar(novo);
   }
 
   function aoCadastrarEstilo(estilo: EstiloDeLoja) {

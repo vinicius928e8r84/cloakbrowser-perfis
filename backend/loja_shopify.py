@@ -176,7 +176,7 @@ class LojaShopify:
                 return estado["id"]
         raise ErroLoja("A Shopify ainda está processando o tema. Tente novamente para confirmar a prévia.")
 
-    def tema(self, nome: str, arquivo: Path) -> str:
+    def tema(self, nome: str, arquivo: Path, *, somente_existente=False) -> str:
         cursor = None
         while True:
             temas = self.consulta(
@@ -190,6 +190,8 @@ class LojaShopify:
             if not temas["pageInfo"]["hasNextPage"]:
                 break
             cursor = temas["pageInfo"]["endCursor"]
+        if somente_existente:
+            raise ErroLoja('Tema original não encontrado na Shopify. Nenhum tema novo foi criado.')
         source = self.enviar(arquivo, "FILE", "application/zip")
         resposta = self.consulta(
             """mutation($source:URL!,$name:String!){themeCreate(source:$source,name:$name,role:UNPUBLISHED){

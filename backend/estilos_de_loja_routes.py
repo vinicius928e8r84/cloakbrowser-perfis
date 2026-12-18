@@ -35,7 +35,7 @@ def cadastrar_estilo(profile_id: UUID, pedido: PedidoDeEstilo, request: Request)
         loja, _, _, _, referencia = geracao._impressao(dados, raiz)
     except info.ErroLoja as erro:
         raise HTTPException(409, str(erro)) from None
-    if referencia != estado.get("referencia"):
+    if referencia != estado.get('revisao', estado.get('referencia')):
         raise HTTPException(409, "Atualize a loja antes de cadastrar o estilo dela.")
     configuracao = dados.store_generation
     try:

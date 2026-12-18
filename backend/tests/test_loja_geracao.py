@@ -274,6 +274,23 @@ class GeracaoDeLojaTest(TestCase):
             self.assertEqual(cliente.get(rota + '/pacote').status_code, 200)
             self.assertEqual(cliente.get(rota + '/arquivos/desconhecido').status_code, 404)
             self.assertEqual(cliente.post(rota + '?publicar=antiga').status_code, 409)
+            dados.store_generation.store_info.marketing_channels = rotas.StoreInfo(marketing_channels={'delivery_hours': '24'}).marketing_channels
+            with patch.dict('os.environ', {'CLOAKBROWSER_LOJA_SKILL': str(skill)}):
+                self.assertEqual(cliente.post(rota).status_code, 409)
+                self.assertEqual(cliente.post(rota + '/atualizar?versao=antiga').status_code, 409)
+                antes = estado
+                resposta = cliente.post(rota + '/atualizar?versao=' + estado['versao'])
+                self.assertEqual(resposta.status_code, 200, resposta.text)
+                estado = cliente.get(rota).json()
+                self.assertEqual(estado['etapa'], 'ready', estado)
+                self.assertEqual(rotas._estado(raiz)['referencia'], referencia)
+                self.assertEqual(estado['produtos'], antes['produtos'])
+                self.assertEqual(estado['tema_url'], antes['tema_url'])
+                self.assertNotEqual(estado['versao'], antes['versao'])
+                self.assertFalse(estado['desatualizada'])
+                self.assertEqual(loja_shopify.return_value.tema.call_count, 1)
+                self.assertEqual(imagens.call_count, 17)
+                self.assertEqual(cliente.post(rota + '?publicar=' + antes['versao']).status_code, 409)
             loja_shopify.return_value.tema.side_effect = info.ErroLoja('Envio recusado (HTTP 403).')
             publicar = rota + '?publicar=' + estado['versao']
             self.assertEqual(cliente.post(publicar).status_code, 202)

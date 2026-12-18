@@ -82,12 +82,14 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
   const iniciarGeracao = async (id: string) => {
     consultaGeracao.current?.abort();
     try {
-      setGeracao(await api.gerarLoja(id));
+      const atualizar = geracao?.etapa === "ready" || (geracao?.etapa === "error" && geracao.pacote && geracao.shopify === "pronto");
+      if (atualizar && !geracao?.versao) throw new Error("Reabra o perfil para identificar a loja original.");
+      setGeracao(atualizar && geracao?.versao ? await api.atualizarLoja(id, geracao.versao) : await api.gerarLoja(id));
       geracaoPendente.current = false;
       return true;
     } catch (erro) {
+      geracaoPendente.current = false;
       if (erro instanceof ApiError && erro.reason === "token_loja_online") {
-        geracaoPendente.current = false;
         setAvisoToken(erro.message);
       } else {
         setUserInfoError(erro instanceof Error ? erro.message : "Não consegui iniciar a geração da loja.");

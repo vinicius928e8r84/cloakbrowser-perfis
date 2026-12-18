@@ -266,6 +266,7 @@ export const api = {
     request<PreparacaoShopify>(urlGeracaoLoja(id) + "/conta-shopify", { method: "POST" }),
   arquivosDaLoja: (id: string, signal: AbortSignal) => request<{ id: string; pastas: string[]; nome: string }[]>(
     urlGeracaoLoja(id, "/arquivos"), { signal, cache: "no-store" }),
+  atualizarLoja: (id: string, versao: string) => request<GeracaoLoja>(urlGeracaoLoja(id, `/atualizar?versao=${encodeURIComponent(versao)}`), { method: "POST" }),
   gerarLoja: (id: string) => request<GeracaoLoja>(urlGeracaoLoja(id), { method: "POST" }),
   listarImagensBranding: (id: string, signal?: AbortSignal) =>
     request<VersoesImagemBranding>(`/api/profiles/${encodeURIComponent(id)}/branding-images`, { signal, cache: "no-store" }),

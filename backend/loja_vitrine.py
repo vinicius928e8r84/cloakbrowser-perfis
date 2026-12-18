@@ -290,7 +290,7 @@ def materiais(pasta: Path, plano: Plano, itens: list[dict], regional: dict) -> N
     ).encode())
 
 
-def politicas(pasta: Path, regional: dict, empresa: dict, plano: Plano, itens: list[dict], chave: str, modelo: str) -> None:
+def politicas(pasta: Path, regional: dict, empresa: dict, plano: Plano, itens: list[dict], chave: str, modelo: str, *, textos=None) -> None:
     loja = pasta / "LOJA"
     saida = loja / "POLITICAS"
     script = ferramenta("gerar_politicas.py")
@@ -304,7 +304,8 @@ def politicas(pasta: Path, regional: dict, empresa: dict, plano: Plano, itens: l
         raise ErroLoja("Instale o Python 3 para executar o gerador de políticas da skill.")
     if (saida / 'REVISAR.txt').is_file():
         return
-    textos = loja_politicas.redigir(plano, itens, regional, chave, modelo)
+    if textos is None:
+        textos = loja_politicas.redigir(plano, itens, regional, chave, modelo)
     for codigo in mercados or ["US"]:
         with TemporaryDirectory() as temp:
             dados = Path(temp) / "dados.json"

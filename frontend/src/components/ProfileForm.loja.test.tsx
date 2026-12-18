@@ -182,6 +182,30 @@ it("abre Shopify em Processos ao escolher a configuração manual sem gerar a lo
   }
 });
 
+it("atualiza o prazo pela versão existente sem iniciar outra geração", async () => {
+  const pronta = { etapa: "ready", versao: "original", pacote: true, shopify: "pronto" } as const;
+  const ler = vi.spyOn(api, "getUserInfo").mockResolvedValue({
+    store_generation: { enabled: true, platform: "shopify", category: "info", format: "checkout" },
+    logins: { shopify: { apps: { online_store: { domain: "teste.myshopify.com", access_token: "ficticio" } } } },
+  });
+  const salvar = vi.spyOn(api, "saveUserInfo").mockResolvedValue({ ok: true });
+  const status = vi.spyOn(api, "statusGeracaoLoja").mockResolvedValue(pronta);
+  const gerar = vi.spyOn(api, "gerarLoja");
+  const atualizar = vi.spyOn(api, "atualizarLoja").mockResolvedValue({ ...pronta, versao: "atualizada" });
+  try {
+    render(<ProfileForm profile={profile("stopped")} hostOs="macos" viewerMode="vnc" abrirLoja onSave={vi.fn()} onCancel={vi.fn()} />);
+    await screen.findByRole("button", { name: "Cadastrar estilo de loja" });
+    fireEvent.click(screen.getByRole("button", { name: "Contato" }));
+    fireEvent.change(screen.getByLabelText("Prazo de entrega digital (horas)"), { target: { value: "24" } });
+    fireEvent.click(screen.getByRole("button", { name: "Atualizar loja" }));
+    await waitFor(() => expect(atualizar).toHaveBeenCalledWith("p1", "original"));
+    expect(gerar).not.toHaveBeenCalled();
+    expect(salvar).toHaveBeenCalledBefore(atualizar);
+  } finally {
+    for (const mock of [ler, salvar, status, gerar, atualizar]) mock.mockRestore();
+  }
+});
+
 it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados do perfil", async () => {
   const atual = { first_name: "Nome do perfil", address: "Endereço do perfil", number: "+12025550100", drive_link: "https://example.com",
     logins: { shopify: { apps: { online_store: { domain: "loja-teste.myshopify.com", access_token: "token-ficticio" } } } } };
