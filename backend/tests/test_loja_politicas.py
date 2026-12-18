@@ -38,7 +38,13 @@ def publicar(tmp_path, monkeypatch):
             (pasta / f'{tipo}.html').write_text(f'<p>{codigo} {tipo}</p>')
     monkeypatch.setattr(pol, 'validar', Mock())
     shop = Mock()
-    shop.consulta.side_effect = lambda q, campo, dados: {'shopPolicy': {'type': dados['input']['type']}}
+    salvas = []
+    def consultar(q, campo, dados=None):
+        if campo == 'shop':
+            return {'shopPolicies': list(salvas)}
+        salvas.append(dados['input'])
+        return {'shopPolicy': {'type': dados['input']['type']}}
+    shop.consulta.side_effect = consultar
 
     def executar(mercado):
         pol.publicar(shop, tmp_path, {'market': mercado, 'currency': 'USD'}, empresa, {'marca': 'Acme'}, Mock())
@@ -51,10 +57,12 @@ def test_envia_quatro_politicas_sem_tocar_na_privacidade(publicar, mercado, codi
     if mercado == 'US':
         (tmp_path / 'LOJA/POLITICAS/US/SHOPIFY/PRIVACY_POLICY.html').write_text('{{arquivo antigo}}')
     executar(mercado)
-    assert shop.consulta.call_count == 4
+    assert shop.consulta.call_count == 12
+    gravacoes = [c for c in shop.consulta.call_args_list if c.args[1] == 'shopPolicyUpdate']
+    assert len(gravacoes) == 4
     assert set(pol.validar.call_args.args[0]) == {'SHIPPING_POLICY', 'REFUND_POLICY', 'TERMS_OF_SERVICE', 'CONTACT_INFORMATION'}
     assert pol.validar.call_args.args[1]['privacy_automatica'] is True
-    for chamada, tipo in zip(shop.consulta.call_args_list, pol.TIPOS):
+    for chamada, tipo in zip(gravacoes, pol.TIPOS):
         assert chamada.args[1:] == ('shopPolicyUpdate', {'input': {'type': tipo, 'body': f'<p>{codigo} {tipo}</p>'}})
     assert pol.validar.call_args.args[1]['contact_email'] == 'help@acme.com'
 
@@ -84,6 +92,17 @@ def test_exige_confirmacao_da_shopify(publicar):
     with pytest.raises(ErroLoja, match='não confirmou'):
         executar('US')
     shop.consulta.assert_called_once()
+
+
+def test_politica_nao_repete_gravacao_e_preserva_edicao_manual(publicar):
+    executar, shop = publicar
+    executar('US')
+    shop.reset_mock()
+    executar('US')
+    assert all(c.args[1] == 'shop' for c in shop.consulta.call_args_list)
+    with pytest.raises(ErroLoja, match='outra política'):
+        executar('GB')
+    assert all(c.args[1] == 'shop' for c in shop.consulta.call_args_list)
 
 
 def test_permissao_extra_so_para_publicar():

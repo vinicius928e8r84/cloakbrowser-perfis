@@ -85,8 +85,22 @@ def publicar(shop, pasta, regional, empresa, catalogo, progresso):
     if len(paginas['CONTACT_INFORMATION']) > 1200:
         raise ErroLoja('O bloco de contato ultrapassa 1.200 caracteres. Revise os dados comerciais.')
     validar(paginas, dados, catalogo, codigo)
+    def consultar(tipo):
+        loja = shop.consulta('{shop{shopPolicies{type body}}}', 'shop')
+        if not loja or not isinstance(loja.get('shopPolicies'), list):
+            raise ErroLoja('A Shopify não confirmou as políticas da loja.')
+        textos = [p.get('body') for p in loja['shopPolicies'] if p['type'] == tipo]
+        if len(textos) > 1 or (textos and not isinstance(textos[0], str)):
+            raise ErroLoja(f'Confira a política de {TIPOS[tipo]} antes de continuar.')
+        return textos[0].strip() if textos else ''
+
     for tipo, texto in paginas.items():
         progresso(f'Publicando política de {TIPOS[tipo]}')
+        anterior = consultar(tipo)
+        if anterior == texto:
+            continue
+        if anterior:
+            raise ErroLoja(f'Já existe outra política de {TIPOS[tipo]}. Confira antes de substituir.')
         resposta = shop.consulta(MUTACAO, 'shopPolicyUpdate', {'input': {'type': tipo, 'body': texto}})
-        if not resposta or (resposta.get('shopPolicy') or {}).get('type') != tipo:
+        if not resposta or (resposta.get('shopPolicy') or {}).get('type') != tipo or consultar(tipo) != texto:
             raise ErroLoja(f'A Shopify não confirmou a política de {TIPOS[tipo]}.')

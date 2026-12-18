@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import subprocess
@@ -8,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 
 from backend import execucoes_agente as diario, sessao_agente as api
 from backend.controle_agente import Controle
@@ -77,6 +79,31 @@ def test_retomada_exige_conferencia_e_separa_tentativas(app_client):
     assert c.put(rota, json=dados).json()['progresso'] == 100
     assert c.put(rota, json={**dados, 'revisao': 7}).status_code == 409
     assert c.get(rota).json()['confirmadas'] == ['moeda', 'idioma']
+
+
+@pytest.mark.asyncio
+async def test_limite_conta_aberturas_e_libera_cancelamentos(monkeypatch):
+    iniciou = asyncio.Event()
+    async def abrir(perfil, agente):
+        iniciou.set()
+        await asyncio.Event().wait()
+
+    mgr = SimpleNamespace(runtime=SimpleNamespace(is_native=True), launch=abrir,
+                          running={'a': SimpleNamespace(agente_interno=True)})
+    monkeypatch.setattr(api, 'browser_mgr', mgr)
+    tarefa = asyncio.create_task(api.abrir({'id': 'b'}))
+    await asyncio.wait_for(iniciou.wait(), 2)
+    try:
+        with pytest.raises(HTTPException) as erro:
+            await asyncio.wait_for(api.abrir({'id': 'c'}), 2)
+        assert erro.value.status_code == 429
+    finally:
+        tarefa.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await tarefa
+    mgr.launch = AsyncMock(return_value='aberto')
+    assert await api.abrir({'id': 'c'}) == 'aberto'
+    mgr.launch.assert_awaited_once_with({'id': 'c'}, agente=True)
 
 
 def test_so_uma_transicao_concorrente_por_revisao(tmp_db):

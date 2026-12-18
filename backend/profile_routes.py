@@ -434,8 +434,10 @@ async def launch_profile(profile_id: str, request: Request, origem: Literal["pai
                     running = await browser_mgr.launch(profile, agente=False, manual=True)
                 finally:
                     browser_mgr._transferindo.discard(profile_id)
+        elif origem == 'api':
+            running = await sessao_agente.abrir(profile)
         else:
-            running = await browser_mgr.launch(profile, agente=origem == 'api')
+            running = await browser_mgr.launch(profile, agente=False)
     except HTTPException:
         raise
     except CloakBrowserLicenseError as exc:

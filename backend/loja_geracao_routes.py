@@ -25,7 +25,7 @@ from . import (
     loja_controle,
     loja_producao,
     loja_publicacao,
-    loja_publicar_politicas,
+    loja_publicar_politicas as loja_publicar_politicas,
     loja_vitrine,
     modelos_da_ia,
     preparacao_shopify,
@@ -315,12 +315,7 @@ def _gerar(raiz, referencia, loja, pedidos, empresa, arquivos, copys, redacao, c
                 tema_id = shop.tema(nome_tema, tema, somente_existente=bool(publicar))
                 estado.update(shopify='pronto', tema_url=f"{shop.host}/admin/themes/{tema_id.rsplit('/', 1)[-1]}/editor")
                 if publicar:
-                    etapa('Verificando políticas da loja', 'politicas')
-                    loja_publicar_politicas.publicar(shop, pasta, regional, empresa, catalogo, lambda msg: etapa(msg, 'politicas'))
-                    etapa('Validando produtos e canal de vendas', 'produtos')
-                    loja_publicacao.publicar_produtos(shop, catalogo, lambda msg: etapa(msg, 'produtos'))
-                    etapa('Ativando tema principal', 'tema')
-                    loja_publicacao.publicar_tema(shop, tema_id)
+                    loja_publicacao.executar(raiz.name, shop, pasta, regional, empresa, catalogo, tema_id, etapa)
                     etapa('Loja publicada', etapa='ready', shopify='publicado')
                 else:
                     etapa('Pacote e rascunhos prontos', etapa='ready')

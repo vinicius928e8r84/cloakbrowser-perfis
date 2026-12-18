@@ -19,12 +19,22 @@ def test_publicacao_retomavel_no_canal_correto():
                  'publishablePublish': {'publishable': {'publishedOnPublication': True}},
                  'theme': {'role': 'UNPUBLISHED'}, 'themePublish': {'theme': {'role': 'MAIN'}}}
     shop = Mock()
-    shop.consulta.side_effect = lambda query, campo, variaveis=None: respostas[campo]
+    def consultar(query, campo, variaveis=None):
+        if campo == 'productUpdate':
+            produto.update(status='ACTIVE')
+        elif campo == 'publishablePublish':
+            produto.update(publishedOnPublication=True)
+        elif campo == 'themePublish':
+            respostas['theme']['role'] = 'MAIN'
+        return respostas[campo]
+
+    shop.consulta.side_effect = consultar
     publicar_produtos(shop, catalogo, Mock())
-    assert shop.consulta.call_args.args[2] == {'id': '1', 'canal': 'loja'}
+    assert shop.consulta.call_args_list[-2].args[2] == {'id': '1', 'canal': 'loja'}
     publicar_tema(shop, 'tema')
-    assert [c.args[1] for c in shop.consulta.call_args_list][-4:] == [
-        'productUpdate', 'publishablePublish', 'theme', 'themePublish']
+    assert [c.args[1] for c in shop.consulta.call_args_list] == [
+        'publications', 'productByIdentifier', 'productByIdentifier', 'productUpdate', 'productByIdentifier',
+        'publishablePublish', 'productByIdentifier', 'theme', 'themePublish', 'theme']
     produto.update(status='ACTIVE', publishedOnPublication=True)
     respostas['theme']['role'] = 'MAIN'
     shop.reset_mock()

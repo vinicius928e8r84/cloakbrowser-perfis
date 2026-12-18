@@ -11,6 +11,24 @@ from .browser_instance import browser_mgr
 from .verificacao_agente import conferir
 
 router = APIRouter()
+LIMITE_LAB = 2
+_reservas = set()
+
+
+async def abrir(perfil):
+    if not browser_mgr.runtime.is_native:
+        return await browser_mgr.launch(perfil, agente=True)
+    chave = perfil['id']
+    ativos = {k for k, s in browser_mgr.running.items() if getattr(s, 'agente_interno', False) is True}
+    if chave in _reservas or chave in ativos:
+        raise HTTPException(409, 'Perfil já aberto ou em abertura.')
+    if len(ativos | _reservas) >= LIMITE_LAB:
+        raise HTTPException(429, 'Limite de duas sessões do agente. Encerre uma antes de abrir outra.')
+    _reservas.add(chave)
+    try:
+        return await browser_mgr.launch(perfil, agente=True)
+    finally:
+        _reservas.discard(chave)
 
 
 def obter(profile_id, request):
