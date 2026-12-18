@@ -10,7 +10,7 @@
   grid-template-areas: none;
   justify-content: space-between;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px clamp(10px, 1vw, 16px);
   padding: 6px 16px;
   height: auto;
   min-height: 80px;
@@ -56,8 +56,17 @@
 }
 
 .pagina-perfis .tabela-de-perfis .identidade-perfil button.truncate {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pagina-perfis .tabela-de-perfis .identidade-perfil time {
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.pagina-perfis .tabela-de-perfis .conexao-perfil > span {
+  padding: 0;
 }
 
 .pagina-perfis .acionar-perfil svg.lucide-play { width: 17px; height: 17px; }
