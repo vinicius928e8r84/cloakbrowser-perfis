@@ -7,6 +7,7 @@ from pathlib import Path
 
 from scripts.freios import registrar_na_pr, registro_estruturado
 from scripts.freios.registro_da_pr import Pr, conferir, e_da_casa
+from scripts.freios.test_ci_exigido import TESTE_LIDO, corridas_boas
 from scripts.freios.test_registro_da_pr import DONO, FECHA, REPO, revisao
 from scripts.freios.test_registro_estruturado import ARQUIVOS, CONSERTO, HEAD, PRODUTO, SAIDA, comentario, registro
 
@@ -30,6 +31,7 @@ def pr(registros, **mudancas):
     base = {
         "corpo": CORPO, "head": HEAD, "registros": registros, "arquivos": list(ARQUIVOS), "autor": COLABORADOR,
         "repositorio": REPO, "base": SAIDA, "commits": [CONSERTO, HEAD],
+        "corridas": corridas_boas(), "testes_lidos": dict(TESTE_LIDO),
     }
     return Pr(**{**base, **mudancas})
 
@@ -129,12 +131,22 @@ class RegistroDaPrDeColaborador(unittest.TestCase):
 
 
 class ClienteFalso:
-    def __init__(self, autor=COLABORADOR, registros=()):
+    def __init__(self, autor=COLABORADOR, registros=(), quem="sessao-b"):
         self.repositorio = REPO
+        self.quem = quem
         self.autor = autor
         self.registros = list(registros)
         self.escritas = []
         self.lidas = []
+
+    def quem_sou(self):
+        return self.quem
+
+    def corridas_do_commit(self, sha):
+        return corridas_boas(sha)
+
+    def texto_do_arquivo(self, caminho, ref):
+        return "def test_limite():\n    pass\n"
 
     def pedir(self, metodo, caminho, corpo=None):
         if metodo != "GET":
@@ -148,7 +160,10 @@ class ClienteFalso:
     def todas(self, caminho):
         self.lidas.append(caminho)
         if caminho.endswith("/comments"):
-            return [{"body": r, "author_association": "COLLABORATOR", "created_at": "2026"} for r in self.registros]
+            return [
+                {"body": r, "author_association": "COLLABORATOR", "created_at": "2026", "user": {"login": "sessao-b"}}
+                for r in self.registros
+            ]
         if caminho.endswith("/commits"):
             return [{"sha": CONSERTO}, {"sha": HEAD}]
         return [{"filename": a} for a in ARQUIVOS] if caminho.endswith("/files") else []

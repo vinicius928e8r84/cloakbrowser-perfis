@@ -1,16 +1,25 @@
+import base64
 import json
 import shutil
 import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import NamedTuple
 
 QUEM_REGISTRA = ("OWNER", "MEMBER", "COLLABORATOR")
 POR_PAGINA = 100
 
 
 class ErroDoGitHub(Exception):
-    pass
+    def __init__(self, mensagem, codigo=None):
+        super().__init__(mensagem)
+        self.codigo = codigo
+
+
+class Postado(NamedTuple):
+    login: str
+    corpo: str
 
 
 def token_do_gh():
@@ -38,17 +47,44 @@ class Cliente:
         return cabecalhos
 
     def pedir(self, metodo, caminho, corpo=None):
+        return self.pedir_url(metodo, f"{self.base}/repos/{self.repositorio}/{caminho}", corpo)
+
+    def quem_sou(self):
+        return ((self.pedir_url("GET", f"{self.base}/user") or {}).get("login")) or ""
+
+    def pedir_url(self, metodo, url, corpo=None):
         dados = None if corpo is None else json.dumps(corpo).encode("utf-8")
-        url = f"{self.base}/repos/{self.repositorio}/{caminho}"
+        caminho = url.removeprefix(self.base)
         pedido = urllib.request.Request(url, data=dados, method=metodo, headers=self.cabecalhos())
         try:
             with urllib.request.urlopen(pedido, timeout=30) as resposta:
                 texto = resposta.read().decode("utf-8")
         except urllib.error.HTTPError as erro:
-            raise ErroDoGitHub(f"o GitHub respondeu {erro.code} a {caminho}") from erro
+            raise ErroDoGitHub(f"o GitHub respondeu {erro.code} a {caminho}", erro.code) from erro
         except urllib.error.URLError as erro:
             raise ErroDoGitHub(f"não consegui falar com o GitHub em {caminho}: {erro.reason}") from erro
         return json.loads(texto) if texto else None
+
+    def corridas_do_commit(self, sha):
+        corridas = []
+        pagina = 1
+        while True:
+            lote = self.pedir("GET", f"commits/{sha}/check-runs?per_page={POR_PAGINA}&page={pagina}")["check_runs"]
+            corridas.extend(lote)
+            if len(lote) < POR_PAGINA:
+                return corridas
+            pagina += 1
+
+    def texto_do_arquivo(self, caminho, ref):
+        try:
+            dados = self.pedir("GET", f"contents/{urllib.parse.quote(caminho)}?ref={ref}")
+        except ErroDoGitHub as erro:
+            if erro.codigo == 404:
+                return None
+            raise
+        if not isinstance(dados, dict) or dados.get("encoding") != "base64":
+            return None
+        return base64.b64decode(dados.get("content") or "").decode("utf-8", "replace")
 
     def todas(self, caminho):
         itens = []
@@ -61,10 +97,10 @@ class Cliente:
             pagina += 1
 
 
-def corpos_em_ordem(registros):
+def registros_em_ordem(registros):
     aceitos = [r for r in registros if r.get("author_association") in QUEM_REGISTRA]
     aceitos.sort(key=lambda r: r.get("submitted_at") or r.get("created_at") or "")
-    return [r.get("body") or "" for r in aceitos]
+    return [Postado((r.get("user") or {}).get("login") or "", r.get("body") or "") for r in aceitos]
 
 
 def caminhos_dos_arquivos(arquivos):
@@ -87,7 +123,7 @@ def ler_pr(cliente, numero):
     arquivos = cliente.todas(f"pulls/{numero}/files")
     return {
         "corpo": pr.get("body") or "",
-        "registros": corpos_em_ordem(registros),
+        "registros": registros_em_ordem(registros),
         "head": pr["head"]["sha"],
         "arquivos": caminhos_dos_arquivos(arquivos),
         "apagados": caminhos_que_sumiram(arquivos),
