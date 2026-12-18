@@ -58,7 +58,8 @@ describe("Ação da loja gerada", () => {
     fireEvent.click(screen.getByRole("button", { name: "Criando loja" }));
     expect(gerar).toHaveBeenCalledOnce();
 
-    rerender(<Editor geracao={{ ...loja, etapa: "running" }} />);
+    rerender(<Editor geracao={{ ...loja, etapa: "running", fase: "Escrevendo guias e combos" }} />);
+    expect(screen.queryByText(/Escrevendo guias e combos/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Criando loja" })).toBeNull();
     expect(screen.getByRole("button", { name: "Pausar" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Apagar geração" })).toBeEnabled();

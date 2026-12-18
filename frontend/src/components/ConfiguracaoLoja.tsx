@@ -332,7 +332,7 @@ export function ConfiguracaoLoja({ abrirProdutos, onConfigurarManual, profileId,
           })} />
       )}
       {!fluxoAtual && <p className="text-sm text-slate-400">Combinação reservada para uma etapa futura.</p>}
-      {(aba === "Resultado" || geracao?.etapa === "running" || geracao?.etapa === "paused" || geracao?.etapa === "error") &&
+      {(aba === "Resultado" || geracao?.etapa === "error") &&
         (profileId && geracao && geracao.etapa !== "idle"
           ? <ResultadoDaLoja result={geracao} />
           : <p className="texto-vazio">O resultado aparecerá aqui depois da geração da loja.</p>)}

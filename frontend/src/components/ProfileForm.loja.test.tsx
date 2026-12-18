@@ -317,6 +317,9 @@ it("salva a configuração Shopify Info Checkout sem sobrescrever outros dados d
     }));
     expect(iniciar).toHaveBeenCalledExactlyOnceWith("p1");
     expect(gravacao).toHaveBeenCalledBefore(iniciar);
+    expect(await screen.findByText("Em andamento")).toBeVisible();
+    expect(screen.queryByText("Na fila")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Resultado" }));
     expect(await screen.findByText("Na fila")).toBeInTheDocument();
   } finally {
     leitura.mockRestore();
