@@ -1,5 +1,5 @@
 import { CampoData } from "./CampoData";
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { groupsChanged, readGroups } from "../lib/localGroups";
 import { tema } from "../lib/temaClocap";
 import { ApiError } from "../lib/api";
@@ -119,12 +119,12 @@ export function FormularioDeTarefa({
                 <option value="">{gruposPermitidos ? "Selecione um grupo" : "Todos os grupos"}</option>
                 {salvo || perfil ? destino && <option value={destino}>{[grupo, subgrupo].filter(Boolean).join(" / ")}</option>
                   : grupos.groups.filter(nome => !gruposPermitidos || gruposPermitidos.includes(nome)).map(nome => (
-                    <optgroup key={nome} label={nome}>
+                    <Fragment key={nome}>
                       {!grupos.somenteSubgrupos?.includes(nome) && <option value={JSON.stringify([nome, null])}>{nome}</option>}
                       {(grupos.subdivisions[nome] ?? []).map(sub => (
                         <option key={sub} value={JSON.stringify([nome, sub])}>{nome} / {sub}</option>
                       ))}
-                    </optgroup>
+                    </Fragment>
                   ))}
               </select>
             </label>
