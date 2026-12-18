@@ -5,6 +5,7 @@ import { readGroups } from "../lib/localGroups";
 import { tema } from "../lib/temaClocap";
 import { Etiqueta } from "./LinhaDaHome";
 import { UsoDoPerfil } from "./UsoDoPerfil";
+import { ProgressoAgente } from './ProgressoAgente';
 import { ArchivedProfileDetail } from "./ArchivedProfile";
 
 interface Props {
@@ -23,7 +24,8 @@ export function PaginaDaSessao({ perfil, voltar, editar, acoes, children }: Prop
   const travado = Boolean(perfil.trava);
   const aberto = perfil.status === "running";
   const Icon = lixeira ? Archive : travado ? LockKeyhole : Monitor;
-  const estado = lixeira ? "Arquivado" : travado ? "Somente leitura" : aberto ? "Aberto" : "Fechado";
+  const fase = perfil.modo_agente === 'manual' ? 'Controle temporário' : perfil.modo_agente === 'aguardando' ? 'Aguardando você' : 'Sessão do agente';
+  const estado = lixeira ? "Arquivado" : travado ? "Somente leitura" : perfil.agente_interno ? fase : aberto ? "Aberto" : "Fechado";
   const Ampliar = ampliado ? Minimize2 : Maximize2;
   return <div className="pagina-painel sessao-painel">
     <header className="titulo-painel">
@@ -70,13 +72,14 @@ export function PaginaDaSessao({ perfil, voltar, editar, acoes, children }: Prop
         </section>
         {!lixeira && !travado && <section className="bloco-painel">
           <h2>Sessão</h2>
-          <div role="group" aria-label="Visualização" className="segmentos ui-segmentado mt-4">
+          {perfil.agente_interno ? <p className="mt-4">Interagir pausa o agente. Use “Liberar para o agente” para permitir a reconexão. “Abrir perfil” encerra a sessão interna.</p> : <div role="group" aria-label="Visualização" className="segmentos ui-segmentado mt-4">
             <span aria-current={perfil.viewer_mode !== "vnc"}>Neste Mac</span>
             <span aria-current={perfil.viewer_mode === "vnc"}>Remota</span>
-          </div>
-          <div className="linha-painel justify-between">Salvar prévia<span>{perfil.capture_preview ? "Sim" : "Não"}</span></div>
+          </div>}
+          <div className="linha-painel justify-between">Salvar prévia<span>{perfil.agente_interno ? 'Não nesta sessão' : perfil.capture_preview ? 'Sim' : 'Não'}</span></div>
           <div className="linha-painel justify-between">Restaurar sessão<span>{perfil.restore_session ? "Sim" : "Não"}</span></div>
         </section>}
+        {perfil.agente_interno && !travado && !lixeira && <ProgressoAgente id={perfil.id} />}
       </aside>}
     </div>
   </div>;

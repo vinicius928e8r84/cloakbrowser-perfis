@@ -4,7 +4,8 @@ import { useConfirmacao } from "./components/useConfirmacao";
 import { usePaginaAtual } from "./hooks/usePaginaAtual";
 import { useProfiles } from "./hooks/useProfiles";
 import { useSalvarSoOQueMudou } from "./hooks/useSalvarSoOQueMudou";
-import { api, ApiError, type ProfileCreateData, type SystemStatus, type LaunchDenial } from "./lib/api";
+import { SessaoAgente } from './components/SessaoAgente';
+import { api, request, ApiError, type ProfileCreateData, type SystemStatus, type LaunchDenial } from "./lib/api";
 import { ProfileCreateDialogs } from "./components/ProfileCreateDialogs";
 import { ProfileViewer } from "./components/ProfileViewer";
 import { NativeWindowStatus } from "./components/NativeWindowStatus";
@@ -223,7 +224,8 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
   );
 
   const observarSessao = async (id: string) => {
-    if (profiles.find(p => p.id === id)?.viewer_mode === "vnc") {
+    const perfil = profiles.find(p => p.id === id);
+    if (perfil?.agente_interno || perfil?.viewer_mode === "vnc") {
       handleSelect(id);
       return;
     }
@@ -348,12 +350,22 @@ export function AppContent({ authRequired, onLogout }: AppContentProps) {
                   profileId={selected.id}
                   status={selected.status}
                   emAutomacao={selected.em_automacao}
-                  onObserve={() => observarSessao(selected.id)}
+                  onObserve={async () => {
+                    if (!selected.agente_interno) return observarSessao(selected.id);
+                    if (!await confirmar('Abrir no computador?', 'O agente será desconectado e a janela será reaberta. Alterações não salvas podem ser perdidas.', 'Abrir perfil')) return;
+                    try {
+                      await request(`/api/profiles/${selected.id}/launch?origem=assumir`, { method: 'POST' });
+                    } catch (erro) {
+                      setNotice(erro instanceof Error ? erro.message : 'Não foi possível assumir o perfil.');
+                    } finally {
+                      await refresh();
+                    }
+                  }}
                   onLaunch={handleLaunch}
                 />
               )}
             </>}>
-            {selected.viewer_mode === "vnc" ? (
+            {selected.agente_interno ? <SessaoAgente key={selected.id} id={selected.id} /> : selected.viewer_mode === "vnc" ? (
               <ProfileViewer
                 key={selected.id}
                 profileId={selected.id}

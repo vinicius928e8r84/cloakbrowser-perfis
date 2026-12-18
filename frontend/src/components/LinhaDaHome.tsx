@@ -159,7 +159,7 @@ export function LinhaDaHome({ profile, directIp, itemDoLote, checked, onCheck, o
                 {profile.name}
               </button>
             </div>
-            {(exemplo || running) ? <span className="block text-[12px] text-(--ui-auxiliar)">{exemplo ?? (automatico ? "Em automação" : "Perfil aberto")}</span> : <time dateTime={profile.last_opened_at || undefined} title={profile.last_opened_at ? new Date(profile.last_opened_at).toLocaleString("pt-BR") : "Sem abertura registrada"}
+            {(exemplo || running) ? <span className="block text-[12px] text-(--ui-auxiliar)">{exemplo ?? (profile.modo_agente === 'aguardando' ? 'Aguardando você' : profile.modo_agente === 'manual' ? 'Controle temporário' : automatico ? 'Em automação' : 'Perfil aberto')}</span> : <time dateTime={profile.last_opened_at || undefined} title={profile.last_opened_at ? new Date(profile.last_opened_at).toLocaleString("pt-BR") : "Sem abertura registrada"}
               className="block text-[12px] text-[#717885]">
               {profile.last_opened_at ? new Date(profile.last_opened_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "Sem abertura registrada"}
               {locked ? " · Em uso em outro Mac" : ""}

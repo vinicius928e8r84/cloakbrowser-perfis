@@ -68,6 +68,8 @@ export interface Profile {
   tags: { tag: string; color: string | null }[];
   status: "running" | "stopped";
   em_automacao?: boolean;
+  agente_interno?: boolean;
+  modo_agente?: 'agente' | 'manual' | 'aguardando' | 'transferindo' | null;
   runtime_mode: RuntimeMode;
   viewer_mode: ViewerMode;
   vnc_ws_port: number | null;
@@ -214,7 +216,7 @@ export function setOnUnauthorized(cb: (() => void) | null) {
   _onUnauthorized = cb;
 }
 
-async function checkedResponse(
+export async function checkedResponse(
   path: string,
   options?: RequestInit,
 ): Promise<Response> {
