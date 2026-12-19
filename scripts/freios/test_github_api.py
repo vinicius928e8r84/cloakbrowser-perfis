@@ -150,7 +150,7 @@ class LeituraDoGitHub(unittest.TestCase):
         ]
         self.assertEqual(registros_em_ordem(registros), [Postado("b", "antes"), Postado("a", "depois")])
 
-    def test_corpos_em_ordem_de_data(self):
+    def test_registros_em_ordem_de_data(self):
         registros = [
             {"body": "depois", "author_association": "OWNER", "created_at": "2026-02-01"},
             {"body": "antes", "author_association": "MEMBER", "submitted_at": "2026-01-01"},
