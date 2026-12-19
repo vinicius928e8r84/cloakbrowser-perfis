@@ -34,11 +34,13 @@ BASE = {
 
 
 def copiar_os_freios_de_verdade(destino):
-    origem = RAIZ / "scripts" / "freios"
-    for arquivo in origem.rglob("*"):
-        partes = arquivo.relative_to(origem).parts
-        if arquivo.is_file() and "node_modules" not in partes and "__pycache__" not in partes and partes[0] != "app_porta":
-            alvo = destino / "scripts" / "freios" / Path(*partes)
+    for pasta in ("freios", "porteiro"):
+        origem = RAIZ / "scripts" / pasta
+        for arquivo in origem.rglob("*"):
+            partes = arquivo.relative_to(origem).parts
+            if not arquivo.is_file() or "node_modules" in partes or "__pycache__" in partes or partes[0] in ("app_porta", "stryker"):
+                continue
+            alvo = destino / "scripts" / pasta / Path(*partes)
             alvo.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(arquivo, alvo)
 
@@ -153,7 +155,7 @@ class Registro(ComOperacoes):
     def setUp(self):
         super().setUp()
         self.preparar(self.arquivos)
-        self.servidor.prs[3] = pr_de(3, HEAD, body="")
+        self.servidor.prs[3] = pr_de(3, HEAD, body="", user={"login": "vinicius928e8r84"})
 
     def test_roda_o_registro_da_main_com_token_so_de_pull_requests_read(self):
         resultado = self.operacoes.rodar_registro(self.servidor.prs[3])
