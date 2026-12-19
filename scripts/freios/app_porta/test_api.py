@@ -18,7 +18,7 @@ class Token(ComOServidor):
     def test_pede_so_o_que_cada_uso_precisa(self):
         self.cliente.token(PERMISSOES_DO_REGISTRO)
         pedido = self.servidor.chamadas("POST", "/app/installations/")[0]
-        self.assertEqual(pedido[2]["permissions"], {"pull_requests": "read"})
+        self.assertEqual(pedido[2]["permissions"], {"pull_requests": "read", "checks": "read", "contents": "read"})
 
     def test_reaproveita_o_token_ate_perto_de_vencer(self):
         primeiro = self.cliente.token()

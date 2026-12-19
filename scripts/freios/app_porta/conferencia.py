@@ -45,7 +45,7 @@ def conferir_a_instalacao(config, cliente, passo):
 
 def conferir_a_leitura(config, cliente, passo):
     prs = cliente.pedir("GET", "pulls?state=all&per_page=1", permissoes=PERMISSOES_DO_REGISTRO)
-    passo.ok("o token só de pull_requests read lê as PRs")
+    passo.ok("o token de leitura (pull_requests, checks e contents read) lê as PRs")
     if prs:
         cliente.pedir("GET", f"issues/{prs[0]['number']}/comments?per_page=1", permissoes=PERMISSOES_DO_REGISTRO)
         passo.ok("o mesmo token lê os comentários e as revisões (o Registro da PR precisa deles)")
