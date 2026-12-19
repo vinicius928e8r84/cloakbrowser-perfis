@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from scripts.freios import registrar_na_pr
+from scripts.freios.ci_de_teste import ci_verde, corridas_boas, rodadas_de_mentira, texto_de_mentira
 from scripts.freios.registro_da_pr import Pr, conferir
 from scripts.freios.registrar_na_pr import corpo_com_a_prova, ler_argumentos, secao_da_prova
 from scripts.freios.test_registro_da_pr import DONO, FECHA, HEAD, OUTRO, REPO, prova, revisao
@@ -20,6 +21,15 @@ class ClienteFalso:
         self.arquivos = [{"filename": a} for a in arquivos]
         self.head = head
         self.escritas = []
+
+    def corridas_do_commit(self, sha):
+        return corridas_boas(sha)
+
+    def rodadas_da_suite(self, suite):
+        return rodadas_de_mentira(suite)
+
+    def texto_do_arquivo(self, caminho, ref):
+        return texto_de_mentira(caminho, ref)
 
     def pedir(self, metodo, caminho, corpo=None):
         if metodo != "GET":
@@ -121,7 +131,7 @@ class Revisao(unittest.TestCase):
 
 
 def conferir_com(registro):
-    return conferir(Pr(corpo=CORPO, head=HEAD, registros=[registro], autor=DONO, repositorio=REPO))
+    return conferir(Pr(corpo=CORPO, head=HEAD, registros=[registro], autor=DONO, repositorio=REPO, **ci_verde()))
 
 
 class Prova(unittest.TestCase):

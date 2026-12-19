@@ -43,6 +43,10 @@ def copiar_os_freios_de_verdade(destino):
             alvo = destino / "scripts" / pasta / Path(*partes)
             alvo.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(arquivo, alvo)
+    for extra in (".agents/skills/revisar-pr/regras.json", ".github/CODEOWNERS", ".github/workflows/verificacao.yml"):
+        alvo = destino / extra
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(RAIZ / extra, alvo)
 
 
 class ComOperacoes(ComOServidor):
@@ -142,7 +146,7 @@ class Registro(ComOperacoes):
         cls.arquivos = {
             str(p.relative_to(cls.copia.name)): p.read_text(encoding="utf-8")
             for p in Path(cls.copia.name).rglob("*")
-            if p.is_file() and p.suffix in (".py", ".json")
+            if p.is_file() and (p.suffix in (".py", ".json") or p.name in ("CODEOWNERS", "verificacao.yml"))
         }
         cls.arquivos["scripts/freios/app_porta/servico.py"] = "v1\n"
         cls.arquivos["scripts/__init__.py"] = ""
@@ -157,12 +161,12 @@ class Registro(ComOperacoes):
         self.preparar(self.arquivos)
         self.servidor.prs[3] = pr_de(3, HEAD, body="", user={"login": "vinicius928e8r84"})
 
-    def test_roda_o_registro_da_main_com_token_so_de_pull_requests_read(self):
+    def test_roda_o_registro_da_main_com_token_so_de_leitura(self):
         resultado = self.operacoes.rodar_registro(self.servidor.prs[3])
         self.assertFalse(resultado.ok)
         self.assertFalse(resultado.retentar)
         permissoes = [p[2]["permissions"] for p in self.servidor.chamadas("POST", "/app/installations/")]
-        self.assertEqual(permissoes, [{"pull_requests": "read"}])
+        self.assertEqual(permissoes, [{"pull_requests": "read", "checks": "read", "contents": "read"}])
         self.assertEqual(resultado.titulo, "Registro da PR: reprovou")
 
     def test_pr_sem_o_head_que_o_servico_viu_reprova_sem_dar_verde(self):

@@ -6,7 +6,7 @@ from typing import Optional
 
 from scripts.freios import saida_utf8
 from scripts.freios.contexto import carregar_json
-from scripts.freios import registro_estruturado
+from scripts.freios import ci_exigido, quem_registra, registro_estruturado
 from scripts.freios.github_api import Cliente, ErroDoGitHub, ler_pr, ponto_de_saida_e_commits
 from scripts.freios.registro_texto import (
     SHA_INTEIRO,
@@ -72,6 +72,10 @@ class Pr:
     ramo_base: Optional[str] = None
     base: Optional[str] = None
     commits: list = field(default_factory=list)
+    descartados: list = field(default_factory=list)
+    corridas: list = field(default_factory=list)
+    testes_lidos: dict = field(default_factory=dict)
+    origens: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -218,6 +222,8 @@ def reconferidos(pr):
 
 
 def registro_que_vale(pr):
+    if e_da_casa(pr.autor):
+        return None
     sem_falta = [registro for registro, faltas in reconferidos(pr) if not faltas]
     return registro_estruturado.extrair(sem_falta[-1]) if sem_falta else None
 
@@ -230,6 +236,28 @@ def falta_do_registro_reconferido(pr):
         "esta PR não é do dono, e a revisão dela só vale com o registro estruturado que o check reconfere "
         f"(skill {SKILL_DA_REVISAO}): " + "; ".join(todos[-1][1])
     )
+
+
+def ler_os_testes(cliente, pr):
+    registro = registro_que_vale(pr) if pr.registros else None
+    citados = [*ci_exigido.arquivos_de_teste_citados(registro), *ci_exigido.arquivos_de_produto_citados(registro)]
+    pr.testes_lidos = {arquivo: cliente.texto_do_arquivo(arquivo, pr.head) for arquivo in dict.fromkeys(citados)}
+
+
+def completar_com_o_ci(cliente, pr):
+    pr.corridas = cliente.corridas_do_commit(pr.head)
+    suites = ci_exigido.suites_a_conferir(pr.corridas, pr.arquivos, pr.head)
+    pr.origens = {suite: cliente.rodadas_da_suite(suite) for suite in suites}
+    ler_os_testes(cliente, pr)
+    return pr
+
+
+def faltas_do_ci(pr):
+    registro = registro_que_vale(pr)
+    faltas = ci_exigido.faltas_das_corridas(pr.corridas, pr.arquivos, pr.head, pr.origens)
+    faltas.append(ci_exigido.falta_da_prova_do_usuario(registro, pr.arquivos))
+    faltas += ci_exigido.faltas_dos_testes_citados(registro, pr.testes_lidos) if registro else []
+    return [falta for falta in faltas if falta]
 
 
 def falta_da_prova(corpo, head):
@@ -318,13 +346,15 @@ def conferir(pr):
     linhas = linhas_que_valem(pr.corpo)
     textos = [linha.texto for linha in linhas]
     quadro = montar_quadro(textos, pr)
+    da_revisao = [falta_da_revisao(pr.registros, pr.head, pr.autor), falta_do_registro_reconferido(pr)]
     faltas = [
         quadro.falta,
         falta_da_categoria(textos),
         falta_do_caminho_sensivel(quadro),
         falta_da_issue(linhas, pr.repositorio),
-        falta_da_revisao(pr.registros, pr.head, pr.autor),
-        falta_do_registro_reconferido(pr),
+        *da_revisao,
+        *(pr.descartados if any(da_revisao) else []),
+        *faltas_do_ci(pr),
         falta_da_prova_da_pr(pr, quadro),
     ]
     faltas = [falta for falta in faltas if falta]
@@ -337,9 +367,13 @@ def conferir(pr):
 
 def ler(cliente, numero):
     dados = ler_pr(cliente, numero)
-    if not e_da_casa(dados["autor"]):
-        dados.update(ponto_de_saida_e_commits(cliente, numero, dados["ramo_base"], dados["head"]))
-    return Pr(repositorio=cliente.repositorio, **dados)
+    postados = dados.pop("postados")
+    if e_da_casa(dados["autor"]):
+        return Pr(repositorio=cliente.repositorio, **dados)
+    dados.update(ponto_de_saida_e_commits(cliente, numero, dados["ramo_base"], dados["head"]))
+    pr = Pr(repositorio=cliente.repositorio, **dados)
+    pr.registros, pr.descartados = quem_registra.separar(postados, pr, registro_estruturado.limites()["da_casa"])
+    return pr
 
 
 def main(env):
@@ -347,8 +381,9 @@ def main(env):
     if not env.get("GITHUB_REPOSITORY") or not re.fullmatch(r"\d+", env.get("PR", "")) or not SHA_INTEIRO.match(head):
         print(USO)
         return 2
+    cliente = Cliente(env)
     try:
-        pr = ler(Cliente(env), env["PR"])
+        pr = completar_com_o_ci(cliente, ler(cliente, env["PR"]))
     except ErroDoGitHub as erro:
         print(f"✗ Não consegui ler a PR {env['PR']} no GitHub: {erro}")
         return 2
