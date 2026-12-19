@@ -8,8 +8,9 @@ from types import SimpleNamespace
 from scripts.freios import quem_registra, registrar_na_pr, registro_estruturado
 from scripts.freios.github_api import Postado
 from scripts.freios.quem_registra import caminhos_do_dono, falta_do_postador, separar
-from scripts.freios.registro_da_pr import Pr, conferir, ler
-from scripts.freios.test_ci_exigido import TESTE_LIDO, corridas_boas
+from scripts.freios.registro_da_pr import Pr, completar_com_o_ci, conferir, ler
+from scripts.freios.ci_de_teste import corridas_boas, rodadas_de_mentira, texto_de_mentira
+from scripts.freios.test_ci_exigido import TESTE_LIDO
 from scripts.freios.test_registro_da_pr import DONO, FECHA, REPO
 from scripts.freios.test_registro_estruturado import ARQUIVOS, CONSERTO, HEAD, SAIDA, comentario
 from scripts.freios.test_registro_reconferido import ALTA, respostas
@@ -45,7 +46,10 @@ class Cliente:
         return corridas_boas(sha)
 
     def texto_do_arquivo(self, caminho, ref):
-        return "def test_limite():\n    pass\n"
+        return texto_de_mentira(caminho, ref)
+
+    def rodadas_da_suite(self, suite):
+        return rodadas_de_mentira(suite)
 
     def pedir(self, metodo, caminho, corpo=None):
         if metodo != "GET":
@@ -99,6 +103,9 @@ class OPostadorDoRegistro(unittest.TestCase):
         self.assertFalse(quem_registra.casa("/conftest.py", "a/conftest.py"))
         self.assertTrue(quem_registra.casa("/AGENTS.md", "AGENTS.md"))
         self.assertFalse(quem_registra.casa("/backend/x/", "backend/y/a"))
+        self.assertTrue(quem_registra.casa("/backend/x/", "backend/x/a"))
+        self.assertFalse(quem_registra.casa("/x/", "backend/x/a"))
+        self.assertFalse(quem_registra.casa("/.github/", "docs/.github/a.yml"))
         self.assertTrue(quem_registra.casa("/backend/aquecimento_*.py", "backend/aquecimento_aba.py"))
         self.assertFalse(quem_registra.casa("/backend/aquecimento_*.py", "backend/aquecimento_x/y.py"))
 
@@ -146,7 +153,7 @@ class SepararOsRegistros(unittest.TestCase):
 
 class ACheckEmPrDeColaborador(unittest.TestCase):
     def veredito(self, cliente):
-        return conferir(ler(cliente, "7"))
+        return conferir(completar_com_o_ci(cliente, ler(cliente, "7")))
 
     def test_o_proprio_autor_pode_postar_o_registro_em_caminho_livre(self):
         ok, mensagem = self.veredito(Cliente([(AQUILES, da_revisao())]))

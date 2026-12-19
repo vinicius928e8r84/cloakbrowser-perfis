@@ -7,7 +7,8 @@ from pathlib import Path
 
 from scripts.freios import registrar_na_pr, registro_estruturado
 from scripts.freios.registro_da_pr import Pr, conferir, e_da_casa
-from scripts.freios.test_ci_exigido import TESTE_LIDO, corridas_boas
+from scripts.freios.ci_de_teste import ci_verde, corridas_boas, rodadas_de_mentira, texto_de_mentira
+from scripts.freios.test_ci_exigido import TESTE_LIDO
 from scripts.freios.test_registro_da_pr import DONO, FECHA, REPO, revisao
 from scripts.freios.test_registro_estruturado import ARQUIVOS, CONSERTO, HEAD, PRODUTO, SAIDA, comentario, registro
 
@@ -18,7 +19,7 @@ ALTA = f"Atenção: ALTA\nCategoria: recurso\n\n{FECHA}\n\n## Prova real\n\nPROV
 
 def respostas():
     return [
-        {"id": regra["id"], "resposta": "ok", "nota": "conferido neste head, sem achado", **({"onde": PRODUTO} if regra["pede_onde"] else {})}
+        {"id": regra["id"], "resposta": "ok", "nota": f"conferido neste head, sem achado na regra {regra['id']}", **({"onde": PRODUTO} if regra["pede_onde"] else {})}
         for regra in registro_estruturado.carregar_regras()
     ]
 
@@ -31,7 +32,7 @@ def pr(registros, **mudancas):
     base = {
         "corpo": CORPO, "head": HEAD, "registros": registros, "arquivos": list(ARQUIVOS), "autor": COLABORADOR,
         "repositorio": REPO, "base": SAIDA, "commits": [CONSERTO, HEAD],
-        "corridas": corridas_boas(), "testes_lidos": dict(TESTE_LIDO),
+        **ci_verde(), "testes_lidos": dict(TESTE_LIDO),
     }
     return Pr(**{**base, **mudancas})
 
@@ -97,10 +98,11 @@ class RegistroDaPrDeColaborador(unittest.TestCase):
     def test_caminho_sensivel_pede_registro_com_atencao_alta(self):
         arquivos = [*ARQUIVOS, "backend/database.py"]
         mutantes = [{"arquivo": caminho, "linha": 3, "de": "<=", "para": "<", "teste": "backend/tests/test_conta.py"} for caminho in (PRODUTO, "backend/database.py")]
-        ok, mensagem = conferir(pr([comentario(completo(mutantes=mutantes))], arquivos=arquivos, corpo=ALTA))
+        lidos = {**TESTE_LIDO, "backend/database.py": texto_de_mentira("backend/database.py")}
+        ok, mensagem = conferir(pr([comentario(completo(mutantes=mutantes))], arquivos=arquivos, corpo=ALTA, testes_lidos=lidos))
         self.assertFalse(ok, mensagem)
         self.assertIn("menor do que a que os caminhos da PR pedem (ALTA)", mensagem)
-        ok, mensagem = conferir(pr([comentario(completo(mutantes=mutantes, atencao="ALTA"))], arquivos=arquivos, corpo=ALTA))
+        ok, mensagem = conferir(pr([comentario(completo(mutantes=mutantes, atencao="ALTA"))], arquivos=arquivos, corpo=ALTA, testes_lidos=lidos))
         self.assertTrue(ok, mensagem)
 
     def test_o_maximo_de_sobreviventes_justificados_vem_dos_limites(self):
@@ -146,7 +148,10 @@ class ClienteFalso:
         return corridas_boas(sha)
 
     def texto_do_arquivo(self, caminho, ref):
-        return "def test_limite():\n    pass\n"
+        return texto_de_mentira(caminho, ref)
+
+    def rodadas_da_suite(self, suite):
+        return rodadas_de_mentira(suite)
 
     def pedir(self, metodo, caminho, corpo=None):
         if metodo != "GET":

@@ -159,6 +159,10 @@ def _faltas_das_regras(registro, regras, fatos):
     faltas += [f"\"{identidade}\" não é uma regra da lista da main" for identidade in dict.fromkeys(ditas) if identidade not in conhecidas]
     por_id = dict(zip(ditas, respostas, strict=True))
     achadas = [_falta_da_resposta(regra, por_id[regra["id"]], fatos.arquivos) for regra in regras if regra["id"] in por_id]
+    notas = [_texto(resposta.get("nota")).lower() for resposta in respostas]
+    repetida = next((nota for nota in notas if nota and notas.count(nota) > 1), None)
+    if repetida:
+        achadas.append(f"duas ou mais regras têm a mesma nota (\"{repetida[:50]}\"): cada nota diz o que foi conferido naquela regra")
     return faltas + [falta for falta in achadas if falta]
 
 

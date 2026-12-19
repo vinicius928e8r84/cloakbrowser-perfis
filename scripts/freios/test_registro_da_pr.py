@@ -2,6 +2,7 @@ import unittest
 from unittest import mock
 
 from scripts.freios import registro_da_pr
+from scripts.freios.ci_de_teste import ci_verde
 from scripts.freios.registro_da_pr import (
     CAMINHOS_SENSIVEIS,
     Pr,
@@ -68,6 +69,7 @@ def pr(corpo, sem_categoria=False, **mudancas):
         "arquivos": ["README.md"],
         "autor": DONO,
         "repositorio": REPO,
+        **ci_verde(),
     }
     return Pr(**{**base, **mudancas})
 

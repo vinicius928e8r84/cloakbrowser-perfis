@@ -25,7 +25,7 @@ def conferir_o_app(config, cliente, passo):
     if app.get("permissions") != PERMISSOES_DO_APP:
         passo.falha(f"as permissões do App são {app.get('permissions')}, e o combinado é {PERMISSOES_DO_APP}: ajuste em Permissions & events")
     else:
-        passo.ok("as permissões do App são só as combinadas (checks write, pull_requests read, contents read)")
+        passo.ok("as permissões do App são só as combinadas (checks write, actions read, pull_requests read, contents read)")
     if app.get("events"):
         passo.falha(f"o App assina eventos {app['events']}: ele não precisa de nenhum (o serviço consulta, não recebe webhook)")
     else:
@@ -45,7 +45,7 @@ def conferir_a_instalacao(config, cliente, passo):
 
 def conferir_a_leitura(config, cliente, passo):
     prs = cliente.pedir("GET", "pulls?state=all&per_page=1", permissoes=PERMISSOES_DO_REGISTRO)
-    passo.ok("o token de leitura (pull_requests, checks e contents read) lê as PRs")
+    passo.ok("o token de leitura (pull_requests, checks, contents e actions read) lê as PRs")
     if prs:
         cliente.pedir("GET", f"issues/{prs[0]['number']}/comments?per_page=1", permissoes=PERMISSOES_DO_REGISTRO)
         passo.ok("o mesmo token lê os comentários e as revisões (o Registro da PR precisa deles)")

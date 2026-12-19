@@ -1,0 +1,46 @@
+name: Testes falham na base
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-na-base-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  testes-na-base:
+    name: Testes falham na base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: A base é a main
+        if: github.event.pull_request.base.ref != 'main'
+        run: |
+          echo "esta PR aponta para outro ramo: a prova contra a base só vale para PR contra a main"
+          exit 1
+      - name: Regras da main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          path: porta
+          persist-credentials: false
+      - name: PR no head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Dependências do backend da base
+        working-directory: pr
+        run: python -m pip install --disable-pip-version-check -r backend/requirements.txt pytest pytest-asyncio
+      - name: Os testes da PR contra o código da base
+        working-directory: pr
+        run: python -E -s ../porta/scripts/freios/testes_na_base.py --pr .

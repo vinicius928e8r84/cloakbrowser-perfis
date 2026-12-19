@@ -1,3 +1,4 @@
+import base64
 import contextlib
 import io
 import json
@@ -6,7 +7,9 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from scripts.freios import registro_da_pr
-from scripts.freios.github_api import Cliente, ErroDoGitHub, Postado, ler_pr, ponto_de_saida_e_commits, registros_em_ordem
+from scripts.freios.ci_de_teste import corridas_boas
+from scripts.freios.ci_exigido import ARQUIVO_DA_QUALIDADE, ARQUIVO_DA_VERIFICACAO, ARQUIVO_DOS_TESTES_NA_BASE
+from scripts.freios.github_api import Cliente, ErroDoGitHub, Postado, corpos_em_ordem, foi_editado, ler_pr, ponto_de_saida_e_commits, registros_em_ordem
 
 HEAD = "c" * 40
 REPO = "dono/repo"
@@ -64,6 +67,11 @@ def rotas_da_pr(arquivos, autor=DONO):
         ],
         f"/repos/{REPO}/pulls/7/reviews": [],
         f"/repos/{REPO}/pulls/7/files": arquivos,
+        f"/repos/{REPO}/commits/{HEAD}/check-runs": {"check_runs": corridas_boas(HEAD)},
+        f"/repos/{REPO}/actions/runs": {"workflow_runs": [
+            {"path": caminho, "event": "pull_request", "head_sha": HEAD}
+            for caminho in (ARQUIVO_DA_QUALIDADE, ARQUIVO_DA_VERIFICACAO, ARQUIVO_DOS_TESTES_NA_BASE)
+        ]},
     }
 
 
@@ -92,7 +100,8 @@ class LeituraDoGitHub(unittest.TestCase):
             pr = ler_pr(Cliente(ambiente(servidor)), "7")
         self.assertEqual(pr["head"], HEAD)
         self.assertEqual(pr["autor"], DONO)
-        self.assertEqual(pr["registros"], [Postado(DONO, REVISAO)])
+        self.assertEqual(pr["registros"], [REVISAO])
+        self.assertEqual(pr["postados"], [Postado(DONO, REVISAO, False)])
         self.assertEqual(pr["arquivos"], ["novo.py", "velho.py"])
         self.assertEqual(pr["apagados"], ["velho.py"])
         self.assertEqual(pr["ramo_base"], "main")
@@ -140,6 +149,45 @@ class LeituraDoGitHub(unittest.TestCase):
             {"body": "antes", "author_association": "MEMBER", "submitted_at": "2026-01-01", "user": {"login": "b"}},
         ]
         self.assertEqual(registros_em_ordem(registros), [Postado("b", "antes"), Postado("a", "depois")])
+
+    def test_corpos_em_ordem_de_data(self):
+        registros = [
+            {"body": "depois", "author_association": "OWNER", "created_at": "2026-02-01"},
+            {"body": "antes", "author_association": "MEMBER", "submitted_at": "2026-01-01"},
+            {"body": "de fora", "author_association": "NONE", "created_at": "2026-01-01"},
+        ]
+        self.assertEqual(corpos_em_ordem(registros), ["antes", "depois"])
+
+    def test_comentario_editado_depois_de_postado_e_marcado(self):
+        self.assertFalse(foi_editado({"created_at": "2026-01-01T10:00:00Z", "updated_at": "2026-01-01T10:00:00Z"}))
+        self.assertTrue(foi_editado({"created_at": "2026-01-01T10:00:00Z", "updated_at": "2026-01-02T10:00:00Z"}))
+        self.assertFalse(foi_editado({"submitted_at": "2026-01-01T10:00:00Z"}))
+        registros = [{"body": "x", "author_association": "OWNER", "created_at": "1", "updated_at": "2", "user": {"login": "a"}}]
+        self.assertEqual(registros_em_ordem(registros), [Postado("a", "x", True)])
+
+    def test_rodadas_da_suite_dizem_arquivo_evento_e_head(self):
+        rotas = {f"/repos/{REPO}/actions/runs": {"workflow_runs": [
+            {"path": ".github/workflows/a.yml@refs/heads/main", "event": "push", "head_sha": HEAD, "id": 9}, {"event": None},
+        ]}}
+        with Servidor(rotas) as servidor:
+            cliente = Cliente(ambiente(servidor))
+            rodadas = cliente.rodadas_da_suite(77)
+        self.assertEqual(rodadas[0], {"path": ".github/workflows/a.yml", "event": "push", "head_sha": HEAD})
+        self.assertEqual(rodadas[1], {"path": "", "event": None, "head_sha": None})
+        self.assertIn("/actions/runs?check_suite_id=77&per_page=100", servidor.pedidos[0][1])
+
+    def test_texto_do_arquivo_so_vale_em_base64(self):
+        conteudo = base64.b64encode("olá\n".encode()).decode()
+        rotas = {
+            f"/repos/{REPO}/contents/a.py": {"encoding": "base64", "content": conteudo},
+            f"/repos/{REPO}/contents/b.py": {"encoding": "none", "content": conteudo},
+            f"/repos/{REPO}/contents/c.py": {"content": conteudo},
+            f"/repos/{REPO}/contents/d.py": [],
+        }
+        with Servidor(rotas) as servidor:
+            cliente = Cliente(ambiente(servidor))
+            lidos = [cliente.texto_do_arquivo(nome, HEAD) for nome in ("a.py", "b.py", "c.py", "d.py", "e.py")]
+        self.assertEqual(lidos, ["olá\n", None, None, None, None])
 
     def test_registro_sem_usuario_ou_sem_corpo_vem_vazio_e_nao_derruba(self):
         registros = [{"author_association": "OWNER", "created_at": "1", "user": None}]

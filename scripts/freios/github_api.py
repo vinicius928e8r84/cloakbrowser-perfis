@@ -20,6 +20,7 @@ class ErroDoGitHub(Exception):
 class Postado(NamedTuple):
     login: str
     corpo: str
+    editado: bool = False
 
 
 def token_do_gh():
@@ -75,6 +76,13 @@ class Cliente:
                 return corridas
             pagina += 1
 
+    def rodadas_da_suite(self, suite):
+        dados = self.pedir("GET", f"actions/runs?check_suite_id={int(suite)}&per_page={POR_PAGINA}") or {}
+        return [
+            {"path": str(rodada.get("path") or "").split("@")[0], "event": rodada.get("event"), "head_sha": rodada.get("head_sha")}
+            for rodada in dados.get("workflow_runs") or []
+        ]
+
     def texto_do_arquivo(self, caminho, ref):
         try:
             dados = self.pedir("GET", f"contents/{urllib.parse.quote(caminho)}?ref={ref}")
@@ -97,10 +105,26 @@ class Cliente:
             pagina += 1
 
 
-def registros_em_ordem(registros):
+def aceitos_em_ordem(registros):
     aceitos = [r for r in registros if r.get("author_association") in QUEM_REGISTRA]
     aceitos.sort(key=lambda r: r.get("submitted_at") or r.get("created_at") or "")
-    return [Postado((r.get("user") or {}).get("login") or "", r.get("body") or "") for r in aceitos]
+    return aceitos
+
+
+def corpos_em_ordem(registros):
+    return [r.get("body") or "" for r in aceitos_em_ordem(registros)]
+
+
+def foi_editado(registro):
+    criado, mudado = registro.get("created_at"), registro.get("updated_at")
+    return bool(criado and mudado and criado != mudado)
+
+
+def registros_em_ordem(registros):
+    return [
+        Postado((r.get("user") or {}).get("login") or "", r.get("body") or "", foi_editado(r))
+        for r in aceitos_em_ordem(registros)
+    ]
 
 
 def caminhos_dos_arquivos(arquivos):
@@ -123,7 +147,8 @@ def ler_pr(cliente, numero):
     arquivos = cliente.todas(f"pulls/{numero}/files")
     return {
         "corpo": pr.get("body") or "",
-        "registros": registros_em_ordem(registros),
+        "registros": corpos_em_ordem(registros),
+        "postados": registros_em_ordem(registros),
         "head": pr["head"]["sha"],
         "arquivos": caminhos_dos_arquivos(arquivos),
         "apagados": caminhos_que_sumiram(arquivos),

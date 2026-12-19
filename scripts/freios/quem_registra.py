@@ -35,17 +35,22 @@ def pode_conceder(corpo):
     return bool(vereditos) and all(igual(veredito, LIMPO) for veredito in vereditos)
 
 
-def falta_do_postador(login, pr, da_casa):
+def falta_do_postador(login, pr, da_casa, editado=False):
     sensiveis = caminhos_do_dono(pr.arquivos)
-    if login in da_casa or not sensiveis:
+    if not sensiveis:
         return None
-    return f"a PR mexe em caminho do dono ({'; '.join(sensiveis[:3])}) e só o dono registra a revisão dela"
+    caminhos = "; ".join(sensiveis[:3])
+    if editado:
+        return f"a PR mexe em caminho do dono ({caminhos}) e o comentário foi editado depois de postado; o dono posta um comentário novo"
+    if login in da_casa:
+        return None
+    return f"a PR mexe em caminho do dono ({caminhos}) e só o dono registra a revisão dela"
 
 
 def separar(postados, pr, da_casa):
     validos, descartados = [], []
     for postado in postados:
-        falta = falta_do_postador(postado.login, pr, da_casa)
+        falta = falta_do_postador(postado.login, pr, da_casa, postado.editado)
         if falta is None or not pode_conceder(postado.corpo):
             validos.append(postado.corpo)
         else:

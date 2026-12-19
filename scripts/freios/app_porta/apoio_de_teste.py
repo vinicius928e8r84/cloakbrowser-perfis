@@ -147,7 +147,7 @@ class GitHubDeMentira(ThreadingHTTPServer):
         self.comentarios = {}
         self.corridas = []
         self.contador = 0
-        self.permissoes_do_app = {"checks": "write", "pull_requests": "read", "contents": "read", "metadata": "read"}
+        self.permissoes_do_app = {"checks": "write", "actions": "read", "pull_requests": "read", "contents": "read", "metadata": "read"}
         self.eventos = []
         self.selecao = "selected"
         self.recusar_head = set()
@@ -163,6 +163,7 @@ class GitHubDeMentira(ThreadingHTTPServer):
             (rf"/repos/{REPO}/compare/.+", ("GET", rota_comparacao)),
             (rf"/repos/{REPO}/pulls/(\d+)/commits", ("GET", rota_commits_da_pr)),
             (rf"/repos/{REPO}/contents/.+", ("GET", rota_arquivo)),
+            (rf"/repos/{REPO}/actions/runs", ("GET", rota_rodadas)),
             (rf"/repos/{REPO}/commits/([^/]+)/check-runs", ("GET", rota_corridas)),
             (rf"/repos/{REPO}/check-runs", ("POST", rota_criar)),
             (rf"/repos/{REPO}/check-runs/(\d+)", ("PATCH", rota_atualizar)),
@@ -237,6 +238,12 @@ def rota_commits_da_pr(h, achado, consulta, corpo, quem, permissoes):
         return h.enviar(403)
     pr = h.server.prs.get(int(achado.group(1)))
     h.enviar(200 if pr else 404, [{"sha": pr["head"]["sha"]}] if pr else None)
+
+
+def rota_rodadas(h, achado, consulta, corpo, quem, permissoes):
+    if not exige(permissoes, "actions", "read"):
+        return h.enviar(403)
+    h.enviar(200, {"workflow_runs": []})
 
 
 def rota_arquivo(h, achado, consulta, corpo, quem, permissoes):

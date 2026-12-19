@@ -2,27 +2,15 @@ import unittest
 from pathlib import Path
 
 from scripts.freios import ci_exigido
-from scripts.freios.ci_exigido import APP_DO_ACTIONS, QUALIDADE, TRAVA
+from scripts.freios.ci_de_teste import TODOS, ci_verde, corrida, corridas_boas, origens_de, texto_de_mentira, troca
+from scripts.freios.ci_exigido import APP_DO_ACTIONS, QUALIDADE, TESTES_NA_BASE, TRAVA
 from scripts.freios.registro_da_pr import Pr, conferir
-from scripts.freios.test_registro_estruturado import CONSERTO, HEAD, SAIDA, TESTE
+from scripts.freios.test_registro_estruturado import CONSERTO, HEAD, PRODUTO, SAIDA, TESTE
 from scripts.freios.test_registro_da_pr import FECHA, REPO
 
-TODOS = [QUALIDADE, TRAVA, *(f"Verificação ({so})" for so in ("ubuntu-latest", "windows-latest", "macos-latest"))]
-TESTE_LIDO = {TESTE: "def test_limite():\n    pass\n"}
+TESTE_LIDO = {TESTE: texto_de_mentira(TESTE), PRODUTO: texto_de_mentira(PRODUTO)}
 BACKEND = ["backend/conta.py", TESTE]
 RAIZ = Path(__file__).resolve().parents[2]
-
-
-def corrida(nome, numero=1, head=HEAD, app=APP_DO_ACTIONS, status="completed", conclusao="success"):
-    return {"id": numero, "name": nome, "head_sha": head, "app": {"id": app}, "status": status, "conclusion": conclusao}
-
-
-def corridas_boas(head=HEAD):
-    return [corrida(nome, numero, head) for numero, nome in enumerate(TODOS, 1)]
-
-
-def troca(corridas, nome, **mudancas):
-    return [{**c, **mudancas} if c["name"] == nome else c for c in corridas]
 
 
 class OQueAVerificacaoCobre(unittest.TestCase):
@@ -31,7 +19,8 @@ class OQueAVerificacaoCobre(unittest.TestCase):
         self.assertEqual(
             ci_exigido.filtros_da_verificacao(texto),
             ["backend/**", "frontend/**", ".agents/skills/verify-cloakbrowser-manager/**",
-             ".agents/skills/verify-trava-entre-macs/**", ".github/workflows/verificacao.yml"],
+             ".agents/skills/verify-trava-entre-macs/**", ".github/workflows/verificacao.yml", "app_entry.py", "run.py", "run-*",
+             "packaging/**", "assets/**", "Dockerfile", "entrypoint.sh", "docker-compose.yml", "pyproject.toml"],
         )
         self.assertEqual(ci_exigido.sistemas_da_verificacao(texto), ["ubuntu-latest", "windows-latest", "macos-latest"])
 
@@ -50,8 +39,21 @@ class OQueAVerificacaoCobre(unittest.TestCase):
         self.assertFalse(ci_exigido.casa_filtro("backend/**", "outro/backend/a.py"))
         self.assertFalse(ci_exigido.casa_filtro("a.b", "axb"))
 
-    def test_so_a_qualidade_quando_nada_do_app_muda(self):
-        self.assertEqual(ci_exigido.nomes_exigidos(["README.md", "docs/a.md"]), [QUALIDADE])
+    def test_so_a_qualidade_e_os_testes_na_base_quando_nada_do_app_muda(self):
+        self.assertEqual(ci_exigido.nomes_exigidos(["README.md", "docs/a.md"]), [QUALIDADE, TESTES_NA_BASE])
+
+    def test_o_que_roda_ou_empacota_o_app_pede_a_verificacao(self):
+        for caminho in ("app_entry.py", "run.py", "run-macos.sh", "run-windows.bat", "packaging/app.spec", "Dockerfile",
+                        "entrypoint.sh", "docker-compose.yml", "assets/icone.png", "pyproject.toml"):
+            with self.subTest(caminho=caminho):
+                self.assertEqual(ci_exigido.nomes_exigidos([caminho]), TODOS)
+
+    def test_o_filtro_da_main_cobre_tudo_o_que_roda_o_app_da_raiz(self):
+        raiz = [p.name for p in RAIZ.iterdir() if p.is_file() and p.suffix in (".py", ".sh", ".bat", ".toml", ".yml")]
+        texto = ci_exigido.texto_da_verificacao()
+        for nome in raiz:
+            with self.subTest(arquivo=nome):
+                self.assertTrue(ci_exigido.pede_a_verificacao([nome], texto))
 
     def test_arquivo_do_app_pede_a_verificacao_nos_tres_sistemas_e_a_trava(self):
         self.assertEqual(ci_exigido.nomes_exigidos(["frontend/src/App.tsx"]), TODOS)
@@ -78,8 +80,8 @@ class QuemRodaAProvaNaoMudaAPropriaProva(unittest.TestCase):
 
 
 class SoValeOCheckDoActionsNoHeadExato(unittest.TestCase):
-    def faltas(self, corridas, arquivos=BACKEND):
-        return ci_exigido.faltas_das_corridas(corridas, arquivos, HEAD)
+    def faltas(self, corridas, arquivos=BACKEND, origens=None):
+        return ci_exigido.faltas_das_corridas(corridas, arquivos, HEAD, origens_de(corridas) if origens is None else origens)
 
     def test_tudo_verde_no_head_passa(self):
         self.assertEqual(self.faltas(corridas_boas()), [])
@@ -119,7 +121,7 @@ class SoValeOCheckDoActionsNoHeadExato(unittest.TestCase):
 
     def test_status_de_commit_com_o_mesmo_nome_nao_e_check_run(self):
         status = [{"context": nome, "state": "success"} for nome in TODOS]
-        self.assertEqual(len(self.faltas(status)), len(TODOS))
+        self.assertEqual(len(self.faltas(status, origens={})), len(TODOS))
 
     def test_vale_a_corrida_mais_nova_do_mesmo_nome(self):
         refeita = corridas_boas() + [corrida(QUALIDADE, 99, conclusao="failure")]
@@ -127,10 +129,60 @@ class SoValeOCheckDoActionsNoHeadExato(unittest.TestCase):
         verde_depois = [corrida(QUALIDADE, 0, conclusao="failure")] + corridas_boas()
         self.assertEqual(self.faltas(verde_depois), [])
 
-    def test_so_a_qualidade_basta_quando_nada_do_app_muda(self):
-        so_qualidade = [c for c in corridas_boas() if c["name"] == QUALIDADE]
-        self.assertEqual(self.faltas(so_qualidade, ["README.md"]), [])
-        self.assertEqual(len(self.faltas(so_qualidade, BACKEND)), len(TODOS) - 1)
+    def test_so_a_qualidade_e_os_testes_na_base_bastam_quando_nada_do_app_muda(self):
+        basicos = [c for c in corridas_boas() if c["name"] in (QUALIDADE, TESTES_NA_BASE)]
+        self.assertEqual(self.faltas(basicos, ["README.md"]), [])
+        self.assertEqual(len(self.faltas(basicos, BACKEND)), len(TODOS) - 2)
+
+    def test_os_testes_na_base_sao_exigidos_sempre(self):
+        faltas = self.faltas([c for c in corridas_boas() if c["name"] != TESTES_NA_BASE], ["README.md"])
+        self.assertIn(f'"{TESTES_NA_BASE}" do GitHub Actions não rodou', faltas[0])
+
+
+class SoValeOCheckQueVemDoWorkflowDaPr(unittest.TestCase):
+    def faltas(self, origens, nome=QUALIDADE):
+        return ci_exigido.falta_da_corrida(corridas_boas(), nome, HEAD, origens)
+
+    def origem(self, nome=QUALIDADE, **mudancas):
+        corridas = corridas_boas()
+        base = origens_de(corridas)
+        suite = next(c["check_suite"]["id"] for c in corridas if c["name"] == nome)
+        base[suite] = [{**base[suite][0], **mudancas}]
+        return base
+
+    def test_workflow_certo_em_pull_request_no_head_passa(self):
+        for nome in TODOS:
+            with self.subTest(nome=nome):
+                self.assertIsNone(self.faltas(origens_de(corridas_boas()), nome))
+
+    def test_check_run_criado_por_workflow_de_push_nao_vale(self):
+        faltas = self.faltas(self.origem(event="push"))
+        self.assertIn("não vem do workflow .github/workflows/qualidade.yml rodado por pull_request", faltas)
+
+    def test_check_run_de_outro_workflow_nao_vale(self):
+        self.assertIn("não vem do workflow", self.faltas(self.origem(path=".github/workflows/forjar.yml")))
+        self.assertIn("não vem do workflow", self.faltas(self.origem(TRAVA, path=".github/workflows/qualidade.yml"), TRAVA))
+
+    def test_workflow_de_outro_head_nao_vale(self):
+        self.assertIn("não vem do workflow", self.faltas(self.origem(head_sha=CONSERTO)))
+
+    def test_sem_origem_conhecida_nao_vale(self):
+        self.assertIn("não vem do workflow", self.faltas({}))
+        self.assertIn("não vem do workflow", self.faltas(None))
+        self.assertIn("não vem do workflow", self.faltas({1001: []}))
+
+    def test_o_check_de_verdade_vale_mesmo_com_um_forjado_ao_lado(self):
+        corridas = corridas_boas() + [corrida(QUALIDADE, 99, conclusao="failure")]
+        corridas[-1]["check_suite"] = {"id": 5000}
+        origens = {**origens_de(corridas_boas()), 5000: [{"path": "x.yml", "event": "push", "head_sha": HEAD}]}
+        self.assertIsNone(ci_exigido.falta_da_corrida(corridas, QUALIDADE, HEAD, origens))
+
+    def test_so_as_suites_que_importam_sao_conferidas(self):
+        corridas = corridas_boas() + [corrida("Outro", 77)]
+        self.assertEqual(ci_exigido.suites_a_conferir(corridas, ["README.md"], HEAD), [1001, 1002])
+        self.assertEqual(ci_exigido.suites_a_conferir(corridas, BACKEND, HEAD), [1001, 1002, 1003, 1004, 1005, 1006])
+        sem_suite = [{**c, "check_suite": None} for c in corridas_boas()] + [{**corrida(QUALIDADE, 8), "check_suite": {"id": True}}]
+        self.assertEqual(ci_exigido.suites_a_conferir(sem_suite, BACKEND, HEAD), [])
 
 
 class AProvaComoQuemUsaOApp(unittest.TestCase):
@@ -159,7 +211,7 @@ class AProvaComoQuemUsaOApp(unittest.TestCase):
 
 class OsTestesCitadosExistem(unittest.TestCase):
     def registro(self, *testes):
-        return {"mutantes": [{"teste": teste} for teste in testes]}
+        return {"mutantes": [{"teste": teste, "arquivo": PRODUTO, "linha": 12, "de": "<="} for teste in testes]}
 
     def test_arquivo_e_caso_que_existem(self):
         registro = self.registro(f"{TESTE}::test_limite")
@@ -168,7 +220,9 @@ class OsTestesCitadosExistem(unittest.TestCase):
     def test_arquivo_que_nao_existe(self):
         faltas = ci_exigido.faltas_dos_testes_citados(self.registro(f"{TESTE}::test_limite"), {TESTE: None})
         self.assertIn("não existe neste head", faltas[0])
-        self.assertEqual(len(ci_exigido.faltas_dos_testes_citados(self.registro("x.py::t"), {})), 1)
+        faltas = ci_exigido.faltas_dos_testes_citados(self.registro("x.py::t"), {})
+        self.assertEqual(len(faltas), 2)
+        self.assertIn("não existe neste head", faltas[0])
 
     def test_caso_que_nao_esta_no_arquivo(self):
         faltas = ci_exigido.faltas_dos_testes_citados(self.registro(f"{TESTE}::test_outro"), TESTE_LIDO)
@@ -201,7 +255,7 @@ def pr_de_colaborador(**mudancas):
 
     base = {
         "corpo": CORPO, "head": HEAD, "registros": [comentario(completo())], "arquivos": list(ARQUIVOS), "autor": COLABORADOR,
-        "repositorio": REPO, "base": SAIDA, "commits": [CONSERTO, HEAD], "corridas": corridas_boas(), "testes_lidos": dict(TESTE_LIDO),
+        "repositorio": REPO, "base": SAIDA, "commits": [CONSERTO, HEAD], **ci_verde(), "testes_lidos": dict(TESTE_LIDO),
     }
     return Pr(**{**base, **mudancas})
 
@@ -242,12 +296,34 @@ class NoCheckDaPr(unittest.TestCase):
         self.falha("não existe neste head", testes_lidos={TESTE: None})
         self.falha("não está em", testes_lidos={TESTE: "def test_outra_coisa(): pass"})
 
-    def test_pr_da_casa_nao_depende_do_ci_nem_dos_testes_lidos(self):
+    def pr_da_casa(self, **mudancas):
         from scripts.freios.test_registro_da_pr import DONO, revisao
 
-        pr = Pr(corpo="Atenção: BAIXA\nCategoria: freio\n" + FECHA, head=HEAD, registros=[revisao(HEAD)], arquivos=BACKEND, autor=DONO, repositorio=REPO)
-        ok, mensagem = conferir(pr)
+        base = {"corpo": "Atenção: BAIXA\nCategoria: freio\n" + FECHA, "head": HEAD, "registros": [revisao(HEAD)], "arquivos": BACKEND,
+                "autor": DONO, "repositorio": REPO, **ci_verde()}
+        return Pr(**{**base, **mudancas})
+
+    def test_pr_da_casa_com_o_ci_verde_passa_sem_registro_estruturado(self):
+        ok, mensagem = conferir(self.pr_da_casa())
         self.assertTrue(ok, mensagem)
+
+    def test_pr_da_casa_tambem_precisa_do_ci_no_head(self):
+        for mudancas in ({"corridas": [], "origens": {}}, {"corridas": troca(corridas_boas(), "Verificação (macos-latest)", conclusion="failure")},
+                         {"origens": {}}):
+            with self.subTest(mudancas=sorted(mudancas)):
+                ok, mensagem = conferir(self.pr_da_casa(**mudancas))
+                self.assertFalse(ok, mensagem)
+                self.assertIn("check \"", mensagem)
+
+    def test_pr_da_casa_so_de_documento_precisa_so_dos_basicos(self):
+        basicos = [c for c in corridas_boas() if c["name"] in (QUALIDADE, TESTES_NA_BASE)]
+        ok, mensagem = conferir(self.pr_da_casa(arquivos=["README.md"], corridas=basicos, origens=origens_de(basicos)))
+        self.assertTrue(ok, mensagem)
+
+    def test_o_dependabot_tambem_precisa_do_ci(self):
+        ok, mensagem = conferir(self.pr_da_casa(autor="dependabot[bot]", arquivos=[".github/workflows/ci.yml"], corridas=[], origens={}))
+        self.assertFalse(ok)
+        self.assertIn(QUALIDADE, mensagem)
 
     def test_sem_registro_que_vale_nao_inventa_falta_de_teste(self):
         ok, mensagem = conferir(pr_de_colaborador(registros=[], testes_lidos={}))

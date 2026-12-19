@@ -6,7 +6,11 @@ APP_DO_ACTIONS = 15368
 ARQUIVO_DA_VERIFICACAO = ".github/workflows/verificacao.yml"
 QUALIDADE = "Qualidade dos testes"
 TRAVA = "Trava entre Macs (TLA+)"
+TESTES_NA_BASE = "Testes falham na base"
 VERIFICACAO = "Verificação ({})"
+ARQUIVO_DA_QUALIDADE = ".github/workflows/qualidade.yml"
+ARQUIVO_DOS_TESTES_NA_BASE = ".github/workflows/testes-na-base.yml"
+EVENTO_DO_CHECK = "pull_request"
 REGRA_DA_PROVA = "R15"
 FILTROS = re.compile(r"pull_request:\s*\n\s+paths:\s*\n((?:\s+-\s+.+\n)+)")
 SISTEMAS = re.compile(r"\bos:\s*\[([^\]]+)\]")
@@ -44,20 +48,58 @@ def pede_a_verificacao(arquivos, texto):
 
 def nomes_exigidos(arquivos):
     texto = texto_da_verificacao()
+    basicos = [QUALIDADE, TESTES_NA_BASE]
     if not pede_a_verificacao(arquivos, texto):
-        return [QUALIDADE]
-    return [QUALIDADE, TRAVA, *(VERIFICACAO.format(sistema) for sistema in sistemas_da_verificacao(texto))]
+        return basicos
+    return [*basicos, TRAVA, *(VERIFICACAO.format(sistema) for sistema in sistemas_da_verificacao(texto))]
 
 
-def falta_da_corrida(corridas, nome, head):
-    do_actions = [
+def arquivo_do_workflow(nome):
+    if nome == QUALIDADE:
+        return ARQUIVO_DA_QUALIDADE
+    if nome == TESTES_NA_BASE:
+        return ARQUIVO_DOS_TESTES_NA_BASE
+    return ARQUIVO_DA_VERIFICACAO
+
+
+def do_actions_no_head(corridas, nome, head):
+    return [
         corrida for corrida in corridas
         if corrida.get("name") == nome
         and (corrida.get("app") or {}).get("id") == APP_DO_ACTIONS
         and corrida.get("head_sha") == head
     ]
+
+
+def suites_a_conferir(corridas, arquivos, head):
+    suites = {
+        (corrida.get("check_suite") or {}).get("id")
+        for nome in nomes_exigidos(arquivos)
+        for corrida in do_actions_no_head(corridas, nome, head)
+    }
+    return sorted(suite for suite in suites if isinstance(suite, int) and not isinstance(suite, bool))
+
+
+def vem_do_workflow_certo(corrida, nome, head, origens):
+    suite = (corrida.get("check_suite") or {}).get("id")
+    return any(
+        rodada.get("path") == arquivo_do_workflow(nome)
+        and rodada.get("event") == EVENTO_DO_CHECK
+        and rodada.get("head_sha") == head
+        for rodada in (origens or {}).get(suite) or []
+    )
+
+
+def falta_da_corrida(corridas, nome, head, origens=None):
+    do_actions = do_actions_no_head(corridas, nome, head)
     if not do_actions:
         return f"o check \"{nome}\" do GitHub Actions não rodou neste head (só vale o do Actions, no head exato)"
+    do_actions = [corrida for corrida in do_actions if vem_do_workflow_certo(corrida, nome, head, origens)]
+    if not do_actions:
+        return (
+            f"o check \"{nome}\" não vem do workflow {arquivo_do_workflow(nome)} rodado por {EVENTO_DO_CHECK} neste head "
+            "(um check-run do Actions criado por outro workflow ou outro evento não vale)"
+        )
     ultima = max(do_actions, key=lambda corrida: corrida.get("id") or 0)
     if ultima.get("status") != "completed":
         return f"o check \"{nome}\" ainda não terminou neste head"
@@ -66,8 +108,8 @@ def falta_da_corrida(corridas, nome, head):
     return None
 
 
-def faltas_das_corridas(corridas, arquivos, head):
-    faltas = (falta_da_corrida(corridas, nome, head) for nome in nomes_exigidos(arquivos))
+def faltas_das_corridas(corridas, arquivos, head, origens=None):
+    faltas = (falta_da_corrida(corridas, nome, head, origens) for nome in nomes_exigidos(arquivos))
     return [falta for falta in faltas if falta]
 
 
@@ -87,8 +129,22 @@ def caso_de(teste):
     return teste.split("::")[-1].split("[")[0].strip() if "::" in teste else ""
 
 
+def falta_do_mutante_lido(mutante, lidos):
+    arquivo, linha, de = str(mutante.get("arquivo", "")), mutante.get("linha"), mutante.get("de")
+    texto = lidos.get(arquivo)
+    if texto is None:
+        return f"o arquivo \"{arquivo}\" do mutante não existe neste head"
+    linhas = texto.splitlines()
+    if not isinstance(linha, int) or not 1 <= linha <= len(linhas) or not isinstance(de, str) or de not in linhas[linha - 1]:
+        return f"a linha {linha} de {arquivo} não tem \"{de}\" neste head: o mutante do registro não é desta versão do código"
+    return None
+
+
 def faltas_dos_testes_citados(registro, lidos):
-    faltas = []
+    faltas = [
+        falta_do_mutante_lido(mutante, lidos)
+        for mutante in (registro or {}).get("mutantes") or [] if isinstance(mutante, dict)
+    ]
     for mutante in (registro or {}).get("mutantes") or []:
         teste = str(mutante.get("teste", "")) if isinstance(mutante, dict) else ""
         arquivo = teste.split("::", 1)[0].strip()
@@ -97,7 +153,16 @@ def faltas_dos_testes_citados(registro, lidos):
             faltas.append(f"o teste \"{teste}\" citado pelo mutante não existe neste head")
         elif caso_de(teste) and caso_de(teste) not in texto:
             faltas.append(f"o caso \"{caso_de(teste)}\" citado pelo mutante não está em {arquivo} neste head")
-    return list(dict.fromkeys(faltas))
+    return list(dict.fromkeys(falta for falta in faltas if falta))
+
+
+def arquivos_de_produto_citados(registro):
+    citados = []
+    for mutante in (registro or {}).get("mutantes") or []:
+        arquivo = str(mutante.get("arquivo", "")).strip() if isinstance(mutante, dict) else ""
+        if arquivo and arquivo not in citados:
+            citados.append(arquivo)
+    return citados
 
 
 def arquivos_de_teste_citados(registro):

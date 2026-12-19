@@ -122,7 +122,7 @@ def falta_de_quem_posta(cliente, pr):
 def plano_da_revisao(cliente, args, pr, nota):
     comentario = registro_da_revisao(args, pr.head, nota)
     depois = Pr(**{**pr.__dict__, "registros": [*pr.registros, comentario]})
-    registro_da_pr.ler_os_testes(cliente, depois)
+    registro_da_pr.completar_com_o_ci(cliente, depois)
     so_este = Pr(**{**pr.__dict__, "registros": [comentario]})
     falta = args.veredito == VEREDITO_LIMPO and (
         falta_de_quem_posta(cliente, pr)
@@ -140,7 +140,7 @@ def plano_da_prova(cliente, args, pr, nota):
     falta = args.cobertura == "total" and falta_da_prova(corpo, pr.head)
     if falta:
         return {"recusa": f"o check não aceitaria esta prova: {falta}"}
-    depois = Pr(**{**pr.__dict__, "corpo": corpo})
+    depois = registro_da_pr.completar_com_o_ci(cliente, Pr(**{**pr.__dict__, "corpo": corpo}))
     return {"texto": secao, "corpo": corpo, "depois": depois, "onde": "A seção que entra no corpo"}
 
 
@@ -169,7 +169,7 @@ def mostrar(args, plano):
 def executar(cliente, args, nota):
     pr = registro_da_pr.ler(cliente, args.pr)
     if args.comando == "conferir":
-        plano = {"depois": pr}
+        plano = {"depois": registro_da_pr.completar_com_o_ci(cliente, pr)}
     else:
         plano = escolher_plano(cliente, args, pr, nota)
     if "recusa" in plano:
