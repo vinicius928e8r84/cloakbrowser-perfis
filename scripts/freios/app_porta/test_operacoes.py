@@ -38,10 +38,11 @@ def copiar_os_freios_de_verdade(destino):
         origem = RAIZ / "scripts" / pasta
         for arquivo in origem.rglob("*"):
             partes = arquivo.relative_to(origem).parts
-            if arquivo.is_file() and "node_modules" not in partes and "__pycache__" not in partes and partes[0] != "app_porta":
-                alvo = destino / "scripts" / pasta / Path(*partes)
-                alvo.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy(arquivo, alvo)
+            if not arquivo.is_file() or "node_modules" in partes or "__pycache__" in partes or partes[0] in ("app_porta", "stryker"):
+                continue
+            alvo = destino / "scripts" / pasta / Path(*partes)
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(arquivo, alvo)
     for extra in (".agents/skills/revisar-pr/regras.json", ".github/CODEOWNERS", ".github/workflows/verificacao.yml"):
         alvo = destino / extra
         alvo.parent.mkdir(parents=True, exist_ok=True)
@@ -158,7 +159,7 @@ class Registro(ComOperacoes):
     def setUp(self):
         super().setUp()
         self.preparar(self.arquivos)
-        self.servidor.prs[3] = pr_de(3, HEAD, body="")
+        self.servidor.prs[3] = pr_de(3, HEAD, body="", user={"login": "vinicius928e8r84"})
 
     def test_roda_o_registro_da_main_com_token_so_de_leitura(self):
         resultado = self.operacoes.rodar_registro(self.servidor.prs[3])
