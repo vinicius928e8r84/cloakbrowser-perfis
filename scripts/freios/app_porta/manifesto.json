@@ -10,7 +10,6 @@
   "redirect_url": "https://github.com/vinicius928e8r84/cloakbrowser-perfis",
   "default_events": [],
   "default_permissions": {
-    "actions": "read",
     "checks": "write",
     "contents": "read",
     "metadata": "read",

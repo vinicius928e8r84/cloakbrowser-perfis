@@ -165,7 +165,7 @@ class Registro(ComOperacoes):
         self.assertFalse(resultado.ok)
         self.assertFalse(resultado.retentar)
         permissoes = [p[2]["permissions"] for p in self.servidor.chamadas("POST", "/app/installations/")]
-        self.assertEqual(permissoes, [{"pull_requests": "read", "checks": "read", "contents": "read", "actions": "read"}])
+        self.assertEqual(permissoes, [{"pull_requests": "read", "checks": "read", "contents": "read"}])
         self.assertEqual(resultado.titulo, "Registro da PR: reprovou")
 
     def test_pr_sem_o_head_que_o_servico_viu_reprova_sem_dar_verde(self):

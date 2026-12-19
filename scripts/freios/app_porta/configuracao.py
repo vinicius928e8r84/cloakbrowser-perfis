@@ -7,8 +7,8 @@ from pathlib import Path
 ARQUIVO_PADRAO = "/etc/porteiro-app/config.json"
 VARIAVEL_DO_ARQUIVO = "PORTEIRO_APP_CONFIG"
 CHECKS = ("Registro da PR", "Freios")
-PERMISSOES_DO_APP = {"checks": "write", "actions": "read", "pull_requests": "read", "contents": "read", "metadata": "read"}
-PERMISSOES_DO_REGISTRO = {"pull_requests": "read", "checks": "read", "contents": "read", "actions": "read"}
+PERMISSOES_DO_APP = {"checks": "write", "pull_requests": "read", "contents": "read", "metadata": "read"}
+PERMISSOES_DO_REGISTRO = {"pull_requests": "read", "checks": "read", "contents": "read"}
 PERMISSOES_DO_GIT = {"contents": "read"}
 CAMPOS = ("app_id", "repositorio", "chave", "trabalho")
 INTERVALO = 45

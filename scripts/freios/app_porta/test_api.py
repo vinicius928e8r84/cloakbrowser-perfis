@@ -13,12 +13,12 @@ class Token(ComOServidor):
         self.assertTrue(token.startswith("ghs_"))
         pedido = self.servidor.chamadas("POST", "/app/installations/")[0]
         self.assertEqual(pedido[2]["repositories"], ["repo"])
-        self.assertEqual(pedido[2]["permissions"], {"checks": "write", "actions": "read", "pull_requests": "read", "contents": "read"})
+        self.assertEqual(pedido[2]["permissions"], {"checks": "write", "pull_requests": "read", "contents": "read"})
 
     def test_pede_so_o_que_cada_uso_precisa(self):
         self.cliente.token(PERMISSOES_DO_REGISTRO)
         pedido = self.servidor.chamadas("POST", "/app/installations/")[0]
-        self.assertEqual(pedido[2]["permissions"], {"pull_requests": "read", "checks": "read", "contents": "read", "actions": "read"})
+        self.assertEqual(pedido[2]["permissions"], {"pull_requests": "read", "checks": "read", "contents": "read"})
 
     def test_reaproveita_o_token_ate_perto_de_vencer(self):
         primeiro = self.cliente.token()

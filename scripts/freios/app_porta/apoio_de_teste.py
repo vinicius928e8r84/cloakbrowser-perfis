@@ -147,7 +147,7 @@ class GitHubDeMentira(ThreadingHTTPServer):
         self.comentarios = {}
         self.corridas = []
         self.contador = 0
-        self.permissoes_do_app = {"checks": "write", "actions": "read", "pull_requests": "read", "contents": "read", "metadata": "read"}
+        self.permissoes_do_app = {"checks": "write", "pull_requests": "read", "contents": "read", "metadata": "read"}
         self.eventos = []
         self.selecao = "selected"
         self.recusar_head = set()
@@ -241,7 +241,7 @@ def rota_commits_da_pr(h, achado, consulta, corpo, quem, permissoes):
 
 
 def rota_rodadas(h, achado, consulta, corpo, quem, permissoes):
-    if not exige(permissoes, "actions", "read"):
+    if not exige(permissoes, "pull_requests", "read"):
         return h.enviar(403)
     h.enviar(200, {"workflow_runs": []})
 
