@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { servidorApi, type ResultadoDoTeste } from "../lib/servidorApi";
 import { EVENTO_DA_ENTRADA } from "../lib/entradaApi";
 import { versaoCombinadaApi } from "../lib/versaoCombinadaApi";
+import { AtualizacaoAutomatica } from "./AtualizacaoAutomatica";
 import { PainelDoCompartilhamento } from "./PainelDoCompartilhamento";
 import { VersaoCombinada } from "./VersaoCombinada";
 
@@ -152,6 +153,8 @@ export function Compartilhamento() {
       {ligado && <PainelDoCompartilhamento />}
 
       <VersaoCombinada key={ligado ? "ligado" : "desligado"} />
+
+      {ligado && <AtualizacaoAutomatica />}
     </div>
   );
 }

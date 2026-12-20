@@ -11,7 +11,7 @@ Duração: uns 45 minutos. Mac 1 é o do dono; Mac 2, o do sócio. Os comandos v
 - Só um perfil de teste, criado para isto. Nenhum perfil de uso é aberto, copiado ou mexido.
 - Nada de conta real: os sites abaixo são públicos e de teste.
 - Nada é apagado. O perfil de teste pode ficar onde está no fim.
-- Não troque a versão do navegador nem deixe nada se atualizar. Se o Manager oferecer atualizar, recuse.
+- Não troque a versão do navegador nem deixe nada se atualizar. Se o Manager oferecer atualizar, recuse. A atualização automática vem ligada assim que o compartilhamento liga: logo depois de ligar a opção, em cada Mac, desmarque "Atualizar este Mac sozinho" (Configurações › Compartilhamento) e confira que ficou desmarcada.
 - O compartilhamento fica desligado em cada Mac pela opção do próprio Mac. Ligue a opção nos dois Macs só para este teste e desligue de novo se o resultado for "segura".
 - O teste só vale quando o Manager já empresta perfis (trava, enviar ao fechar, baixar ao abrir). Antes disso, os passos 3 em diante não têm como rodar; os passos 0, 1 e 2 já servem.
 
@@ -56,7 +56,7 @@ O comando não mostra nenhuma senha.
 
 ## Passo 3. Mac 1: criar o perfil de teste e usá-lo
 
-1. Ligue a opção de compartilhamento neste Mac. Crie o perfil **teste-dois-macs**. Deixe "restaurar sessão" ligado. Crie sem proxy.
+1. Ligue a opção de compartilhamento neste Mac e desmarque "Atualizar este Mac sozinho". Crie o perfil **teste-dois-macs**. Deixe "restaurar sessão" ligado. Crie sem proxy.
 2. Extensão: crie a pasta do contador e adicione ao perfil pelo Manager (a extensão é copiada para dentro do perfil).
 
 ```bash
@@ -90,7 +90,7 @@ ps -axo rss=,command= | grep '[C]hromium.app/' | awk '{s+=$1; n++} END {printf "
 
 ## Passo 4. Mac 2: ver a trava, baixar e abrir
 
-1. Ligue a opção de compartilhamento neste Mac. Na lista, **teste-dois-macs** aparece como perfil novo, com o selo do Mac em que nasceu. Nada foi copiado à mão.
+1. Ligue a opção de compartilhamento neste Mac e desmarque "Atualizar este Mac sozinho". Na lista, **teste-dois-macs** aparece como perfil novo, com o selo do Mac em que nasceu. Nada foi copiado à mão.
 2. Cronômetro: clique em Abrir e pare quando a janela estiver pronta. Anote os segundos totais e, separado, o tempo de "Baixando…" (só se anota; não segura).
 3. Confira, um por um:
    - As três abas voltaram.

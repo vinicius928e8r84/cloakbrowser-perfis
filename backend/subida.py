@@ -5,7 +5,7 @@ import logging
 
 from fastapi import HTTPException
 
-from . import catalogo, servidor_routes, subida_extensoes
+from . import catalogo, pasta_de_dados, servidor_routes, subida_extensoes
 from . import database as db
 from .servidor_transporte import ErroDeTransporte
 
@@ -68,7 +68,7 @@ class Subida:
         }
 
     def iniciar(self) -> bool:
-        if self.ativa() or self._em.encerrando is not None:
+        if self.ativa() or self._em.encerrando is not None or pasta_de_dados.moving_or_moved():
             return False
         if not catalogo.subida_ativa() or not catalogo.sem_envio():
             return False

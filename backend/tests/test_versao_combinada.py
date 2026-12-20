@@ -331,6 +331,7 @@ def test_sem_novidade_quando_ja_esta_na_ultima_ou_a_consulta_falha(
         "navegador_novo": None,
         "manager_novo": None,
         "url_do_manager": None,
+        "navegador_atrasado": None,
     }
 
 

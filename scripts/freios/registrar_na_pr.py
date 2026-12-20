@@ -1,12 +1,13 @@
 import argparse
+import json
 import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-from scripts.freios import saida_utf8
-from scripts.freios.github_api import Cliente, ErroDoGitHub, ler_pr
+from scripts.freios import quem_registra, registro_da_pr, registro_estruturado, saida_utf8
+from scripts.freios.github_api import Cliente, ErroDoGitHub
 from scripts.freios.registro_da_pr import (
     ATENCOES,
     FRASE,
@@ -16,6 +17,7 @@ from scripts.freios.registro_da_pr import (
     conferir,
     falta_da_prova,
     falta_da_revisao,
+    falta_do_registro_reconferido,
 )
 from scripts.freios.registro_texto import SHA_INTEIRO, fim_da_secao, indice_da_secao, linhas_do_corpo, sem_caixa_nem_acento
 
@@ -37,6 +39,10 @@ def ler_argumentos(argv):
     analisador.add_argument("--revisor", help="quem revisou; não é o autor nem quem abriu a PR")
     analisador.add_argument("--risco", help="o risco que o revisor viu: baixa, media ou alta")
     analisador.add_argument("--veredito", default=VEREDITO_LIMPO)
+    analisador.add_argument(
+        "--registro",
+        help="arquivo JSON do registro estruturado (skill revisar-pr); o head, o autor, o revisor, o risco e o veredito vêm dele",
+    )
     analisador.add_argument("--cobertura", choices=["total", "parcial"], help="total escreve a frase da prova real")
     analisador.add_argument("--nota", help="arquivo de Markdown que entra depois das linhas do registro")
     analisador.add_argument("--repo", help="<dono/repo>; padrão: GITHUB_REPOSITORY")
@@ -54,7 +60,21 @@ def registro_da_revisao(args, head, nota):
         f"Revisor: {args.revisor}",
         f"Risco: {RISCOS[sem_caixa_nem_acento(args.risco)]}",
     ]
-    return "\n".join(linhas + (["", nota.strip()] if nota else []))
+    estruturado = getattr(args, "estruturado", None)
+    bloco = ["", registro_estruturado.em_markdown(estruturado)] if estruturado else []
+    return "\n".join(linhas + bloco + (["", nota.strip()] if nota else []))
+
+
+def com_o_registro(args, registro):
+    if not isinstance(registro, dict) or not isinstance(registro.get("sessao"), dict):
+        raise ValueError("o arquivo de --registro não é um registro estruturado (um objeto JSON com o campo sessao)")
+    args.estruturado = registro
+    args.head = str(registro.get("head", ""))
+    args.autor = str(registro["sessao"].get("autora", ""))
+    args.revisor = str(registro["sessao"].get("revisora", ""))
+    args.risco = str(registro.get("atencao", ""))
+    args.veredito = str(registro.get("veredito", ""))
+    return args
 
 
 def secao_da_prova(head, cobertura, nota):
@@ -93,22 +113,34 @@ def falta_do_head_informado(informado, head_da_pr):
     )
 
 
-def plano_da_revisao(args, pr, nota):
+def falta_de_quem_posta(cliente, pr):
+    if registro_da_pr.e_da_casa(pr.autor):
+        return None
+    return quem_registra.falta_do_postador(cliente.quem_sou(), pr, registro_estruturado.limites()["da_casa"])
+
+
+def plano_da_revisao(cliente, args, pr, nota):
     comentario = registro_da_revisao(args, pr.head, nota)
-    falta = args.veredito == VEREDITO_LIMPO and falta_da_revisao([*pr.registros, comentario], pr.head, pr.autor)
+    depois = Pr(**{**pr.__dict__, "registros": [*pr.registros, comentario]})
+    registro_da_pr.completar_com_o_ci(cliente, depois)
+    so_este = Pr(**{**pr.__dict__, "registros": [comentario]})
+    falta = args.veredito == VEREDITO_LIMPO and (
+        falta_de_quem_posta(cliente, pr)
+        or falta_da_revisao(depois.registros, pr.head, pr.autor)
+        or falta_do_registro_reconferido(so_este)
+    )
     if falta:
         return {"recusa": f"o check não aceitaria este registro: {falta}"}
-    depois = Pr(**{**pr.__dict__, "registros": [*pr.registros, comentario]})
     return {"texto": comentario, "depois": depois, "onde": "O registro da revisão"}
 
 
-def plano_da_prova(args, pr, nota):
+def plano_da_prova(cliente, args, pr, nota):
     secao = secao_da_prova(pr.head, args.cobertura, nota)
     corpo = corpo_com_a_prova(pr.corpo, secao)
     falta = args.cobertura == "total" and falta_da_prova(corpo, pr.head)
     if falta:
         return {"recusa": f"o check não aceitaria esta prova: {falta}"}
-    depois = Pr(**{**pr.__dict__, "corpo": corpo})
+    depois = registro_da_pr.completar_com_o_ci(cliente, Pr(**{**pr.__dict__, "corpo": corpo}))
     return {"texto": secao, "corpo": corpo, "depois": depois, "onde": "A seção que entra no corpo"}
 
 
@@ -120,12 +152,12 @@ def gravar(cliente, args, plano, head):
         cliente.pedir("PATCH", f"pulls/{args.pr}", {"body": plano["corpo"]})
 
 
-def escolher_plano(args, pr, nota):
+def escolher_plano(cliente, args, pr, nota):
     erro = falta_dos_argumentos(args, pr.head)
     if erro:
         return {"recusa": erro}
     fazer = plano_da_revisao if args.comando == "revisao" else plano_da_prova
-    return fazer(args, pr, nota)
+    return fazer(cliente, args, pr, nota)
 
 
 def mostrar(args, plano):
@@ -135,11 +167,11 @@ def mostrar(args, plano):
 
 
 def executar(cliente, args, nota):
-    pr = Pr(repositorio=cliente.repositorio, **ler_pr(cliente, args.pr))
+    pr = registro_da_pr.ler(cliente, args.pr)
     if args.comando == "conferir":
-        plano = {"depois": pr}
+        plano = {"depois": registro_da_pr.completar_com_o_ci(cliente, pr)}
     else:
-        plano = escolher_plano(args, pr, nota)
+        plano = escolher_plano(cliente, args, pr, nota)
     if "recusa" in plano:
         print(f"✗ Nada foi publicado na PR {args.pr}: {plano['recusa']}")
         return 1
@@ -167,8 +199,10 @@ def main(argv, env):
         return 2
     try:
         nota = Path(args.nota).read_text(encoding="utf-8") if args.nota else ""
+        if args.registro:
+            args = com_o_registro(args, json.loads(Path(args.registro).read_text(encoding="utf-8")))
         return executar(Cliente({**env, "GITHUB_REPOSITORY": repo}), args, nota)
-    except (ErroDoGitHub, OSError) as erro:
+    except (ErroDoGitHub, OSError, ValueError) as erro:
         print(f"✗ {erro}")
         return 2
 

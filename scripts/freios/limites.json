@@ -163,6 +163,20 @@
           "49699333+dependabot[bot]@users.noreply.github.com"
         ]
       }
+    ],
+    "colaboradores": [
+      {
+        "login": "Kyph3rzer0",
+        "emails": [
+          "367934038+Kyph3rzer0@users.noreply.github.com"
+        ]
+      },
+      {
+        "login": "kyphrzer",
+        "emails": [
+          "369580826+kyphrzer@users.noreply.github.com"
+        ]
+      }
     ]
   },
   "ferramentas": [
@@ -183,6 +197,18 @@
       ],
       "extensoes": [
         ".py"
+      ],
+      "opcao_de_exclusao": "--extend-exclude",
+      "pastas_locais": [
+        ".venv-build",
+        "build_native",
+        "dist_native",
+        "dist_arm",
+        "build_restic",
+        "debug",
+        ".plans",
+        ".claude",
+        ".beads"
       ]
     },
     {
@@ -219,5 +245,37 @@
       "dados_pessoais",
       "depuracao"
     ]
+  },
+  "qualidade": {
+    "modo": "informativo",
+    "cobertura_das_linhas_novas": 90,
+    "mutantes_mortos": 80,
+    "teto_de_mutantes": 150,
+    "teto_de_mutantes_do_teste_alterado": 40,
+    "segundos_por_mutante": 60,
+    "fator_do_tempo": 3,
+    "segundos_da_tela": 2400,
+    "bancadas": 4,
+    "configuracao_de_teste": [
+      "pyproject.toml",
+      "pytest.ini",
+      ".pytest.ini",
+      "tox.ini",
+      "setup.cfg",
+      "conftest.py",
+      ".coveragerc",
+      "frontend/package.json",
+      "frontend/vite.config.*",
+      "frontend/vitest.config.*",
+      "frontend/vitest.workspace.*"
+    ]
+  },
+  "revisao": {
+    "da_casa": [
+      "vinicius928e8r84",
+      "dependabot[bot]"
+    ],
+    "sobreviventes_justificados_no_maximo": 3,
+    "segundos_por_teste_citado": 300
   }
 }

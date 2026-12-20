@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from . import artifacts, catalogo, extensions, servidor_config, servidor_routes, subida, versao_combinada
+from . import artifacts, catalogo, extensions, pasta_de_dados, servidor_config, servidor_routes, subida, versao_combinada
 from . import database as db
 from .pasta_servidor import TAG_SEPARADA, SeparadaNaoEncontrada, Trava, TravaOcupada
 from .servidor_restic import Cancelado
@@ -238,6 +238,8 @@ class Emprestimo:
                 self._reenviando.discard(perfil_id)
 
     async def varrer(self) -> None:
+        if pasta_de_dados.moving_or_moved():
+            return
         for perfil_id in self.pendentes():
             await self.reenviar(perfil_id)
         self.subida.iniciar()

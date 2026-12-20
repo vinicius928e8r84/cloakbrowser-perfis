@@ -10,7 +10,8 @@ from datetime import UTC, datetime, timezone
 
 from fastapi import HTTPException
 
-from . import diagnostics, servidor_routes
+from . import diagnostics, navegador_atrasado, servidor_routes
+from .atualizacao_release import REPOSITORIO
 from .navegador_parado import CANAL, CHAVE_FIXADA, VARIAVEL_VERSAO
 from .servidor_transporte import ErroDeTransporte
 from .settings_store import load_settings, save_settings
@@ -19,7 +20,6 @@ logger = logging.getLogger("cloakbrowser.manager.versao")
 
 CHAVE_LIGADO = "compartilhamento_ligado"
 REGISTRO = "comum/versao-combinada.json"
-REPOSITORIO = "vinicius928e8r84/cloakbrowser-perfis"
 PAGINA_DA_VERSAO = f"https://github.com/{REPOSITORIO}/releases/tag/v"
 ULTIMA_DO_MANAGER = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 VERSAO_VALIDA = re.compile(r"^\d+(\.\d+){1,5}$")
@@ -188,7 +188,7 @@ def _resposta(base: dict, estado: str, mensagem: str, **extra) -> dict:
     return {**base, "estado": estado, "mensagem": mensagem, **extra}
 
 
-def _ler_do_servidor() -> tuple[Combinada | None, str | None]:
+def ler_do_servidor() -> tuple[Combinada | None, str | None]:
     try:
         return ler_combinada(servidor_routes.criar_pasta_servidor()), None
     except RegistroIlegivel as erro:
@@ -206,7 +206,7 @@ def conferir() -> dict:
     base = {"ligado": ligado(guardado), "local": local, "combinada": None, "pecas": [], "volta": False}
     if not base["ligado"]:
         return _resposta(base, "desligado", DESLIGADO)
-    combinada, problema = _ler_do_servidor()
+    combinada, problema = ler_do_servidor()
     if combinada is None and problema in (None, ILEGIVEL):
         return _resposta(base, "sem_combinada", problema or SEM_COMBINADA)
     if combinada is None:
@@ -221,22 +221,34 @@ def conferir() -> dict:
 
 
 def texto_da_recusa(estado: dict) -> str:
+    from . import atualizacao
+
     nomes = {p["peca"]: p for p in estado["pecas"]}
     como = []
     if "navegador" in nomes:
         como.append(
-            'Em Configurações › Compartilhamento, use "Baixar a versão combinada".'
-            if nomes["navegador"]["acao"]
-            else "A versão exata do navegador depende da chave Pro."
+            atualizacao.frase_da_recusa("navegador")
+            or (
+                'Em Configurações › Compartilhamento, use "Baixar a versão combinada".'
+                if nomes["navegador"]["acao"]
+                else "A versão exata do navegador depende da chave Pro."
+            )
         )
     if "manager" in nomes:
-        como.append('Em Configurações › Compartilhamento, use "Baixar o Manager combinado".')
+        como.append(
+            atualizacao.frase_da_recusa("manager")
+            or 'Em Configurações › Compartilhamento, use "Baixar o Manager combinado".'
+        )
     return f"O perfil não foi aberto. {estado['mensagem']} {' '.join(como)}"
 
 
 async def exigir_versao_combinada() -> None:
     if not ligado():
         return
+    from . import atualizacao
+
+    if atualizacao.reiniciando():
+        raise VersaoDiferente(atualizacao.RECUSA_DO_NOVO)
     estado = await asyncio.to_thread(conferir)
     if estado["estado"] == "difere":
         raise VersaoDiferente(texto_da_recusa(estado))
@@ -294,14 +306,24 @@ def baixar_combinado(pasta) -> dict:
 def novidades() -> dict:
     local = navegador_local()
     navegador = None
+    atrasado = None
     if tier_da_licenca() != "none":
-        navegador = _procurar(ultimo_navegador, lambda novo: _mais_nova(novo, local))
+        ultimo = _procurar(ultimo_navegador, lambda novo: True)
+        navegador = ultimo if _mais_nova(ultimo, local) else None
+        atrasado = atraso_do_navegador(ler_do_servidor()[0], ultimo, local) if ligado() else None
     manager = _procurar(ultimo_manager, lambda novo: _mais_nova(novo, versao_do_manager()))
     return {
         "navegador_novo": navegador,
         "manager_novo": manager,
         "url_do_manager": PAGINA_DA_VERSAO + manager if manager else None,
+        "navegador_atrasado": atrasado,
     }
+
+
+def atraso_do_navegador(combinada: Combinada | None, ultimo: str | None, local: str | None) -> dict | None:
+    if combinada is None:
+        return None
+    return navegador_atrasado.atraso(combinada.navegador, ultimo, local)
 
 
 def _procurar(consulta, vale) -> str | None:

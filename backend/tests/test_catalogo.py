@@ -107,6 +107,28 @@ def test_renomear_em_a_aparece_em_b_e_arquivar_em_a_some_de_b(dois):
     assert perfis(client)[criado["id"]]["archived_at"] is None
 
 
+def test_arquivar_em_b_o_que_a_ja_arquivou_responde_sem_baixar_o_perfil(dois):
+    client, macs = dois
+    criado = criar(client, "Loja")
+    dados = Path(criado["user_data_dir"]) / "Default" / "Cookies"
+    dados.parent.mkdir(parents=True)
+    dados.write_bytes(b"sessao" * 1000)
+    assert client.put(f"/api/profiles/{criado['id']}", json={"notes": "com dados"}).status_code == 200
+    assert client.post(f"/api/profiles/{criado['id']}/archive").status_code == 200
+    arquivado_em_a = perfis(client)[criado["id"]]["archived_at"]
+    versoes = sorted((macs.servidor / "perfis" / criado["id"] / "restic" / "snapshots").iterdir())
+
+    entrar_no_b(client, macs)
+    conferir(client)
+    resposta = client.post(f"/api/profiles/{criado['id']}/archive")
+
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()["archived_at"] == arquivado_em_a
+    assert not Path(db.user_data_dir_for(criado["id"])).exists()
+    assert not (macs.servidor / "perfis" / criado["id"] / "trava").exists()
+    assert sorted((macs.servidor / "perfis" / criado["id"] / "restic" / "snapshots").iterdir()) == versoes
+
+
 def test_editar_em_b_um_perfil_travado_por_a_e_recusado(dois):
     client, macs = dois
     criado = criar(client, "Loja")

@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
 from . import database as db
-from . import mover_pasta, pasta_de_dados
+from . import atualizacao, mover_pasta, pasta_de_dados
 from .browser_instance import browser_mgr
 from .runtime import data_dir_pinned_by_env, standard_data_dir
 
@@ -43,6 +43,12 @@ async def move_data_folder(payload: MoveRequest):
         raise HTTPException(
             status_code=409,
             detail="Feche todos os perfis antes de mover a pasta de dados.",
+        )
+    motivo = await asyncio.to_thread(atualizacao.motivo_de_espera)
+    if motivo:
+        raise HTTPException(
+            status_code=409,
+            detail=f"A pasta de dados não foi movida porque {motivo}. Tente de novo quando terminar.",
         )
     chosen = payload.destination.strip() if payload.destination else ""
     destination = Path(chosen).expanduser() if chosen else standard_data_dir(host_os)

@@ -27,10 +27,19 @@ export interface ConferenciaDeVersao {
   volta: boolean;
 }
 
+export interface NavegadorAtrasado {
+  combinada: string;
+  ultimo: string;
+  dias: number;
+  aviso: boolean;
+  este_mac_tem_o_novo: boolean;
+}
+
 export interface NovidadesDeVersao {
   navegador_novo: string | null;
   manager_novo: string | null;
   url_do_manager: string | null;
+  navegador_atrasado?: NavegadorAtrasado | null;
 }
 
 export const versaoCombinadaApi = {

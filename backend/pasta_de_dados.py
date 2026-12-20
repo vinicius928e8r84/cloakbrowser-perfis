@@ -36,6 +36,7 @@ EXPLANATIONS = {
 }
 
 moving = threading.Lock()
+moved_to: Path | None = None
 
 
 class PastaDeDadosError(ValueError):
@@ -181,11 +182,19 @@ def refusal_message(found: Forbidden) -> str:
     )
 
 
+def moving_or_moved() -> bool:
+    return moving.locked() or moved_to is not None
+
+
 def check_data_folder(host_os: str) -> None:
     if moving.locked():
         raise PastaDeDadosError(
             "A pasta de dados está sendo movida, por isso o perfil não foi aberto. "
             "Tente de novo quando terminar."
+        )
+    if moved_to is not None:
+        raise PastaDeDadosError(
+            "A pasta de dados foi movida. Feche e abra o Manager de novo antes de abrir perfis."
         )
     found = current_restriction(host_os)
     if found:

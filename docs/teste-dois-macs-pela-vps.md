@@ -105,11 +105,14 @@ api -X PUT -d '{"nome": "Mac do dono (teste)"}' http://127.0.0.1:$P1/api/entrada
 api -X PUT -d "{\"endereco\": \"$SERVIDOR\", \"conta\": \"perfis\"}" http://127.0.0.1:$P1/api/servidor
 api -X POST http://127.0.0.1:$P1/api/servidor/testar-conexao
 api -X PUT -d '{"ligado": true}' http://127.0.0.1:$P1/api/compartilhamento
+api -X PUT -d '{"automatica": false}' http://127.0.0.1:$P1/api/atualizacao
 api -X POST http://127.0.0.1:$P1/api/entrada/senha
 api -X POST http://127.0.0.1:$P1/api/entrada/concluir
 ```
 
 No Mac 2, o mesmo com `$P2` e o nome "Mac do sócio (teste)".
+
+A atualização automática vem ligada quando o compartilhamento liga; o `PUT /api/atualizacao` acima a desliga para que nenhum Release novo troque o Manager ou o navegador no meio do teste. Confira nos dois Macs: `api http://127.0.0.1:$P1/api/atualizacao` (e `$P2`) tem de mostrar `"automatica": false`.
 
 - Passou se `testar-conexao` dá `"estado": "ok"` nos dois, `entrada/senha` dá 200 nos dois (no Mac 2, sem "senha diferente") e `GET /api/entrada` mostra a entrada concluída.
 - Versão do navegador combinada: `api -X POST -d '{"confirmar": true}' http://127.0.0.1:$P1/api/versao-combinada/combinar` e `GET /api/versao-combinada` igual nos dois.

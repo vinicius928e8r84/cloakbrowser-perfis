@@ -217,7 +217,7 @@ def test_gravar_varios_manda_todos_os_registros_numa_chamada_so_do_sftp(tmp_path
     transporte(sftp, tmp_path).gravar_varios({"comum/a.json": b"1", "comum/b.json": b"2"})
 
     assert len(sftp.chamadas) == 1
-    comandos = sftp.chamadas[0][1].splitlines()
+    comandos = [c for c in sftp.chamadas[0][1].splitlines() if not c.startswith("-mkdir ")]
     assert [c.split()[0] for c in comandos] == ["put", "-rm", "rename"] * 2
     assert "cloakbrowser/comum/a.json.novo" in comandos[0] and "cloakbrowser/comum/b.json.novo" in comandos[3]
 
@@ -230,3 +230,32 @@ def test_gravar_varios_que_falha_avisa_e_sem_registros_nem_chama_o_sftp(tmp_path
     assert sftp.chamadas == []
     with pytest.raises(ErroDeTransporte):
         destino.gravar_varios({"comum/a.json": b"1"})
+
+
+def _servidor_vazio(tmp_path: Path):
+    from backend.tests.sftp_sobre_pasta import SftpSobrePasta
+
+    raiz = tmp_path / "servidor-vazio" / "cloakbrowser"
+    raiz.parent.mkdir()
+    return raiz, transporte(SftpSobrePasta(raiz), tmp_path)
+
+
+def test_gravar_num_servidor_vazio_cria_as_pastas_de_cima(tmp_path: Path):
+    raiz, destino = _servidor_vazio(tmp_path)
+
+    destino.gravar("comum/macs/mac-a.json", b"1")
+    destino.gravar("comum/macs/mac-a.json", b"2")
+
+    assert (raiz / "comum" / "macs" / "mac-a.json").read_bytes() == b"2"
+
+
+def test_gravar_varios_num_servidor_vazio_cria_as_pastas_de_cada_registro(tmp_path: Path):
+    raiz, destino = _servidor_vazio(tmp_path)
+
+    destino.gravar_varios(
+        {"comum/aquecimento-tentativas/a.json": b"1", "comum/catalogo/b.json": b"2", "comum/c.json": b"3"}
+    )
+
+    assert (raiz / "comum" / "aquecimento-tentativas" / "a.json").read_bytes() == b"1"
+    assert (raiz / "comum" / "catalogo" / "b.json").read_bytes() == b"2"
+    assert (raiz / "comum" / "c.json").read_bytes() == b"3"

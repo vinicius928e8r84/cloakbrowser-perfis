@@ -82,7 +82,7 @@ def app_client(tmp_db: Path, monkeypatch: pytest.MonkeyPatch):
 
     from starlette.testclient import TestClient
 
-    with TestClient(main.app) as client:
+    with TestClient(main.app, base_url="http://localhost") as client:
         yield client
 
 

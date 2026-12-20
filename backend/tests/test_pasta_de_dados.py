@@ -18,6 +18,11 @@ from backend.runtime import POINTER_FILE, RuntimeConfig, resolve_runtime, write_
 SINCRONIZADO = {"com.apple.icloud.desktop"}
 
 
+@pytest.fixture(autouse=True)
+def _sem_mudanca_pendente(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(pasta_de_dados, "moved_to", None)
+
+
 def _montagens():
     return [("/", "apfs"), ("/Volumes/Escritorio", "smbfs"), ("/Volumes/Disco", "apfs")]
 
@@ -303,6 +308,78 @@ def test_mover_recusa_com_perfil_aberto(app_client: TestClient, na_nuvem: Path, 
     assert resposta.status_code == 409
     assert "Feche todos os perfis" in resposta.json()["detail"]
     assert not _padrao(casa_do_teste).exists()
+
+
+@pytest.mark.parametrize("trabalho", ["subida", "pendentes"])
+def test_mover_recusa_com_envio_ao_servidor_em_curso(
+    app_client: TestClient, na_nuvem: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, trabalho: str
+):
+    _perfil_com_arquivos(app_client, "Loja")
+    emprestimo = main.browser_mgr.emprestimo
+    if trabalho == "subida":
+        monkeypatch.setattr(emprestimo.subida, "ativa", lambda: True)
+    else:
+        monkeypatch.setattr(emprestimo, "pendentes", lambda: ["abc"])
+
+    resposta = app_client.post("/api/data-folder/move", json={"destination": str(tmp_path / "nova")})
+
+    assert resposta.status_code == 409
+    assert "enviado ao servidor" in resposta.json()["detail"]
+    assert not (tmp_path / "nova").exists()
+
+
+def test_depois_de_mover_perfil_so_abre_com_o_manager_reiniciado(
+    app_client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, navegador
+):
+    _mac(monkeypatch, tmp_path / "dados")
+    perfil = app_client.post("/api/profiles", json={"name": "Loja"}).json()
+
+    movida = app_client.post("/api/data-folder/move", json={"destination": str(tmp_path / "nova")})
+    resposta = app_client.post(f"/api/profiles/{perfil['id']}/launch")
+
+    assert movida.status_code == 200, movida.text
+    assert resposta.status_code == 400
+    assert resposta.json()["detail"] == (
+        "A pasta de dados foi movida. Feche e abra o Manager de novo antes de abrir perfis."
+    )
+    navegador.assert_not_awaited()
+
+
+@pytest.mark.parametrize("quando", ["sem mover", "movendo", "depois de mover"])
+async def test_envio_ao_servidor_nao_comeca_sozinho_durante_nem_depois_de_mover(
+    tmp_db: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, quando: str
+):
+    from backend import catalogo
+
+    _mac(monkeypatch, tmp_path / "dados")
+    emprestimo = main.browser_mgr.emprestimo
+    reenviar, rodar = AsyncMock(return_value=True), AsyncMock()
+    monkeypatch.setattr(emprestimo, "pendentes", lambda: ["abc"])
+    monkeypatch.setattr(emprestimo, "reenviar", reenviar)
+    monkeypatch.setattr(emprestimo.subida, "_rodar", rodar)
+    monkeypatch.setattr(emprestimo.subida, "_tarefa", None)
+    monkeypatch.setattr(catalogo, "subida_ativa", lambda: True)
+    monkeypatch.setattr(catalogo, "sem_envio", lambda: [{"id": "abc"}])
+    if quando == "depois de mover":
+        mover_pasta.move(Path(db.DATA_DIR), tmp_path / "nova", "macos")
+
+    async def tentar_enviar() -> bool:
+        comecou = emprestimo.subida.iniciar()
+        await emprestimo.varrer()
+        return comecou
+
+    if quando == "movendo":
+        with pasta_de_dados.moving:
+            comecou = await tentar_enviar()
+    else:
+        comecou = await tentar_enviar()
+    if emprestimo.subida._tarefa is not None:
+        await emprestimo.subida._tarefa
+
+    enviou = quando == "sem mover"
+    assert comecou is enviou
+    assert reenviar.await_count == (1 if enviou else 0)
+    assert rodar.await_count == (1 if enviou else 0)
 
 
 def test_mover_recusa_destino_com_arquivos_e_nao_mexe_neles(
