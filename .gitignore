@@ -36,3 +36,6 @@ debug
 backend/version.txt
 .plans
 build_restic/
+
+# Inventários da impressão digital (trazem IP público e local da máquina)
+inventarios/

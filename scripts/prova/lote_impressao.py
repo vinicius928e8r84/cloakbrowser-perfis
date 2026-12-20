@@ -51,7 +51,7 @@ def marcar(rotulo, ok, extra=""):
 marcar.falhou = False
 
 
-def coletar(playwright, rotulo, argumentos, script):
+def coletar(playwright, rotulo, argumentos):
     from scripts.impressao.servidor import ColetorLocal
 
     coletor = ColetorLocal(rotulo)
@@ -59,7 +59,6 @@ def coletar(playwright, rotulo, argumentos, script):
     navegador = playwright.chromium.launch(channel="chromium-headless-shell", args=["--no-sandbox", *argumentos])
     try:
         contexto = navegador.new_context(no_viewport=True)
-        contexto.add_init_script(script)
         pagina = contexto.new_page()
         pagina.goto(coletor.url + SEM_REDE)
         pagina.wait_for_selector("body[data-pronto]", state="attached", timeout=60000)
@@ -84,7 +83,7 @@ def comparar(pasta, a, b):
 
 def tela(inventario):
     valor = inventario["itens"]["tela"]["valor"]
-    return valor.get("devicePixelRatio"), valor.get("colorDepth"), valor.get("pixelDepth")
+    return valor.get("devicePixelRatio")
 
 
 def navegador(pasta):
@@ -92,7 +91,6 @@ def navegador(pasta):
 
     from backend.argumentos_do_navegador import fingerprint_args
     from backend.runtime import RuntimeConfig
-    from backend.tela_fixa import script_da_tela
 
     mac = RuntimeConfig("macos", "native", "native-window", pasta / "dados")
     recebido = json.loads((pasta / "perfil-do-mac-b.json").read_text())
@@ -102,21 +100,18 @@ def navegador(pasta):
     marcar("num Mac, o perfil recebido pelo Mac B abre com --force-device-scale-factor=2", argumentos == ["--force-device-scale-factor=2"], str(argumentos))
     vnc = fingerprint_args(do_mac, dataclasses.replace(mac, viewer_mode="vnc"))
     marcar("no Docker com VNC a densidade não é forçada", not [x for x in vnc if "scale-factor" in x])
-    script_mac = script_da_tela(do_mac, mac)
-    script_win = script_da_tela(do_windows, mac)
-    marcar("no Docker com VNC a profundidade de cor não é fixada", script_da_tela(do_mac, dataclasses.replace(mac, viewer_mode="vnc")) is None)
     args_win = [x for x in fingerprint_args(do_windows, mac) if x.startswith("--force-device-scale-factor")]
     with sync_playwright() as playwright:
-        um = coletar(playwright, "abertura-1", argumentos, script_mac)
-        dois = coletar(playwright, "abertura-2", argumentos, script_mac)
-        windows = coletar(playwright, "windows", args_win, script_win)
+        um = coletar(playwright, "abertura-1", argumentos)
+        dois = coletar(playwright, "abertura-2", argumentos)
+        windows = coletar(playwright, "windows", args_win)
     if not (um and dois and windows):
         marcar("a página local de inventário respondeu nas três aberturas do Chromium headless", False)
         return
-    marcar("o site vê densidade 2 e profundidade de cor 30 no perfil de macOS", tela(um) == (2, 30, 30), str(tela(um)))
+    marcar("o site vê densidade 2 no perfil de macOS", tela(um) == 2, str(tela(um)))
     codigo, ultima = comparar(pasta, um, dois)
     marcar("abrir o mesmo perfil duas vezes: comparar sai 0 com DIFF ZERADO", codigo == 0 and "DIFF ZERADO" in ultima, ultima)
-    marcar("o perfil de Windows abre com densidade 1 e profundidade 24", tela(windows) == (1, 24, 24), str(tela(windows)))
+    marcar("o perfil de Windows abre com densidade 1", tela(windows) == 1, str(tela(windows)))
     codigo, ultima = comparar(pasta, um, windows)
     marcar("macOS contra Windows: comparar sai 1 e aponta a tela", codigo == 1 and "tela" in ultima, ultima)
 
