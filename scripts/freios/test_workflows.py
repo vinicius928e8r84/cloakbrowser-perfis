@@ -2,6 +2,7 @@ import re
 import unittest
 from pathlib import Path
 
+from scripts.freios.ci_de_teste import ci_verde
 from scripts.freios.registro_da_pr import Pr, conferir
 from scripts.freios.test_registro_da_pr import DONO, HEAD, REPO, revisao
 
@@ -276,7 +277,7 @@ class WorkflowQualidade(unittest.TestCase):
 
 class ModeloDaPr(unittest.TestCase):
     def conferir(self, corpo):
-        pr = Pr(corpo=corpo, head=HEAD, registros=[revisao(HEAD)], arquivos=["README.md"], autor=DONO, repositorio=REPO)
+        pr = Pr(corpo=corpo, head=HEAD, registros=[revisao(HEAD)], arquivos=["README.md"], autor=DONO, repositorio=REPO, **ci_verde())
         return conferir(pr)
 
     def preenchido(self, atencao, categoria="freio"):

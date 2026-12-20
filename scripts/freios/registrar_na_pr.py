@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.freios import registro_da_pr, registro_estruturado, saida_utf8
+from scripts.freios import quem_registra, registro_da_pr, registro_estruturado, saida_utf8
 from scripts.freios.github_api import Cliente, ErroDoGitHub
 from scripts.freios.registro_da_pr import (
     ATENCOES,
@@ -114,12 +114,20 @@ def falta_do_head_informado(informado, head_da_pr):
     )
 
 
-def plano_da_revisao(args, pr, nota):
+def falta_de_quem_posta(cliente, pr):
+    if registro_da_pr.e_da_casa(pr.autor):
+        return None
+    return quem_registra.falta_do_postador(cliente.quem_sou(), pr, registro_estruturado.limites()["da_casa"])
+
+
+def plano_da_revisao(cliente, args, pr, nota):
     comentario = registro_da_revisao(args, pr.head, nota)
     depois = Pr(**{**pr.__dict__, "registros": [*pr.registros, comentario]})
+    registro_da_pr.completar_com_o_ci(cliente, depois)
     so_este = Pr(**{**pr.__dict__, "registros": [comentario]})
     falta = args.veredito == VEREDITO_LIMPO and (
-        falta_da_revisao(depois.registros, pr.head, pr.autor)
+        falta_de_quem_posta(cliente, pr)
+        or falta_da_revisao(depois.registros, pr.head, pr.autor)
         or falta_do_registro_reconferido(so_este)
         or (getattr(args, "estruturado", None) and falta_do_bloco_da_casa(comentario, pr))
     )
@@ -128,13 +136,13 @@ def plano_da_revisao(args, pr, nota):
     return {"texto": comentario, "depois": depois, "onde": "O registro da revisão"}
 
 
-def plano_da_prova(args, pr, nota):
+def plano_da_prova(cliente, args, pr, nota):
     secao = secao_da_prova(pr.head, args.cobertura, nota)
     corpo = corpo_com_a_prova(pr.corpo, secao)
     falta = args.cobertura == "total" and falta_da_prova(corpo, pr.head)
     if falta:
         return {"recusa": f"o check não aceitaria esta prova: {falta}"}
-    depois = Pr(**{**pr.__dict__, "corpo": corpo})
+    depois = registro_da_pr.completar_com_o_ci(cliente, Pr(**{**pr.__dict__, "corpo": corpo}))
     return {"texto": secao, "corpo": corpo, "depois": depois, "onde": "A seção que entra no corpo"}
 
 
@@ -146,12 +154,12 @@ def gravar(cliente, args, plano, head):
         cliente.pedir("PATCH", f"pulls/{args.pr}", {"body": plano["corpo"]})
 
 
-def escolher_plano(args, pr, nota):
+def escolher_plano(cliente, args, pr, nota):
     erro = falta_dos_argumentos(args, pr.head)
     if erro:
         return {"recusa": erro}
     fazer = plano_da_revisao if args.comando == "revisao" else plano_da_prova
-    return fazer(args, pr, nota)
+    return fazer(cliente, args, pr, nota)
 
 
 def mostrar(args, plano):
@@ -163,9 +171,9 @@ def mostrar(args, plano):
 def executar(cliente, args, nota):
     pr = registro_da_pr.ler(cliente, args.pr)
     if args.comando == "conferir":
-        plano = {"depois": pr}
+        plano = {"depois": registro_da_pr.completar_com_o_ci(cliente, pr)}
     else:
-        plano = escolher_plano(args, pr, nota)
+        plano = escolher_plano(cliente, args, pr, nota)
     if "recusa" in plano:
         print(f"✗ Nada foi publicado na PR {args.pr}: {plano['recusa']}")
         return 1

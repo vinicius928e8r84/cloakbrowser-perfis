@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from scripts.freios.ci_de_teste import corridas_boas, rodadas_de_mentira, texto_de_mentira
 from scripts.freios.registro_da_pr import Pr
 from scripts.freios.test_registro_da_pr import DONO, REPO, revisao
 from scripts.freios.test_registro_estruturado import ARQUIVOS, CONSERTO, HEAD, SAIDA, comentario
@@ -223,6 +224,15 @@ class NaTela(ComArvore):
 class ClienteFalso:
     def __init__(self, autor, registros):
         self.repositorio, self.autor, self.registros = REPO, autor, registros
+
+    def corridas_do_commit(self, sha):
+        return corridas_boas(sha)
+
+    def rodadas_da_suite(self, suite):
+        return rodadas_de_mentira(suite)
+
+    def texto_do_arquivo(self, caminho, ref):
+        return texto_de_mentira(caminho, ref)
 
     def pedir(self, metodo, caminho, corpo=None):
         if caminho.startswith("compare/"):
