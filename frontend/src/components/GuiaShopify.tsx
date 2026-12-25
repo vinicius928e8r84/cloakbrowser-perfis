@@ -9,7 +9,7 @@ const passos = processosShopify[0][1].flatMap(([fase, grupo]) => folhasDasEtapas
 
 type Props = {
   perfil: string; marcadas: Record<string, boolean>; editou: boolean;
-  fechar: () => void; manual: () => void;
+  fechar: () => void; manual: (modo?: 'ensinar' | 'editar') => void;
   marcar?: (etapa: string, concluida: boolean) => Promise<boolean>;
 };
 
@@ -61,13 +61,17 @@ export function GuiaShopify({ perfil, marcadas, editou, fechar, manual, marcar }
     finally { trava.current = false; aguardar(false); }
   }
 
-  return <ModalDoPainel title="Configurar loja" tamanho={agente ? 'padrao' : 'compacto'} onClose={() => { if (!ocupado) fechar(); }}>
+  return <ModalDoPainel title="Configurar loja" tamanho="padrao" onClose={() => { if (!ocupado) fechar(); }}>
     {!agente ? <>
-      <div className="corpo-modal"><p>Como deseja configurar a loja?</p></div>
-      <footer className="rodape-modal">
-        <button type="button" className="btn-secondary" onClick={() => escolher(true)}>Com agente</button>
-        <button type="button" className="btn-primary" onClick={manual}>Manual</button>
-      </footer>
+      <div className="corpo-modal grid gap-4">
+        <p>Como deseja configurar a loja?</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button type="button" className="btn-secondary" onClick={() => manual()}>Manual</button>
+          <button type="button" className="btn-primary" onClick={() => manual('ensinar')}>Ensinar ao agente</button>
+          <button type="button" className="btn-secondary" onClick={() => escolher(true)}>Com agente</button>
+          <button type="button" className="btn-secondary" onClick={() => manual('editar')}>Editar aprendizado</button>
+        </div>
+      </div>
     </> : <>
       <div className="corpo-modal grid gap-3">
         <p className="text-sm">Configuração assistida · {progresso} de {passos.length} etapas</p>
@@ -75,7 +79,7 @@ export function GuiaShopify({ perfil, marcadas, editou, fechar, manual, marcar }
           <p>Confira a verificação de e-mail e o 2FA em Processos → Login Shopify antes de continuar.</p> :
           !pendente ? <p>Não há etapas pendentes de configuração.</p> : <>
             <strong>{pendente.fase} · {pendente.nome}</strong>
-            <p>O Cérebro orienta uma etapa por vez. Você faz os cliques na Shopify e confirma o resultado. Somente o nome da etapa é enviado à IA. A consulta pode gerar custos.</p>
+            <p>O Cérebro orienta uma etapa por vez. Você faz os cliques na Shopify e confirma o resultado. A IA recebe o nome da etapa e os passos salvos, se houver. A consulta pode gerar custos.</p>
             {texto && <p className="whitespace-pre-wrap break-words" role="status">{texto}</p>}
             {texto && <p>Confira a loja e releia o resultado antes de confirmar. Não selecione planos nem faça compras.</p>}
           </>}
@@ -83,7 +87,7 @@ export function GuiaShopify({ perfil, marcadas, editou, fechar, manual, marcar }
       </div>
       <footer className="rodape-modal">
         <button type="button" className="btn-secondary" disabled={ocupado} onClick={fechar}>Fechar</button>
-        {login && !editou && <button type="button" className="btn-primary" onClick={manual}>Ver processos</button>}
+        {login && !editou && <button type="button" className="btn-primary" onClick={() => manual()}>Ver processos</button>}
         {pendente && !login && !editou && <button type="button" className="btn-primary" disabled={ocupado}
           onClick={() => void (texto ? confirmar() : orientar())}>
           {ocupado ? 'Aguarde…' : texto ? 'Conferi e concluí' : aberto ? 'Orientar etapa' : 'Abrir perfil e orientar'}

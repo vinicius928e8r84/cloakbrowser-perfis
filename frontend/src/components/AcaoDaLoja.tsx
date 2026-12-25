@@ -18,7 +18,7 @@ interface Props {
   marcadas?: Record<string, boolean>;
   marcar?: (etapa: string, concluida: boolean) => Promise<boolean>;
   cadastradaAgora?: boolean;
-  onConfigurarManual?: () => void;
+  onConfigurarManual?: (modo?: 'ensinar' | 'editar') => void;
   onGerar: (valor: StoreGeneration) => void;
   onEstiloCadastrado: (estilo: EstiloDeLoja) => void;
 }

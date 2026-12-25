@@ -57,6 +57,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
   const activeSection = essencial && secaoAtiva !== "Logins" ? "Perfil" : secaoAtiva;
   const [avisoToken, setAvisoToken] = useState("");
   const [abrirShopify, setAbrirShopify] = useState(false);
+  const [ensino, setEnsino] = useState<'ensinar' | 'editar'>();
   const [abrirLojaOnline, setAbrirLojaOnline] = useState(false);
   const [geracao, setGeracao] = useState<GeracaoLoja | null>(null);
   const geracaoPendente = useRef(false);
@@ -398,6 +399,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
       <SecoesDoPerfil atual={activeSection} essencial={essencial} selecionar={section => {
         if (section !== "Logins") setAbrirLojaOnline(false);
         setAbrirShopify(false);
+        setEnsino(undefined);
         setActiveSection(section);
         if (section === "Logins" || section === "Usuário" || section === "Loja" || section === "Processos") void loadUserInfo();
       }} />
@@ -429,7 +431,8 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
           {userInfoError && <p role="alert" className="text-sm text-red-400">{userInfoError}</p>}
           {userInfoLoaded && (
             <ConfiguracaoLoja abrirProdutos={abrirProdutos} profileId={profile?.id} perfil={userInfo} valor={userInfo.store_generation}
-              onConfigurarManual={() => {
+              onConfigurarManual={modo => {
+                setEnsino(modo);
                 setAbrirShopify(true);
                 setActiveSection("Processos");
               }}
@@ -461,7 +464,7 @@ export function ProfileForm({ profile, hostOs, viewerMode, onSave, onCancel, onV
       {activeSection === "Processos" && <>
         {userInfoLoading && <p role="status" className="text-sm text-slate-300">Carregando dados do usuário…</p>}
         {userInfoError && <p role="alert" className="text-sm text-red-400">{userInfoError}</p>}
-        {userInfoLoaded && <ProcessosDoPerfil abrirShopify={abrirShopify} profileId={profile?.id} userInfo={userInfo} onChange={alterarDados} disabled={saving || Boolean(profile?.trava)} />}
+        {userInfoLoaded && <ProcessosDoPerfil ensino={ensino} abrirShopify={abrirShopify} profileId={profile?.id} userInfo={userInfo} onChange={alterarDados} disabled={saving || Boolean(profile?.trava)} />}
       </>}
 
       {activeSection === "Arquivos" && (

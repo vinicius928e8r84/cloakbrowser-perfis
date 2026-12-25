@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
-from . import database, gastos_de_api, gostos_ia, modelos_da_ia, processos_perfil, processos_routes
+from . import database, ensino_shopify, gastos_de_api, gostos_ia, modelos_da_ia, processos_perfil, processos_routes
 
 router = APIRouter()
 ETAPAS = {
@@ -55,10 +55,14 @@ def orientar(profile_id: UUID, pedido: Consulta, request: Request):
     provedor, modelo, chave = _modelo()
     if pedido.acao == 'conferir':
         return {'modelo': modelo}
+    contexto = {'etapa': ETAPAS[pedido.etapa]}
+    passos = ensino_shopify.ler(perfil, pedido.etapa)['passos']
+    if passos:
+        contexto['demonstracao_do_titular'] = passos
     with gastos_de_api.da_conta(pessoa['id']):
         try:
             texto = gostos_ia.responder(chave, modelo, provedor, INSTRUCAO,
-                [{'role': 'user', 'content': json.dumps({'etapa': ETAPAS[pedido.etapa]}, ensure_ascii=False)}],
+                [{'role': 'user', 'content': json.dumps(contexto, ensure_ascii=False)}],
                 max_tokens=400, timeout=30)
         except gostos_ia.ErroDaIA as erro:
             raise HTTPException(502, 'O Cérebro não respondeu. Nenhuma etapa foi concluída.') from erro

@@ -6,6 +6,7 @@ import { SecaoDoProcesso } from "./SecaoDoProcesso";
 import { etapasMarcadas, etapasCheckoutInfo, gruposLogin, todasEtapas, processosShopify, gruposDeEtapas, folhasDasEtapas, processoCheckoutInfo, usaCheckoutInfo } from "../lib/processosDoPerfil";
 import { useProcessosDoPerfil } from "../hooks/useProcessosDoPerfil";
 import { ModalDoPainel } from "./ModalDoPainel";
+import { GravacaoShopify } from './GravacaoShopify';
 
 const estados = { pendente: "Pendente", aguardando: "Aguardando", em_andamento: "Fazendo", concluido: "Concluído", erro: "Erro" };
 
@@ -35,7 +36,8 @@ function situacao(dados: UserInfo, campo: Documento["campo"]) {
   return dados.documentos_procurados?.[campo] ? "não encontrado" : "ainda não procurado";
 }
 
-export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abrirShopify = false }: {
+export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, ensino, abrirShopify = false }: {
+  ensino?: 'ensinar' | 'editar';
   abrirShopify?: boolean;
   profileId?: string;
   userInfo: UserInfo;
@@ -53,6 +55,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
   const acompanhamento = useProcessosDoPerfil(profileId);
   const registros = acompanhamento.dados[processoCheckoutInfo] ?? {};
   const [logs, verLogs] = useState<string>();
+  const [gravacao, abrirGravacao] = useState<string>();
   const registroAberto = logs ? registros[logs] : undefined;
   const antigos = userInfo.processos_concluidos?.[processoCheckoutInfo] ?? {};
   const marcados = etapasMarcadas(acompanhamento.dados, userInfo);
@@ -66,6 +69,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
       </SecaoDoProcesso>
     </li>;
     const nome = todasEtapas.find(([id]) => id === chave)![1];
+    const ensinar = ensino && profileId && !disabled && etapasCheckoutInfo.some(([id]) => id === chave);
     const registro = registros[chave];
     const estado = registro?.estado ?? (marcados[chave] ? "concluido" : "pendente");
     const mensagem = registro?.logs?.at(-1)?.mensagem;
@@ -80,7 +84,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
                 <span className="flex-1">{nome}</span>
                 </label>
                 <span className="status-etapa" data-estado={estado}>{estados[estado]}</span>
-                <button type="button" className={tema.botaoIcone} aria-label={`Ver logs de ${nome}`} aria-haspopup="dialog" onClick={() => verLogs(chave)}><Info size={16} /></button>
+                <button type="button" className={tema.botaoIcone} aria-label={`${ensinar ? 'Gravação de' : 'Ver logs de'} ${nome}`} aria-haspopup="dialog" onClick={() => ensinar ? abrirGravacao(chave) : verLogs(chave)}><Info size={16} /></button>
               </div>
               {mensagem && mensagem !== estados[estado] && <p className="instrucao-anexos px-4 pb-2 break-words">{mensagem}</p>}
               {["dynadot", "cloudflare"].includes(chave) && <div className="px-4 pb-3">
@@ -99,6 +103,8 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
           <span className="status-etapa" data-estado="em_andamento">Fazendo</span>
           <button type="button" className={tema.botaoIcone} aria-label={`Acompanhar ${nome}`} onClick={() => verLogs(chave)}><Info size={16} /></button>
         </div>)}
+      {gravacao && profileId && !disabled && <GravacaoShopify key={`${profileId}:${gravacao}`} perfil={profileId} etapa={gravacao}
+        nome={etapasCheckoutInfo.find(([id]) => id === gravacao)![1]} fechar={() => abrirGravacao(undefined)} />}
       {logs && <ModalDoPainel title={`Logs · ${todasEtapas.find(([id]) => id === logs)?.[1]}`} onClose={() => verLogs(undefined)}>
         <HistoricoDaEtapa registro={registroAberto} />
       </ModalDoPainel>}
@@ -138,6 +144,7 @@ export function ProcessosDoPerfil({ userInfo, onChange, disabled, profileId, abr
       <SecaoDoProcesso nome="Shopify" abertaInicialmente={abrirShopify} total={checkoutInfo ? etapasCheckoutInfo.length : 0}
         concluidos={checkoutInfo ? etapasCheckoutInfo.filter(([chave]) => marcados[chave]).length : 0}>
         {checkoutInfo ? <>
+          {ensino && <p className="instrucao-anexos">{ensino === 'ensinar' ? 'Ensinar ao agente' : 'Editar aprendizado'} · Use o ícone de informações de cada etapa para gravar ou revisar os passos.</p>}
           <div aria-label="Etapas de Shopify Checkout Info" className="grid gap-5">
             {processosShopify.map(([nome, fases]) => {
               return <section key={nome} aria-label={nome} className="processos-fases grid gap-5">

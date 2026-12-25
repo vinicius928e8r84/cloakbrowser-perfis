@@ -62,7 +62,7 @@ interface Props {
   valor?: StoreGeneration | null;
   disabled: boolean;
   abrirProdutos?: boolean;
-  onConfigurarManual?: () => void;
+  onConfigurarManual?: (modo?: 'ensinar' | 'editar') => void;
   geracao: GeracaoLoja | null;
   onAtualizarGeracao?: (status: GeracaoLoja) => void;
   onChange: (valor: StoreGeneration) => void;
