@@ -299,7 +299,7 @@ class ModeloDaPr(unittest.TestCase):
 
     def test_o_modelo_com_sem_issue_ou_parte_de_passa(self):
         texto = self.preenchido("MÉDIA", "conserto")
-        antiga = "Closes https://github.com/vinicius928e8r84/cloakbrowser-perfis/issues/N"
+        antiga = "Closes https://github.com/itsfromvinicius/cloakbrowser-perfis/issues/N"
         for linha in ("Sem issue", antiga.replace("Closes", "Parte de").replace("/N", "/4")):
             with self.subTest(linha=linha):
                 ok, mensagem = self.conferir(texto.replace(antiga, linha, 1))

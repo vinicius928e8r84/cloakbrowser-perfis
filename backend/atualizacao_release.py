@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 
-REPOSITORIO = "vinicius928e8r84/cloakbrowser-perfis"
+REPOSITORIO = "itsfromvinicius/cloakbrowser-perfis"
 API = f"https://api.github.com/repos/{REPOSITORIO}/releases"
 CABECALHOS = {"Accept": "application/vnd.github+json"}
 VERSAO_DO_MANAGER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-teste\.(\d+))?$")

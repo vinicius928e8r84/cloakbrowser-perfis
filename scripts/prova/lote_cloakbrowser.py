@@ -16,7 +16,7 @@ import lote_impressao
 
 SUBIDA = "--servir"
 DIRETO = "--direto"
-REPOSITORIO = "vinicius928e8r84/cloakbrowser-perfis"
+REPOSITORIO = "itsfromvinicius/cloakbrowser-perfis"
 VERSAO_INSTALADA = "1.0.1"
 DMG = b"dmg de prova do lote " * 4096
 MAC = (

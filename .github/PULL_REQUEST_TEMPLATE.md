@@ -12,7 +12,7 @@
 
 **Categoria:**
 
-Closes https://github.com/vinicius928e8r84/cloakbrowser-perfis/issues/N
+Closes https://github.com/itsfromvinicius/cloakbrowser-perfis/issues/N
 
 <!--
 O check "Registro da PR" (.github/workflows/registro-da-pr.yml, scripts/freios/registro_da_pr.py) confere, no head exato da PR.
@@ -27,7 +27,7 @@ O que está em comentário de HTML, em bloco de código ou em citação (>) não
    (freio, conserto, recurso, limpeza, refatoração, plano, pesquisa).
 
 3. Issue: uma linha "Closes <URL completa da issue>" por issue que a PR fecha, "Parte de <URL completa da issue>" para um passo
-   de uma série (https://github.com/vinicius928e8r84/cloakbrowser-perfis/issues/<N>; o número solto não vale),
+   de uma série (https://github.com/itsfromvinicius/cloakbrowser-perfis/issues/<N>; o número solto não vale),
    ou "Sem issue" sozinho na linha. Troque a linha Closes de cima por uma dessas.
 
 4. Revisão independente: um comentário de revisão da PR, de quem pode escrever no repositório, com as linhas
