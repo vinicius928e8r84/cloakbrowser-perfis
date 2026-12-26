@@ -56,7 +56,7 @@ Os passos 1 a 3 são do dono (conta do GitHub). Os demais, do chief na VPS (prec
    sudo -u porteiro-app tee /etc/porteiro-app/config.json >/dev/null <<'EOF'
    {
      "app_id": "APP_ID",
-     "repositorio": "vinicius928e8r84/cloakbrowser-perfis",
+     "repositorio": "itsfromvinicius/cloakbrowser-perfis",
      "chave": "/etc/porteiro-app/chave.pem",
      "trabalho": "/var/lib/porteiro-app"
    }
@@ -67,7 +67,7 @@ Os passos 1 a 3 são do dono (conta do GitHub). Os demais, do chief na VPS (prec
    Apague também a cópia baixada do PC. O serviço recusa chave com permissão aberta, dentro de repositório git ou dentro da pasta de trabalho. A chave nunca entra no repositório (o freio `segredo` barra `*.pem`).
 6. **Clonar a `main`** (o repositório é público, não precisa de token) e **instalar a unit** (depois que esta PR for mesclada):
    ```bash
-   sudo -u porteiro-app git clone --branch main https://github.com/vinicius928e8r84/cloakbrowser-perfis.git /var/lib/porteiro-app/porta
+   sudo -u porteiro-app git clone --branch main https://github.com/itsfromvinicius/cloakbrowser-perfis.git /var/lib/porteiro-app/porta
    sudo install -m 644 /var/lib/porteiro-app/porta/scripts/freios/app_porta/porteiro-app.service /etc/systemd/system/porteiro-app.service
    sudo systemctl daemon-reload
    ```
@@ -93,7 +93,7 @@ Os passos 1 a 3 são do dono (conta do GitHub). Os demais, do chief na VPS (prec
    sudo systemctl enable --now porteiro-app.service
    sudo journalctl -u porteiro-app.service -f
    ```
-   Abra (ou use) uma PR de teste: em até ~1 minuto aparecem, na aba *Checks*, `Freios` e `Registro da PR` com o nome do App. Confira no head da PR com a API: `gh api repos/vinicius928e8r84/cloakbrowser-perfis/commits/<SHA>/check-runs --jq '.check_runs[] | [.name,.app.id,.conclusion]'` (o `app.id` do nosso é o App ID do passo 2).
+   Abra (ou use) uma PR de teste: em até ~1 minuto aparecem, na aba *Checks*, `Freios` e `Registro da PR` com o nome do App. Confira no head da PR com a API: `gh api repos/itsfromvinicius/cloakbrowser-perfis/commits/<SHA>/check-runs --jq '.check_runs[] | [.name,.app.id,.conclusion]'` (o `app.id` do nosso é o App ID do passo 2).
 9. **Só agora, trocar o ruleset** (dono ou chief com permissão de admin): no ruleset 29317015 (*Porta da main*), nos dois checks obrigatórios (`Freios` e `Registro da PR`), trocar o `integration_id` de `15368` pelo **App ID** do passo 2. Pela interface: Settings → Rules → Rulesets → *Porta da main* → *Require status checks to pass* → em cada check, escolher o App nosso em *Add checks* (fonte do check). Salvar.
 10. **Provar:** abra uma PR descartável de uma branch qualquer que **só** contenha um workflow publicando um check `Freios` verde pela API. O botão de mesclar tem de continuar bloqueado, esperando o `Freios` do App. Feche a PR.
 

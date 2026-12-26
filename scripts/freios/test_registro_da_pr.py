@@ -15,9 +15,9 @@ from scripts.freios.registro_da_pr import (
 from scripts.freios.registro_texto import linhas_que_valem
 
 HEAD = "a" * 40
-DONO = "vinicius928e8r84"
+DONO = "itsfromvinicius"
 OUTRO = "b" * 40
-REPO = "vinicius928e8r84/cloakbrowser-perfis"
+REPO = "itsfromvinicius/cloakbrowser-perfis"
 ISSUE = f"https://github.com/{REPO}/issues/12"
 FECHA = f"Closes {ISSUE}"
 CAMINHOS_DE_TESTE = (

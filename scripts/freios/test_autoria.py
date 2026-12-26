@@ -171,7 +171,7 @@ class TesteDeAutoria(unittest.TestCase):
         self.commitar("do colaborador", email=COLEGA_REAL)
         with self.com_ramo("qualquer/ramo", "Kyph3rzer0"):
             self.assertEqual(self.verificar_com_os_limites_reais(), [])
-        with self.com_ramo("qualquer/ramo", "vinicius928e8r84"):
+        with self.com_ramo("qualquer/ramo", "itsfromvinicius"):
             self.assertEqual(len(self.verificar_com_os_limites_reais()), 1)
         self.repo.git("reset", "-q", "--hard", "base")
         self.commitar("de outro", email="outro@example.com")

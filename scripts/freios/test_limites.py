@@ -47,7 +47,7 @@ class TesteDosLimitesAprovados(unittest.TestCase):
 
     def test_quem_e_da_casa_e_os_limites_da_revisao(self):
         revisao = self.limites["revisao"]
-        self.assertEqual(revisao["da_casa"], ["vinicius928e8r84", "dependabot[bot]"])
+        self.assertEqual(revisao["da_casa"], ["itsfromvinicius", "dependabot[bot]"])
         self.assertEqual((revisao["sobreviventes_justificados_no_maximo"], revisao["segundos_por_teste_citado"]), (3, 300))
         self.assertEqual(set(revisao), {"da_casa", "sobreviventes_justificados_no_maximo", "segundos_por_teste_citado"})
 

@@ -159,7 +159,7 @@ class Registro(ComOperacoes):
     def setUp(self):
         super().setUp()
         self.preparar(self.arquivos)
-        self.servidor.prs[3] = pr_de(3, HEAD, body="", user={"login": "vinicius928e8r84"})
+        self.servidor.prs[3] = pr_de(3, HEAD, body="", user={"login": "itsfromvinicius"})
 
     def test_roda_o_registro_da_main_com_token_so_de_leitura(self):
         resultado = self.operacoes.rodar_registro(self.servidor.prs[3])

@@ -1,13 +1,13 @@
 {
   "name": "Porteiro cloakbrowser-perfis",
-  "url": "https://github.com/vinicius928e8r84/cloakbrowser-perfis",
+  "url": "https://github.com/itsfromvinicius/cloakbrowser-perfis",
   "description": "Publica os checks Freios e Registro da PR a partir do codigo da main, rodando na VPS.",
   "public": false,
   "hook_attributes": {
     "url": "https://example.invalid/sem-webhook",
     "active": false
   },
-  "redirect_url": "https://github.com/vinicius928e8r84/cloakbrowser-perfis",
+  "redirect_url": "https://github.com/itsfromvinicius/cloakbrowser-perfis",
   "default_events": [],
   "default_permissions": {
     "checks": "write",

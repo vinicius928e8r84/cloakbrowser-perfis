@@ -13,7 +13,7 @@ from scripts.freios.github_api import Cliente, ErroDoGitHub, Postado, corpos_em_
 
 HEAD = "c" * 40
 REPO = "dono/repo"
-DONO = "vinicius928e8r84"
+DONO = "itsfromvinicius"
 COLABORADOR = "colaborador"
 SAIDA = "e" * 40
 REVISAO = f"Veredito: CLEAN\nHead: {HEAD}\nAutor: agente-a\nRevisor: agente-b\nRisco: BAIXA\n"
