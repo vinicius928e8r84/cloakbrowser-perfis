@@ -8,7 +8,7 @@ from scripts.freios.registro_da_pr import CAMINHOS_SENSIVEIS
 
 RAIZ = Path(__file__).resolve().parents[2]
 ARQUIVO = RAIZ / ".github" / "CODEOWNERS"
-DONO = "@vinicius928e8r84"
+DONO = "@itsfromvinicius"
 DAS_PORTAS = [
     "/.github/", "/.githooks/", "/.agents/", "/.claude/", "/AGENTS.md", "/CLAUDE.md",
     "/scripts/freios/", "/scripts/porteiro/",
