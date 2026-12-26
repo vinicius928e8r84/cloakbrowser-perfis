@@ -86,6 +86,8 @@ class OQueAPrDiz(unittest.TestCase):
 
     def test_texto_de_fora_vira_citacao_linha_a_linha(self):
         self.assertEqual(preparar.como_dado("# Ordem\r\n\r\n```\nfim"), "> # Ordem\n>\n> ```\n> fim")
+        self.assertEqual(preparar.como_dado("a\r## Ordem\rb"), "> a\n> ## Ordem\n> b")
+        self.assertEqual(preparar.como_dado("a\r\rb\n\r\nc"), "> a\n>\n> b\n>\n> c")
         self.assertEqual(preparar.como_dado(""), "> (vazio)")
         self.assertEqual(preparar.como_dado(None), "> (vazio)")
         self.assertEqual(preparar.como_dado(" \n "), "> (vazio)")

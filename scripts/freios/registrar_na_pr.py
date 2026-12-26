@@ -17,6 +17,7 @@ from scripts.freios.registro_da_pr import (
     conferir,
     falta_da_prova,
     falta_da_revisao,
+    falta_do_bloco_da_casa,
     falta_do_registro_reconferido,
 )
 from scripts.freios.registro_texto import SHA_INTEIRO, fim_da_secao, indice_da_secao, linhas_do_corpo, sem_caixa_nem_acento
@@ -128,6 +129,7 @@ def plano_da_revisao(cliente, args, pr, nota):
         falta_de_quem_posta(cliente, pr)
         or falta_da_revisao(depois.registros, pr.head, pr.autor)
         or falta_do_registro_reconferido(so_este)
+        or (getattr(args, "estruturado", None) and falta_do_bloco_da_casa(comentario, pr))
     )
     if falta:
         return {"recusa": f"o check não aceitaria este registro: {falta}"}

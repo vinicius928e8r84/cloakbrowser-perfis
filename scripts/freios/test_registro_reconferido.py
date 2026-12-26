@@ -126,6 +126,24 @@ class RegistroDaPrDeColaborador(unittest.TestCase):
         self.assertIn("não tem nenhum mutante", mensagem)
         self.assertNotIn("ponto em que a PR saiu", mensagem)
 
+    def test_texto_de_um_comentario_e_bloco_de_outro_nao_se_somam(self):
+        so_do_texto = revisao(HEAD)
+        bloco_de_quem_abriu = completo()
+        bloco_de_quem_abriu["sessao"]["revisora"] = COLABORADOR
+        so_o_bloco = comentario(bloco_de_quem_abriu)
+        ok, mensagem = conferir(pr([so_o_bloco]))
+        self.assertFalse(ok, mensagem)
+        self.assertIn(f"o revisor do registro ({COLABORADOR}) é quem abriu a PR", mensagem)
+        for registros in ([so_do_texto, so_o_bloco], [so_o_bloco, so_do_texto]):
+            ok, mensagem = conferir(pr(registros))
+            self.assertFalse(ok, mensagem)
+            self.assertIn("comentários diferentes", mensagem)
+            self.assertIn(f"o revisor do registro ({COLABORADOR}) é quem abriu a PR", mensagem)
+
+    def test_texto_e_bloco_validos_em_comentarios_diferentes_passam_se_cada_comentario_tem_os_dois(self):
+        ok, mensagem = conferir(pr([revisao(HEAD), comentario(completo())]))
+        self.assertTrue(ok, mensagem)
+
     def test_veredito_que_reprova_continua_reprovando(self):
         ok, mensagem = conferir(pr([comentario(completo(veredito="FINDINGS")), comentario(completo())]))
         self.assertFalse(ok, mensagem)
@@ -186,6 +204,49 @@ def rodar(cliente, dados, *argv):
         finally:
             registrar_na_pr.Cliente = original
     return codigo, saida.getvalue()
+
+
+class PublicarORegistroDoDono(unittest.TestCase):
+    def recusa(self, dados, *trechos):
+        cliente = ClienteFalso(autor=DONO)
+        codigo, saida = rodar(cliente, dados, "--publicar")
+        self.assertEqual(codigo, 1, saida)
+        self.assertIn("Nada foi publicado na PR 7: o check não aceitaria este registro: ", saida)
+        for trecho in trechos:
+            self.assertIn(trecho, saida)
+        self.assertEqual(cliente.escritas, [])
+
+    def test_regra_que_falhou_com_veredito_clean(self):
+        dados = completo()
+        dados["regras"][3].update(resposta="falhou")
+        self.recusa(dados, "o bloco estruturado do registro se contradiz", f"a regra {dados['regras'][3]['id']} não está respondida")
+
+    def test_achado_media_aberto_com_veredito_clean(self):
+        achado = {"gravidade": "MÉDIA", "texto": "apaga o perfil sem cópia"}
+        self.recusa(completo(achados=[achado]), "o bloco estruturado do registro se contradiz", "é MÉDIA e está aberto")
+
+    def test_autora_igual_a_revisora(self):
+        dados = completo()
+        dados["sessao"]["autora"] = dados["sessao"]["revisora"]
+        self.recusa(dados, "o revisor do registro é o próprio autor")
+
+    def test_sem_mutante_para_o_produto_alterado(self):
+        self.recusa(completo(mutantes=[]), "o bloco estruturado do registro se contradiz", "não tem nenhum mutante")
+
+    def test_registro_bom_do_dono_e_publicado_sem_ler_o_ponto_de_saida(self):
+        cliente = ClienteFalso(autor=DONO)
+        codigo, saida = rodar(cliente, completo(), "--publicar")
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual(len(cliente.escritas), 1)
+        self.assertFalse([lida for lida in cliente.lidas if lida.startswith("compare/")])
+
+    def test_achado_resolvido_em_commit_do_registro_e_publicado(self):
+        achado = {"gravidade": "ALTA", "texto": "apaga o perfil", "resolvido_em": CONSERTO}
+        codigo, saida = rodar(ClienteFalso(autor=DONO), completo(achados=[achado]), "--publicar")
+        self.assertEqual(codigo, 0, saida)
+
+    def test_registro_de_texto_so_do_dono_continua_valendo(self):
+        self.assertTrue(conferir(pr([revisao(HEAD)], autor=DONO))[0])
 
 
 class PublicarORegistro(unittest.TestCase):

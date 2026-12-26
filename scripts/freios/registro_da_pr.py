@@ -1,7 +1,7 @@
 import os
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from scripts.freios import saida_utf8
@@ -212,13 +212,16 @@ def e_da_casa(autor):
     return autor in registro_estruturado.limites()["da_casa"]
 
 
-def reconferidos(pr):
-    do_head = [registro for registro in pr.registros if do_head_de(com_veredito([registro]), pr.head)]
+def fatos_de(pr):
     minima = "ALTA" if caminhos_sensiveis(pr.arquivos) else "BAIXA"
     maximo = registro_estruturado.limites()["sobreviventes_justificados_no_maximo"]
-    fatos = registro_estruturado.Fatos(pr.head, pr.base, minima, pr.arquivos, pr.apagados, pr.commits, maximo)
+    return registro_estruturado.Fatos(pr.head, pr.base, minima, pr.arquivos, pr.apagados, pr.commits, maximo)
+
+
+def reconferidos(pr):
+    do_head = [registro for registro in pr.registros if do_head_de(com_veredito([registro]), pr.head)]
     regras = registro_estruturado.carregar_regras()
-    return [(registro, registro_estruturado.faltas(registro, fatos, regras)) for registro in do_head]
+    return [(registro, registro_estruturado.faltas(registro, fatos_de(pr), regras)) for registro in do_head]
 
 
 def registro_que_vale(pr):
@@ -230,12 +233,36 @@ def registro_que_vale(pr):
 
 def falta_do_registro_reconferido(pr):
     todos = [] if e_da_casa(pr.autor) else reconferidos(pr)
-    if not todos or any(not faltas for _, faltas in todos):
+    if not todos:
+        return None
+    validos = [registro for registro, faltas in todos if not faltas]
+    if not validos:
+        return (
+            "esta PR não é do dono, e a revisão dela só vale com o registro estruturado que o check reconfere "
+            f"(skill {SKILL_DA_REVISAO}): " + "; ".join(todos[-1][1])
+        )
+    do_texto = [falta_do_registro(textos_do_registro(registro), pr.autor) for registro in validos]
+    if None in do_texto:
         return None
     return (
-        "esta PR não é do dono, e a revisão dela só vale com o registro estruturado que o check reconfere "
-        f"(skill {SKILL_DA_REVISAO}): " + "; ".join(todos[-1][1])
+        "esta PR não é do dono: a revisão de texto que vale e o registro estruturado que vale são comentários "
+        "diferentes, e o mesmo comentário tem de ter os dois (as linhas \"Autor:\", \"Revisor:\" e \"Risco:\" "
+        f"e o bloco estruturado); o registro estruturado mais recente tem esta falta no texto: {do_texto[-1]}"
     )
+
+
+def falta_do_bloco_da_casa(comentario, pr):
+    if not e_da_casa(pr.autor):
+        return None
+    registro = registro_estruturado.extrair(comentario) or {}
+    achados = registro.get("achados")
+    achados = achados if isinstance(achados, list) else []
+    resolvidos = [str(a.get("resolvido_em") or "").strip().lower() for a in achados if isinstance(a, dict)]
+    fatos = replace(fatos_de(pr), base=str(registro.get("base") or "").strip().lower(), commits=resolvidos)
+    achadas = registro_estruturado.faltas(comentario, fatos, registro_estruturado.carregar_regras())
+    if not achadas:
+        return None
+    return "o bloco estruturado do registro se contradiz ou está incompleto: " + "; ".join(achadas)
 
 
 def ler_os_testes(cliente, pr):
